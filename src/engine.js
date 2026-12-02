@@ -44,6 +44,12 @@ function copyPlatform(target,source){
  target.platform=source.platform;
  target.platformHp=getPlant(source.id)?.platform?source.hp:(source.platformHp??getPlant(id).hp);
 }
+// A bare pumpkin or basic flowerpot has no main plant. Normal planting
+// (including glove placement) takes precedence over a lower-layer recipe.
+// Lily pads have separate assimilation rules and are deliberately excluded.
+function vacantBody(target,item){
+ return !!target&&['pumpkin','flowerpot'].includes(target.id)&&!item.platform&&!item.pumpkin;
+}
 function residualLayers(p){
  const id=attachedPlatform(p);
  const base=id?createPlant(id):null;
@@ -126,7 +132,7 @@ export function plantHere(s,row,col,id,options={}){
  if(cur?.id==='puff'&&item.id==='puff'&&cur.stacks<3){
   cur.stacks++;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;message(s,'小喷菇密植 '+cur.stacks+'/3');return true;
  }
- if(cur&&!fusion&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
+ if(cur&&(!fusion||(!options.forceFusion&&vacantBody(cur,item)))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
    const newPlant=createPlant(item,[item.id]);
    copyPlatform(newPlant,cur);
    if(cur.pumpkinShell){newPlant.pumpkinShell=true;newPlant.cover=Math.max(cur.cover,item.coverOnPlant||0);}
@@ -186,9 +192,12 @@ export function gloveAction(s,row,col){
    message(s,'目标格不可放置植物');return false;
   }
   const other=s.grid[row][col];
-  const recipe=other?recipeFor(other.id,plant.id):null;
+  const movingSpec=getPlant(plant.id);
+  const emptyBody=vacantBody(other,movingSpec);
+  const recipe=other&&!emptyBody?recipeFor(other.id,plant.id):null;
   const barePlatform=other&&getPlant(other.id)?.platform;
-  if(other&&!recipe&&(!barePlatform||getPlant(plant.id)?.platform)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
+  const bareShell=emptyBody&&other.id==='pumpkin';
+  if(other&&!recipe&&!bareShell&&(!barePlatform||movingSpec.platform)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
   // Do not move or discard the support and fitted shell when moving a passenger.
   // Validate destination first so a rejected move never mutates either cell.
   const remains=residualLayers(plant);
@@ -207,6 +216,11 @@ export function gloveAction(s,row,col){
     copyPlatform(plant,other);
     if(other.pumpkinShell&&other.cover>0){plant.pumpkinShell=true;plant.cover=Math.max(plant.cover,other.cover);}
    }
+   if(bareShell){
+    if(other.platform)copyPlatform(plant,other);
+    plant.pumpkinShell=true;
+    plant.cover=Math.max(plant.cover,other.hp);
+   }
    s.grid[row][col]=plant;
    message(s,'植物搬运完成',2);
    particles(s,x,y-30,'#bce79d',12);
@@ -214,7 +228,6 @@ export function gloveAction(s,row,col){
   s.grid[pickup.row][pickup.col]=remains;
   // The reference distinguishes placement classes from low-profile collision geometry.
   // A passenger on a platform is not itself a platform plant.
-  const movingSpec=getPlant(plant.id);
   const isShort=!!movingSpec?.platform||['dense','floating'].includes(movingSpec?.gloveClass);
   s.gloveCooldown.plant=isShort?10/3:10;
   s.glovePickup=null;return true;
