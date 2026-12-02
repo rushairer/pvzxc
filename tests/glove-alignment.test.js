@@ -17,11 +17,13 @@ test('plant glove short cooldown depends on verified placement class, not height
  ['spikeweed',10,1,null],['spikerock',10,1,null],['pea',10,1,'roof']
  ]){
   const s=game(id);const p=createPlant(id);p.stacks=stacks;p.platform=platform;p.hp=37;p.age=11;p.fireTimer=1.2;s.grid[1][1]=p;
-  assert.ok(move(s,1,1,2,2),id);assert.equal(s.grid[1][1],null);
+  assert.ok(move(s,1,1,2,2),id);
+  const passenger=id==='pea'&&platform==='roof';
+  assert.equal(s.grid[1][1]?.id??null,passenger?'flowerpot':null);
   assert.equal(s.grid[2][2],p);assert.equal(p.hp,37);assert.equal(p.age,11);assert.equal(p.fireTimer,1.2);
   assert.equal(s.gloveCooldown.plant,expected,id);
   const loaded=restoreSnapshot(makeSnapshot(s));
-  assert.equal(loaded.grid[2][2].platform,platform,id);
+  assert.equal(loaded.grid[2][2].platform,passenger?null:platform,id);
   assert.equal(loaded.gloveCooldown.plant,expected,id);
  }
 });

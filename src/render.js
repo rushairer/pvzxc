@@ -545,7 +545,13 @@ export function drawScene(c,s,options){
    const p=s.grid[row][col];if(!p)continue;
    const x=B.x+(col+.5)*B.cw,y=B.y+(row+.64)*B.ch;
    plantContactShadow(c,x,y+12,.99,p.parts?.length||1);
-   paintPlant(c,{...p,spec:options.getPlant(p.id)},x,y,.91,s.t);
+   const spec=options.getPlant(p.id);
+   const support=!spec?.platform&&options.getPlant(p.platform==='roof'?'flowerpot':p.platform==='water'?'lilypad':null);
+   if(support){
+    // Draw the existing original-art platform below its passenger.
+    paintPlant(c,{...support,parts:[support.id],age:p.age},x,y+12,.91,s.t);
+   }
+   paintPlant(c,{...p,spec},x,y-(support?8:0),.91,s.t);
    if(p.cover>0){
     c.save();c.globalAlpha=.56;
     drawPumpkinCover(c,x,y,p.cover);c.restore();

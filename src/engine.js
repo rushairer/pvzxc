@@ -35,6 +35,26 @@ export function particles(s,x,y,color='#fee48e',count=12){
 function icyCell(s,row,col){
  return (s.iceTrails||[]).some(t=>t.life>0&&t.row===row&&Math.floor((t.x-BOARD.x)/BOARD.cw)===col);
 }
+// Base platforms are separate from their passenger, even though the legacy
+// grid keeps a single primary plant per cell. Old saves have no platformHp.
+function platformId(kind){return kind==='roof'?'flowerpot':kind==='water'?'lilypad':null;}
+function attachedPlatform(p){return p?.platform&&!getPlant(p.id)?.platform?platformId(p.platform):null;}
+function copyPlatform(target,source){
+ const id=platformId(source?.platform);if(!id)return;
+ target.platform=source.platform;
+ target.platformHp=getPlant(source.id)?.platform?source.hp:(source.platformHp??getPlant(id).hp);
+}
+function residualLayers(p){
+ const id=attachedPlatform(p);
+ const base=id?createPlant(id):null;
+ if(base)base.hp=Math.min(base.maxHp,p.platformHp??base.maxHp);
+ if(p.pumpkinShell&&p.cover>0){
+  const shell=createPlant('pumpkin');shell.hp=Math.min(p.cover,shell.maxHp);
+  if(base)copyPlatform(shell,base);
+  return shell;
+ }
+ return base;
+}
 export function plantHere(s,row,col,id,options={}){
  if(s.phase!=='playing'||s.paused)return false;
  if(row<0||row>4||col<0||col>8)return false;
@@ -42,7 +62,7 @@ export function plantHere(s,row,col,id,options={}){
  if(s.craters.some(k=>k.row===row&&k.col===col&&k.life>0)){message(s,'弹坑尚未恢复，无法种植！');return false;}
  if(s.shovel){
    if(!cur)return false;
-   leavePumpkinShell(s,row,col,cur);s.shovel=false;message(s,'植物已移除');return true;
+   leavePumpkinShell(s,row,col,cur);s.shovel=false;s.tool='seed';message(s,'植物已移除');return true;
  }
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
  const selected=getPlant(id);
@@ -89,7 +109,7 @@ export function plantHere(s,row,col,id,options={}){
    const inside=createPlant(item,item.inputs||[item.id]);
    inside.cover=Math.max(cur.hp,item.coverOnPlant||0);
    inside.pumpkinShell=true;
-   inside.platform=cur.platform||inside.platform;
+   if(cur.platform)copyPlatform(inside,cur);
    s.grid[row][col]=inside;
    message(s,'已将'+item.name+'种进南瓜');
    s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
@@ -108,7 +128,7 @@ export function plantHere(s,row,col,id,options={}){
  }
  if(cur&&!fusion&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
    const newPlant=createPlant(item,[item.id]);
-   newPlant.platform=cur.platform;
+   copyPlatform(newPlant,cur);
    if(cur.pumpkinShell){newPlant.pumpkinShell=true;newPlant.cover=Math.max(cur.cover,item.coverOnPlant||0);}
    s.grid[row][col]=newPlant;
    s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;return true;
@@ -116,7 +136,7 @@ export function plantHere(s,row,col,id,options={}){
  if(cur&&!fusion){message(s,'这两种植物没有对应融合配方',3);return false;}
  const created=createPlant(fusion||item,cur?[...cur.parts,item.id]:(item.inputs||[item.id]));
  if(cur?.pumpkinShell){created.pumpkinShell=true;created.cover=cur.cover;}
- if(cur?.platform&&!getPlant(cur.id)?.platform)created.platform=cur.platform;
+ if(attachedPlatform(cur))copyPlatform(created,cur);
  if(fusion){
    // Fusion inherits the surviving existing plant's damage and planting age only where appropriate.
    s.solved.add(fusion.id);
@@ -168,21 +188,30 @@ export function gloveAction(s,row,col){
   const other=s.grid[row][col];
   const recipe=other?recipeFor(other.id,plant.id):null;
   const barePlatform=other&&getPlant(other.id)?.platform;
-  if(other&&!recipe&&(!barePlatform||plant.platform||plant.pumpkinShell&&other.pumpkinShell)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
+  if(other&&!recipe&&(!barePlatform||getPlant(plant.id)?.platform)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
+  // Do not move or discard the support and fitted shell when moving a passenger.
+  // Validate destination first so a rejected move never mutates either cell.
+  const remains=residualLayers(plant);
   if(recipe){
-   s.grid[row][col]=createPlant(recipe,[...other.parts,...plant.parts]);
+   const result=createPlant(recipe,[...other.parts,...plant.parts]);
+   if(attachedPlatform(other))copyPlatform(result,other);
+   if(other.pumpkinShell&&other.cover>0){result.pumpkinShell=true;result.cover=other.cover;}
+   result.cover=Math.max(result.cover,recipe.coverOnPlant||0);
+   s.grid[row][col]=result;
    s.solved.add(recipe.id);message(s,'手套融合成功：'+recipe.name,3);
    particles(s,x,y-45,'#ffcf78',24);
   }else{
+   if(attachedPlatform(plant)){plant.platform=null;delete plant.platformHp;}
+   if(plant.pumpkinShell){plant.pumpkinShell=false;plant.cover=0;}
    if(barePlatform){
-    plant.platform=other.platform||barePlatform;
+    copyPlatform(plant,other);
     if(other.pumpkinShell&&other.cover>0){plant.pumpkinShell=true;plant.cover=Math.max(plant.cover,other.cover);}
    }
    s.grid[row][col]=plant;
    message(s,'植物搬运完成',2);
    particles(s,x,y-30,'#bce79d',12);
   }
-  s.grid[pickup.row][pickup.col]=null;
+  s.grid[pickup.row][pickup.col]=remains;
   // The reference distinguishes placement classes from low-profile collision geometry.
   // A passenger on a platform is not itself a platform plant.
   const movingSpec=getPlant(plant.id);
@@ -234,12 +263,9 @@ function boom(s,x,y,damage,radius){
  particles(s,x,y,'#fcb04e',28);s.shake=12;
 }
 function leavePumpkinShell(s,r,c,p){
- // Digging up or consuming the inner plant leaves the protective pumpkin intact.
- if(p.pumpkinShell&&p.cover>0&&!s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)){
-  const shell=createPlant('pumpkin');
-  shell.hp=Math.min(p.cover,shell.maxHp);
-  s.grid[r][c]=shell;
- }else s.grid[r][c]=null;
+ // Remove only the primary plant. Crater-producing attacks destroy the cell;
+ // otherwise surviving independent support and protective shell remain.
+ s.grid[r][c]=s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)?null:residualLayers(p);
 }
 function removePlant(s,r,c,p){
  const {x,y}=center(r,c),spec=getPlant(p.id);
