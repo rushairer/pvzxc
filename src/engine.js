@@ -13,7 +13,7 @@ export function newGame(deckIds=DEFAULT_DECK){
  const chosen=deckFromIds(deckIds);
  return {mode:'endless',phase:'playing',paused:false,t:0,sun:ENDLESS.initialSun,
   grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],
-  mowers:Array(5).fill(true),craters:[],coins:0,screenFlash:0,windLeft:0,
+  mowers:Array(5).fill(true),craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
   decks:chosen,cooldowns:{},selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
   tool:'seed',gloveMode:'plant',gloveCooldown:{plant:0,zombie:0},glovePickup:null,
   kills:0,spawnCount:0,spawnTimer:9,skyTimer:8,wave:1,flags:0,message:'无尽融合开始！本局10张植物卡组已锁定。',messageLeft:5,
@@ -28,6 +28,11 @@ export function particles(s,x,y,color='#fee48e',count=12){
  for(let i=0;i<count;i++){let a=rnd(0,Math.PI*2),speed=rnd(35,130);
  s.effects.push({x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-30,life:rnd(.3,.8),color,size:rnd(2,6)});}
 }
+// Legacy snapshots store ice as {row,x,life}; use the same spatial cell
+// for visual and planting rules, without changing the snapshot format.
+function icyCell(s,row,col){
+ return (s.iceTrails||[]).some(t=>t.life>0&&t.row===row&&Math.floor((t.x-BOARD.x)/BOARD.cw)===col);
+}
 export function plantHere(s,row,col,id,options={}){
  if(s.phase!=='playing'||s.paused)return false;
  if(row<0||row>4||col<0||col>8)return false;
@@ -37,6 +42,7 @@ export function plantHere(s,row,col,id,options={}){
    if(!cur)return false;
    leavePumpkinShell(s,row,col,cur);s.shovel=false;message(s,'植物已移除');return true;
  }
+ if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
  const selected=getPlant(id);
  if(!selected||!s.decks.some(x=>x.id===id))return false;
  if(s.cooldowns[id]>0){message(s,'植物尚在冷却');return false;}
@@ -154,7 +160,7 @@ export function gloveAction(s,row,col){
   const plant=s.grid[pickup.row]?.[pickup.col];
   if(!plant){s.glovePickup=null;message(s,'原位置植物已消失');return false;}
   if(row===pickup.row&&col===pickup.col){s.glovePickup=null;message(s,'取消手套搬运');return true;}
-  if(s.craters.some(k=>k.row===row&&k.col===col&&k.life>0)||s.graves?.some(g=>g.row===row&&g.col===col)){
+  if(icyCell(s,row,col)||s.craters.some(k=>k.row===row&&k.col===col&&k.life>0)||s.graves?.some(g=>g.row===row&&g.col===col)){
    message(s,'目标格不可放置植物');return false;
   }
   const other=s.grid[row][col];
@@ -191,7 +197,7 @@ export function gloveAction(s,row,col){
  }
  const zombie=s.zombies.find(z=>z.id===pickup.id&&z.hp>0);
  if(!zombie){s.glovePickup=null;message(s,'僵尸已经消失');return false;}
- zombie.row=row;zombie.x=x;zombie.y=y;zombie.biting=0;
+ zombie.row=row;zombie.x=x;zombie.y=y;zombie.biting=0;zombie.crushCell=-1;
  s.gloveCooldown.zombie=zombie.charmed?15:30;
  s.glovePickup=null;message(s,'僵尸手套搬运完成');particles(s,x,y-60,'#d4abe3',20);return true;
 }
@@ -432,6 +438,12 @@ function updatePlant(s,p,r,c,dt){
      if(spec.instant.kind==='row'){
        const targets=s.zombies.filter(z=>z.row===r&&z.hp>0);
        rowFire(s,r,spec.instant.damage);
+       // Verified for the base Jalapeno only; other row-fire fusions are not
+       // automatically granted the same terrain and vehicle effects.
+       if(p.id==='jalapeno'){
+        s.iceTrails=(s.iceTrails||[]).filter(t=>t.row!==r);
+        for(const z of s.zombies)if(z.row===r&&z.type==='zomboni'&&!z.charmed)z.hp=0;
+       }
        if(spec.instant.sunOnHit)for(const z of targets)addSun(s,z.x,z.y-40,spec.instant.sunOnHit);
      }
      if(spec.instant.kind==='doom'||spec.instant.kind==='ice-doom'){
@@ -611,7 +623,7 @@ function advanceZombies(s,dt){
   const plant=c>=0&&c<9?s.grid[z.row][c]:null;
   const px=BOARD.x+(c+.5)*BOARD.cw;
   if(z.frozen>0)continue;
-  if(plant&&(!getPlant(plant.id)?.low||(plant.pumpkinShell&&plant.cover>0))&&!z.airborne&&Math.abs(z.x-px)<49){
+  if(z.type!=='zomboni'&&plant&&(!getPlant(plant.id)?.low||(plant.pumpkinShell&&plant.cover>0))&&!z.airborne&&Math.abs(z.x-px)<49){
    z.eating=true;z.biting-=dt;
    if(z.biting<=0){
     const spec=getPlant(plant.id);

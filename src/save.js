@@ -1,6 +1,6 @@
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
-import {newGame,ZOMBIE_TYPES} from './engine.js';
+import {BOARD,newGame,ZOMBIE_TYPES} from './engine.js';
 
 export const SAVE_VERSION=1;
 export const SAVE_PREFIX='pvzxc.endless.v1.';
@@ -41,6 +41,7 @@ function worldZombie(z,index){
   burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
   garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
   specialTimer:number(z.specialTimer,2,-5,60),anim:number(z.anim,0,0,1e7),
+  crushCell:integer(z.crushCell,-1,-1,BOARD.rows*BOARD.cols-1),
   charmed:!!z.charmed,airborne:!!z.airborne,dead:false};
 }
 function projectile(b){
@@ -100,7 +101,18 @@ export function restoreSnapshot(snapshot){
  s.mowers=Array.isArray(raw.mowers)&&raw.mowers.length===5?raw.mowers.map(Boolean):Array(5).fill(true);
  s.craters=(Array.isArray(raw.craters)?raw.craters:[]).slice(0,45).map(asObject).filter(c=>number(c.life,0)>0);
  s.graves=(Array.isArray(raw.graves)?raw.graves:[]).slice(0,20).map(asObject).filter(g=>Number.isInteger(g.row)&&g.row>=0&&g.row<5&&Number.isInteger(g.col)&&g.col>=0&&g.col<9);
- s.iceTrails=(Array.isArray(raw.iceTrails)?raw.iceTrails:[]).slice(0,100).map(asObject).filter(t=>number(t.life,0)>0);
+ // Earlier versions wrote multiple overlapping samples per ice-covered cell.
+ // Keep the longest remaining life so old saves retain all legal ice terrain.
+ const iceCells=new Map();
+ for(const t of (Array.isArray(raw.iceTrails)?raw.iceTrails:[])){
+  const row=t?.row,x=t?.x,life=number(t?.life,0,0,32);
+  if(!Number.isInteger(row)||row<0||row>=BOARD.rows||!Number.isFinite(x)||life<=0)continue;
+  const col=Math.floor((x-BOARD.x)/BOARD.cw);
+  if(col<0||col>=BOARD.cols)continue;
+  const key=row*BOARD.cols+col,prior=iceCells.get(key);
+  if(!prior||life>prior.life)iceCells.set(key,{row,x:BOARD.x+(col+.5)*BOARD.cw,life});
+ }
+ s.iceTrails=[...iceCells.values()];
  s.coins=number(raw.coins,0,0,1e9);
  const cooldowns=asObject(raw.cooldowns);
  s.cooldowns=Object.fromEntries(Object.entries(cooldowns).filter(([id])=>!!getPlant(id))

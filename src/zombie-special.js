@@ -81,13 +81,35 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
   }
   return true;
  }
- if(spec.zomboni){
-  z.iceDamage=(z.iceDamage||0)+dt;
-  if(z.iceDamage>.8){z.iceDamage=0;
-   const c=Math.floor((z.x-BOARD.x)/BOARD.cw);
-   if(c>=0&&c<9&&s.grid[z.row][c])s.grid[z.row][c]=null;
+ if(spec.iceTrail&&z.type==='zomboni'){
+  // One crush per cell traversed; a second vehicle can hit the occupant
+  // later. Do not remove both the pumpkin shell and its occupant at once.
+  if(col<0||col>=BOARD.cols)z.crushCell=-1;
+  else{
+   const cell=z.row*BOARD.cols+col;
+   if(z.crushCell!==cell){
+    z.crushCell=cell;
+    if(nearby){
+     if(nearby.pumpkinShell&&nearby.cover>0){
+      nearby.cover=0;nearby.pumpkinShell=false;nearby.hurtFx=.26;
+      plot(s,z,'#ffac5d',12);
+     }else if(['spikeweed','spikerock','spikerock-upgrade'].includes(nearby.id)){
+      // Confirmed base spikeweed and spikerock tire-puncture rule.
+      // Other spike fusions need individual verification.
+      damagePlantFromSpecial(s,z.row,col,50,true);
+      z.hp=0;plot(s,z,'#b9d69e',12);return true;
+     }else{
+      s.grid[z.row][col]=null;
+      plot(s,z,'#b9d69e',8);
+     }
+    }
+   }
+   // Cell-sized ice terrain refreshes while the vehicle crosses the cell.
+   // Keep the old row/x/life shape for rendering and existing saves.
    s.iceTrails??=[];
-   s.iceTrails.push({row:z.row,x:z.x,life:32});
+   const trail=s.iceTrails.find(t=>t.row===z.row&&Math.floor((t.x-BOARD.x)/BOARD.cw)===col);
+   if(trail){trail.x=center;trail.life=30;}
+   else s.iceTrails.push({row:z.row,x:center,life:30});
   }
  }
  if(spec.boss&&z.specialTimer<=0){
