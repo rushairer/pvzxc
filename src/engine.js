@@ -6,6 +6,7 @@ import {applySpecialZombie,pickEndlessEnemy} from './zombie-special.js';
 import {ZOMBIE_DEATH_DURATION} from './animation.js';
 export const ENDLESS={name:'融合无尽',initialSun:500,waveDuration:34,initialSpawn:9,minimumSpawn:1.25};
 export const ZOMBIE_TYPES=CLASSIC_ZOMBIES;
+const controlImmune=z=>!!ZOMBIE_TYPES[z.type]?.coldAndButterImmune;
 export const ZOMBIE_IDS=Object.freeze(Object.keys(CLASSIC_ZOMBIES));
 let seedIndex=1;
 function rnd(a,b){return a+Math.random()*(b-a);}
@@ -326,7 +327,7 @@ function updatePlant(s,p,r,c,dt){
    const radius=(spec.gloom?.range||1.25)*BOARD.cw;
    for(const z of s.zombies){
     if(z.hp<=0||z.charmed||Math.hypot(z.x-x,(z.row-r)*BOARD.ch)>radius)continue;
-    if(spec.freezeAura)z.slow=Math.max(z.slow,spec.freezeAura);
+    if(spec.freezeAura&&!controlImmune(z))z.slow=Math.max(z.slow,spec.freezeAura);
     if(spec.burnAura)z.burn=Math.max(z.burn,spec.burnAura);
     if(spec.poisonAura)z.poison=Math.max(z.poison,spec.poisonAura);
    }
@@ -367,7 +368,7 @@ function updatePlant(s,p,r,c,dt){
    const targets=s.zombies.filter(z=>!z.charmed&&z.hp>0&&Math.hypot(z.x-x,(z.row-r)*BOARD.ch)<spec.gloom.range*BOARD.cw);
    if(targets.length){for(const z of targets){
     z.hp-=spec.gloom.damage;
-    if(spec.freezeAura)z.slow=Math.max(z.slow,spec.freezeAura);
+    if(spec.freezeAura&&!controlImmune(z))z.slow=Math.max(z.slow,spec.freezeAura);
     if(spec.burnAura)z.burn=Math.max(z.burn,spec.burnAura);
     if(spec.poisonAura)z.poison=Math.max(z.poison,spec.poisonAura);
    }
@@ -434,7 +435,7 @@ function updatePlant(s,p,r,c,dt){
  if(spec.instant){
    p.instantTimer-=dt;
    if(p.instantTimer<=0){
-     if(spec.instant.kind==='ice')for(const z of s.zombies){z.hp-=spec.instant.damage;z.frozen=Math.max(z.frozen||0,spec.instant.freeze);z.slow=Math.max(z.slow,spec.instant.chill);}
+     if(spec.instant.kind==='ice')for(const z of s.zombies){z.hp-=spec.instant.damage;if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,spec.instant.freeze);z.slow=Math.max(z.slow,spec.instant.chill);}}
      if(spec.instant.kind==='row'){
        const targets=s.zombies.filter(z=>z.row===r&&z.hp>0);
        rowFire(s,r,spec.instant.damage);
@@ -449,7 +450,7 @@ function updatePlant(s,p,r,c,dt){
      if(spec.instant.kind==='doom'||spec.instant.kind==='ice-doom'){
        boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7);
        if(spec.instant.kind==='ice-doom')for(const z of s.zombies){
-        z.frozen=Math.max(z.frozen||0,spec.instant.freeze||4);z.slow=Math.max(z.slow,8);
+        if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,spec.instant.freeze||4);z.slow=Math.max(z.slow,8);}
        }
        if(spec.instant.crater)createCrater(s,x,y,spec.instant.crater);
        s.screenFlash=1;s.shake=20;
@@ -492,7 +493,7 @@ function updatePlant(s,p,r,c,dt){
    boom(s,x,y,spec.mine.damage,spec.mine.radius);
    if(spec.mine.freeze){
     for(const z of s.zombies){
-     if(z.hp>0&&Math.hypot(z.x-x,(z.row-r)*BOARD.ch)<spec.mine.radius*BOARD.cw){
+     if(z.hp>0&&!controlImmune(z)&&Math.hypot(z.x-x,(z.row-r)*BOARD.ch)<spec.mine.radius*BOARD.cw){
       z.frozen=Math.max(z.frozen||0,spec.mine.freeze);
       z.slow=Math.max(z.slow,8);
      }
@@ -564,12 +565,14 @@ function advanceProjectiles(s,dt){
    b.hit.add(z.id);z.hp-=b.damage;z.hitFx=.26;
    if(z.armor>0)z.armor=Math.max(0,z.armor-b.damage);
    if(b.charmChance&&Math.random()<b.charmChance)charmZombie(s,z);
-   if(b.butterChance&&Math.random()<b.butterChance){z.hp-=b.butterDamage;z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}
+   if(b.butterChance&&Math.random()<b.butterChance){z.hp-=b.butterDamage;if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
    if(b.poison)z.poison=Math.max(z.poison||0,b.poison);
-   if(b.freezeHit){z.slow=Math.max(z.slow,3.5);z.frost=(z.frost||0)+b.freezeHit;if(z.frost>=100){z.frozen=Math.max(z.frozen||0,2);z.frost=0;}}
+   if(b.freezeHit&&!controlImmune(z)){z.slow=Math.max(z.slow,3.5);z.frost=(z.frost||0)+b.freezeHit;if(z.frost>=100){z.frozen=Math.max(z.frozen||0,2);z.frost=0;}}
    if(b.burn)z.burn=Math.max(z.burn,b.burn);
    particles(s,b.x,b.y,b.freezeHit?'#b5f2ff':b.burn?'#ffbb54':'#c3dc7b',4);
-   if(b.splash)boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
+   // A direct fire-pea impact on a Zomboni does not create splash.
+   // Already-created splash from other targets and other projectile families remains valid.
+   if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
    if(!b.through){b.life=-1;break;}
   }
@@ -597,6 +600,8 @@ function advanceZombies(s,dt){
   z.biteFx=Math.max(0,(z.biteFx||0)-dt);
   z.eating=false;
   if(z.hp<=0)continue;
+  // Normalize obsolete control state even when an old snapshot or future attack supplies it.
+  if(controlImmune(z)){z.slow=0;z.frozen=0;z.butter=0;z.frost=0;}
   advanceToxicPoison(z,dt);
   if(z.hp<=0)continue;
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
