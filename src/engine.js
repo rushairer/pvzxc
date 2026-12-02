@@ -547,11 +547,28 @@ function advanceProjectiles(s,dt){
  }
  s.bullets=s.bullets.filter(b=>b.life>0&&b.x>70&&b.x<1480);
 }
+// Scoped Fusion garlic status: only the two verified toxic-bite plants use
+// this system. Legacy experimental poison remains independent for compatibility.
+function applyToxicBite(z){
+ z.garlicLevel=Math.min(30,(z.garlicLevel||0)+1);
+ z.garlicPoisonLeft=(z.garlicPoisonLeft||0)+10;
+}
+function advanceToxicPoison(z,dt){
+ if(!(z.garlicPoisonLeft>0))return;
+ // Existing burn is the engine's approximate representation of heat.
+ if(z.burn>0){z.garlicPoisonLeft=0;z.garlicLevel=0;return;}
+ const elapsed=Math.min(dt,z.garlicPoisonLeft);
+ z.hp-=20*(z.garlicLevel||0)*elapsed;
+ z.garlicPoisonLeft=Math.max(0,z.garlicPoisonLeft-elapsed);
+ if(z.garlicPoisonLeft<1e-8){z.garlicPoisonLeft=0;z.garlicLevel=0;}
+}
 function advanceZombies(s,dt){
  for(const z of s.zombies){
   z.hitFx=Math.max(0,(z.hitFx||0)-dt);
   z.biteFx=Math.max(0,(z.biteFx||0)-dt);
   z.eating=false;
+  if(z.hp<=0)continue;
+  advanceToxicPoison(z,dt);
   if(z.hp<=0)continue;
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
@@ -581,7 +598,10 @@ function advanceZombies(s,dt){
    z.eating=true;z.biting-=dt;
    if(z.biting<=0){
     const spec=getPlant(plant.id);
-    const hit=spec.garlic?Math.min(15,z.attack):z.attack;
+    // The bite contacts an existing cover, not the protected garlic plant.
+    const bitesBody=!(plant.cover>0);
+    const garlicContact=bitesBody&&spec.garlic;
+    const hit=garlicContact?Math.min(15,z.attack):z.attack;
     plant.hurtFx=.26;z.biteFx=.3;
     if(plant.cover>0){
      plant.cover=Math.max(0,plant.cover-hit);
@@ -595,7 +615,8 @@ function advanceZombies(s,dt){
      if(plant.hp<=0)removePlant(s,z.row,c,plant);
     }
     z.biting=z.period;
-    if(spec.garlic&&!z.charmed){
+    if(garlicContact&&!z.charmed){
+     if(spec.toxicBite)applyToxicBite(z);
      const newRow=z.row===0?1:z.row===BOARD.rows-1?BOARD.rows-2:z.row+(Math.random()<.5?-1:1);
      z.row=newRow;z.y=BOARD.y+(newRow+.55)*BOARD.ch;z.x+=20;
      particles(s,z.x,z.y-48,'#e9c394',6);

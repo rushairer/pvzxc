@@ -39,6 +39,7 @@ function worldZombie(z,index){
   armor:number(z.armor,0,0,2e4),biting:number(z.biting,0,-1,30),
   slow:number(z.slow,0,0,100),frozen:number(z.frozen,0,0,30),
   burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
+  garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
   specialTimer:number(z.specialTimer,2,-5,60),anim:number(z.anim,0,0,1e7),
   charmed:!!z.charmed,airborne:!!z.airborne,dead:false};
 }

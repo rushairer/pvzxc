@@ -318,7 +318,7 @@ function paintZombie(c,z,t){
   box(c,-29,-169,58,18,4,'#f8db62','#b9953e',2);
   text(c,'BUTTER',0,-159,12,'#8b641e','900','center');
  }
- if(z.poison>0){
+ if(z.poison>0||z.garlicPoisonLeft>0){
   for(let k=0;k<5;k++)circle(c,Math.sin(t*2+k)*24,-115-k*12,3,'#baff73aa');
  }
  if(z.frozen>0){
