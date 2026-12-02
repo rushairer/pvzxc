@@ -98,7 +98,7 @@ export function plantHere(s,row,col,id,options={}){
  if(cur?.id==='puff'&&item.id==='puff'&&cur.stacks<3){
   cur.stacks++;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;message(s,'小喷菇密植 '+cur.stacks+'/3');return true;
  }
- if(cur&&!fusion&&cur.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
+ if(cur&&!fusion&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
    const newPlant=createPlant(item,[item.id]);
    newPlant.platform=cur.platform;
    if(cur.pumpkinShell){newPlant.pumpkinShell=true;newPlant.cover=Math.max(cur.cover,item.coverOnPlant||0);}
@@ -108,6 +108,7 @@ export function plantHere(s,row,col,id,options={}){
  if(cur&&!fusion){message(s,'这两种植物没有对应融合配方',3);return false;}
  const created=createPlant(fusion||item,cur?[...cur.parts,item.id]:(item.inputs||[item.id]));
  if(cur?.pumpkinShell){created.pumpkinShell=true;created.cover=cur.cover;}
+ if(cur?.platform&&!getPlant(cur.id)?.platform)created.platform=cur.platform;
  if(fusion){
    // Fusion inherits the surviving existing plant's damage and planting age only where appropriate.
    s.solved.add(fusion.id);
@@ -158,18 +159,26 @@ export function gloveAction(s,row,col){
   }
   const other=s.grid[row][col];
   const recipe=other?recipeFor(other.id,plant.id):null;
-  if(other&&!recipe&&!other.platform){message(s,'目标植物不支持该融合');return false;}
+  const barePlatform=other&&getPlant(other.id)?.platform;
+  if(other&&!recipe&&(!barePlatform||plant.platform||plant.pumpkinShell&&other.pumpkinShell)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
   if(recipe){
    s.grid[row][col]=createPlant(recipe,[...other.parts,...plant.parts]);
    s.solved.add(recipe.id);message(s,'手套融合成功：'+recipe.name,3);
    particles(s,x,y-45,'#ffcf78',24);
   }else{
+   if(barePlatform){
+    plant.platform=other.platform||barePlatform;
+    if(other.pumpkinShell&&other.cover>0){plant.pumpkinShell=true;plant.cover=Math.max(plant.cover,other.cover);}
+   }
    s.grid[row][col]=plant;
    message(s,'植物搬运完成',2);
    particles(s,x,y-30,'#bce79d',12);
   }
   s.grid[pickup.row][pickup.col]=null;
-  const isShort=plant.stacks>1||plant.platform||getPlant(plant.id)?.low;
+  // The reference distinguishes placement classes from low-profile collision geometry.
+  // A passenger on a platform is not itself a platform plant.
+  const movingSpec=getPlant(plant.id);
+  const isShort=!!movingSpec?.platform||['dense','floating'].includes(movingSpec?.gloveClass);
   s.gloveCooldown.plant=isShort?10/3:10;
   s.glovePickup=null;return true;
  }

@@ -20,6 +20,9 @@ function worldPlant(p){
   }else if(typeof base[key]==='string'&&typeof p[key]==='string')base[key]=p[key];
   else if(typeof base[key]==='boolean')base[key]=p[key]===true;
  }
+ // A platform inherited by its occupant is nullable in createPlant; the generic
+ // scalar loop cannot restore it. Keep only recognized legacy platform values.
+ if(p.platform==='water'||p.platform==='roof')base.platform=p.platform;
  base.hp=number(p.hp,base.hp,1,base.maxHp);
  // Advanced fusion shields can exceed the classic pumpkin's 4000 HP.
  // Retain the legitimate maximum while rejecting implausible/corrupt values.

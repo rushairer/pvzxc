@@ -4,7 +4,7 @@
  * No original artwork, sprites, sound or executable assets are bundled here.
  */
 export const EXTRA_SEEDS = [
-  {id:'puff',name:'小喷菇',icon:'puff',cost:0,cooldown:7.5,hp:300,damage:20,interval:1.5,range:2.5,spore:true,desc:'零阳光，近程孢子攻击。可在一格密植3株。'},
+  {id:'puff',gloveClass:'dense',name:'小喷菇',icon:'puff',cost:0,cooldown:7.5,hp:300,damage:20,interval:1.5,range:2.5,spore:true,desc:'零阳光，近程孢子攻击。可在一格密植3株。'},
   {id:'fume',name:'大喷菇',icon:'fume',cost:75,cooldown:7.5,hp:300,damage:20,interval:1.5,range:4.5,spray:true,pierce:true,desc:'前方4.5格范围内喷射贯穿烟雾。'},
   {id:'ice-shroom',name:'寒冰菇',icon:'ice-shroom',cost:75,cooldown:50,hp:300,instant:{kind:'ice',delay:.6,damage:20,freeze:4,chill:10},desc:'全屏伤害并冻结敌人4秒。'},
   {id:'squash',name:'窝瓜',icon:'squash',cost:50,cooldown:30,hp:300,squash:{damage:1800,range:1.0,radius:.37},desc:'跳起并压扁附近敌人。'},
@@ -37,7 +37,7 @@ export const EXTRA_RECIPES = [
   f('solar-squash','阳光窝瓜',['sun','squash'],{icon:'solar-squash',hp:300,squash:{damage:1800,range:1,radius:.37},sunOnExplode:75},'压扁僵尸时产生阳光。'),
   f('solar-spike','阳光地刺',['sun','spikeweed'],{icon:'solar-spike',hp:300,spike:{damage:20,interval:1},sun:25,sunInterval:25,low:true},'踩踏伤害与持续产光结合。'),
   f('solar-cabbage','阳光卷心菜投手',['sun','cabbage'],{icon:'solar-cabbage',hp:300,damage:40,interval:3,lob:true,sun:25,sunInterval:25},'卷心菜投掷和阳光生产。'),
-  f('puff-pea','豌豆小喷菇',['puff','pea'],{icon:'puff-pea',hp:300,damage:20,interval:1.5,range:2.5,spore:true},'小喷菇为底座融合豌豆射手。',true),
+  f('puff-pea','豌豆小喷菇',['puff','pea'],{icon:'puff-pea',gloveClass:'dense',hp:300,damage:20,interval:1.5,range:2.5,spore:true},'小喷菇为底座融合豌豆射手。',true),
   f('sun-shroom','阳光菇',['puff','sun'],{icon:'sun-shroom',hp:300,sun:25,sunInterval:20,low:true},'小喷菇融合向日葵，周期性产光。',true),
   f('puff-nut','坚果小蘑菇',['puff','wall'],{icon:'puff-nut',hp:4000,damage:20,interval:1.5,range:2.5,spore:true},'坚果小蘑菇兼具坚韧与近程输出。',true),
   f('puff-ice','寒冰小蘑菇',['puff','ice-shroom'],{icon:'puff-ice',hp:300,damage:20,interval:1.5,range:2.5,spore:true,freezeHit:10},'短程喷射寒冰孢子。',true),
