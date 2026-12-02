@@ -237,13 +237,30 @@ function removePlant(s,r,c,p){
  if(spec.deathRowFire)rowFire(s,r,600);
  particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);
 }
+// Special damage must use the same death path as ordinary bites.
+// A direct hit is intercepted by an existing cover; already-created blast
+// damage is separate. No overflow into the body on the same direct hit.
+function damagePlantFromSpecial(s,r,c,damage,bypassCover=false){
+ const p=s.grid[r]?.[c];
+ if(!p||p.hp<=0)return;
+ p.hurtFx=.26;
+ if(!bypassCover&&p.cover>0){
+  p.cover=Math.max(0,p.cover-damage);
+ }else{
+  p.hp-=damage;
+  if(p.hp<=0)removePlant(s,r,c,p);
+ }
+}
 function shoot(s,p,spec,row,col){
  const {x,y}=center(row,col),count=spec.shots||1;
  const rows=spec.triple?[row-1,row,row+1].filter(r=>r>=0&&r<BOARD.rows):[row];
+ const edge=spec.triple&&(row===0||row===BOARD.rows-1);
+ if(edge&&spec.edgeCompensation==='extra-shot')rows.push(row);
  for(const targetRow of rows)for(let k=0;k<count;k++){
+  const damage=spec.damage*(edge&&targetRow===row&&spec.edgeCompensation==='double-damage'?2:1);
   const origin=x+35-(count>2?k%2*8:0);
   s.bullets.push({x:origin,originX:origin,y:y-24+(targetRow-row)*BOARD.ch+(k-(count-1)/2)*12,row:targetRow,
-   damage:spec.damage,life:4.6,speed:spec.lob?290:325,icon:spec.icon,
+   damage,life:4.6,speed:spec.lob?290:325,icon:spec.icon,
    through:!!(spec.pierce||spec.spray),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
@@ -573,7 +590,7 @@ function advanceZombies(s,dt){
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
   if(!(z.frozen>0||z.butter>0))z.anim+=dt*(z.slow>0?.55:1);
-  if(applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles}))continue;
+  if(applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damagePlantFromSpecial}))continue;
   if(z.fleeing&&z.x>1520){z.hp=0;continue;}
   z.slow=Math.max(0,z.slow-dt);z.frozen=Math.max(0,(z.frozen||0)-dt);
   z.butter=Math.max(0,(z.butter||0)-dt);

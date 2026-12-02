@@ -8,7 +8,7 @@ export const EXTRA_SEEDS = [
   {id:'fume',name:'大喷菇',icon:'fume',cost:75,cooldown:7.5,hp:300,damage:20,interval:1.5,range:4.5,spray:true,pierce:true,desc:'前方4.5格范围内喷射贯穿烟雾。'},
   {id:'ice-shroom',name:'寒冰菇',icon:'ice-shroom',cost:75,cooldown:50,hp:300,instant:{kind:'ice',delay:.6,damage:20,freeze:4,chill:10},desc:'全屏伤害并冻结敌人4秒。'},
   {id:'squash',name:'窝瓜',icon:'squash',cost:50,cooldown:30,hp:300,squash:{damage:1800,range:1.0,radius:.37},desc:'跳起并压扁附近敌人。'},
-  {id:'threepeater',name:'三线射手',icon:'threepeater',cost:275,cooldown:7.5,hp:300,damage:20,interval:1.5,triple:true,desc:'向上中下三行发射豌豆。'},
+  {id:'threepeater',name:'三线射手',icon:'threepeater',cost:275,cooldown:7.5,hp:300,damage:20,interval:1.5,triple:true,edgeCompensation:'extra-shot',desc:'向上中下三行发射豌豆，边路将越界的一发补偿至本行。'},
   {id:'jalapeno',name:'火爆辣椒',icon:'jalapeno',cost:125,cooldown:50,hp:300,instant:{kind:'row',delay:.6,damage:1800},desc:'沿整行形成灼热火墙。'},
   {id:'spikeweed',name:'地刺',icon:'spikeweed',cost:100,cooldown:7.5,hp:50,spike:{damage:20,interval:1},low:true,desc:'不会阻挡僵尸，持续刺伤经过的目标。'},
   {id:'torch',name:'火炬树桩',icon:'torch',cost:175,cooldown:7.5,hp:300,torchBonus:20,desc:'经过的普通豌豆伤害+20并产生溅射。'},

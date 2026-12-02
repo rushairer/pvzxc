@@ -21,7 +21,7 @@ test('48 new experimental formulas are unique, resolvable and correctly register
   assert.equal(recipeFor(recipe.inputs[1],recipe.inputs[0])?.id,recipe.id);
   assert.ok(recipe.hp>0&&costFor(recipe.id)>=0);
   assert.equal(recipe.approximate,true);
-  assert.equal(recipe.source,'experimental');
+  assert.equal(recipe.source,recipe.id==='v10-three-fume'?'wiki-formula':'experimental');
  }
 });
 test('all 48 new cards can be planted, simulated, and restored with ten-card loadouts',()=>{

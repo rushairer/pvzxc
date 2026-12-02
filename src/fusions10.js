@@ -77,7 +77,7 @@ const TRAITS={
  iceKernel:{damage:42,interval:2.6,lob:true,freezeHit:28,butterChance:.27,butterStun:3.3,butterDamage:22},
  iceMarigold:{coinProduction:{interval:21},freezeAura:4,sun:25,sunInterval:24},
  threeWall:{hp:4500,damage:23,interval:1.55,triple:true},
- threeFume:{hp:400,damage:33,interval:1.7,triple:true,pierce:true,spray:true,range:4.5},
+ threeFume:{hp:300,damage:40,interval:1.5,cooldown:7.5,cost:350,triple:true,pierce:true,spray:true,edgeCompensation:'double-damage',source:'wiki-formula',sourceUrl:'https://wiki.biligame.com/pvzrh/三线大喷菇'},
  threeScaredy:{damage:27,interval:1.5,triple:true,scaredy:1,spore:true},
  threeSquash:{damage:31,interval:1.75,triple:true,miniSquash:{interval:5.4,damage:650,range:1.4}},
  threeSpike:{hp:530,damage:24,interval:1.6,triple:true,spike:{damage:40,interval:1.1}},
@@ -115,6 +115,6 @@ function makeRecipe([id,name,a,b,style,family]){
  if(!stats)throw new Error('Unknown recipe style: '+style);
  return {id,name,inputs:[a,b],icon:family==='ice'?'ice-shroom':family==='three'?'threepeater':family==='squash'?'squash':'fume',
   hp:300,cooldown:14,approximate:true,source:'experimental',sourceUrl:SOURCES[family],
-  desc:'原创实验融合：配方组合与数值为本项目实现，非原版核实数据。',...stats};
+  desc:style==='threeFume'?'4.0实装：三行贯穿孢子，每行40伤害，1.5秒一轮，边路本行伤害翻倍。弹道与命中表现仍为近似。':'原创实验融合：配方组合与数值为本项目实现，非原版核实数据。',...stats};
 }
 export const FUSIONS_V10=Object.freeze(ROWS.map(makeRecipe));
