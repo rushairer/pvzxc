@@ -73,6 +73,57 @@ test('pumpkin armor can be planted on another plant and repaired',()=>{
  s.grid[2][2].cover=1200;s.cooldowns.pumpkin=0;
  assert.ok(plantHere(s,2,2,'pumpkin'));assert.equal(s.grid[2][2].cover,4000);
 });
+test('pumpkin repair requires strictly more than one third damage and charges only on success',()=>{
+ for(const fitted of [false,true]){
+  const s=generous('pumpkin','pea');
+  assert.ok(plantHere(s,2,2,'pumpkin'));
+  if(fitted)assert.ok(plantHere(s,2,2,'pea'));
+  const p=s.grid[2][2],key=fitted?'cover':'hp';
+  if(fitted)p.hp=135;
+  s.cooldowns.pumpkin=0;
+  const initialSun=s.sun,initialLast=s.lastPlanted;
+  for(const hp of [4000,3900,2667]){
+   p[key]=hp;
+   assert.equal(plantHere(s,2,2,'pumpkin'),false);
+   assert.equal(p[key],hp);
+   assert.equal(s.sun,initialSun);
+   assert.equal(s.cooldowns.pumpkin,0);
+   assert.equal(s.lastPlanted,initialLast);
+  }
+  p[key]=2666;
+  assert.equal(plantHere(s,2,2,'pumpkin'),true);
+  assert.equal(p[key],4000);
+  assert.equal(s.sun,initialSun-125);
+  assert.equal(s.cooldowns.pumpkin,30);
+  assert.equal(s.grid[2][2],p);
+  if(fitted)assert.equal(p.hp,135,'repair does not heal the inner plant');
+  const loaded=restoreSnapshot(makeSnapshot(s));
+  assert.equal(loaded.grid[2][2][key],4000);
+ }
+});
+test('pumpkin repair restores explicitly marked pumpkin fusions without creating another shell',()=>{
+ const s=generous('pumpkin','sun');
+ assert.ok(plantHere(s,2,2,'pumpkin'));
+ assert.ok(plantHere(s,2,2,'sun',{forceFusion:true}));
+ const p=s.grid[2][2];
+ assert.equal(p.id,'solar-pumpkin');
+ s.cooldowns.pumpkin=0;p.hp=3000;
+ assert.equal(plantHere(s,2,2,'pumpkin'),false);
+ p.hp=2000;
+ assert.equal(plantHere(s,2,2,'pumpkin'),true);
+ assert.equal(s.grid[2][2],p);
+ assert.equal(p.hp,p.maxHp);
+ assert.equal(p.cover,0);
+ assert.equal(p.pumpkinShell,false);
+});
+test('a destroyed outer shell can be replaced without healing the occupant',()=>{
+ const s=generous('pumpkin','pea');
+ assert.ok(plantHere(s,2,2,'pumpkin'));
+ assert.ok(plantHere(s,2,2,'pea'));
+ const p=s.grid[2][2];p.cover=0;p.hp=80;s.cooldowns.pumpkin=0;
+ assert.ok(plantHere(s,2,2,'pumpkin'));
+ assert.equal(p.cover,4000);assert.equal(p.hp,80);
+});
 test('planting into an existing pumpkin keeps independent 4000 HP armor',()=>{
  const s=generous('pumpkin','pea');
  assert.equal(plantHere(s,2,2,'pumpkin'),true);

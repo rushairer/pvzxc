@@ -59,26 +59,37 @@ export function plantHere(s,row,col,id,options={}){
   particles(s,center(row,col).x,center(row,col).y,'#bca17c',24);return true;
  }
  const fusion=cur?recipeFor(cur.id,item.id):null;
+ // Fusion Wiki: the pumpkin repair skill requires strictly more than 1/3 damage.
+ // Existing outer shells are repaired independently of their occupants; only
+ // explicitly marked pumpkin-family plants use their own HP for this repair.
+ if(item.id==='pumpkin'&&cur&&(!options.forceFusion||!fusion)){
+   const fitted=cur.pumpkinShell&&cur.cover>0;
+   const native=!fitted&&getPlant(cur.id)?.pumpkin;
+   if(fitted||native){
+     const max=fitted?getPlant('pumpkin').hp:cur.maxHp;
+     const current=fitted?cur.cover:cur.hp;
+     if(current*3>=max*2){message(s,'南瓜受损超过三分之一后才可修补');return false;}
+     if(fitted)cur.cover=max;
+     else cur.hp=max;
+     s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
+     const {x,y}=center(row,col);particles(s,x,y-22,'#ffba6c',18);
+     message(s,'南瓜护甲修补完成');return true;
+   }
+ }
  // The pumpkin is an outer shell unless Shift explicitly requests a fusion.
  if(cur?.id==='pumpkin'&&!options.forceFusion){
-   if(item.id==='pumpkin'){
-     if(cur.hp>=cur.maxHp){message(s,'南瓜护甲已经完好');return false;}
-     cur.hp=cur.maxHp;
-     message(s,'南瓜护甲修补完成');
-   }else{
-     const inside=createPlant(item,item.inputs||[item.id]);
-     inside.cover=Math.max(cur.hp,item.coverOnPlant||0);
-     inside.pumpkinShell=true;
-     inside.platform=cur.platform||inside.platform;
-     s.grid[row][col]=inside;
-     message(s,'已将'+item.name+'种进南瓜');
-   }
+   const inside=createPlant(item,item.inputs||[item.id]);
+   inside.cover=Math.max(cur.hp,item.coverOnPlant||0);
+   inside.pumpkinShell=true;
+   inside.platform=cur.platform||inside.platform;
+   s.grid[row][col]=inside;
+   message(s,'已将'+item.name+'种进南瓜');
    s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
    const {x,y}=center(row,col);particles(s,x,y-22,'#ffba6c',18);
    return true;
  }
  if(item.id==='pumpkin'&&cur&&!fusion){
-   const max=4000;
+   const max=getPlant('pumpkin').hp;
    if(cur.cover>=max){message(s,'南瓜护甲已经完好');return false;}
    cur.cover=max;cur.pumpkinShell=true;s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
    const {x,y}=center(row,col);particles(s,x,y,'#ffba6c',18);

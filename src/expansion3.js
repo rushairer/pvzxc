@@ -10,7 +10,7 @@ export const THIRD_WAVE_SEEDS = [
  {id:'cactus',name:'仙人掌',icon:'cactus',cost:125,cooldown:7.5,hp:300,damage:20,interval:1.5,antiAir:true,desc:'发射尖刺；优先攻击气球僵尸。'},
  {id:'blover',name:'三叶草',icon:'blover',cost:100,cooldown:15,hp:300,instant:{kind:'wind',delay:1},desc:'吹走气球僵尸，释放全屏风流效果。'},
  {id:'starfruit',name:'杨桃',icon:'starfruit',cost:125,cooldown:7.5,hp:300,damage:20,interval:1.5,star:true,desc:'朝左、上、下、右上、右下五个方向射星星。'},
- {id:'pumpkin',name:'南瓜',icon:'pumpkin',cost:125,cooldown:30,hp:4000,pumpkin:true,desc:'给本格植物套上4000韧性护甲；再次种植可修补受损护甲。'},
+ {id:'pumpkin',name:'南瓜',icon:'pumpkin',cost:125,cooldown:30,hp:4000,pumpkin:true,desc:'给本格植物套上4000韧性护甲；受损超过三分之一时，再种南瓜可完全修补。'},
  {id:'magnet',name:'磁力菇',icon:'magnet',cost:100,cooldown:7.5,hp:300,magnet:{interval:15,range:3},desc:'定期吸走附近僵尸的铁桶和铁制防具（简化）。'},
  {id:'kernel',name:'玉米投手',icon:'kernel',cost:100,cooldown:7.5,hp:300,damage:20,interval:3,lob:true,butterChance:.25,butterDamage:40,butterStun:4,desc:'投掷玉米；25%几率黄油定身4秒。'},
  {id:'garlic',name:'大蒜',icon:'garlic',cost:50,cooldown:7.5,hp:400,garlic:true,desc:'被啃咬后让僵尸换行，单次伤害最多15。'},
