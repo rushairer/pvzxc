@@ -546,7 +546,7 @@ export function drawScene(c,s,options){
    const x=B.x+(col+.5)*B.cw,y=B.y+(row+.64)*B.ch;
    plantContactShadow(c,x,y+12,.99,p.parts?.length||1);
    const spec=options.getPlant(p.id);
-   const support=!spec?.platform&&options.getPlant(p.platform==='roof'?'flowerpot':p.platform==='water'?'lilypad':null);
+   const support=!spec?.platform&&options.getPlant(p.platform==='roof'?(p.platformPlantId==='v6-wall-flowerpot'?p.platformPlantId:'flowerpot'):p.platform==='water'?'lilypad':null);
    if(support){
     // Draw the existing original-art platform below its passenger.
     paintPlant(c,{...support,parts:[support.id],age:p.age},x,y+12,.91,s.t);

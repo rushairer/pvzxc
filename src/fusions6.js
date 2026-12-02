@@ -141,6 +141,10 @@ const BASE={
 };
 function build(row){
  const [id,name,base,ingredient,icon]=row;
+ // Fusion Wiki Seed.1311: a defensive carrier, not a shooting Wall-nut.
+ if(id==='v6-wall-flowerpot')return {id,name,inputs:['flowerpot','wall'],ordered:true,icon,
+  hp:300,cost:75,cooldown:30,platform:'roof',low:true,passengerDamageScale:.8,
+  approximate:true,source:'wiki-formula',desc:'坚果花盆：为上方植物提供20%减伤；熔岩地形尚未实现。'};
  const trait=TRAITS[ingredient]||{},stats={...BASE[base],...trait};
  if(base==='wall'&&ingredient==='tallnut')stats.hp=9000;
  if(base==='wall'&&ingredient==='spikerock')stats.hp=5800;

@@ -26,8 +26,11 @@ function worldPlant(p){
  if(p.platform==='water'||p.platform==='roof'){
   base.platform=p.platform;
   if(!getPlant(p.id)?.platform){
-   const spec=getPlant(p.platform==='water'?'lilypad':'flowerpot');
-   base.platformHp=number(p.platformHp,spec.hp,1,spec.hp);
+   const nut=p.platform==='roof'&&p.platformPlantId==='v6-wall-flowerpot';
+   const spec=getPlant(nut?'v6-wall-flowerpot':p.platform==='water'?'lilypad':'flowerpot');
+   const maxHp=nut?number(p.platformMaxHp,spec.hp,spec.hp,1e7):spec.hp;
+   if(nut){base.platformPlantId=spec.id;base.platformMaxHp=maxHp;}
+   base.platformHp=number(p.platformHp,spec.hp,1,maxHp);
   }
  }
  base.hp=number(p.hp,base.hp,1,base.maxHp);

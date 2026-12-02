@@ -38,22 +38,38 @@ function icyCell(s,row,col){
 // Base platforms are separate from their passenger, even though the legacy
 // grid keeps a single primary plant per cell. Old saves have no platformHp.
 function platformId(kind){return kind==='roof'?'flowerpot':kind==='water'?'lilypad':null;}
-function attachedPlatform(p){return p?.platform&&!getPlant(p.id)?.platform?platformId(p.platform):null;}
+const NUT_POT='v6-wall-flowerpot';
+function attachedPlatform(p){
+ if(!p?.platform||getPlant(p.id)?.platform)return null;
+ return p.platform==='roof'&&p.platformPlantId===NUT_POT?NUT_POT:platformId(p.platform);
+}
 function copyPlatform(target,source){
- const id=platformId(source?.platform);if(!id)return;
+ const base=platformId(source?.platform);if(!base)return;
+ const standalone=!!getPlant(source.id)?.platform;
+ const id=standalone?(source.id===NUT_POT?NUT_POT:base):attachedPlatform(source);
  target.platform=source.platform;
- target.platformHp=getPlant(source.id)?.platform?source.hp:(source.platformHp??getPlant(id).hp);
+ if(id===NUT_POT){
+  target.platformPlantId=id;
+  target.platformMaxHp=standalone?source.maxHp:(source.platformMaxHp??getPlant(id).hp);
+ }else{delete target.platformPlantId;delete target.platformMaxHp;}
+ target.platformHp=standalone?source.hp:(source.platformHp??getPlant(id).hp);
+}
+function bodyDamage(p,amount){
+ return amount*(getPlant(attachedPlatform(p))?.passengerDamageScale??1);
 }
 // A bare pumpkin or basic flowerpot has no main plant. Normal planting
 // (including glove placement) takes precedence over a lower-layer recipe.
 // Lily pads have separate assimilation rules and are deliberately excluded.
 function vacantBody(target,item){
- return !!target&&['pumpkin','flowerpot'].includes(target.id)&&!item.platform&&!item.pumpkin;
+ return !!target&&['pumpkin','flowerpot',NUT_POT].includes(target.id)&&!item.platform&&!item.pumpkin;
 }
 function residualLayers(p){
  const id=attachedPlatform(p);
  const base=id?createPlant(id):null;
- if(base)base.hp=Math.min(base.maxHp,p.platformHp??base.maxHp);
+ if(base){
+  if(id===NUT_POT)base.maxHp=Math.max(base.maxHp,p.platformMaxHp??base.maxHp);
+  base.hp=Math.min(base.maxHp,p.platformHp??base.maxHp);
+ }
  if(p.pumpkinShell&&p.cover>0){
   const shell=createPlant('pumpkin');shell.hp=Math.min(p.cover,shell.maxHp);
   if(base)copyPlatform(shell,base);
@@ -93,6 +109,16 @@ export function plantHere(s,row,col,id,options={}){
   particles(s,center(row,col).x,center(row,col).y,'#bca17c',24);return true;
  }
  const fusion=cur?recipeFor(cur.id,item.id):null;
+ // Body first, then the shell, then the basic pot. Only the verified Nut Pot
+ // upgrade is supported in the independent lower layer. Alt selects it explicitly.
+ const lowerRecipe=attachedPlatform(cur)==='flowerpot'&&cur.id!=='pumpkin'?recipeFor('flowerpot',item.id):null;
+ const shellRecipe=cur?.pumpkinShell&&cur.cover>0?recipeFor('pumpkin',item.id):null;
+ if(lowerRecipe?.id===NUT_POT&&(options.forcePotFusion||(!fusion&&!shellRecipe))){
+  copyPlatform(cur,createPlant(lowerRecipe));
+  s.solved.add(lowerRecipe.id);s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
+  const {x,y}=center(row,col);particles(s,x,y,'#ffe17a',18);
+  message(s,'底座融合成功：'+lowerRecipe.name);return true;
+ }
  // Fusion Wiki: the pumpkin repair skill requires strictly more than 1/3 damage.
  // Existing outer shells are repaired independently of their occupants; only
  // explicitly marked pumpkin-family plants use their own HP for this repair.
@@ -132,7 +158,7 @@ export function plantHere(s,row,col,id,options={}){
  if(cur?.id==='puff'&&item.id==='puff'&&cur.stacks<3){
   cur.stacks++;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;message(s,'小喷菇密植 '+cur.stacks+'/3');return true;
  }
- if(cur&&(!fusion||(!options.forceFusion&&vacantBody(cur,item)))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
+ if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item)))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
    const newPlant=createPlant(item,[item.id]);
    copyPlatform(newPlant,cur);
    if(cur.pumpkinShell){newPlant.pumpkinShell=true;newPlant.cover=Math.max(cur.cover,item.coverOnPlant||0);}
@@ -210,7 +236,7 @@ export function gloveAction(s,row,col){
    s.solved.add(recipe.id);message(s,'手套融合成功：'+recipe.name,3);
    particles(s,x,y-45,'#ffcf78',24);
   }else{
-   if(attachedPlatform(plant)){plant.platform=null;delete plant.platformHp;}
+   if(attachedPlatform(plant)){plant.platform=null;delete plant.platformHp;delete plant.platformPlantId;delete plant.platformMaxHp;}
    if(plant.pumpkinShell){plant.pumpkinShell=false;plant.cover=0;}
    if(barePlatform){
     copyPlatform(plant,other);
@@ -297,7 +323,7 @@ function damagePlantFromSpecial(s,r,c,damage,bypassCover=false){
  if(!bypassCover&&p.cover>0){
   p.cover=Math.max(0,p.cover-damage);
  }else{
-  p.hp-=damage;
+  p.hp-=bodyDamage(p,damage);
   if(p.hp<=0)removePlant(s,r,c,p);
  }
 }
@@ -685,7 +711,7 @@ function advanceZombies(s,dt){
      particles(s,px,z.y-45,'#ffac5d',4);
     }else{
      const was=plant.hp;
-     plant.hp-=hit;
+     plant.hp-=bodyDamage(plant,hit);
      if(spec.hypno){charmZombie(s,z);plant.hp=0;}
      if(spec.sunOnCrack&&Math.floor(was/(plant.maxHp/4))>Math.floor(Math.max(0,plant.hp)/(plant.maxHp/4)))
       addSun(s,px,z.y-55,spec.sunOnCrack);
