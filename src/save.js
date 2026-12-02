@@ -1,6 +1,7 @@
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,newGame,ZOMBIE_TYPES} from './engine.js';
+import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed} from './zomboni-motion.js';
 
 export const SAVE_VERSION=1;
 export const SAVE_PREFIX='pvzxc.endless.v1.';
@@ -32,6 +33,8 @@ function worldPlant(p){
 function worldZombie(z,index){
  if(!z||typeof z.type!=='string'||!ZOMBIE_TYPES[z.type])return null;
  const spec=ZOMBIE_TYPES[z.type];
+ // Legacy cars have no individual spawn timestamp: resume cruising rather than grant a new boost.
+ const entryLeft=number(z.zomboniEntryLeft,0,0,ZOMBONI_ENTRY_SECONDS);
  return {...asObject(z),id:integer(z.id,index),type:z.type,row:integer(z.row,0,0,4),
   x:number(z.x,1400,-100,1700),y:0,hp:number(z.hp,spec.hp,-1e4,1e7),
   maxHp:number(z.maxHp,spec.hp,1,1e7),speed:number(z.speed,spec.speed,0,200),
@@ -43,6 +46,7 @@ function worldZombie(z,index){
   garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
   specialTimer:number(z.specialTimer,2,-5,60),anim:number(z.anim,0,0,1e7),
   crushCell:integer(z.crushCell,-1,-1,BOARD.rows*BOARD.cols-1),
+  ...(z.type==='zomboni'?{zomboniEntryLeft:entryLeft,speed:zomboniSpeed(BOARD.cw,entryLeft),baseSpeed:zomboniSpeed(BOARD.cw)}:{}),
   charmed:!!z.charmed,airborne:!!z.airborne,dead:false};
 }
 function projectile(b){

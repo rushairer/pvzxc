@@ -4,6 +4,7 @@ export const BOARD={x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108};
 import {CLASSIC_ZOMBIES} from './classic.js';
 import {applySpecialZombie,pickEndlessEnemy} from './zombie-special.js';
 import {ZOMBIE_DEATH_DURATION} from './animation.js';
+import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed,advanceZomboniMotion} from './zomboni-motion.js';
 export const ENDLESS={name:'融合无尽',initialSun:500,waveDuration:34,initialSpawn:9,minimumSpawn:1.25};
 export const ZOMBIE_TYPES=CLASSIC_ZOMBIES;
 const controlImmune=z=>!!ZOMBIE_TYPES[z.type]?.coldAndButterImmune;
@@ -214,8 +215,11 @@ export function collectAt(s,x,y){
 export function spawn(s,row,type='normal',x=1418){
  const spec=ZOMBIE_TYPES[type]||ZOMBIE_TYPES.normal;
  const actualRow=Math.min(4,Math.max(0,Math.trunc(row)));
+ const isZomboni=type==='zomboni';
  s.zombies.push({id:s.uid++,row:actualRow,x,y:BOARD.y+(actualRow+.55)*BOARD.ch,type,
-  hp:spec.hp,maxHp:spec.hp,speed:spec.speed,baseSpeed:spec.speed,
+  hp:spec.hp,maxHp:spec.hp,speed:isZomboni?zomboniSpeed(BOARD.cw,ZOMBONI_ENTRY_SECONDS):spec.speed,
+  baseSpeed:isZomboni?zomboniSpeed(BOARD.cw):spec.speed,
+  ...(isZomboni?{zomboniEntryLeft:ZOMBONI_ENTRY_SECONDS}:{}),
   airborne:!!spec.airborne,charmed:false,armor:spec.armor||0,attack:spec.attack,period:spec.period,
   biting:0,slow:0,burn:0,dead:false,anim:rnd(0,6),eating:false,hitFx:0,biteFx:0,specialTimer:spec.bungee?.5:spec.summon?4:spec.catapult?2.6:3,
   jumped:false,returning:false,thrown:false,summoned:0,iceDamage:0,shield:!!spec.shield});
@@ -656,7 +660,11 @@ function advanceZombies(s,dt){
      particles(s,z.x,z.y-48,'#e9c394',6);
     }
    }
-  }else{z.biting=0;z.x-=z.speed*(z.slow>0?.5:1)*dt;}
+  }else{
+   z.biting=0;
+   if(z.type==='zomboni')advanceZomboniMotion(z,dt,BOARD.cw);
+   else z.x-=z.speed*(z.slow>0?.5:1)*dt;
+  }
   if(z.x<BOARD.x-30&&s.mowers[z.row]&&!z.charmed){
    s.mowers[z.row]=false;s.shake=16;
    for(const other of s.zombies)if(other.row===z.row)other.hp=0;

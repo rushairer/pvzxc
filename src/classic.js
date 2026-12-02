@@ -39,7 +39,7 @@ export const CLASSIC_ZOMBIES={
  backup:{name:'伴舞僵尸',hp:270,speed:19,attack:100,period:1},
  ducky:{name:'鸭子救生圈僵尸',hp:270,speed:20,attack:100,period:1,water:true},
  snorkel:{name:'潜水僵尸',hp:330,speed:21,attack:100,period:1,water:true,submerged:true},
- zomboni:{name:'冰车僵尸',hp:1350,speed:29,attack:180,period:.8,crush:true,iceTrail:true,coldAndButterImmune:true,blocksFirePeaSplash:true},
+ zomboni:{name:'冰车僵尸',hp:1350,speed:17.55,attack:180,period:.8,crush:true,iceTrail:true,coldAndButterImmune:true,blocksFirePeaSplash:true},
  bobsled:{name:'雪橇车僵尸',hp:650,speed:34,attack:80,period:.8,iceOnly:true,crew:3},
  dolphin:{name:'海豚骑士僵尸',hp:420,speed:33,attack:100,period:1,water:true,jump:true},
  jack:{name:'玩偶匣僵尸',hp:500,speed:26,attack:100,period:1,jack:true},
