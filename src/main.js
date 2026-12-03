@@ -255,7 +255,7 @@ function canvasAction(x,y,forceFusion=false,forcePotFusion=false){
  const col=Math.floor((x-BOARD.x)/BOARD.cw),row=Math.floor((y-BOARD.y)/BOARD.ch);
  if(col>=0&&col<9&&row>=0&&row<5){
   const before=game.grid[row][col];
-  if(game.tool==='glove'){if(gloveAction(game,row,col))tone(760);return;}
+  if(game.tool==='glove'){if(gloveAction(game,row,col,{forceFusion,forcePotFusion}))tone(760);return;}
   if(plantHere(game,row,col,game.selected,{forceFusion,forcePotFusion}))tone(before?820:540);
  }
 }

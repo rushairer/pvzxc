@@ -221,7 +221,7 @@ export function cancelTool(s){s.tool='seed';s.shovel=false;s.glovePickup=null;s.
 function emptyCell(s,row,col){
  return row>=0&&row<BOARD.rows&&col>=0&&col<BOARD.cols&&!s.grid[row][col]&&!s.graves?.some(g=>g.row===row&&g.col===col)&&!s.craters.some(k=>k.row===row&&k.col===col&&k.life>0);
 }
-export function gloveAction(s,row,col){
+export function gloveAction(s,row,col,options={}){
  if(s.phase!=='playing'||s.paused||s.tool!=='glove')return false;
  if(row<0||row>=BOARD.rows||col<0||col>=BOARD.cols)return false;
  const mode=s.gloveMode||'plant',cooldown=s.gloveCooldown?.[mode]||0;
@@ -246,11 +246,24 @@ export function gloveAction(s,row,col){
   const recipe=other&&!emptyBody?recipeFor(other.id,plant.id):null;
   const barePlatform=other&&getPlant(other.id)?.platform;
   const bareShell=emptyBody&&(other.id==='pumpkin'||other.id===GARLIC_SHELL);
-  if(other&&!recipe&&!bareShell&&(!barePlatform||movingSpec.platform)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
+  // Mirror the verified 3.2+ layer order for moved materials as well as cards.
+  // Only the two already verified independent layer recipes are executable.
+  const shellRecipe=other&&!emptyBody&&other.pumpkinShell&&other.cover>0?recipeFor(shellId(other),plant.id):null;
+  const lowerRecipe=other&&!emptyBody&&attachedPlatform(other)==='flowerpot'?recipeFor('flowerpot',plant.id):null;
+  const fuseShell=shellRecipe?.id===GARLIC_SHELL&&!options.forcePotFusion&&(options.forceFusion||!recipe);
+  const fusePot=lowerRecipe?.id===NUT_POT&&(options.forcePotFusion||(!recipe&&!shellRecipe));
+  if(other&&!recipe&&!bareShell&&!fuseShell&&!fusePot&&(!barePlatform||movingSpec.platform)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
   // Do not move or discard the support and fitted shell when moving a passenger.
   // Validate destination first so a rejected move never mutates either cell.
   const remains=residualLayers(plant);
-  if(recipe){
+  if(fuseShell||fusePot){
+   const layerRecipe=fuseShell?shellRecipe:lowerRecipe;
+   if(fuseShell){other.shellPlantId=GARLIC_SHELL;other.cover=layerRecipe.hp;}
+   else copyPlatform(other,createPlant(layerRecipe));
+   s.solved.add(layerRecipe.id);
+   message(s,'手套融合成功：'+layerRecipe.name,3);
+   particles(s,x,y-45,'#ffcf78',24);
+  }else if(recipe){
    const result=createPlant(recipe,[...other.parts,...plant.parts]);
    if(attachedPlatform(other))copyPlatform(result,other);
    if(other.pumpkinShell&&other.cover>0)copyShell(result,other);
