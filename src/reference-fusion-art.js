@@ -1,0 +1,111 @@
+// Original vector redraws of three documented Fusion silhouettes.
+// Reference images are used for visual comparison only, not embedded or traced.
+const TAU=Math.PI*2;
+export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun']);
+const outline='#354325';
+function ellipse(c,x,y,rx,ry,fill,stroke=outline,width=2.4,angle=0){
+ c.beginPath();c.ellipse(x,y,rx,ry,angle,0,TAU);c.fillStyle=fill;c.fill();
+ if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+}
+function radial(c,x,y,r,a,b,d){
+ const g=c.createRadialGradient(x-r*.3,y-r*.35,1,x,y,r);
+ g.addColorStop(0,a);g.addColorStop(.68,b);g.addColorStop(1,d);return g;
+}
+function line(c,points,color,width=2){
+ c.beginPath();c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p);
+ c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.stroke();
+}
+function stem(c,x,y){
+ c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(x*.65,-23,x,y);
+ c.strokeStyle='#2c602a';c.lineWidth=9;c.lineCap='round';c.stroke();
+ c.strokeStyle='#76ad3d';c.lineWidth=4;c.stroke();
+}
+function leaf(c,x,y,side){
+ c.save();c.translate(x,y);c.scale(side,1);
+ c.beginPath();c.moveTo(0,0);c.bezierCurveTo(10,-23,36,-27,43,-8);
+ c.bezierCurveTo(40,7,17,12,0,0);c.closePath();
+ c.fillStyle=radial(c,19,-8,32,'#b4e86a','#62b838','#32832c');c.fill();
+ c.strokeStyle='#285629';c.lineWidth=2.4;c.stroke();
+ line(c,[[3,0],[20,-6],[34,-10]],'#387b2f',1.8);c.restore();
+}
+function roots(c){leaf(c,0,-4,-1);leaf(c,0,-3,1);}
+function flower(c,x,y,size){
+ c.save();c.translate(x,y);c.scale(size,size);
+ for(let i=0;i<12;i++){
+  const a=i*TAU/12;
+  ellipse(c,Math.cos(a)*24,Math.sin(a)*24,7,12,'#f9cb3f','#835326',1.8,a-Math.PI/2);
+ }
+ ellipse(c,0,0,22,21,radial(c,0,0,25,'#e4ad60','#b87832','#8c5427'),'#734525',2);
+ for(const ex of [-8,8]){
+  ellipse(c,ex,-3,2.6,5,'#332a20',null);
+  ellipse(c,ex-1,-5,1,1.6,'#fff2ca',null);
+ }
+ c.beginPath();c.moveTo(-10,7);c.quadraticCurveTo(0,16,11,6);
+ c.strokeStyle='#6d4328';c.lineWidth=2.2;c.stroke();c.restore();
+}
+function muzzle(c,x,y,rx,ry,light,base,dark){
+ ellipse(c,x,y,rx,ry,radial(c,x,y,ry*1.2,light,base,dark),'#57441e',2.4);
+ ellipse(c,x+1,y,rx*.55,ry*.74,'#48371f','#8b6528',1.3);
+ ellipse(c,x-2,y-ry*.64,rx*.33,2,'#fff0af',null);
+}
+function solarHead(c,x,y,attack){
+ c.save();c.translate(x-attack*3,y);c.scale(1+attack*.055,1-attack*.035);
+ // The gold cannon is a distinct organ, not a green pea sprite over a sunflower.
+ c.beginPath();c.moveTo(-25,-7);c.bezierCurveTo(-32,-32,4,-40,25,-15);
+ c.quadraticCurveTo(31,-13,37,-19);c.lineTo(39,15);
+ c.quadraticCurveTo(28,9,24,16);c.bezierCurveTo(4,32,-27,22,-25,-7);c.closePath();
+ c.fillStyle=radial(c,0,-4,42,'#fff49a','#eacb35','#a88a19');c.fill();
+ c.strokeStyle='#62521e';c.lineWidth=2.5;c.stroke();
+ ellipse(c,-10,-16,9,4,'#fff6bd',null,0,-.4);
+ ellipse(c,7,-9,3.5,5.6,'#3a3921',null);
+ ellipse(c,19,-13,2.8,4.5,'#3a3921',null);
+ ellipse(c,6,-11,1.2,1.7,'#fff9dc',null);
+ muzzle(c,39,0,9,19,'#fff5a0','#e2ad28','#9d721a');c.restore();
+}
+function solarPea(c,p,bob){
+ stem(c,-23,-48+bob);stem(c,8,-78+bob);roots(c);
+ flower(c,-24,-52+bob,.82);
+ solarHead(c,9,-81+bob,Math.max(0,Math.min(1,(p.attackFx||0)/.24)));
+}
+function twinSun(c,p,bob){
+ stem(c,-23,-58+bob);stem(c,21,-81-bob*.35);roots(c);
+ flower(c,-23,-59+bob,.82);flower(c,21,-82-bob*.35,.91);
+}
+function nutShooter(c,p,bob){
+ // One shell with an integrated tan nozzle, no extra green pea head.
+ c.save();c.translate(0,bob*.28);
+ const g=radial(c,-2,-49,67,'#f5db91','#c69b52','#8a5c2d');
+ c.beginPath();c.moveTo(-40,-13);c.bezierCurveTo(-47,-44,-37,-89,-15,-104);
+ c.bezierCurveTo(10,-120,31,-94,37,-71);c.bezierCurveTo(48,-39,37,-7,18,0);
+ c.bezierCurveTo(-4,8,-30,4,-40,-13);c.closePath();
+ c.fillStyle=g;c.fill();c.strokeStyle='#61452b';c.lineWidth=3;c.stroke();
+ c.beginPath();c.moveTo(-18,-100);c.bezierCurveTo(-40,-65,-30,-24,-19,-3);
+ c.strokeStyle='#906132';c.lineWidth=3;c.stroke();
+ for(const [x,y] of [[-26,-60],[-22,-32],[-10,-17],[7,-43],[16,-13],[1,-96]]){
+  c.beginPath();c.moveTo(x-5,y-3);c.quadraticCurveTo(x,y+4,x+5,y-1);
+  c.strokeStyle='#a6793e';c.lineWidth=1.8;c.stroke();
+ }
+ // Neck and rim share the walnut material instead of a detached pea.
+ c.beginPath();c.moveTo(18,-91);c.quadraticCurveTo(30,-87,43,-94);
+ c.lineTo(45,-56);c.quadraticCurveTo(32,-66,20,-67);c.closePath();
+ c.fillStyle=radial(c,28,-80,30,'#f7d991','#cc9b50','#96632c');c.fill();
+ c.strokeStyle='#6b492a';c.lineWidth=2;c.stroke();
+ ellipse(c,-6,-80,7.5,10,'#fff3cf','#8d653a',1.8,-.2);
+ ellipse(c,10,-87,6,8,'#fff3cf','#8d653a',1.6,-.2);
+ ellipse(c,-3,-80,2.4,4,'#342e24',null);
+ ellipse(c,12,-87,2.1,3.5,'#342e24',null);
+ muzzle(c,45,-75,10,20,'#ffe6a4','#ce9a50','#8b5e32');
+ const ratio=Number.isFinite(p.hp)&&p.maxHp>0?p.hp/p.maxHp:1;
+ if(ratio<2/3)line(c,[[-26,-97],[-20,-80],[-28,-68],[-16,-55]],'#78502b',2.5);
+ if(ratio<1/3)line(c,[[18,-5],[9,-20],[19,-32],[8,-43],[15,-60]],'#68452a',3);
+ c.restore();
+}
+export function drawReferenceFusion(c,p,time=0){
+ if(!REFERENCE_FUSION_IDS.includes(p?.id))return false;
+ const bob=Math.sin((p.age??time)*2.2)*1.6;
+ c.save();
+ if(p.id==='solar-pea')solarPea(c,p,bob);
+ else if(p.id==='pea-nut')nutShooter(c,p,bob);
+ else twinSun(c,p,bob);
+ c.restore();return true;
+}

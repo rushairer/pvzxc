@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {REFERENCE_FUSION_IDS,drawReferenceFusion} from '../src/reference-fusion-art.js';
+import {createPlant,recipeFor} from '../src/model.js';
+import {readFileSync} from 'node:fs';
+function recording(){
+ const calls=[];let depth=0;
+ const methods=['beginPath','closePath','ellipse','fill','stroke','moveTo','lineTo','quadraticCurveTo','bezierCurveTo','translate','scale'];
+ const c=Object.fromEntries(methods.map(k=>[k,(...a)=>calls.push([k,...a])]));
+ c.save=()=>{depth++;};c.restore=()=>{depth--;assert.ok(depth>=0);};
+ c.createRadialGradient=()=>({addColorStop(){}});
+ c.drawImage=()=>assert.fail('reference drawing must not use a raster asset');
+ return {c,calls,depth:()=>depth};
+}
+test('three known fusion IDs have independent asset-free vector drawings',()=>{
+ const shapes=[];
+ for(const id of REFERENCE_FUSION_IDS){
+  const r=recording();assert.equal(drawReferenceFusion(r.c,createPlant(id),1),true);
+  assert.equal(r.depth(),0);assert.ok(r.calls.length>30);shapes.push(JSON.stringify(r.calls));
+ }
+ assert.equal(new Set(shapes).size,3);
+});
+test('only exact IDs select the new art; unrelated plants retain fallback',()=>{
+ const r=recording();assert.equal(drawReferenceFusion(r.c,createPlant('pea')),false);
+ assert.equal(drawReferenceFusion(r.c,{id:'unknown',icon:'pea-sun'}),false);
+ assert.equal(r.calls.length,0);
+});
+test('nut silhouette acquires additional crack strokes at each damage threshold',()=>{
+ const p=createPlant('pea-nut');
+ const count=hp=>{p.hp=hp;const r=recording();drawReferenceFusion(r.c,p);return r.calls.filter(x=>x[0]==='stroke').length;};
+ assert.ok(count(2000)>count(4000));assert.ok(count(1000)>count(2000));
+});
+test('recipe identity selects the same visual for direct and fused plants',()=>{
+ for(const [a,b,id] of [['pea','sun','solar-pea'],['pea','wall','pea-nut'],['sun','sun','twin-sun']]){
+  const spec=recipeFor(a,b);assert.equal(spec.id,id);
+  const a1=recording(),a2=recording();
+  drawReferenceFusion(a1.c,createPlant(id));drawReferenceFusion(a2.c,createPlant(spec,[a,b]));
+  assert.deepEqual(a1.calls,a2.calls);
+ }
+});
+test('shared paint path prioritizes dedicated art before atlas and suppresses overlays',()=>{
+ const source=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
+ assert.ok(source.includes('const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite'));
+ assert.ok(source.includes('if(p.parts?.length>1&&!dedicated&&!drawFusionSpriteParts'));
+});
