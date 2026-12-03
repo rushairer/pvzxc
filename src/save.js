@@ -37,6 +37,7 @@ function worldPlant(p){
  // Advanced fusion shields can exceed the classic pumpkin's 4000 HP.
  // Retain the legitimate maximum while rejecting implausible/corrupt values.
  base.cover=number(p.cover,0,0,Math.max(4000,getPlant(p.id)?.coverOnPlant||0));
+ if(base.pumpkinShell&&base.cover>0&&p.shellPlantId==='garlic-pumpkin')base.shellPlantId=p.shellPlantId;
  return base;
 }
 function worldZombie(z,index){

@@ -555,7 +555,7 @@ export function drawScene(c,s,options){
    if(p.cover>0){
     c.save();c.globalAlpha=.56;
     drawPumpkinCover(c,x,y,p.cover);c.restore();
-    text(c,'🛡',x+35,y-30,18,'#fff3ca','900','center');
+    text(c,p.pumpkinShell&&p.shellPlantId==='garlic-pumpkin'?'蒜':'🛡',x+35,y-30,18,'#fff3ca','900','center');
    }
    if(p.hp<p.maxHp){
     box(c,x-31,y+10,62,6,3,'#30352a');

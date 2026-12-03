@@ -39,6 +39,15 @@ function icyCell(s,row,col){
 // grid keeps a single primary plant per cell. Old saves have no platformHp.
 function platformId(kind){return kind==='roof'?'flowerpot':kind==='water'?'lilypad':null;}
 const NUT_POT='v6-wall-flowerpot';
+// Only the verified garlic shell is represented as an independent fusion so far.
+const GARLIC_SHELL='garlic-pumpkin';
+function shellId(p){return p?.shellPlantId===GARLIC_SHELL?GARLIC_SHELL:'pumpkin';}
+function copyShell(target,source,bare=false){
+ target.pumpkinShell=true;
+ target.cover=bare?source.hp:source.cover;
+ if((bare?source.id:shellId(source))===GARLIC_SHELL)target.shellPlantId=GARLIC_SHELL;
+ else delete target.shellPlantId;
+}
 function attachedPlatform(p){
  if(!p?.platform||getPlant(p.id)?.platform)return null;
  return p.platform==='roof'&&p.platformPlantId===NUT_POT?NUT_POT:platformId(p.platform);
@@ -61,7 +70,7 @@ function bodyDamage(p,amount){
 // (including glove placement) takes precedence over a lower-layer recipe.
 // Lily pads have separate assimilation rules and are deliberately excluded.
 function vacantBody(target,item){
- return !!target&&['pumpkin','flowerpot',NUT_POT].includes(target.id)&&!item.platform&&!item.pumpkin;
+ return !!target&&['pumpkin',GARLIC_SHELL,'flowerpot',NUT_POT].includes(target.id)&&!item.platform&&!item.pumpkin;
 }
 function residualLayers(p){
  const id=attachedPlatform(p);
@@ -71,7 +80,7 @@ function residualLayers(p){
   base.hp=Math.min(base.maxHp,p.platformHp??base.maxHp);
  }
  if(p.pumpkinShell&&p.cover>0){
-  const shell=createPlant('pumpkin');shell.hp=Math.min(p.cover,shell.maxHp);
+  const shell=createPlant(shellId(p));shell.hp=Math.min(p.cover,shell.maxHp);
   if(base)copyPlatform(shell,base);
   return shell;
  }
@@ -112,7 +121,21 @@ export function plantHere(s,row,col,id,options={}){
  // Body first, then the shell, then the basic pot. Only the verified Nut Pot
  // upgrade is supported in the independent lower layer. Alt selects it explicitly.
  const lowerRecipe=attachedPlatform(cur)==='flowerpot'&&cur.id!=='pumpkin'?recipeFor('flowerpot',item.id):null;
- const shellRecipe=cur?.pumpkinShell&&cur.cover>0?recipeFor('pumpkin',item.id):null;
+ const shellRecipe=cur?.pumpkinShell&&cur.cover>0?recipeFor(shellId(cur),item.id):null;
+ // A real body recipe wins unless the player explicitly selects the shell.
+ // The garlic recipe is ordered pumpkin -> garlic; other shell families remain pending.
+ if(shellRecipe?.id===GARLIC_SHELL&&!options.forcePotFusion&&(options.forceFusion||!fusion)){
+  cur.shellPlantId=GARLIC_SHELL;cur.cover=shellRecipe.hp;
+  s.solved.add(shellRecipe.id);s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
+  const {x,y}=center(row,col);particles(s,x,y,'#d9e6a3',18);
+  message(s,'外壳融合成功：'+shellRecipe.name);return true;
+ }
+ // A directly selected garlic shell may be fitted around a vacant outer layer.
+ if(cur&&item.id===GARLIC_SHELL&&!fusion&&!cur.cover&&!getPlant(cur.id)?.pumpkin&&!getPlant(cur.id)?.platform){
+  copyShell(cur,createPlant(item),true);
+  s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
+  message(s,'大蒜南瓜护甲装配完成');return true;
+ }
  if(lowerRecipe?.id===NUT_POT&&(options.forcePotFusion||(!fusion&&!shellRecipe))){
   copyPlatform(cur,createPlant(lowerRecipe));
   s.solved.add(lowerRecipe.id);s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
@@ -126,7 +149,7 @@ export function plantHere(s,row,col,id,options={}){
    const fitted=cur.pumpkinShell&&cur.cover>0;
    const native=!fitted&&getPlant(cur.id)?.pumpkin;
    if(fitted||native){
-     const max=fitted?getPlant('pumpkin').hp:cur.maxHp;
+     const max=fitted?getPlant(shellId(cur)).hp:cur.maxHp;
      const current=fitted?cur.cover:cur.hp;
      if(current*3>=max*2){message(s,'南瓜受损超过三分之一后才可修补');return false;}
      if(fitted)cur.cover=max;
@@ -137,10 +160,10 @@ export function plantHere(s,row,col,id,options={}){
    }
  }
  // The pumpkin is an outer shell unless Shift explicitly requests a fusion.
- if(cur?.id==='pumpkin'&&!options.forceFusion){
+ if((cur?.id==='pumpkin'||(cur?.id===GARLIC_SHELL&&vacantBody(cur,item)))&&!options.forceFusion){
    const inside=createPlant(item,item.inputs||[item.id]);
-   inside.cover=Math.max(cur.hp,item.coverOnPlant||0);
-   inside.pumpkinShell=true;
+   copyShell(inside,cur,true);
+   inside.cover=Math.max(inside.cover,item.coverOnPlant||0);
    if(cur.platform)copyPlatform(inside,cur);
    s.grid[row][col]=inside;
    message(s,'已将'+item.name+'种进南瓜');
@@ -151,7 +174,7 @@ export function plantHere(s,row,col,id,options={}){
  if(item.id==='pumpkin'&&cur&&!fusion){
    const max=getPlant('pumpkin').hp;
    if(cur.cover>=max){message(s,'南瓜护甲已经完好');return false;}
-   cur.cover=max;cur.pumpkinShell=true;s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
+   cur.cover=max;cur.pumpkinShell=true;delete cur.shellPlantId;s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
    const {x,y}=center(row,col);particles(s,x,y,'#ffba6c',18);
    message(s,'南瓜护甲装配完成');return true;
  }
@@ -161,13 +184,13 @@ export function plantHere(s,row,col,id,options={}){
  if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item)))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
    const newPlant=createPlant(item,[item.id]);
    copyPlatform(newPlant,cur);
-   if(cur.pumpkinShell){newPlant.pumpkinShell=true;newPlant.cover=Math.max(cur.cover,item.coverOnPlant||0);}
+   if(cur.pumpkinShell&&cur.cover>0){copyShell(newPlant,cur);newPlant.cover=Math.max(newPlant.cover,item.coverOnPlant||0);}
    s.grid[row][col]=newPlant;
    s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;return true;
  }
  if(cur&&!fusion){message(s,'这两种植物没有对应融合配方',3);return false;}
  const created=createPlant(fusion||item,cur?[...cur.parts,item.id]:(item.inputs||[item.id]));
- if(cur?.pumpkinShell){created.pumpkinShell=true;created.cover=cur.cover;}
+ if(cur?.pumpkinShell&&cur.cover>0)copyShell(created,cur);
  if(attachedPlatform(cur))copyPlatform(created,cur);
  if(fusion){
    // Fusion inherits the surviving existing plant's damage and planting age only where appropriate.
@@ -222,7 +245,7 @@ export function gloveAction(s,row,col){
   const emptyBody=vacantBody(other,movingSpec);
   const recipe=other&&!emptyBody?recipeFor(other.id,plant.id):null;
   const barePlatform=other&&getPlant(other.id)?.platform;
-  const bareShell=emptyBody&&other.id==='pumpkin';
+  const bareShell=emptyBody&&(other.id==='pumpkin'||other.id===GARLIC_SHELL);
   if(other&&!recipe&&!bareShell&&(!barePlatform||movingSpec.platform)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
   // Do not move or discard the support and fitted shell when moving a passenger.
   // Validate destination first so a rejected move never mutates either cell.
@@ -230,22 +253,21 @@ export function gloveAction(s,row,col){
   if(recipe){
    const result=createPlant(recipe,[...other.parts,...plant.parts]);
    if(attachedPlatform(other))copyPlatform(result,other);
-   if(other.pumpkinShell&&other.cover>0){result.pumpkinShell=true;result.cover=other.cover;}
+   if(other.pumpkinShell&&other.cover>0)copyShell(result,other);
    result.cover=Math.max(result.cover,recipe.coverOnPlant||0);
    s.grid[row][col]=result;
    s.solved.add(recipe.id);message(s,'手套融合成功：'+recipe.name,3);
    particles(s,x,y-45,'#ffcf78',24);
   }else{
    if(attachedPlatform(plant)){plant.platform=null;delete plant.platformHp;delete plant.platformPlantId;delete plant.platformMaxHp;}
-   if(plant.pumpkinShell){plant.pumpkinShell=false;plant.cover=0;}
+   if(plant.pumpkinShell){plant.pumpkinShell=false;plant.cover=0;delete plant.shellPlantId;}
    if(barePlatform){
     copyPlatform(plant,other);
-    if(other.pumpkinShell&&other.cover>0){plant.pumpkinShell=true;plant.cover=Math.max(plant.cover,other.cover);}
+    if(other.pumpkinShell&&other.cover>0){const prior=plant.cover;copyShell(plant,other);plant.cover=Math.max(prior,plant.cover);}
    }
    if(bareShell){
     if(other.platform)copyPlatform(plant,other);
-    plant.pumpkinShell=true;
-    plant.cover=Math.max(plant.cover,other.hp);
+    const prior=plant.cover;copyShell(plant,other,true);plant.cover=Math.max(prior,plant.cover);
    }
    s.grid[row][col]=plant;
    message(s,'植物搬运完成',2);
@@ -701,9 +723,9 @@ function advanceZombies(s,dt){
    z.eating=true;z.biting-=dt;
    if(z.biting<=0){
     const spec=getPlant(plant.id);
-    // The bite contacts an existing cover, not the protected garlic plant.
-    const bitesBody=!(plant.cover>0);
-    const garlicContact=bitesBody&&spec.garlic;
+    // The bite contacts the active independent shell, not the protected body.
+    const contact=plant.cover>0?getPlant(plant.pumpkinShell?shellId(plant):'pumpkin'):spec;
+    const garlicContact=contact?.garlic;
     const hit=garlicContact?Math.min(15,z.attack):z.attack;
     plant.hurtFx=.26;z.biteFx=.3;
     if(plant.cover>0){
@@ -719,7 +741,7 @@ function advanceZombies(s,dt){
     }
     z.biting=z.period;
     if(garlicContact&&!z.charmed){
-     if(spec.toxicBite)applyToxicBite(z);
+     if(contact.toxicBite)applyToxicBite(z);
      const newRow=z.row===0?1:z.row===BOARD.rows-1?BOARD.rows-2:z.row+(Math.random()<.5?-1:1);
      z.row=newRow;z.y=BOARD.y+(newRow+.55)*BOARD.ch;z.x+=20;
      particles(s,z.x,z.y-48,'#e9c394',6);

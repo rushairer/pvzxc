@@ -34,7 +34,7 @@ export const THIRD_WAVE_RECIPES = [
  fusion('garlic-nut','大蒜坚果',['garlic','wall'],{icon:'garlic-nut',hp:4000,garlic:true,toxicBite:true},'被啃咬时换行，附加1点蒜值及10秒特殊中毒（部分机制近似）。'),
  fusion('garlic-squash','大蒜窝瓜',['garlic','squash'],{icon:'garlic-squash',hp:300,squash:{damage:900,range:1,radius:.74},garlic:true},'压倒敌人时扰乱其行进路线（近似）。'),
  fusion('garlic-kernel','蒜玉米投手',['garlic','kernel'],{icon:'garlic-kernel',hp:300,damage:20,interval:3,lob:true,butterChance:.25,butterDamage:40,butterStun:4,poison:3},'蒜毒玉米和黄油定身（近似）。'),
- fusion('garlic-pumpkin','大蒜南瓜',['pumpkin','garlic'],{icon:'garlic-pumpkin',hp:4000,pumpkin:true,garlic:true,toxicBite:true},'被啃咬时换行，附加1点蒜值及10秒特殊中毒（外壳叠种仍为近似）。',true),
+ fusion('garlic-pumpkin','大蒜南瓜',['pumpkin','garlic'],{icon:'garlic-pumpkin',hp:4000,cost:175,cooldown:30,pumpkin:true,garlic:true,toxicBite:true},'独立外壳；啃咬伤害最多15，令敌人换行并附加1点蒜值及10秒特殊中毒。',true),
  fusion('solar-pumpkin','阳光南瓜',['pumpkin','sun'],{icon:'solar-pumpkin',hp:4000,pumpkin:true,sun:25,sunInterval:25},'保护植物并产阳光（近似）。',true),
  fusion('squash-pumpkin','窝瓜南瓜',['pumpkin','squash'],{icon:'squash-pumpkin',hp:4000,pumpkin:true,miniSquash:{interval:3,damage:225,range:1.1}},'周期性召唤迷你窝瓜（近似）。',true),
  fusion('star-pea','杨桃豌豆射手',['starfruit','pea'],{icon:'star-pea',hp:300,damage:20,interval:1.5,star:true,frontal:true},'星星散射并增加正前方攻击（近似）。'),
