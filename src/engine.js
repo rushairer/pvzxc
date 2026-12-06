@@ -370,11 +370,18 @@ function shoot(s,p,spec,row,col){
  for(const targetRow of rows)for(let k=0;k<count;k++){
   const damage=spec.damage*(edge&&targetRow===row&&spec.edgeCompensation==='double-damage'?2:1);
   const origin=x+35-(count>2?k%2*8:0);
-  s.bullets.push({x:origin,originX:origin,y:y-24+(targetRow-row)*BOARD.ch+(k-(count-1)/2)*12,row:targetRow,
-   damage,life:4.6,speed:spec.lob?290:325,icon:spec.icon,
+  const target=spec.lob?s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&z.row===targetRow&&z.x>origin)
+   .sort((a,b)=>a.x-b.x)[0]:null;
+  const distance=target?Math.max(110,target.x-origin):BOARD.cw*4.5;
+  const flightDuration=spec.lob?Math.max(.55,Math.min(2.4,distance/290)):0;
+  const launchY=y-24+(targetRow-row)*BOARD.ch+(k-(count-1)/2)*12;
+  s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
+   damage,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,
    through:!!(spec.pierce||spec.spray),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
+   lobElapsed:0,lobDuration:flightDuration,lobHeight:spec.lob?Math.min(118,38+distance*.11):0,
+   lobTargetX:target?.x??origin+distance,
    butterChance:spec.butterChance||0,butterDamage:spec.butterDamage||0,butterStun:spec.butterStun||0,
    poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,
    hitSun:spec.hitSunEvery?{owner:p,row,col,each:spec.hitSunEvery}:null});
@@ -649,6 +656,12 @@ function advanceProjectiles(s,dt){
    }else b.x+=b.speed*dt;
   }else b.x+=b.speed*dt;
   if(b.star)b.y+=(b.vy||0)*dt;
+  if(b.lob){
+   b.lobElapsed=Math.min(b.lobDuration,b.lobElapsed+dt);
+   const t=Math.max(0,Math.min(1,b.lobElapsed/b.lobDuration));
+   b.x=b.originX+(b.lobTargetX-b.originX)*t;
+   b.y=b.originY-4*b.lobHeight*t*(1-t);
+  }
   b.life-=dt;
   if(b.range!==undefined&&Math.abs(b.x-b.originX)>b.range)b.life=-1;
   if(b.y<BOARD.y-60||b.y>BOARD.y+BOARD.h+60)b.life=-1;
@@ -663,7 +676,9 @@ function advanceProjectiles(s,dt){
    if(z.dead||z.hp<=0||z.charmed||(!b.star&&!b.homing&&z.row!==b.row)||b.hit.has(z.id))continue;
    if(z.submerged&&!b.lob&&!b.homing&&!b.star)continue;
    if(z.airborne&&!b.antiAir&&!b.star&&!b.homing)continue;
-   const hit=b.star||b.homing?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
+   const hit=b.lob
+    ? b.lobElapsed>=b.lobDuration*.92&&Math.abs(z.x-b.x)<48&&Math.abs(z.y-(BOARD.y+(b.row+.55)*BOARD.ch))<58
+    : b.star||b.homing?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    b.hit.add(z.id);z.hp-=b.damage;z.hitFx=.26;
