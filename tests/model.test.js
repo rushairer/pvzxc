@@ -419,3 +419,28 @@ test('rendering starfruit bullets and all new fusion images does not throw',()=>
  assert.ok(s.bullets.some(b=>b.star));
  assert.doesNotThrow(()=>drawScene(mockCtx(),s,renderOptions));
 });
+
+
+test('lobber projectiles travel on a visible parabolic arc',()=>{
+ const s=generous('cabbage');
+ plantHere(s,2,1,'cabbage');spawn(s,2,'normal',760);
+ s.spawnTimer=1e7;s.skyTimer=1e7;step(s,.7);
+ const b=s.bullets.find(x=>x.lob);
+ assert.ok(b,'cabbage-pult should create a lobbed projectile');
+ assert.ok(b.lobDuration>=.55);assert.ok(b.lobHeight>0);
+ const startY=b.originY;step(s,.12);
+ assert.ok(b.y<startY,'projectile must rise above its launch height');
+});
+
+test('kernel and melon lobbers retain butter and splash payloads',()=>{
+ const corn=generous('kernel');
+ plantHere(corn,2,1,'kernel');spawn(corn,2,'normal',650);
+ corn.spawnTimer=1e7;corn.skyTimer=1e7;step(corn,.7);
+ const butter=corn.bullets.find(b=>b.lob);
+ assert.ok(butter);assert.equal(butter.butterChance,.25);
+ const melon=generous('melon');
+ plantHere(melon,2,1,'melon');spawn(melon,2,'normal',650);
+ melon.spawnTimer=1e7;melon.skyTimer=1e7;step(melon,.7);
+ const fruit=melon.bullets.find(b=>b.lob);
+ assert.ok(fruit);assert.deepEqual(fruit.splash,{damage:27,radius:1.1});
+});
