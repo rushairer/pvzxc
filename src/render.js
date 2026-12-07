@@ -567,6 +567,23 @@ export function drawScene(c,s,options){
   for(const z of s.deadZombies||[])paintZombie(c,z,s.t);
   for(const z of [...s.zombies].sort((a,b)=>a.row-b.row))paintZombie(c,z,s.t);
   for(const p of s.bullets){
+   // Dedicated vector payloads for the four base lobber icons.
+   if(p.lob&&['cabbage','kernel','melon','wintermelon'].includes(p.icon)){
+    c.save();c.translate(p.x,p.y);c.rotate((p.lobElapsed||0)*5);
+    const oval=(x,y,rx,ry,fill)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();};
+    if(p.icon==='kernel'){
+     oval(0,0,7,10,'#e6a92c');oval(-2,-2,4,7,'#ffe28a');
+    }else if(p.icon==='cabbage'){
+     oval(0,0,12,11,'#397b36');oval(-3,-2,8,8,'#8fc75a');oval(4,2,6,8,'#5ca348');
+     c.strokeStyle='#d0e9a0';c.lineWidth=1.5;c.beginPath();c.moveTo(-8,-5);c.quadraticCurveTo(2,0,6,8);c.stroke();
+    }else{
+     const ice=p.icon==='wintermelon';
+     oval(0,0,15,12,ice?'#4487a6':'#347b38');
+     for(const x of [-7,0,7]){c.beginPath();c.moveTo(x,-10);c.quadraticCurveTo(x+5,0,x,10);c.strokeStyle=ice?'#a6e8f2':'#91c953';c.lineWidth=2.5;c.stroke();}
+     oval(-5,-5,4,2,ice?'#d9faff':'#c3e69b');
+    }
+    c.restore();continue;
+   }
    let col=p.freezeHit?'#a5efff':p.butterChance?'#f9d477':p.icon.includes('ice')?'#a4eeff':p.icon.includes('blaze')||p.icon.includes('fire')?'#ff9d4e':p.icon.includes('cherry')?'#f39b54':p.icon.includes('sun')?'#f7d75a':p.icon.includes('nut')?'#b79d62':p.icon.includes('puff')||p.icon.includes('fume')?'#bb9dea':'#8bbf4c';
    if(p.star){
     c.save();c.translate(p.x,p.y);c.rotate(s.t*3);c.beginPath();
