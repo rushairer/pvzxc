@@ -171,9 +171,18 @@ function highlightPlant(c,icon,bob){
 }
 
 export function drawCornPayload(c,kind){
- if(!['corn-kernel','butter','corn-cob','butter-cob'].includes(kind))return false;
+ if(!['corn-kernel','butter','corn-cob','butter-cob','corn-roll','butter-roll'].includes(kind))return false;
  c.save();
- if(kind==='butter'){
+ if(kind==='corn-roll'||kind==='butter-roll'){
+  // A compact wrapped payload, not a generic glowing sphere.
+  c.rotate(-.25);
+  c.beginPath();c.moveTo(-14,-9);c.quadraticCurveTo(-2,-15,11,-9);c.quadraticCurveTo(19,1,10,10);c.quadraticCurveTo(-3,16,-14,9);c.closePath();
+  c.fillStyle=kind==='butter-roll'?'#e9cb65':'#e8b93a';c.fill();c.strokeStyle='#8b702b';c.lineWidth=1.6;c.stroke();
+  for(let i=-1;i<=1;i++)oval(c,i*6,-4,3.5,4.5,kind==='butter-roll'?'#fff0a3':'#ffdf6c',.2);
+  c.beginPath();c.moveTo(-14,-9);c.quadraticCurveTo(-10,6,1,10);c.quadraticCurveTo(-12,15,-17,5);c.closePath();c.fillStyle='#70a33d';c.fill();c.strokeStyle='#426b2a';c.stroke();
+  c.beginPath();c.moveTo(11,-9);c.quadraticCurveTo(9,5,1,10);c.quadraticCurveTo(16,13,18,1);c.closePath();c.fillStyle='#91bd4d';c.fill();c.stroke();
+  if(kind==='butter-roll'){c.save();c.translate(1,-8);c.scale(.65,.5);drawCornPayload(c,'butter');c.restore();}
+ }else if(kind==='butter'){
   c.beginPath();c.moveTo(-14,-6);c.lineTo(5,-12);c.lineTo(15,-5);c.lineTo(15,5);c.lineTo(-3,12);c.lineTo(-14,5);c.closePath();
   c.fillStyle='#e3b849';c.fill();c.strokeStyle='#946c28';c.lineWidth=1.5;c.stroke();
   c.beginPath();c.moveTo(-14,-6);c.lineTo(5,-12);c.lineTo(15,-5);c.lineTo(-3,1);c.closePath();c.fillStyle='#fff0a3';c.fill();c.stroke();

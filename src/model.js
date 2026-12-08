@@ -50,6 +50,7 @@ export const RECIPES = Object.freeze([
   f('gatling-pea','机枪射手',['repeater','repeater'],{icon:'pea',hp:300,damage:20,interval:1.5,shots:4},'每轮连发4颗豌豆。'),
   ...EXTRA_RECIPES,
   ...THIRD_WAVE_RECIPES,
+  f('corn-taco','玉米卷投手',['cabbage','kernel'],{hp:300,cost:200,cooldown:7.5,damage:40,interval:3,lob:true,butterChance:.25,butterDamage:60,butterStun:4,descSource:'Fusion BWIKI Seed.1113 / No.056-057'},'玉米卷40伤害，25%黄油卷60伤害并定身4秒；向右弹射两次，最多命中三只。'),
   ...WATERMELON_RECIPES,
   ...CLASSIC_FUSION_RECIPES,
   ...FUSIONS_V5,

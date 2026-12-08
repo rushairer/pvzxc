@@ -1,7 +1,7 @@
 // Original vector redraws of three documented Fusion silhouettes.
 // Reference images are used for visual comparison only, not embedded or traced.
 const TAU=Math.PI*2;
-export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun','melon-kernel']);
+export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun','melon-kernel','corn-taco']);
 const outline='#354325';
 function ellipse(c,x,y,rx,ry,fill,stroke=outline,width=2.4,angle=0){
  c.beginPath();c.ellipse(x,y,rx,ry,angle,0,TAU);c.fillStyle=fill;c.fill();
@@ -130,6 +130,38 @@ function cornMelon(c,p,bob){
  line(c,[[10,-13],[17,-16],[24,-13]],'#735321',2.4);
  c.restore();
 }
+// The Seed.1113 card shows a compact green cabbage head with yellow interior,
+// curved stalk and a yellow payload at its rear. Independent original redraw.
+function cornTaco(c,p,bob){
+ roots(c);
+ c.save();c.translate(0,bob);
+ const attack=Math.max(0,Math.min(1,(p.attackFx||0)/.24));
+ // Rear catapult arm is articulated separately from the body.
+ c.save();c.translate(-7,-11);c.rotate(-.28-attack*.85);
+ c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-12,-24,-6,-49,-32,-58);
+ c.strokeStyle='#2b612d';c.lineWidth=8;c.lineCap='round';c.stroke();
+ c.strokeStyle='#91bf41';c.lineWidth=3;c.stroke();
+ ellipse(c,-35,-60,17,7,'#548833','#2d622a',2,-.2);
+ if(attack<.15){
+  ellipse(c,-35,-69,15,11,radial(c,-35,-70,19,'#fff2a0','#e9c638','#ac7922'),'#8c6d20',2,-.2);
+  for(let i=-1;i<=1;i++)ellipse(c,-35+i*7,-70,4,6,'#f8d951','#b48b2b',.7);
+ }
+ c.restore();
+ // Broad rounded cabbage leaves envelop a single textured corn-colored face.
+ ellipse(c,12,-27,34,32,radial(c,12,-27,43,'#b5df58','#68a832','#286d2a'),'#325b29',2.6);
+ ellipse(c,13,-32,23,23,radial(c,13,-32,31,'#fff2a0','#e8bc37','#b18124'),'#777125',2);
+ for(let j=0;j<3;j++)for(let i=-1;i<=1;i++)ellipse(c,12+i*9,-46+j*8,4.6,4.1,'#ffdf60','#b58c2b',.7);
+ c.beginPath();c.moveTo(-21,-41);c.bezierCurveTo(-35,-16,-13,9,14,2);c.bezierCurveTo(38,7,51,-10,44,-36);c.bezierCurveTo(30,-18,13,-5,0,-16);c.bezierCurveTo(-13,-24,-13,-34,-21,-41);c.closePath();
+ c.fillStyle=radial(c,9,-12,41,'#b8e15c','#64a73a','#33762c');c.fill();c.strokeStyle='#355e27';c.lineWidth=2.4;c.stroke();
+ line(c,[[-19,-26],[-12,-10],[6,-1]],'#427c2e',2);
+ line(c,[[41,-24],[29,-9],[17,-1]],'#427c2e',2);
+ ellipse(c,7,-29,5.4,7.2,'#fff6c5','#735a23',1.1);
+ ellipse(c,21,-30,5,7,'#fff6c5','#735a23',1.1);
+ ellipse(c,9,-29,2.3,3.8,'#38301e',null);
+ ellipse(c,23,-30,2.1,3.6,'#38301e',null);
+ line(c,[[10,-18],[15,-20],[21,-18]],'#6e5424',2);
+ c.restore();
+}
 export function drawReferenceFusion(c,p,time=0){
  if(!REFERENCE_FUSION_IDS.includes(p?.id))return false;
  const bob=Math.sin((p.age??time)*2.2)*1.6;
@@ -137,6 +169,7 @@ export function drawReferenceFusion(c,p,time=0){
  if(p.id==='solar-pea')solarPea(c,p,bob);
  else if(p.id==='pea-nut')nutShooter(c,p,bob);
  else if(p.id==='melon-kernel')cornMelon(c,p,bob);
+ else if(p.id==='corn-taco')cornTaco(c,p,bob);
  else twinSun(c,p,bob);
  c.restore();return true;
 }

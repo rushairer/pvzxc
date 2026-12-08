@@ -363,10 +363,10 @@ function damagePlantFromSpecial(s,r,c,damage,bypassCover=false){
  }
 }
 export function cornPayload(spec,damage,random=Math.random){
- if(spec.id!=='kernel'&&spec.id!=='melon-kernel')return null;
+ if(!['kernel','melon-kernel','corn-taco'].includes(spec.id))return null;
  const butter=random()<spec.butterChance;
  const cob=spec.id==='melon-kernel';
- return {kind:cob?(butter?'butter-cob':'corn-cob'):(butter?'butter':'corn-kernel'),
+ return {kind:spec.id==='corn-taco'?(butter?'butter-roll':'corn-roll'):cob?(butter?'butter-cob':'corn-cob'):(butter?'butter':'corn-kernel'),
   damage:butter?spec.butterDamage:damage,
   butterStun:butter?spec.butterStun:0};
 }
@@ -389,7 +389,7 @@ function shoot(s,p,spec,row,col){
    through:!!(spec.pierce||spec.spray),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
-   lobElapsed:0,lobDuration:flightDuration,lobHeight:spec.lob?Math.min(118,38+distance*.11):0,
+   bouncesLeft:spec.id==='corn-taco'?2:0,lobElapsed:0,lobDuration:flightDuration,lobHeight:spec.lob?Math.min(118,38+distance*.11):0,
    lobTargetX:target?.x??origin+distance,
    butterChance:payload?0:spec.butterChance||0,butterDamage:spec.butterDamage||0,butterStun:spec.butterStun||0,
    poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,
@@ -668,6 +668,19 @@ export function cornMelonSplash(s,b,x,y,primary=null){
  }
  particles(s,x,y,'#e4ba45',12);
 }
+// No.056/057: two additional rightward bounces, at most 1.11 cells per hop.
+export function bounceCornRoll(s,b,from){
+ if(!['corn-roll','butter-roll'].includes(b.projectileKind)||!(b.bouncesLeft>0))return false;
+ const radius=1.11*BOARD.cw;
+ const target=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&z.row===from.row&&!b.hit.has(z.id)&&z.x>from.x&&z.x-from.x<=radius).sort((a,z)=>a.x-z.x)[0];
+ if(!target)return false;
+ const distance=target.x-from.x;
+ b.bouncesLeft--;b.bounceStartX=from.x;
+ b.x=b.originX=from.x;b.y=b.originY=BOARD.y+(from.row+.55)*BOARD.ch-24;
+ b.lobTargetX=target.x;b.lobElapsed=0;b.lobDuration=Math.max(.28,Math.min(.65,distance/220));
+ b.lobHeight=30+distance*.18;b.speed=distance/b.lobDuration;b.life=Math.max(b.life,b.lobDuration+.1);
+ return true;
+}
 function advanceProjectiles(s,dt){
  for(const b of s.bullets){
   if(b.homing){
@@ -697,6 +710,7 @@ function advanceProjectiles(s,dt){
   }
   for(const z of s.zombies){
    if(z.dead||z.hp<=0||z.charmed||(!b.star&&!b.homing&&z.row!==b.row)||b.hit.has(z.id))continue;
+   if(b.bounceStartX!==undefined&&(z.x<=b.bounceStartX||z.x>b.bounceStartX+1.11*BOARD.cw))continue;
    if(z.submerged&&!b.lob&&!b.homing&&!b.star)continue;
    if(z.airborne&&!b.antiAir&&!b.star&&!b.homing)continue;
    const hit=b.lob
@@ -721,6 +735,7 @@ function advanceProjectiles(s,dt){
    if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,z.x,z.y,z);
    else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
+   if(bounceCornRoll(s,b,z))break;
    if(!b.through){b.life=-1;break;}
   }
   if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
