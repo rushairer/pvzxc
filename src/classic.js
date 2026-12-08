@@ -73,7 +73,7 @@ export const WATERMELON_RECIPES=[
  recipe('melon-blover','西瓜浮艇',['melon','blover'],{icon:'melon-blover',hp:300,damage:80,interval:3,lob:true,antiAir:true},'能对付空中目标的投手。'),
  recipe('melon-magnet','磁性西瓜投手',['melon','magnet'],{icon:'melon-magnet',hp:300,damage:80,interval:3,lob:true,magnet:{interval:13,range:3}},'磁力脱甲并投掷西瓜。'),
  recipe('melon-cabbage','卷心瓜投手',['melon','cabbage'],{icon:'melon-cabbage',hp:300,damage:90,interval:2.7,lob:true,splash:{damage:25,radius:1}},'卷心菜混合投掷。'),
- recipe('melon-kernel','玉米瓜投手',['melon','kernel'],{icon:'melon-kernel',hp:300,damage:70,interval:2.7,lob:true,butterChance:.3,butterDamage:40,butterStun:4,splash:{damage:20,radius:1}},'玉米黄油与西瓜范围攻击。'),
+ recipe('melon-kernel','玉米瓜投手',['melon','kernel'],{icon:'melon-kernel',hp:300,damage:140,interval:3,lob:true,butterChance:.25,butterDamage:160,butterStun:4,splash:{damage:140/3,radius:1.11}},'每3秒投掷玉米瓜；25%概率投掷160伤害的黄油瓜，范围定身。溅射衰减近似。'),
  recipe('melon-garlic','蒜西瓜投手',['melon','garlic'],{icon:'melon-garlic',hp:300,damage:80,interval:3,lob:true,poison:5,splash:{damage:20,radius:1}},'蒜毒西瓜。'),
  recipe('melon-umbrella','西瓜保护伞',['melon','umbrella'],{icon:'melon-umbrella',hp:300,damage:80,interval:3,lob:true,umbrella:true,splash:{damage:20,radius:1}},'西瓜与区域防护结合。'),
  recipe('melon-marigold','银西瓜投手',['melon','marigold'],{icon:'melon-marigold',hp:300,damage:80,interval:3,lob:true,coinProduction:{interval:20},splash:{damage:24,radius:1}},'射击并生产钱币。')

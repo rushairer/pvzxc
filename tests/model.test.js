@@ -437,7 +437,7 @@ test('kernel and melon lobbers retain butter and splash payloads',()=>{
  plantHere(corn,2,1,'kernel');spawn(corn,2,'normal',650);
  corn.spawnTimer=1e7;corn.skyTimer=1e7;step(corn,.7);
  const butter=corn.bullets.find(b=>b.lob);
- assert.ok(butter);assert.equal(butter.butterChance,.25);
+ assert.ok(butter);assert.equal(butter.butterChance,0);assert.ok(['butter','corn-kernel'].includes(butter.projectileKind));
  const melon=generous('melon');
  plantHere(melon,2,1,'melon');spawn(melon,2,'normal',650);
  melon.spawnTimer=1e7;melon.skyTimer=1e7;step(melon,.7);

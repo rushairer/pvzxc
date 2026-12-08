@@ -5,20 +5,20 @@ import {createPlant,recipeFor} from '../src/model.js';
 import {readFileSync} from 'node:fs';
 function recording(){
  const calls=[];let depth=0;
- const methods=['beginPath','closePath','ellipse','fill','stroke','moveTo','lineTo','quadraticCurveTo','bezierCurveTo','translate','scale'];
+ const methods=['beginPath','closePath','ellipse','fill','stroke','moveTo','lineTo','quadraticCurveTo','bezierCurveTo','translate','scale','rotate'];
  const c=Object.fromEntries(methods.map(k=>[k,(...a)=>calls.push([k,...a])]));
  c.save=()=>{depth++;};c.restore=()=>{depth--;assert.ok(depth>=0);};
  c.createRadialGradient=()=>({addColorStop(){}});
  c.drawImage=()=>assert.fail('reference drawing must not use a raster asset');
  return {c,calls,depth:()=>depth};
 }
-test('three known fusion IDs have independent asset-free vector drawings',()=>{
+test('known fusion IDs have independent asset-free vector drawings',()=>{
  const shapes=[];
  for(const id of REFERENCE_FUSION_IDS){
   const r=recording();assert.equal(drawReferenceFusion(r.c,createPlant(id),1),true);
   assert.equal(r.depth(),0);assert.ok(r.calls.length>30);shapes.push(JSON.stringify(r.calls));
  }
- assert.equal(new Set(shapes).size,3);
+ assert.equal(new Set(shapes).size,REFERENCE_FUSION_IDS.length);
 });
 test('only exact IDs select the new art; unrelated plants retain fallback',()=>{
  const r=recording();assert.equal(drawReferenceFusion(r.c,createPlant('pea')),false);
@@ -31,7 +31,7 @@ test('nut silhouette acquires additional crack strokes at each damage threshold'
  assert.ok(count(2000)>count(4000));assert.ok(count(1000)>count(2000));
 });
 test('recipe identity selects the same visual for direct and fused plants',()=>{
- for(const [a,b,id] of [['pea','sun','solar-pea'],['pea','wall','pea-nut'],['sun','sun','twin-sun']]){
+ for(const [a,b,id] of [['pea','sun','solar-pea'],['pea','wall','pea-nut'],['sun','sun','twin-sun'],['melon','kernel','melon-kernel']]){
   const spec=recipeFor(a,b);assert.equal(spec.id,id);
   const a1=recording(),a2=recording();
   drawReferenceFusion(a1.c,createPlant(id));drawReferenceFusion(a2.c,createPlant(spec,[a,b]));

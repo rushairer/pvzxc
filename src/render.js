@@ -341,7 +341,7 @@ function paintZombie(c,z,t){
   oval(c,0,-117,39,46,'#e7a8fe48');
   circle(c,-12,-140,3,'#fa96ef');circle(c,12,-140,3,'#fa96ef');
  }
- if(z.butter>0){
+ if(z.butter>0&&!z.butterSilent){
   c.save();c.translate(0,-150);c.scale(1.5,1.05);drawCornPayload(c,'butter');c.restore();
  }
  if(z.poison>0||z.garlicPoisonLeft>0){

@@ -367,7 +367,7 @@ export function cornPayload(spec,damage,random=Math.random){
  const butter=random()<spec.butterChance;
  const cob=spec.id==='melon-kernel';
  return {kind:cob?(butter?'butter-cob':'corn-cob'):(butter?'butter':'corn-kernel'),
-  damage:butter?(cob?damage+spec.butterDamage:spec.butterDamage):damage,
+  damage:butter?spec.butterDamage:damage,
   butterStun:butter?spec.butterStun:0};
 }
 function shoot(s,p,spec,row,col){
@@ -654,6 +654,20 @@ function updatePlant(s,p,r,c,dt){
   }
  }
 }
+// The community reference confirms the 1/3 baseline and population decay,
+// but not its exact curve. Use equal sharing among secondary targets for now.
+export function cornMelonSplash(s,b,x,y,primary=null){
+ const victims=s.zombies.filter(z=>z!==primary&&!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&Math.hypot(z.x-x,(z.y-y)*1.22)<=1.11*BOARD.cw);
+ const duration=Math.max(.5,4/Math.max(1,victims.length));
+ for(const z of victims){
+  const damage=b.damage/3/Math.max(1,victims.length);
+  z.hp-=damage;z.hitFx=.26;
+  if(b.projectileKind==='butter-cob'&&!controlImmune(z)){
+   if(duration>=(z.butter||0)){z.butter=duration;z.butterSilent=duration===.5;}
+  }
+ }
+ particles(s,x,y,'#e4ba45',12);
+}
 function advanceProjectiles(s,dt){
  for(const b of s.bullets){
   if(b.homing){
@@ -694,7 +708,7 @@ function advanceProjectiles(s,dt){
    if(z.armor>0)z.armor=Math.max(0,z.armor-b.damage);
    if(b.charmChance&&Math.random()<b.charmChance)charmZombie(s,z);
    if(b.selectedButterStun&&!controlImmune(z)){
-    z.butter=Math.max(z.butter||0,b.selectedButterStun);
+    z.butter=Math.max(z.butter||0,b.selectedButterStun);z.butterSilent=false;
     particles(s,z.x,z.y-100,'#ffe883',12);
    }
    if(b.butterChance&&Math.random()<b.butterChance){z.hp-=b.butterDamage;if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
@@ -704,9 +718,14 @@ function advanceProjectiles(s,dt){
    particles(s,b.x,b.y,b.freezeHit?'#b5f2ff':b.burn?'#ffbb54':'#c3dc7b',4);
    // A direct fire-pea impact on a Zomboni does not create splash.
    // Already-created splash from other targets and other projectile families remains valid.
-   if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
+   if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,z.x,z.y,z);
+   else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
    if(!b.through){b.life=-1;break;}
+  }
+  if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
+   if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*BOARD.ch);
+   b.life=-1;
   }
  }
  s.bullets=s.bullets.filter(b=>b.life>0&&b.x>70&&b.x<1480);
@@ -739,10 +758,10 @@ function advanceZombies(s,dt){
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
   if(!(z.frozen>0||z.butter>0))z.anim+=dt*(z.slow>0?.55:1);
-  if(applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damagePlantFromSpecial}))continue;
+  if(!(z.butter>0)&&applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damagePlantFromSpecial}))continue;
   if(z.fleeing&&z.x>1520){z.hp=0;continue;}
   z.slow=Math.max(0,z.slow-dt);z.frozen=Math.max(0,(z.frozen||0)-dt);
-  z.butter=Math.max(0,(z.butter||0)-dt);
+  z.butter=Math.max(0,(z.butter||0)-dt);if(!z.butter)z.butterSilent=false;
   if(z.burn>0){z.hp-=7*dt;z.burn=Math.max(0,z.burn-dt);}
   if(z.poison>0){z.hp-=6*dt;z.poison=Math.max(0,z.poison-dt);}
   if(z.hp<=0)continue;

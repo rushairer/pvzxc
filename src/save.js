@@ -51,7 +51,7 @@ function worldZombie(z,index){
   attack:number(z.attack,spec.attack,0,1e4),period:number(z.period,spec.period,.2,30),
   armor:number(z.armor,0,0,2e4),biting:number(z.biting,0,-1,30),
   slow:spec.coldAndButterImmune?0:number(z.slow,0,0,100),frozen:spec.coldAndButterImmune?0:number(z.frozen,0,0,30),
-  butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),frost:spec.coldAndButterImmune?0:number(z.frost,0,0,100),
+  butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,100),
   burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
   garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
   specialTimer:number(z.specialTimer,2,-5,60),anim:number(z.anim,0,0,1e7),
