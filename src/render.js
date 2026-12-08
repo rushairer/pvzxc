@@ -170,6 +170,32 @@ function highlightPlant(c,icon,bob){
  }
 }
 
+export function drawCornPayload(c,kind){
+ if(!['corn-kernel','butter','corn-cob','butter-cob'].includes(kind))return false;
+ c.save();
+ if(kind==='butter'){
+  c.beginPath();c.moveTo(-14,-6);c.lineTo(5,-12);c.lineTo(15,-5);c.lineTo(15,5);c.lineTo(-3,12);c.lineTo(-14,5);c.closePath();
+  c.fillStyle='#e3b849';c.fill();c.strokeStyle='#946c28';c.lineWidth=1.5;c.stroke();
+  c.beginPath();c.moveTo(-14,-6);c.lineTo(5,-12);c.lineTo(15,-5);c.lineTo(-3,1);c.closePath();c.fillStyle='#fff0a3';c.fill();c.stroke();
+  c.beginPath();c.moveTo(-3,1);c.lineTo(-3,12);c.stroke();
+ }else if(kind==='corn-kernel'){
+  c.beginPath();c.moveTo(-7,-7);c.quadraticCurveTo(-10,-14,1,-13);c.quadraticCurveTo(12,-11,8,-2);c.quadraticCurveTo(4,8,0,11);c.quadraticCurveTo(-6,6,-7,-7);c.closePath();
+  c.fillStyle='#f5bd36';c.fill();c.strokeStyle='#9d6f1d';c.lineWidth=1.4;c.stroke();
+  oval(c,-2,-7,4,5,'#ffe99a',-.35);
+ }else{
+  c.rotate(-.4);
+  oval(c,0,0,21,11,'#9d7527');
+  for(let i=0;i<7;i++)for(let j=0;j<3;j++){
+   const x=-15+i*5,y=-6+j*6;
+   if(Math.abs(x)>12&&j===2)continue;
+   box(c,x-2.5,y-2.6,5.4,5.8,2.1,(i+j)%3===0?'#ffdf69':'#f4bc35','#b3822c',.7);
+  }
+  if(kind==='butter-cob'){
+   c.save();c.translate(1,-7);c.scale(.78,.65);drawCornPayload(c,'butter');c.restore();
+  }
+ }
+ c.restore();return true;
+}
 function getPlantForArt(p){return p.spec||p;}
 function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
@@ -316,8 +342,7 @@ function paintZombie(c,z,t){
   circle(c,-12,-140,3,'#fa96ef');circle(c,12,-140,3,'#fa96ef');
  }
  if(z.butter>0){
-  box(c,-29,-169,58,18,4,'#f8db62','#b9953e',2);
-  text(c,'BUTTER',0,-159,12,'#8b641e','900','center');
+  c.save();c.translate(0,-150);c.scale(1.5,1.05);drawCornPayload(c,'butter');c.restore();
  }
  if(z.poison>0||z.garlicPoisonLeft>0){
   for(let k=0;k<5;k++)circle(c,Math.sin(t*2+k)*24,-115-k*12,3,'#baff73aa');
@@ -567,6 +592,11 @@ export function drawScene(c,s,options){
   for(const z of s.deadZombies||[])paintZombie(c,z,s.t);
   for(const z of [...s.zombies].sort((a,b)=>a.row-b.row))paintZombie(c,z,s.t);
   for(const p of s.bullets){
+   if(p.projectileKind){
+    c.save();c.translate(p.x,p.y);c.rotate((p.lobElapsed||0)*3.4);
+    const drawn=drawCornPayload(c,p.projectileKind);c.restore();
+    if(drawn)continue;
+   }
    // Dedicated vector payloads for the four base lobber icons.
    if(p.lob&&['cabbage','kernel','melon','wintermelon'].includes(p.icon)){
     c.save();c.translate(p.x,p.y);c.rotate((p.lobElapsed||0)*5);

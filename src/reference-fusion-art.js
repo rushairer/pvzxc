@@ -1,7 +1,7 @@
 // Original vector redraws of three documented Fusion silhouettes.
 // Reference images are used for visual comparison only, not embedded or traced.
 const TAU=Math.PI*2;
-export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun']);
+export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun','melon-kernel']);
 const outline='#354325';
 function ellipse(c,x,y,rx,ry,fill,stroke=outline,width=2.4,angle=0){
  c.beginPath();c.ellipse(x,y,rx,ry,angle,0,TAU);c.fillStyle=fill;c.fill();
@@ -100,12 +100,43 @@ function nutShooter(c,p,bob){
  if(ratio<1/3)line(c,[[18,-5],[9,-20],[19,-32],[8,-43],[15,-60]],'#68452a',3);
  c.restore();
 }
+function cornMelon(c,p,bob){
+ roots(c);
+ c.save();c.translate(0,bob);
+ // Long curved rear stalk and spoon swing separately from the low round head.
+ const attack=Math.max(0,Math.min(1,(p.attackFx||0)/.24));
+ c.save();c.translate(-17,-13);c.rotate(-.24-attack*.65);
+ c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-9,-31,-17,-53);
+ c.strokeStyle='#31592a';c.lineWidth=10;c.lineCap='round';c.stroke();
+ c.strokeStyle='#87b944';c.lineWidth=5;c.stroke();
+ ellipse(c,-20,-57,13,30,radial(c,-20,-57,32,'#fff2a1','#f5c83b','#b98221'),'#88651f',2.3,-.27);
+ for(let j=0;j<7;j++)for(let i=-1;i<=1;i++)
+  ellipse(c,-20+i*6+(j-3)*1.2,-76+j*6,3.5,4.2,(i+j)%3===0?'#fff0a0':'#efbb35','#a77c28',.6);
+ leaf(c,-18,-28,-1);c.restore();
+ // Single fused golden melon head, with corn texture and stern expression.
+ ellipse(c,12,-31,34,29,radial(c,12,-31,39,'#fff3a1','#eec53f','#ac8225'),'#6c6425',2.6);
+ for(let j=0;j<4;j++)for(let i=-2;i<=2;i++){
+  const x=12+i*10,y=-48+j*9;
+  if(i*i/6+(j-1.5)**2/3>1.1)continue;
+  ellipse(c,x,y,5.1,4.7,(i+j)%2?'#fbd95c':'#f1bc36','#be922b',.9);
+ }
+ leaf(c,22,-4,1);leaf(c,-12,-4,-1);
+ ellipse(c,8,-29,7,9,'#fff7d0','#775d26',1.4);
+ ellipse(c,25,-30,6,8,'#fff7d0','#775d26',1.4);
+ ellipse(c,10,-28,2.8,4.6,'#3a3320',null);
+ ellipse(c,26,-29,2.6,4.3,'#3a3320',null);
+ line(c,[[1,-40],[14,-34]],'#776025',3);
+ line(c,[[20,-35],[32,-41]],'#776025',3);
+ line(c,[[10,-13],[17,-16],[24,-13]],'#735321',2.4);
+ c.restore();
+}
 export function drawReferenceFusion(c,p,time=0){
  if(!REFERENCE_FUSION_IDS.includes(p?.id))return false;
  const bob=Math.sin((p.age??time)*2.2)*1.6;
  c.save();
  if(p.id==='solar-pea')solarPea(c,p,bob);
  else if(p.id==='pea-nut')nutShooter(c,p,bob);
+ else if(p.id==='melon-kernel')cornMelon(c,p,bob);
  else twinSun(c,p,bob);
  c.restore();return true;
 }

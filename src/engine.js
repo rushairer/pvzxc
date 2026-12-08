@@ -362,6 +362,14 @@ function damagePlantFromSpecial(s,r,c,damage,bypassCover=false){
   if(p.hp<=0)removePlant(s,r,c,p);
  }
 }
+export function cornPayload(spec,damage,random=Math.random){
+ if(spec.id!=='kernel'&&spec.id!=='melon-kernel')return null;
+ const butter=random()<spec.butterChance;
+ const cob=spec.id==='melon-kernel';
+ return {kind:cob?(butter?'butter-cob':'corn-cob'):(butter?'butter':'corn-kernel'),
+  damage:butter?(cob?damage+spec.butterDamage:spec.butterDamage):damage,
+  butterStun:butter?spec.butterStun:0};
+}
 function shoot(s,p,spec,row,col){
  const {x,y}=center(row,col),count=spec.shots||1;
  const rows=spec.triple?[row-1,row,row+1].filter(r=>r>=0&&r<BOARD.rows):[row];
@@ -375,14 +383,15 @@ function shoot(s,p,spec,row,col){
   const distance=target?Math.max(110,target.x-origin):BOARD.cw*4.5;
   const flightDuration=spec.lob?Math.max(.55,Math.min(2.4,distance/290)):0;
   const launchY=y-24+(targetRow-row)*BOARD.ch+(k-(count-1)/2)*12;
+  const payload=cornPayload(spec,damage);
   s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
-   damage,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,
+   damage:payload?.damage??damage,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,
    through:!!(spec.pierce||spec.spray),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
    lobElapsed:0,lobDuration:flightDuration,lobHeight:spec.lob?Math.min(118,38+distance*.11):0,
    lobTargetX:target?.x??origin+distance,
-   butterChance:spec.butterChance||0,butterDamage:spec.butterDamage||0,butterStun:spec.butterStun||0,
+   butterChance:payload?0:spec.butterChance||0,butterDamage:spec.butterDamage||0,butterStun:spec.butterStun||0,
    poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,
    hitSun:spec.hitSunEvery?{owner:p,row,col,each:spec.hitSunEvery}:null});
  }
@@ -666,7 +675,7 @@ function advanceProjectiles(s,dt){
   if(b.range!==undefined&&Math.abs(b.x-b.originX)>b.range)b.life=-1;
   if(b.y<BOARD.y-60||b.y>BOARD.y+BOARD.h+60)b.life=-1;
   if(b.life<=0)continue;
-  for(let c=0;c<BOARD.cols&&!b.star&&!b.homing;c++){
+  for(let c=0;c<BOARD.cols&&!b.star&&!b.homing&&!b.projectileKind;c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
    if(b.x>=tx-7&&b.x<=tx+22){b.torchCells.add(c);b.damage+=spec.torchBonus;
@@ -684,6 +693,10 @@ function advanceProjectiles(s,dt){
    b.hit.add(z.id);z.hp-=b.damage;z.hitFx=.26;
    if(z.armor>0)z.armor=Math.max(0,z.armor-b.damage);
    if(b.charmChance&&Math.random()<b.charmChance)charmZombie(s,z);
+   if(b.selectedButterStun&&!controlImmune(z)){
+    z.butter=Math.max(z.butter||0,b.selectedButterStun);
+    particles(s,z.x,z.y-100,'#ffe883',12);
+   }
    if(b.butterChance&&Math.random()<b.butterChance){z.hp-=b.butterDamage;if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
    if(b.poison)z.poison=Math.max(z.poison||0,b.poison);
    if(b.freezeHit&&!controlImmune(z)){z.slow=Math.max(z.slow,3.5);z.frost=(z.frost||0)+b.freezeHit;if(z.frost>=100){z.frozen=Math.max(z.frozen||0,2);z.frost=0;}}
@@ -746,7 +759,7 @@ function advanceZombies(s,dt){
   const c=Math.floor((z.x-BOARD.x)/BOARD.cw);
   const plant=c>=0&&c<9?s.grid[z.row][c]:null;
   const px=BOARD.x+(c+.5)*BOARD.cw;
-  if(z.frozen>0)continue;
+  if(z.frozen>0||z.butter>0)continue;
   if(z.type!=='zomboni'&&plant&&(!getPlant(plant.id)?.low||(plant.pumpkinShell&&plant.cover>0))&&!z.airborne&&Math.abs(z.x-px)<49){
    z.eating=true;z.biting-=dt;
    if(z.biting<=0){
