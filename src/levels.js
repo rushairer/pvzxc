@@ -36,14 +36,25 @@ export const ADVENTURE_SIX=Object.freeze({...day,
  deckIds:Object.freeze(['sun','pea','cherry','wall','potato','chomper']),enemies:Object.freeze(['normal','cone','bucket','diamond-box']),
  spawnCount:18,spawnInterval:10,source:'https://wiki.biligame.com/pvzrh/冒险模式_第6关'
 });
-export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX]);
+// Levels 7-10 are finite playable previews. Exact 4.2 wave tables remain to be verified.
+const starter=['sun','pea','cherry','wall','potato','chomper'];
+const withGift=[...starter,'gift-box'];
+function levelDef(number,reward,flags,deckIds,enemies,spawnCount,spawnInterval=9,extra={}){
+ return Object.freeze({...day,id:'adventure-'+number,number,name:'冒险模式 第'+number+'关',reward,flags,deckIds:Object.freeze(deckIds),enemies:Object.freeze(enemies),spawnCount,spawnInterval,tutorial:false,source:'https://wiki.biligame.com/pvzrh/冒险模式_第'+number+'关',...extra});
+}
+export const ADVENTURE_SEVEN=levelDef(7,null,3,withGift,['normal','cone','bucket','diamond-box','cherry-newspaper'],24);
+export const ADVENTURE_EIGHT=levelDef(8,'tallnut',3,withGift,['normal','bucket','screen','iron-pea-zombie','iron-nut-zombie'],27);
+export const ADVENTURE_NINE=levelDef(9,['endoflame','puff'],3,[...withGift,'tallnut'],['normal','cone','bucket','pole','diamond-box','iron-nut-zombie','cherry-nut-zombie','cherry-newspaper'],30,8);
+export const ADVENTURE_TEN=levelDef(10,'fume',1,[...withGift,'tallnut','puff','endoflame'],['normal','cone'],12,9,{map:'night',initialSun:150});
+export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN]);
 export const CLASSIC_LEVEL_COUNT=45;
 export function rewardLabel(level,getPlant){return level.reward==='glove'?'手套':level.reward==='gift-box'?'惊喜礼盒':getPlant(level.reward)?.name||level.reward;}
 export function adventureGloveAvailable(s){return s?.mode!=='adventure'||getAdventureLevel(s.levelId)?.number>=4;}
 export function getAdventureLevel(id){return ADVENTURE_LEVELS.find(l=>l.id===id)||null;}
 export function adventureEnemy(level,index){
  // Only documented enemy identities; this is a temporary playtest sequence.
- if(level===ADVENTURE_SIX)return level.enemies[[0,0,1,0,2,3][index%6]];
+ if(level===ADVENTURE_SIX||level===ADVENTURE_SEVEN)return level.enemies[[0,0,1,0,2,3][index%6]];
+ if(level===ADVENTURE_EIGHT||level===ADVENTURE_NINE||level===ADVENTURE_TEN)return level.enemies[index%level.enemies.length];
  if(level===ADVENTURE_FIVE)return level.enemies[[0,0,1,0,2,3][index%6]];
  if(level===ADVENTURE_TWO)return index%3===2?'cone':'normal';
  if(level.number>=3)return index%6===5?level.enemies[2]:index%3===2?level.enemies[1]:'normal';
@@ -87,6 +98,10 @@ export function recordAdventureVictory(s,storage=globalThis.localStorage){
 }
 export function tutorialHint(step,levelId=ADVENTURE_ONE.id){
  if(levelId===ADVENTURE_SIX.id)return '打破套娃头套，消灭全部内层僵尸；也可用大嘴花吞噬';
+ if(levelId===ADVENTURE_SEVEN.id)return '使用惊喜礼盒并抵御樱桃读报僵尸（波次预览）';
+ if(levelId===ADVENTURE_EIGHT.id)return '击败铁桶僵尸并收集装备（机制预览）';
+ if(levelId===ADVENTURE_NINE.id)return '强化坚果防线（机制预览）';
+ if(levelId===ADVENTURE_TEN.id)return '黑夜没有天降阳光，注意墓碑（机制预览）';
  if(levelId===ADVENTURE_FIVE.id)return '抵御普通、路障、铁桶与豌豆射手僵尸';
  if(levelId===ADVENTURE_THREE.id)return step<3?'坚果融合可恢复满血：将豌豆或樱桃拖到坚果上':'抵御普通、路障和铁桶僵尸';
  if(levelId===ADVENTURE_FOUR.id)return step<3?'使用植物手套，将第3行双子向日葵移到第1–5列':'抵御普通、路障和撑杆僵尸';
