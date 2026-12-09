@@ -11,7 +11,11 @@ import {ZOMBIE_DEATH_DURATION} from './animation.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed,advanceZomboniMotion} from './zomboni-motion.js';
 export const ENDLESS={name:'植物大战僵尸 新刺版',initialSun:500,waveDuration:34,initialSpawn:9,minimumSpawn:1.25};
 // Keep the 26 classic legacy IDs separate from Fusion-specific enemies.
-export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,'pea-zombie':{name:'豌豆射手僵尸',hp:270,speed:.16*BOARD.cw,attack:50,period:.5,peaShot:true}};
+export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,'pea-zombie':{name:'豌豆射手僵尸',hp:270,speed:.16*BOARD.cw,attack:50,period:.5,peaShot:true},
+ 'diamond-box':{name:'钻石套娃僵尸',hp:5000,armor:3000,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'gold-box'},
+ 'gold-box':{name:'黄金套娃僵尸',hp:3350,armor:1350,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'silver-box'},
+ 'silver-box':{name:'白银套娃僵尸',hp:2720,armor:720,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'cone'}
+};
 const controlImmune=z=>!!ZOMBIE_TYPES[z.type]?.coldAndButterImmune;
 export const ZOMBIE_IDS=Object.freeze(Object.keys(CLASSIC_ZOMBIES));
 let seedIndex=1;
@@ -695,12 +699,18 @@ function updatePlant(s,p,r,c,dt){
   p.digestTimer=Math.max(0,p.digestTimer-dt);
   if(p.digestTimer===0){
    const enemy=s.zombies.find(z=>zombieCanBeEaten(z)&&z.row===r&&z.x>=x-14&&z.x<x+spec.chomp.range*BOARD.cw);
-   if(enemy){enemy.hp=0;p.digestTimer=spec.chomp.digest;p.attackFx=.3;
+   if(enemy){enemy.hp=0;p.digestTimer=spec.chomp.digest;p.attackFx=.3;if(spec.digestRoll)p.fireTimer=spec.interval+dt;
     if(spec.sunOnChomp)addSun(s,x,y-40,spec.sunOnChomp);
     if(spec.onChompExplosion)boom(s,enemy.x,enemy.y,spec.onChompExplosion.damage,spec.onChompExplosion.radius);
     particles(s,enemy.x,enemy.y-30,'#a6d95d',12);
    }
   }
+ }
+ if(spec.digestRoll){
+  if(p.digestTimer>0){p.fireTimer-=dt;
+   if(p.fireTimer<=1e-8){s.bullets.push({x:x+35,y:y-12,row:r,damage:spec.damage,life:6,speed:325,icon:'corpse-roll',projectileKind:'corpse-roll',through:true,hit:new Set(),torchCells:new Set()});p.fireTimer+=spec.interval;p.attackFx=.24;}
+  }
+  return;
  }
  if(spec.damage){
   p.fireTimer-=dt;
@@ -807,8 +817,12 @@ function advanceProjectiles(s,dt){
     : b.star||b.homing?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
-   b.hit.add(z.id);z.hp-=b.damage;z.hitFx=.26;
-   if(z.armor>0)z.armor=Math.max(0,z.armor-b.damage);
+   b.hit.add(z.id);z.hitFx=.26;
+   // A direct hit opens the first armor layer, not every nested form at once.
+   const nest=ZOMBIE_TYPES[z.type]?.nextForm;
+   if(nest&&z.armor>0){const damage=Math.min(z.armor,b.damage);z.armor-=damage;z.hp-=damage;
+    if(z.armor<=0){z.nestOpened=true;z.hp=0;}
+   }else{z.hp-=b.damage;if(z.armor>0)z.armor=Math.max(0,z.armor-b.damage);}
    if(b.charmChance&&Math.random()<b.charmChance)charmZombie(s,z);
    if(b.selectedButterStun&&!controlImmune(z)){
     z.butter=Math.max(z.butter||0,b.selectedButterStun);z.butterSilent=false;
@@ -925,15 +939,16 @@ function advanceZombies(s,dt){
   }
   if(z.x<BOARD.x-30&&s.mowers[z.row]&&!z.charmed){
    s.mowers[z.row]=false;s.shake=16;
-   for(const other of s.zombies)if(other.row===z.row)other.hp=0;
+   for(const other of s.zombies)if(other.row===z.row){other.hp=0;other.nestOpened=false;}
    message(s,'第 '+(z.row+1)+' 行割草机启动！',3);
   }else if(z.x<BOARD.x-96&&!s.mowers[z.row]&&!z.charmed){
    s.phase='lost';message(s,'僵尸吃掉了你的脑子！');
   }
  }
- const alive=[];
+ const alive=[],nested=[];
  for(const z of s.zombies){
   if(z.hp<=0){
+   if(z.nestOpened&&ZOMBIE_TYPES[z.type]?.nextForm&&!z.charmed)nested.push({row:z.row,x:z.x,type:ZOMBIE_TYPES[z.type].nextForm});
    s.kills++;
    particles(s,z.x,z.y-35,'#889f7b',8);
    // Only keep a detached visual copy: dead zombies must never block hits,
@@ -944,6 +959,7 @@ function advanceZombies(s,dt){
   }else alive.push(z);
  }
  s.zombies=alive;
+ for(const n of nested)spawn(s,n.row,n.type,n.x);
 }
 function spawnWave(s){
  const wave=s.wave;

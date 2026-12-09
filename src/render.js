@@ -211,7 +211,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun','cherry-nut'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun','cherry-nut','pea-chomper'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
@@ -334,6 +334,19 @@ function paintZombie(c,z,t){
  circle(c,-9,-136,3,'#30322b');circle(c,13,-135,3,'#30322b');
  oval(c,8,-111,15,8,'#514535');
  for(let i=0;i<4;i++)box(c,1+i*7,-118,5,9,1,'#efe6ca');
+ }
+ if(['diamond-box','gold-box','silver-box'].includes(z.type)){
+  const diamond=z.type==='diamond-box',gold=z.type==='gold-box';
+  const g=c.createLinearGradient(-32,-195,29,-139);g.addColorStop(0,diamond?'#e5fcff':gold?'#fff2a0':'#f5f8fa');g.addColorStop(.5,diamond?'#76cfe4':gold?'#d5a33c':'#a6b5be');g.addColorStop(1,diamond?'#337eab':gold?'#895018':'#526575');
+  c.beginPath();c.moveTo(-35,-145);
+  if(diamond){c.lineTo(-42,-178);c.lineTo(-22,-201);c.lineTo(24,-201);c.lineTo(41,-177);c.lineTo(32,-145);}
+  else if(gold){c.lineTo(-39,-181);c.quadraticCurveTo(0,-210,39,-181);c.lineTo(33,-145);}
+  else{c.lineTo(-30,-188);c.quadraticCurveTo(0,-195,30,-188);c.lineTo(35,-145);}
+  c.closePath();c.fillStyle=g;c.fill();c.strokeStyle='#45535a';c.lineWidth=3;c.stroke();
+  if(diamond){line(c,[[-42,-178],[0,-192],[41,-177],[0,-150],[-42,-178]],'#d7f7ff',2);line(c,[[0,-192],[0,-150]],'#419bbf',2);}
+  else{line(c,[[-28,-181],[28,-181]],gold?'#fff5b8':'#e9f0f2',3);box(c,-10,-176,20,23,4,gold?'#9b6e25':'#6e808b');text(c,'!',0,-165,18,'#f5f1d8','900','center');}
+  box(c,-36,-150,72,9,3,diamond?'#489bb8':gold?'#aa7927':'#7f939e');
+  if(z.armor<z.maxHp*.2)line(c,[[-29,-180],[-12,-169],[-20,-156],[-4,-151]],'#41545e',2);
  }
  if(z.type==='cone'||z.type==='runner'){
   c.beginPath();c.moveTo(-30,-146);c.lineTo(0,-205);c.lineTo(30,-146);c.closePath();c.fillStyle='#e68d36';c.fill();
@@ -624,6 +637,9 @@ export function drawScene(c,s,options){
   for(const p of s.bullets){
    if(p.hostile){
     c.save();c.translate(p.x,p.y);oval(c,0,0,10,9,'#315f2d');oval(c,0,0,8,7,'#7db649');oval(c,-2,-3,3,2,'#d6f79a');c.restore();continue;
+   }
+   if(p.projectileKind==='corpse-roll'){
+    c.save();c.translate(p.x,p.y);c.rotate(p.x*.075);oval(c,0,0,13,12,'#4e6550');oval(c,-3,-3,10,8,'#9aaa83');line(c,[[-8,3],[0,-5],[7,2]],'#d1d5b7',3);c.restore();continue;
    }
    if(p.projectileKind){
     c.save();c.translate(p.x,p.y);c.rotate((p.lobElapsed||0)*3.4);

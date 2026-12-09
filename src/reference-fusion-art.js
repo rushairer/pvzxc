@@ -2,7 +2,7 @@ import {lobberArmPose,sunflowerPartsPose,basePlantPartsPose} from './animation.j
 // Original vector redraws of three documented Fusion silhouettes.
 // Reference images are used for visual comparison only, not embedded or traced.
 const TAU=Math.PI*2;
-export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun','melon-kernel','corn-taco','repeater','split-pea','gatling-pea','cherry-nut']);
+export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun','melon-kernel','corn-taco','repeater','split-pea','gatling-pea','cherry-nut','pea-chomper']);
 const outline='#354325';
 function ellipse(c,x,y,rx,ry,fill,stroke=outline,width=2.4,angle=0){
  c.beginPath();c.ellipse(x,y,rx,ry,angle,0,TAU);c.fillStyle=fill;c.fill();
@@ -213,6 +213,21 @@ function cherryNut(c,p,time){
  if(damage>.66)line(c,[[36,-83],[23,-79],[31,-64],[19,-55],[25,-37]],'#722735',3);
  c.restore();
 }
+// Authored articulated mouth and fixed root; not extracted original frames.
+function peaChomper(c,p,time){
+ const t=p.age??time,chewing=p.digestTimer>0,attack=Math.min(1,(p.attackFx||0)/.24);
+ const gape=chewing?(.12+.12*Math.sin(t*12)+attack*.32):.22+attack*.58;
+ stem(c,0,-55);leaf(c,0,0,-1);leaf(c,0,0,1);
+ c.save();c.translate(0,-59);c.rotate(Math.sin(t*2)*.05);
+ ellipse(c,-11,-7,34,32,radial(c,-13,-12,42,'#c5ec76','#78b846','#315e35'),'#35512c',2.8);
+ ellipse(c,11,5,30,19+gape*9,'#293a27','#354b2e',2.8);
+ c.save();c.translate(-9,1);c.rotate(-gape);
+ ellipse(c,19,-14,29,15,radial(c,19,-17,33,'#cce989','#84b84d','#487633'),'#354b2e',2.5);
+ for(let i=0;i<4;i++){c.beginPath();c.moveTo(7+i*10,-6);c.lineTo(12+i*10,4);c.lineTo(16+i*10,-6);c.closePath();c.fillStyle='#fff4c9';c.fill();}
+ c.restore();c.save();c.translate(-9,8);c.rotate(gape*.7);ellipse(c,19,12,28,13,'#689e44','#354b2e',2.5);
+ for(let i=0;i<4;i++){c.beginPath();c.moveTo(8+i*10,7);c.lineTo(12+i*10,-2);c.lineTo(16+i*10,7);c.closePath();c.fillStyle='#fff4c9';c.fill();}c.restore();
+ ellipse(c,-20,-18,5,7,'#203b27',null);ellipse(c,-21,-20,1.5,2,'#fff',null);leaf(c,-34,-2,-1);c.restore();
+}
 export function drawReferenceFusion(c,p,time=0){
  if(!REFERENCE_FUSION_IDS.includes(p?.id))return false;
  const bob=Math.sin((p.age??time)*2.2)*1.6;
@@ -220,6 +235,7 @@ export function drawReferenceFusion(c,p,time=0){
  if(p.id==='solar-pea')solarPea(c,p,bob);
  else if(p.id==='pea-nut')nutShooter(c,p,bob);
  else if(p.id==='cherry-nut')cherryNut(c,p,time);
+ else if(p.id==='pea-chomper')peaChomper(c,p,time);
  else if(p.id==='melon-kernel')cornMelon(c,p,bob);
  else if(p.id==='corn-taco')cornTaco(c,p,bob);
  else if(['repeater','split-pea','gatling-pea'].includes(p.id))peaFamily(c,p,bob);

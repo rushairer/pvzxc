@@ -31,7 +31,7 @@ export const RECIPES = Object.freeze([
   f('cherry-shooter','樱桃射手',['pea','cherry'],{icon:'cherry-pea',hp:300,damage:60,interval:1.5},'发射60伤害樱桃子弹。'),
   f('pea-nut','坚果射手',['pea','wall'],{icon:'pea-wall',hp:4000,damage:20,interval:1.5,pierce:true},'4000韧性，每1.5秒发射20伤害、可穿透的滚地坚果。'),
   f('pea-mine','豌豆土豆雷',['pea','potato'],{icon:'pea-potato',hp:300,damage:20,interval:1.5,onDeathExplosion:{damage:1800,radius:.74},accelerateNear:true},'能射击；僵尸越近，发射越快。死亡时爆炸。'),
-  f('pea-chomper','豌豆大嘴花',['pea','chomper'],{icon:'pea-chomper',hp:300,damage:20,interval:1.5,chomp:{range:1.22,digest:30}},'能吞噬前方僵尸，也能发射子弹。'),
+  f('pea-chomper','豌豆大嘴花',['pea','chomper'],{icon:'pea-chomper',hp:300,damage:80,interval:3,pierce:true,digestRoll:true,chomp:{range:1.22,digest:30}},'吞噬后咀嚼30秒，每3秒吐出80伤害、无限穿透的滚地尸块。'),
   f('twin-sun','双子向日葵',['sun','sun'],{icon:'twin',hp:300,sun:50,sunInterval:20},'每20秒产生两份25阳光。'),
   f('solar-bomb','阳光炸弹',['sun','cherry'],{icon:'sun-cherry',hp:300,explosion:{damage:1800,radius:1.48,trigger:'fuse',sunOnHit:25}},'爆炸每命中一名僵尸生成25阳光。'),
   f('solar-nut','阳光坚果',['sun','wall'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,sunOnCrack:25,sunOnDeath:50},'4000韧性；每15秒产25阳光，破损与死亡额外掉阳光。'),
