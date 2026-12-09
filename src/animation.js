@@ -30,7 +30,7 @@ export function lobberArmPose(p={}){
 export function plantPose(p={},time=0,reducedMotion=false){
  const phase=hash(p.id||p.icon)+(p.age??time)*2.25;
  const attack=pulse(p.attackFx,.30);
- const recoil=ARTICULATED_LOBBERS.includes(p.id)?0:attack;
+ const recoil=ARTICULATED_LOBBERS.includes(p.id)||['repeater','split-pea','gatling-pea'].includes(p.id)?0:attack;
  const hurt=pulse(p.hurtFx,.26);
  const low=!!(p.low||p.spike||/spike|potato|lilypad|tangle/.test(p.id||''));
  const sway=reducedMotion?0:(low?.009:.038)*Math.sin(phase);

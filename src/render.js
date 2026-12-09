@@ -295,7 +295,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
   oval(c,0,-63,43,51,'rgba(255,137,108,'+Math.min(.46,hurt*1.7)+')');
   c.restore();
  }
- if(attack>0&&!['melon-kernel','corn-taco'].includes(p.id)){
+ if(attack>0&&!['melon-kernel','corn-taco','repeater','split-pea','gatling-pea'].includes(p.id)){
   c.save();c.globalCompositeOperation='screen';
   oval(c,31,-71,9+attack*15,11+attack*15,'rgba(255,245,168,'+Math.min(.45,attack*1.55)+')');
   c.restore();
@@ -580,7 +580,8 @@ export function drawScene(c,s,options){
   }
   for(let row=0;row<5;row++)for(let col=0;col<9;col++){
    const p=s.grid[row][col];if(!p)continue;
-   const x=B.x+(col+.5)*B.cw,y=B.y+(row+.64)*B.ch;
+   const x=B.x+(col+.5)*B.cw,y=B.y+(row+.78)*B.ch;
+   const plantScale=row===0?.78:.91;
    plantContactShadow(c,x,y+12,.99,p.parts?.length||1);
    const spec=options.getPlant(p.id);
    const support=!spec?.platform&&options.getPlant(p.platform==='roof'?(p.platformPlantId==='v6-wall-flowerpot'?p.platformPlantId:'flowerpot'):p.platform==='water'?'lilypad':null);
@@ -588,7 +589,7 @@ export function drawScene(c,s,options){
     // Draw the existing original-art platform below its passenger.
     paintPlant(c,{...support,parts:[support.id],age:p.age},x,y+12,.91,s.t);
    }
-   paintPlant(c,{...p,spec},x,y-(support?8:0),.91,s.t);
+   paintPlant(c,{...p,spec},x,y-(support?8:0),plantScale,s.t);
    if(p.cover>0){
     c.save();c.globalAlpha=.56;
     drawPumpkinCover(c,x,y,p.cover);c.restore();

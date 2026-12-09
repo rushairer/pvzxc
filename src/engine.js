@@ -426,7 +426,9 @@ function shoot(s,p,spec,row,col){
    poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,
    hitSun:spec.hitSunEvery?{owner:p,row,col,each:spec.hitSunEvery}:null});
  }
- if(spec.backShot)s.bullets.push({x:x-26,y:y-20,row,damage:20,life:3.8,speed:-280,icon:'pea',hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
+ if(spec.reboundShots){
+  for(let k=0;k<spec.reboundShots;k++)s.bullets.push({x:x-32+k*13,y:y-24+k*7,row,damage:spec.damage,life:12,speed:-325,icon:'pea',reboundLeft:true,hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
+ }else if(spec.backShot)s.bullets.push({x:x-26,y:y-20,row,damage:20,life:3.8,speed:-280,icon:'pea',hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
 }
 function fireStars(s,p,spec,row,col){
  const {x,y}=center(row,col);
@@ -722,6 +724,8 @@ function advanceProjectiles(s,dt){
     b.y+=(target.y-40-b.y)/d*370*dt;
    }else b.x+=b.speed*dt;
   }else b.x+=b.speed*dt;
+  // Screen-edge reflection: preserve remaining motion in the same tick.
+  if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.star)b.y+=(b.vy||0)*dt;
   if(b.lob){
    b.lobElapsed=Math.min(b.lobDuration,b.lobElapsed+dt);
@@ -774,7 +778,7 @@ function advanceProjectiles(s,dt){
    b.life=-1;
   }
  }
- s.bullets=s.bullets.filter(b=>b.life>0&&b.x>70&&b.x<1480);
+ s.bullets=s.bullets.filter(b=>b.life>0&&(b.reboundLeft||b.reflectedPea&&b.x>=12||b.x>70)&&b.x<1480);
 }
 // Scoped Fusion garlic status: only the two verified toxic-bite plants use
 // this system. Legacy experimental poison remains independent for compatibility.

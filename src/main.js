@@ -241,6 +241,7 @@ for(const recipe of RECIPES){
  const card=document.createElement('article');card.className='recipe';
  const label=document.createElement('strong');
  label.textContent=recipe.inputs.map(id=>getPlant(id)?.name||id).join(' + ')+' → '+recipe.name;
+ if(recipe.id==='gatling-pea')label.textContent+=' / 裂荚射手 + 豌豆射手';
  const detail=document.createElement('small');detail.textContent=recipe.desc;
  if(recipe.approximate){const flag=document.createElement('span');flag.className='approx-flag';flag.textContent='近似';label.append(' ',flag);}
  card.dataset.search=[recipe.name,recipe.desc,...recipe.inputs.map(id=>getPlant(id)?.name||id)].join(' ').toLocaleLowerCase('zh-CN');
