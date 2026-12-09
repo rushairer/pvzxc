@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,getAdventureLevel,tutorialHint} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint} from './levels.js';
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
@@ -222,7 +222,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const isSun=icon==='sun'||icon==='twin'||icon==='pea-sun'||icon==='sun-cherry'||icon==='sun-wall'||icon==='sun-potato'||icon==='sun-chomper';
  const isChomper=icon.includes('chomper');
  const isCherry=icon.includes('cherry')&&!isChomper;
- const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion);
+ const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
  }else if(drawPlantSprite(c,p,time)){
@@ -491,11 +491,11 @@ function hud(c,s,options){
   if(cards[i])card(c,cards[i],i,x,y,s);
   else box(c,x,y,L.width,L.height,8,'#203c2b','#547b4c',1);
  }
- const gloveActive=s?.tool==='glove';
- box(c,847,23,126,115,10,gloveActive?'#b79a57':'#456443',gloveActive?'#fce3a0':'#98b18a',2);
+ const gloveLocked=!adventureGloveAvailable(s),gloveActive=s?.tool==='glove'&&!gloveLocked;
+ box(c,847,23,126,115,10,gloveLocked?'#303b33':gloveActive?'#b79a57':'#456443',gloveActive?'#fce3a0':'#98b18a',2);
  gloveSymbol(c,884,83,gloveActive);
- text(c,s?.gloveMode==='zombie'?'僵尸手套':'植物手套',937,52,13,'#f8efcd','900','center');
- text(c,s?.gloveCooldown?.[s?.gloveMode||'plant']>0?(s.gloveCooldown[s.gloveMode].toFixed(1)+'s'):'2 / V切换',937,104,12,'#f7e4ba','800','center');
+ text(c,gloveLocked?'未解锁':s?.gloveMode==='zombie'?'僵尸手套':'植物手套',937,52,13,'#f8efcd','900','center');
+ text(c,gloveLocked?'第4关开放':s?.gloveCooldown?.[s?.gloveMode||'plant']>0?(s.gloveCooldown[s.gloveMode].toFixed(1)+'s'):'2 / V切换',937,104,12,'#f7e4ba','800','center');
  box(c,982,30,105,100,10,s?.tool==='shovel'?'#c99c5f':'#4b6743','#a8b58a',2);
  text(c,'⚒',1034,66,32,'#f5e4be','900','center');text(c,'铲子 1',1034,107,14,'#f5e8c5','900','center');
  box(c,1096,30,142,100,10,'#496847','#a6b785',2);
@@ -512,11 +512,11 @@ function status(c,s){
  text(c,adventure?'冒险 第'+level.number+'关':'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
  box(c,333,775,547,16,7,'#0f2217');
  box(c,336,778,Math.max(0,541*progress),10,4,'#eebd59');
- for(let k=1;k<=(adventure?1:5);k++){
-  let x=333+547*k/(adventure?1:5);
-  text(c,'✦',x,767,14,k===5?'#f9cf7b':'#abc383','850','center');
+ for(let k=1;k<=(adventure?level.flags:5);k++){
+  let x=333+547*k/(adventure?level.flags:5);
+  text(c,'✦',x,767,14,k===(adventure?level.flags:5)?'#f9cf7b':'#abc383','850','center');
  }
- text(c,adventure?'旗帜 '+s.flags+'/1':'第 '+wave+' 波',909,781,18,'#f8ebc8','900');
+ text(c,adventure?'旗帜 '+s.flags+'/'+level.flags:'第 '+wave+' 波',909,781,18,'#f8ebc8','900');
  text(c,'击败 '+(s?.kills||0),1060,781,15,'#d5e8bd','800');
  text(c,'金币 '+(s?.coins||0),1164,781,14,'#ffe8a0','800');
  if(s?.messageLeft>0){

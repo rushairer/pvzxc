@@ -12,11 +12,28 @@ export const ADVENTURE_TWO=Object.freeze({...day,
  deckIds:Object.freeze(['sun','pea','cherry']),enemies:Object.freeze(['normal','cone']),
  spawnCount:12,spawnInterval:9,source:'https://wiki.biligame.com/pvzrh/冒险模式_第2关'
 });
-export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO]);
+// The level identities, flags, rewards and enemies come from BWIKI (2026-03-29 / 04).
+// Exact wave timing, card restrictions and tutorial completion conditions remain provisional.
+export const ADVENTURE_THREE=Object.freeze({...day,
+ id:'adventure-3',number:3,name:'冒险模式 第3关',reward:'glove',flags:2,
+ deckIds:Object.freeze(['sun','pea','cherry','wall']),enemies:Object.freeze(['normal','cone','bucket']),
+ spawnCount:18,spawnInterval:9,source:'https://wiki.biligame.com/pvzrh/冒险模式_第3关'
+});
+export const ADVENTURE_FOUR=Object.freeze({...day,
+ id:'adventure-4',number:4,name:'冒险模式 第4关',reward:'potato',flags:2,
+ deckIds:Object.freeze(['sun','pea','cherry','wall']),enemies:Object.freeze(['normal','cone','pole']),
+ spawnCount:18,spawnInterval:9,source:'https://wiki.biligame.com/pvzrh/冒险模式_第4关'
+});
+export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR]);
+export const CLASSIC_LEVEL_COUNT=45;
+export function rewardLabel(level,getPlant){return level.reward==='glove'?'手套':getPlant(level.reward)?.name||level.reward;}
+export function adventureGloveAvailable(s){return s?.mode!=='adventure'||getAdventureLevel(s.levelId)?.number>=4;}
 export function getAdventureLevel(id){return ADVENTURE_LEVELS.find(l=>l.id===id)||null;}
 export function adventureEnemy(level,index){
  // Only documented enemy identities; this is a temporary playtest sequence.
- return level===ADVENTURE_TWO&&index%3===2?'cone':'normal';
+ if(level===ADVENTURE_TWO)return index%3===2?'cone':'normal';
+ if(level.number>=3)return index%6===5?level.enemies[2]:index%3===2?level.enemies[1]:'normal';
+ return 'normal';
 }
 export const ADVENTURE_PROGRESS_KEY='pvzxc.adventure.progress.v1';
 export const ADVENTURE_SAVE_KEY='pvzxc.adventure.battle.v1';
@@ -26,17 +43,23 @@ export function adventureSaveKey(id=ADVENTURE_ONE.id){
 }
 function normalizeProgress(x){
  // R1/R2 used just {completed:true}; preserve that meaning.
- const first=x?.completed===true||x?.completedLevels?.includes?.(ADVENTURE_ONE.id)===true;
- const second=first&&x?.completedLevels?.includes?.(ADVENTURE_TWO.id)===true;
- const completedLevels=[...(first?[ADVENTURE_ONE.id]:[]),...(second?[ADVENTURE_TWO.id]:[])];
- return {completed:first,completedLevels,unlocked:['sun','pea',...(first?['cherry']:[]),...(second?['wall']:[])]};
+ const done=new Set(Array.isArray(x?.completedLevels)?x.completedLevels:[]);
+ if(x?.completed===true)done.add(ADVENTURE_ONE.id);
+ const completedLevels=[],unlocked=['sun','pea'],unlockedTools=[];
+ for(const level of ADVENTURE_LEVELS){
+  if(!done.has(level.id))break;
+  completedLevels.push(level.id);
+  if(level.reward==='glove')unlockedTools.push('glove');else unlocked.push(level.reward);
+ }
+ return {completed:completedLevels.length>0,completedLevels,unlocked,unlockedTools};
 }
 export function readAdventureProgress(storage=globalThis.localStorage){
  try{return normalizeProgress(JSON.parse(storage.getItem(ADVENTURE_PROGRESS_KEY)||'null'));}
  catch{return normalizeProgress(null);}
 }
 export function canStartAdventure(id,progress){
- return id===ADVENTURE_ONE.id||(id===ADVENTURE_TWO.id&&progress.completedLevels.includes(ADVENTURE_ONE.id));
+ const index=ADVENTURE_LEVELS.findIndex(l=>l.id===id);
+ return index===0||(index>0&&progress.completedLevels.includes(ADVENTURE_LEVELS[index-1].id));
 }
 export function recordAdventureVictory(s,storage=globalThis.localStorage){
  const level=getAdventureLevel(s?.levelId);
@@ -49,12 +72,22 @@ export function recordAdventureVictory(s,storage=globalThis.localStorage){
  return true;
 }
 export function tutorialHint(step,levelId=ADVENTURE_ONE.id){
+ if(levelId===ADVENTURE_THREE.id)return step<3?'坚果融合可恢复满血：将豌豆或樱桃拖到坚果上':'抵御普通、路障和铁桶僵尸';
+ if(levelId===ADVENTURE_FOUR.id)return step<3?'使用植物手套，将第3行双子向日葵移到第1–5列':'抵御普通、路障和撑杆僵尸';
  if(levelId===ADVENTURE_TWO.id)return step<3?'拖动卡牌：发光植物可融合，完成一次融合':'抵御普通与路障僵尸';
  return ['拖一张向日葵到草坪','将豌豆射手拖到向日葵上','连续融合四张豌豆，完成机枪射手','抵御僵尸，消灭最后一波'][step]||'';
 }
 export function advanceTutorial(s){
  if(s.mode!=='adventure'||s.tutorialStep>=3)return;
  const level=getAdventureLevel(s.levelId);
+ if(level===ADVENTURE_THREE){
+  if(s.solved.has('pea-nut')||s.solved.has('cherry-nut')){s.tutorialStep=3;s.spawnTimer=level.spawnInterval;}
+  return;
+ }
+ if(level===ADVENTURE_FOUR){
+  if(!s.grid[2][9]&&s.grid.some(row=>row.slice(0,5).some(p=>p?.id==='twin-sun'))){s.tutorialStep=3;s.spawnTimer=level.spawnInterval;}
+  return;
+ }
  if(level===ADVENTURE_TWO){
   // The guide documents highlighted fusion targets and suspended spawning,
   // but not the exact exit condition. Use one successful fusion in this preview.

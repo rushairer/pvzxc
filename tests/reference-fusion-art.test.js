@@ -53,3 +53,8 @@ test('base sunflower and peashooter render independent vectors without changing 
  assert.notDeepEqual(a.calls,b.calls);assert.notDeepEqual(b.calls,c.calls);
  assert.equal(drawArticulatedBase(a.c,createPlant('wall')),false);
 });
+
+test('starter plant drawing never replaces a loaded HD atlas with the experimental vector fallback',()=>{
+ const source=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
+ assert.match(source,/articulatedBase&&\(drawPlantSprite\(c,p,time\)\|\|drawArticulatedBase\(c,p,time,prefersReducedMotion\)\)/);
+});

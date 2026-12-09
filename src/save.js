@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,ZOMBIE_TYPES} from './engine.js';
@@ -150,6 +150,7 @@ export function restoreSnapshot(snapshot){
  s.selected=s.decks.some(p=>p.id===raw.selected)?raw.selected:null;
  s.quickRecipe=s.decks.some(p=>p.id===raw.quickRecipe)?raw.quickRecipe:null;
  s.tool=['seed','shovel','glove'].includes(raw.tool)?raw.tool:'seed';
+ if(s.tool==='glove'&&!adventureGloveAvailable(s))s.tool='seed';
  s.shovel=s.tool==='shovel';
  s.gloveMode=raw.gloveMode==='zombie'?'zombie':'plant';
  s.gloveCooldown={

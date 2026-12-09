@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,ADVENTURE_TWO,getAdventureLevel,canStartAdventure,readAdventureProgress,recordAdventureVictory} from './levels.js';
+import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
@@ -45,19 +45,30 @@ function updateResume(){
  free.disabled=!autosave?.exists;
  free.textContent=autosave?.exists?'↻ 继续自动存档 · 第 '+autosave.wave+' 波':'↻ 暂无自动存档';
 }
+const levelControls=[['levelTwo','resumeTwo'],['levelThree','resumeThree'],['levelFour','resumeFour']];
+function refreshLevelControls(visible=true){
+ const progress=readAdventureProgress();
+ for(const [i,[startId,resumeId]] of levelControls.entries()){
+  const level=ADVENTURE_LEVELS[i+1],button=$(startId),resume=$(resumeId);
+  button.hidden=resume.hidden=!visible;
+  const allowed=canStartAdventure(level.id,progress);
+  button.disabled=!allowed;
+  button.textContent=allowed?'▶ '+level.name:'第'+level.number+'关 · 未解锁';
+  try{resume.disabled=!allowed||loadAdventure(undefined,level.id)?.phase!=='playing';}catch{resume.disabled=true;}
+ }
+}
 function menu(){
  cancelDrag();
  if(game&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else saveGame(game,'auto');}catch{}
  scene='menu';game=null;
  heading.textContent='植物大战僵尸 新刺版';
  const progress=readAdventureProgress();
- description.textContent='冒险第1–2关迁移预览（波次近似） · '+(progress.completed?'已解锁第2关':'先完成第1关')+'。旧无尽战场及存档仍保留。';
- $('levelTwo').hidden=false;$('levelTwo').disabled=!canStartAdventure(ADVENTURE_TWO.id,progress);
- $('levelTwo').textContent=$('levelTwo').disabled?'第2关 · 未解锁':'▶ 冒险模式 第2关';
+ description.textContent='经典冒险 · 已实装 '+ADVENTURE_LEVELS.length+'/'+CLASSIC_LEVEL_COUNT+' 关 · 已通关 '+progress.completedLevels.length+' 关。波次仍为迁移预览，旧存档保留。';
+ refreshLevelControls();
  primary.textContent='▶ 冒险模式 第1关';secondary.textContent='✦ 融合图鉴';
  $('legacyAction').hidden=false;$('adventureResume').hidden=false;
  try{$('adventureResume').disabled=loadAdventure()?.phase!=='playing';}catch{$('adventureResume').disabled=true;}
- $('resumeTwo').hidden=false;try{$('resumeTwo').disabled=!canStartAdventure(ADVENTURE_TWO.id,progress)||loadAdventure(undefined,ADVENTURE_TWO.id)?.phase!=='playing';}catch{$('resumeTwo').disabled=true;}
+
  free.hidden=false;$('loadAction').hidden=false;
  updateResume();overlay.classList.add('is-visible');
 }
@@ -65,7 +76,7 @@ function start(g=null){
  cancelDrag();game=g||newGame(deckChoice);game.paused=false;game.selected=null;game.dragPreview=null;
  scene='playing';autosaveElapsed=0;
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
- free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;$('levelTwo').hidden=true;$('resumeTwo').hidden=true;
+ free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);
  notify(game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
  tone(g?740:610);
 }
@@ -79,9 +90,9 @@ function endScreen(){
   else try{saveAdventure(game);}catch{}
   const level=getAdventureLevel(game.levelId);
   heading.textContent=level.name+(won?' · 胜利！':' · 防线失守');
-  description.textContent=won?'获得'+getPlant(level.reward).name+'。'+(saved?'通关进度已保存。':'进度写入失败，请检查本地存储。'):'可以重新挑战本关。';
+  description.textContent=won?'获得'+rewardLabel(level,getPlant)+'。'+(saved?'通关进度已保存。':'进度写入失败，请检查本地存储。'):'可以重新挑战本关。';
   primary.textContent='▶ 冒险模式 第1关';free.hidden=true;$('legacyAction').hidden=false;$('adventureResume').hidden=true;$('loadAction').hidden=false;
-  $('levelTwo').hidden=false;$('levelTwo').disabled=!canStartAdventure(ADVENTURE_TWO.id,readAdventureProgress());$('levelTwo').textContent='▶ 冒险模式 第2关';$('resumeTwo').hidden=true;
+  refreshLevelControls();
   overlay.classList.add('is-visible');tone(won?740:190,.22);return;
  }
  heading.textContent='第 '+game.wave+' 波 · 防线失守';
@@ -236,8 +247,11 @@ function startLevel(id){
  start(newAdventure(id));
 }
 primary.addEventListener('click',()=>startLevel(ADVENTURE_ONE.id));
-$('levelTwo').addEventListener('click',()=>startLevel(ADVENTURE_TWO.id));
-$('resumeTwo').addEventListener('click',()=>{if(!canStartAdventure(ADVENTURE_TWO.id,readAdventureProgress()))return;try{const s=loadAdventure(undefined,ADVENTURE_TWO.id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
+for(const [i,[startId,resumeId]] of levelControls.entries()){
+ const id=ADVENTURE_LEVELS[i+1].id;
+ $(startId).addEventListener('click',()=>startLevel(id));
+ $(resumeId).addEventListener('click',()=>{if(!canStartAdventure(id,readAdventureProgress()))return;try{const s=loadAdventure(undefined,id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
+}
  $('legacyAction').addEventListener('click',openDeck);
  $('adventureResume').addEventListener('click',()=>{try{const s=loadAdventure();if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
 free.addEventListener('click',()=>readSave('auto'));

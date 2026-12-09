@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newAdventure,newGame,plantHere,canPlantHere,tick,spawn,BOARD,boardFor,setTool,gloveAction,fusionTargets} from '../src/engine.js';
-import {ADVENTURE_ONE,ADVENTURE_TWO,adventureSaveKey,canStartAdventure,recordAdventureVictory,readAdventureProgress,ADVENTURE_SAVE_KEY,ADVENTURE_PROGRESS_KEY} from '../src/levels.js';
+import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,adventureSaveKey,canStartAdventure,recordAdventureVictory,readAdventureProgress,ADVENTURE_SAVE_KEY,ADVENTURE_PROGRESS_KEY} from '../src/levels.js';
 import {saveAdventure,loadAdventure,saveGame,loadGame,SAVE_PREFIX,makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {recipeFor} from '../src/model.js';
 import {sunflowerPartsPose,basePlantPartsPose} from '../src/animation.js';
@@ -51,8 +51,9 @@ test('adventure has a real tenth column; old endless still has nine',()=>{
  assert.equal(plantHere(s,4,10,'sun'),false);assert.equal(plantHere(s,4,9.5,'sun'),false);
  assert.ok(plantHere(s,4,9,'sun'));assert.equal(s.sun,450);
  assert.ok(plantHere(s,4,9,'pea'));assert.equal(s.grid[4][9].id,'solar-pea');
- setTool(s,'glove');assert.ok(gloveAction(s,4,9));assert.ok(gloveAction(s,3,9));
- assert.equal(s.grid[4][9],null);assert.equal(s.grid[3][9].id,'solar-pea');
+ assert.equal(setTool(s,'glove'),false); // locked until the third level is cleared
+ const fourth=newAdventure(ADVENTURE_FOUR.id);assert.ok(setTool(fourth,'glove'));assert.ok(gloveAction(fourth,2,9));assert.ok(gloveAction(fourth,3,4));
+ assert.equal(fourth.grid[2][9],null);assert.equal(fourth.grid[3][4].id,'twin-sun');
 });
 test('tenth-column plants update and can be bitten, not just drawn',()=>{
  const s=newAdventure();assert.ok(plantHere(s,0,9,'pea'));
@@ -119,4 +120,33 @@ test('both adventure battle slots remain independent across save and reload',()=
  assert.equal(store.getItem(ADVENTURE_SAVE_KEY),old);assert.ok(store.getItem(adventureSaveKey(ADVENTURE_TWO.id)));
  const r=loadAdventure(store,ADVENTURE_TWO.id);assert.equal(r.levelId,ADVENTURE_TWO.id);assert.equal(r.sun,222);
  assert.equal(r.decks.length,3);assert.equal(r.tutorialStep,3);assert.equal(loadAdventure(store).sun,345);
+});
+
+test('third level nut fusion restores full health and grants glove only after sequential victory',()=>{
+ const s=newAdventure(ADVENTURE_THREE.id),store=storage();
+ assert.equal(setTool(s,'glove'),false);
+ assert.ok(plantHere(s,2,4,'wall'));s.grid[2][4].hp=123;
+ assert.ok(plantHere(s,2,4,'pea'));assert.equal(s.grid[2][4].hp,s.grid[2][4].maxHp);assert.equal(s.tutorialStep,3);
+ s.phase='won';assert.equal(recordAdventureVictory(s,store),false);
+ store.setItem(ADVENTURE_PROGRESS_KEY,JSON.stringify({completed:true,completedLevels:['adventure-1','adventure-2']}));
+ assert.ok(recordAdventureVictory(s,store));assert.deepEqual(readAdventureProgress(store).unlockedTools,['glove']);
+ assert.ok(canStartAdventure(ADVENTURE_FOUR.id,readAdventureProgress(store)));
+});
+test('third and fourth levels have two distinct flags and documented enemy types',()=>{
+ for(const [level,last] of [[ADVENTURE_THREE,'bucket'],[ADVENTURE_FOUR,'pole']]){
+  const s=newAdventure(level.id);s.tutorialStep=3;
+  s.spawnCount=level.spawnCount/2-1;s.spawnTimer=0;tick(s,.05);
+  assert.equal(s.flags,1);assert.equal(s.phase,'playing');
+  s.spawnCount=level.spawnCount-1;s.spawnTimer=0;tick(s,.05);
+  assert.equal(s.flags,2);assert.equal(s.zombies.at(-1).type,last);
+  assert.equal(s.phase,'playing');s.zombies.forEach(z=>z.hp=0);tick(s,.05);assert.equal(s.phase,'won');
+ }
+});
+test('fourth level starts with documented tutorial plants and preserves its own save',()=>{
+ const s=newAdventure(ADVENTURE_FOUR.id),store=storage();
+ assert.equal(s.grid[2][5].id,'cherry-nut');assert.equal(s.grid[2][9].id,'twin-sun');
+ saveAdventure(s,store);const r=loadAdventure(store,ADVENTURE_FOUR.id);
+ assert.equal(r.grid[2][9].id,'twin-sun');assert.equal(r.tutorialStep,0);
+ assert.ok(setTool(r,'glove'));assert.ok(gloveAction(r,2,9));assert.ok(gloveAction(r,2,4));assert.equal(r.tutorialStep,3);
+ assert.equal(r.grid[2][4].id,'twin-sun');assert.equal(r.grid[2][9],null);
 });

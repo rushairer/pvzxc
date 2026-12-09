@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,ADVENTURE_TWO,getAdventureLevel,adventureEnemy,advanceTutorial,tutorialHint} from './levels.js';
+import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
@@ -34,6 +34,7 @@ export function newAdventure(id=ADVENTURE_ONE.id){
  s.sun=level.initialSun;s.coins=level.initialCoins;
  s.tutorialStep=0;s.bonusPeas=0;s.spawnTimer=level.spawnInterval;
  s.message=tutorialHint(0,id);s.messageLeft=5;
+ if(level===ADVENTURE_FOUR){s.grid[2][5]=createPlant('cherry-nut');s.grid[2][9]=createPlant('twin-sun');}
  return s;
 }
 export function message(s,t,seconds=2.8){s.message=t;s.messageLeft=seconds;}
@@ -242,7 +243,7 @@ export function canPlantHere(s,row,col,id,options={}){
 }
 // Only valid, occupied fusion targets glow; preview must not mutate battle state.
 export function fusionTargets(s,id,options={}){
- if(s?.mode!=='adventure'||s.levelId!==ADVENTURE_TWO.id||s.phase!=='playing'||s.paused)return [];
+ if(s?.mode!=='adventure'||getAdventureLevel(s.levelId).number<2||s.phase!=='playing'||s.paused)return [];
  const targets=[];
  for(let row=0;row<s.grid.length;row++)for(let col=0;col<s.grid[row].length;col++){
   const p=s.grid[row][col];
@@ -252,12 +253,14 @@ export function fusionTargets(s,id,options={}){
 }
 export function setTool(s,tool='seed'){
  if(!['seed','shovel','glove'].includes(tool))return false;
+ if(tool==='glove'&&!adventureGloveAvailable(s)){message(s,'通关冒险第3关后解锁手套');return false;}
  s.tool=s.tool===tool&&tool!=='seed'?'seed':tool;
  s.shovel=s.tool==='shovel';s.glovePickup=null;
  if(s.tool!=='seed')s.selected=null;
  return true;
 }
 export function switchGloveMode(s){
+ if(!adventureGloveAvailable(s)){message(s,'通关冒险第3关后解锁手套');return s.gloveMode;}
  s.gloveMode=s.gloveMode==='plant'?'zombie':'plant';
  s.glovePickup=null;
  s.tool='glove';s.shovel=false;s.selected=null;
@@ -268,7 +271,7 @@ function emptyCell(s,row,col){
  return row>=0&&row<BOARD.rows&&col>=0&&col<boardFor(s).cols&&!s.grid[row][col]&&!s.graves?.some(g=>g.row===row&&g.col===col)&&!s.craters.some(k=>k.row===row&&k.col===col&&k.life>0);
 }
 export function gloveAction(s,row,col,options={}){
- if(s.phase!=='playing'||s.paused||s.tool!=='glove')return false;
+ if(s.phase!=='playing'||s.paused||s.tool!=='glove'||!adventureGloveAvailable(s))return false;
  if(row<0||row>=BOARD.rows||col<0||col>=boardFor(s).cols)return false;
  const mode=s.gloveMode||'plant',cooldown=s.gloveCooldown?.[mode]||0;
  if(cooldown>0){message(s,'手套冷却 '+cooldown.toFixed(1)+' 秒');return false;}
@@ -337,7 +340,7 @@ export function gloveAction(s,row,col,options={}){
   // A passenger on a platform is not itself a platform plant.
   const isShort=!!movingSpec?.platform||['dense','floating'].includes(movingSpec?.gloveClass);
   s.gloveCooldown.plant=isShort?10/3:10;
-  s.glovePickup=null;return true;
+  s.glovePickup=null;if(s.mode==='adventure')advanceTutorial(s);return true;
  }
  if(!pickup){
   const candidate=s.zombies.filter(z=>z.hp>0&&!z.dead&&z.row===row)
@@ -957,7 +960,8 @@ export function tick(s,dt){
     // Provisional finite schedule uses only level-documented enemy types.
     spawn(s,s.spawnCount%BOARD.rows,adventureEnemy(level,s.spawnCount));
     s.spawnCount++;s.spawnTimer=level.spawnInterval;
-    if(s.spawnCount===level.spawnCount){s.flags=level.flags;message(s,'最后一波僵尸！',4);}
+    const flags=Math.floor(s.spawnCount*level.flags/level.spawnCount);
+    if(flags>s.flags){s.flags=flags;message(s,flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！',4);}
    }
   }
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
@@ -969,7 +973,7 @@ export function tick(s,dt){
  s.effects=s.effects.filter(p=>p.life>0);
  if(s.phase==='lost')s.failed=true;
  else if(s.mode==='adventure'&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead)){
-  s.phase='won';message(s,level.name+'通关！获得'+getPlant(level.reward).name,5);
+  s.phase='won';message(s,level.name+'通关！获得'+rewardLabel(level,getPlant),5);
  }
  if(s.mode==='adventure'){s.sun=Math.min(level.sunCap,s.sun);s.coins=Math.min(level.coinCap,s.coins);}
 }

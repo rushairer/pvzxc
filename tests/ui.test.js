@@ -33,7 +33,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, legacy 
   await import('../src/main.js?test=ui-endless-1');
   const el=id=>elements.get(id);
   assert.equal(el('primaryAction').textContent,'▶ 冒险模式 第1关');
-  assert.equal(el('levelTwo').disabled,true);
+  assert.equal(el('levelTwo').disabled,true);assert.equal(el('levelThree').disabled,true);assert.equal(el('levelFour').disabled,true);
   el('primaryAction').fire('click');
   const advCanvas=el('game');
   const mouse=(type,x,y)=>advCanvas.fire(type,{clientX:x,clientY:y,pointerId:1,pointerType:'mouse'});
@@ -55,6 +55,11 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, legacy 
   assert.equal(JSON.parse(store.get('pvzxc.adventure.battle.v1.adventure-2')).state.levelId,'adventure-2');
   assert.equal(store.get('pvzxc.adventure.battle.v1'),first);
   el('toMenu').fire('click');assert.equal(el('resumeTwo').disabled,false);
+  store.set('pvzxc.adventure.progress.v1',JSON.stringify({completed:true,completedLevels:['adventure-1','adventure-2','adventure-3']}));
+  el('toMenu').fire('click');assert.equal(el('levelThree').disabled,false);assert.equal(el('levelFour').disabled,false);
+  el('levelFour').fire('click');el('quickSave').fire('click');
+  const fourth=JSON.parse(store.get('pvzxc.adventure.battle.v1.adventure-4')).state;assert.equal(fourth.grid[2][9].id,'twin-sun');assert.equal(fourth.grid[2][5].id,'cherry-nut');
+  el('toMenu').fire('click');assert.equal(el('resumeFour').disabled,false);assert.equal(store.get('pvzxc.adventure.battle.v1'),first);
   assert.equal(el('recipeGrid').children.length,422);
   el('legacyAction').fire('click');
   assert.equal(el('deckOverlay').classList.contains('is-visible'),true);
