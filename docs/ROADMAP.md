@@ -145,3 +145,8 @@
 ## 检查点：2026-12-09（手机滚屏热修复）
 
 起点 `102f52a933808a9a961c6c6a29013925b8ebc753`，Actions #208 测试及部署成功。用户反馈向下滑屏幕会移动。此前仅 Canvas touch-action:none，根页面未锁定。移动端改为固定视口、稳定 svh 布局、禁止滚动链及非被动 touchmove 边界守卫；保留内部选卡/图鉴/存档/菜单纵向滚动及原拖拽种植。参考 MDN overscroll-behavior（https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overscroll-behavior）与 WebKit 240859。新增四项回归；未真机验证，未变更存档、配方及战斗数值。下一轮先确认CI/Pages并验证移动端，再接续关卡与动画对齐。
+
+
+## 检查点：2026-12-09（Mobile R3 手势补丁）
+
+起点 `0be0dab22ab7cbd86f9c8ad65cf97e59b817cb39`，Actions #209 测试和部署成功，但用户仍报告未解决。按 WebKit 手势限制（https://bugs.webkit.org/show_bug.cgi?id=240892）及实测反馈，改在 canvas touchstart 取消浏览器手势并直接处理原生触摸事件，与鼠标/笔 Pointer Events 分流；短点才执行非卡牌操作，多指及取消不种植。扩大固定视口适用范围，加入口版本戳避免旧缓存。更新回归验证接触ID、取消、重复事件和缩放坐标。仅网页内部视口可控，浏览器系统级边缘/工具栏及宿主外层手势不承诺禁止；iOS实机待验收。保留原存档与数值。

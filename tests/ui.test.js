@@ -91,14 +91,33 @@ test('the real browser entrypoint supports endless start, save, load and catalog
   const initial=snapshot().sun;
   pointer('pointerdown',220,20);pointer('pointerup',220,20);
   pointer('pointerdown',240,258);assert.equal(snapshot().grid[0][0],null);
-  pointer('pointerdown',220,20,2,{pointerType:'touch'});pointer('pointermove',240,258,2,{pointerType:'touch'});pointer('pointercancel',240,258,2);
+  // The native touch pipeline must claim gestures immediately and ignore duplicate pointer events.
+  const finger=(id,x,y)=>({identifier:id,clientX:x,clientY:y});
+  const touch=(type,touches,changedTouches=touches)=>{
+   let prevented=0;
+   canvas.fire(type,{touches,changedTouches,cancelable:true,preventDefault(){prevented++;}});
+   assert.equal(prevented,1,'native gesture must be claimed: '+type);
+  };
+  pointer('pointerdown',220,20,2,{pointerType:'touch'});
+  touch('touchstart',[finger(2,220,20)]);touch('touchmove',[finger(2,240,258)]);
+  touch('touchcancel',[],[finger(2,240,258)]);
+  pointer('pointerup',240,258,2,{pointerType:'touch'});
+  assert.equal(snapshot().sun,initial);
+  touch('touchstart',[finger(8,240,258)]);touch('touchmove',[finger(8,240,300)]);
+  touch('touchend',[],[finger(8,240,300)]);
+  assert.equal(snapshot().grid[0][0],null);
+  touch('touchstart',[finger(9,220,20)]);
+  touch('touchstart',[finger(9,220,20),finger(10,230,30)],[finger(10,230,30)]);
+  touch('touchend',[],[finger(9,240,258),finger(10,240,260)]);
   assert.equal(snapshot().sun,initial);
   pointer('pointerdown',220,20);pointer('pointermove',-30,258);pointer('pointerup',-30,258);
   assert.equal(snapshot().sun,initial);
   // Real CSS-to-logical scaling: a 720x410 mobile canvas with page offsets.
   canvas.getBoundingClientRect=()=>({left:10,top:20,width:720,height:410});
-  pointer('pointerdown',120,30,4,{pointerType:'touch'});pointer('pointermove',130,149,4,{pointerType:'touch'});
+  touch('touchstart',[finger(4,120,30)]);
+  touch('touchmove',[finger(4,130,149)]);
   assert.equal(snapshot().grid[0][0],null);
+  touch('touchend',[],[finger(4,130,149)]);
   pointer('pointerup',130,149,4,{pointerType:'touch'});
   assert.equal(snapshot().grid[0][0].id,'sun');assert.equal(snapshot().sun,initial-50);
   canvas.getBoundingClientRect=()=>({left:0,top:0,width:1440,height:820});

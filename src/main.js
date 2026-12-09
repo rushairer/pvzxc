@@ -2,7 +2,7 @@ import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {BOARD,ENDLESS,ZOMBIE_IDS,newGame,plantHere,canPlantHere,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
-import {installTouchScrollGuard} from './touch-scroll.js';
+import {installTouchScrollGuard} from './touch-scroll.js?v=mobile-r3';
 import {saveGame,loadGame,listSaves,deleteSave} from './save.js';
 
 const $=id=>document.getElementById(id);
@@ -20,7 +20,7 @@ window.addEventListener('resize',configureResolution);
 const overlay=$('mainOverlay'),guide=$('guideOverlay'),saveOverlay=$('saveOverlay'),deckOverlay=$('deckOverlay');
 const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeAction');
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
-let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null;
+let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
 let layerMode='auto';
 function tone(freq=440,duration=.08){
  try{
@@ -251,10 +251,11 @@ function layerOptions(ev={}){
 }
 $('fusionLayer').addEventListener('change',()=>{layerMode=$('fusionLayer').value;if(drag)refreshDrag();});
 function cancelDrag(){
+ activeTouch=null;
  if(!drag)return;
- const pointer=drag.pointerId;drag=null;
+ const pointer=drag.pointerId,source=drag.source;drag=null;
  if(game){game.dragPreview=null;game.selected=null;game.hover=null;}
- if(canvas.hasPointerCapture?.(pointer))canvas.releasePointerCapture?.(pointer);
+ if(source==='pointer'&&canvas.hasPointerCapture?.(pointer))canvas.releasePointerCapture?.(pointer);
 }
 function refreshDrag(){
  if(!drag)return;
@@ -281,34 +282,75 @@ function canvasAction(x,y,options={}){
  if(game.tool==='glove'){if(gloveAction(game,row,col,options))tone(760);return;}
  if(game.shovel&&plantHere(game,row,col,null,options))tone(540);
 }
+// Mouse and pen use Pointer Events; fingers use native non-passive Touch
+// Events. WebKit can begin browser scrolling before pointermove fires,
+// so a touch must be claimed at touchstart, not only during its motion.
+function beginSeedDrag(ev,source,id){
+ if(drag)return false;
+ const {x,y}=point(ev),index=seedAtPoint(x,y),seed=index>=0&&game?.decks[index];
+ if(!playable()||!seed)return false;
+ game.selected=seed.id;game.shovel=false;game.tool='seed';game.glovePickup=null;
+ drag={source,pointerId:id,id:seed.id,x,y,options:layerOptions(ev)};
+ if(source==='pointer')canvas.setPointerCapture?.(id);
+ refreshDrag();tone(430);return true;
+}
+function moveSeedDrag(ev,source,id){
+ if(!drag||drag.source!==source||drag.pointerId!==id)return false;
+ Object.assign(drag,point(ev),{options:layerOptions(ev)});refreshDrag();return true;
+}
+function finishSeedDrag(ev,source,pointerId){
+ if(!drag||drag.source!==source||drag.pointerId!==pointerId)return false;
+ const {x,y}=point(ev),cell=boardCell(x,y),id=drag.id,options=layerOptions(ev);
+ if(playable()&&cell){const {row,col}=cell,before=game.grid[row][col];if(plantHere(game,row,col,id,options))tone(before?820:540);}
+ cancelDrag();return true;
+}
 canvas.addEventListener('pointerdown',ev=>{
- if(ev.isPrimary===false||(ev.button??0)!==0||drag)return;
- ev.preventDefault();const {x,y}=point(ev);
- const index=seedAtPoint(x,y),seed=index>=0&&game?.decks[index];
- if(playable()&&seed){
-  game.selected=seed.id;game.shovel=false;game.tool='seed';game.glovePickup=null;
-  drag={pointerId:ev.pointerId??0,id:seed.id,x,y,options:layerOptions(ev)};
-  canvas.setPointerCapture?.(drag.pointerId);refreshDrag();tone(430);return;
- }
- canvasAction(x,y,layerOptions(ev));
+ if(ev.pointerType==='touch'||ev.isPrimary===false||(ev.button??0)!==0||drag||activeTouch)return;
+ ev.preventDefault();
+ if(!beginSeedDrag(ev,'pointer',ev.pointerId??0)){const {x,y}=point(ev);canvasAction(x,y,layerOptions(ev));}
 });
 canvas.addEventListener('pointermove',ev=>{
- if(drag){
-  if((ev.pointerId??0)!==drag.pointerId)return;
-  ev.preventDefault();Object.assign(drag,point(ev),{options:layerOptions(ev)});refreshDrag();
- }else if(game&&ev.pointerType!=='touch')game.hover=point(ev);
+ if(ev.pointerType==='touch')return;
+ if(moveSeedDrag(ev,'pointer',ev.pointerId??0))ev.preventDefault();
+ else if(game&&!drag&&!activeTouch)game.hover=point(ev);
 });
 canvas.addEventListener('pointerup',ev=>{
- if(!drag||(ev.pointerId??0)!==drag.pointerId)return;
- ev.preventDefault();const {x,y}=point(ev),cell=boardCell(x,y),id=drag.id,options=layerOptions(ev);
- if(playable()&&cell){const {row,col}=cell,before=game.grid[row][col];if(plantHere(game,row,col,id,options))tone(before?820:540);}
- cancelDrag();
+ if(ev.pointerType!=='touch'&&finishSeedDrag(ev,'pointer',ev.pointerId??0))ev.preventDefault();
 });
-canvas.addEventListener('pointercancel',ev=>{if(drag&&(ev.pointerId??0)===drag.pointerId)cancelDrag();});
-canvas.addEventListener('lostpointercapture',ev=>{if(drag&&(ev.pointerId??0)===drag.pointerId)cancelDrag();});
+function pointerCancelled(ev){if(drag?.source==='pointer'&&(ev.pointerId??0)===drag.pointerId)cancelDrag();}
+canvas.addEventListener('pointercancel',pointerCancelled);
+canvas.addEventListener('lostpointercapture',pointerCancelled);
+const prevent=ev=>{if(ev.cancelable!==false)ev.preventDefault();};
+canvas.addEventListener('touchstart',ev=>{
+ prevent(ev);
+ if(ev.touches.length!==1||drag||activeTouch){cancelDrag();return;}
+ const t=ev.changedTouches[0];if(!t)return;
+ activeTouch={id:t.identifier,x:t.clientX,y:t.clientY,moved:false};
+ beginSeedDrag(t,'touch',t.identifier);
+},{passive:false});
+canvas.addEventListener('touchmove',ev=>{
+ prevent(ev);
+ if(ev.touches.length!==1){cancelDrag();return;}
+ if(!activeTouch)return;
+ const t=Array.from(ev.touches).find(v=>v.identifier===activeTouch.id);if(!t)return;
+ if(Math.hypot(t.clientX-activeTouch.x,t.clientY-activeTouch.y)>12)activeTouch.moved=true;
+ moveSeedDrag(t,'touch',t.identifier);
+},{passive:false});
+canvas.addEventListener('touchend',ev=>{
+ prevent(ev);
+ if(!activeTouch)return;
+ const t=Array.from(ev.changedTouches).find(v=>v.identifier===activeTouch.id);if(!t)return;
+ const tap=!activeTouch.moved&&Math.hypot(t.clientX-activeTouch.x,t.clientY-activeTouch.y)<=12;
+ activeTouch=null;
+ if(!finishSeedDrag(t,'touch',t.identifier)&&tap){const {x,y}=point(t);canvasAction(x,y,layerOptions(t));}
+},{passive:false});
+canvas.addEventListener('touchcancel',ev=>{prevent(ev);cancelDrag();},{passive:false});
+canvas.addEventListener('gesturestart',prevent,{passive:false});
+canvas.addEventListener('gesturechange',prevent,{passive:false});
 canvas.addEventListener('pointerleave',()=>{if(game&&!drag)game.hover=null;});
 canvas.addEventListener('contextmenu',ev=>{ev.preventDefault();cancelDrag();if(game)cancelTool(game);});
 window.addEventListener('blur',cancelDrag);
+window.addEventListener('orientationchange',cancelDrag);
 document.addEventListener('keydown',ev=>{
  if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){
   ev.preventDefault();if(game)writeSave('slot1');else openSave();return;

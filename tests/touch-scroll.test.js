@@ -51,10 +51,20 @@ test('touch cancellation clears the gesture and does not affect pointer planting
 test('actual stylesheet locks mobile root and retains independently scrollable dialogs',()=>{
  const css=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(css.includes('@media(any-pointer:coarse)'));
+ assert.ok(css.includes('@media (any-pointer:coarse), (pointer:coarse), (max-width:820px), (max-height:520px)'));
  assert.ok(css.includes('html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}'));
  assert.ok(css.includes('body{position:fixed;inset:0;min-height:0}'));
  assert.ok(css.includes('.menu-card,.guide-card,.save-card,.deck-library{overscroll-behavior:none;touch-action:pan-y'));
  assert.ok(css.includes('height:100svh'));
  assert.ok(main.includes('installTouchScrollGuard(document);'));
+});
+
+test('the actual entrypoint claims native canvas gestures at touchstart, not after pointer cancellation',()=>{
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(main,/canvas\.addEventListener\('touchstart',ev=>\{\s*prevent\(ev\)/);
+ assert.ok(main.includes("beginSeedDrag(t,'touch',t.identifier)"));
+ assert.ok(main.includes("finishSeedDrag(t,'touch',t.identifier)"));
+ assert.ok(html.includes('styles.css?v=mobile-r3'));
+ assert.ok(html.includes('main.js?v=mobile-r3'));
 });
