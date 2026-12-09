@@ -46,7 +46,7 @@ function updateResume(){
  free.disabled=!autosave?.exists;
  free.textContent=autosave?.exists?'↻ 继续自动存档 · 第 '+autosave.wave+' 波':'↻ 暂无自动存档';
 }
-const levelControls=[['levelTwo','resumeTwo'],['levelThree','resumeThree'],['levelFour','resumeFour']];
+const levelControls=[['levelTwo','resumeTwo'],['levelThree','resumeThree'],['levelFour','resumeFour'],['levelFive','resumeFive']];
 function refreshLevelControls(visible=true){
  const progress=readAdventureProgress();
  for(const [i,[startId,resumeId]] of levelControls.entries()){

@@ -24,13 +24,20 @@ export const ADVENTURE_FOUR=Object.freeze({...day,
  deckIds:Object.freeze(['sun','pea','cherry','wall']),enemies:Object.freeze(['normal','cone','pole']),
  spawnCount:18,spawnInterval:9,source:'https://wiki.biligame.com/pvzrh/冒险模式_第4关'
 });
-export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR]);
+// Level 5 metadata verified against BWIKI; deck and spawn sequence are provisional.
+export const ADVENTURE_FIVE=Object.freeze({...day,
+ id:'adventure-5',number:5,name:'冒险模式 第5关',reward:'chomper',flags:2,tutorial:false,
+ deckIds:Object.freeze(['sun','pea','cherry','wall','potato']),enemies:Object.freeze(['normal','cone','bucket','pea-zombie']),
+ spawnCount:24,spawnInterval:9,source:'https://wiki.biligame.com/pvzrh/冒险模式_第5关'
+});
+export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE]);
 export const CLASSIC_LEVEL_COUNT=45;
 export function rewardLabel(level,getPlant){return level.reward==='glove'?'手套':getPlant(level.reward)?.name||level.reward;}
 export function adventureGloveAvailable(s){return s?.mode!=='adventure'||getAdventureLevel(s.levelId)?.number>=4;}
 export function getAdventureLevel(id){return ADVENTURE_LEVELS.find(l=>l.id===id)||null;}
 export function adventureEnemy(level,index){
  // Only documented enemy identities; this is a temporary playtest sequence.
+ if(level===ADVENTURE_FIVE)return level.enemies[[0,0,1,0,2,3][index%6]];
  if(level===ADVENTURE_TWO)return index%3===2?'cone':'normal';
  if(level.number>=3)return index%6===5?level.enemies[2]:index%3===2?level.enemies[1]:'normal';
  return 'normal';
@@ -72,6 +79,7 @@ export function recordAdventureVictory(s,storage=globalThis.localStorage){
  return true;
 }
 export function tutorialHint(step,levelId=ADVENTURE_ONE.id){
+ if(levelId===ADVENTURE_FIVE.id)return '抵御普通、路障、铁桶与豌豆射手僵尸';
  if(levelId===ADVENTURE_THREE.id)return step<3?'坚果融合可恢复满血：将豌豆或樱桃拖到坚果上':'抵御普通、路障和铁桶僵尸';
  if(levelId===ADVENTURE_FOUR.id)return step<3?'使用植物手套，将第3行双子向日葵移到第1–5列':'抵御普通、路障和撑杆僵尸';
  if(levelId===ADVENTURE_TWO.id)return step<3?'拖动卡牌：发光植物可融合，完成一次融合':'抵御普通与路障僵尸';

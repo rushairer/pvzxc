@@ -2,7 +2,7 @@ import {lobberArmPose,sunflowerPartsPose,basePlantPartsPose} from './animation.j
 // Original vector redraws of three documented Fusion silhouettes.
 // Reference images are used for visual comparison only, not embedded or traced.
 const TAU=Math.PI*2;
-export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun','melon-kernel','corn-taco','repeater','split-pea','gatling-pea']);
+export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun','melon-kernel','corn-taco','repeater','split-pea','gatling-pea','cherry-nut']);
 const outline='#354325';
 function ellipse(c,x,y,rx,ry,fill,stroke=outline,width=2.4,angle=0){
  c.beginPath();c.ellipse(x,y,rx,ry,angle,0,TAU);c.fillStyle=fill;c.fill();
@@ -190,12 +190,36 @@ function peaFamily(c,p,bob){
  if(split){head(-20,-53+bob,-1,.76);head(19,-65+bob,1,.82);}
  else head(0,-65+bob,1,gatling?.96:1);
 }
+// Original cherry-coated shell and independent leaf/face motion. The timing
+// is an authored approximation, not measured original animation frames.
+function cherryNut(c,p,time){
+ const t=p.age??time,damage=1-(p.hp??4000)/(p.maxHp||4000);
+ c.save();
+ c.beginPath();c.moveTo(-43,-15);c.bezierCurveTo(-54,-54,-34,-108,-8,-116);
+ c.bezierCurveTo(30,-125,47,-86,44,-42);c.bezierCurveTo(44,-9,23,4,-5,4);
+ c.bezierCurveTo(-24,4,-37,-3,-43,-15);c.closePath();
+ c.fillStyle=radial(c,-12,-81,83,'#ffb2a0','#ce4342','#79232d');c.fill();c.strokeStyle='#682b31';c.lineWidth=3;c.stroke();
+ ellipse(c,-22,-84,9,17,'#ffc7a4',null,0,-.35);
+ c.beginPath();c.moveTo(-1,-116);c.quadraticCurveTo(-14,-93,-13,-69);c.strokeStyle='#a12d35';c.lineWidth=2.5;c.stroke();
+ c.save();c.translate(0,-112);c.rotate(Math.sin(t*2.1)*.12);
+ c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-4,-20,15,-32);c.strokeStyle='#6a5032';c.lineWidth=5;c.stroke();leaf(c,2,-19,1);c.restore();
+ const blink=t%5.3>5.12;
+ for(const [x,y] of [[-15,-67],[15,-69]]){
+  ellipse(c,x,y,8,blink?1.5:11,'#fff3c8','#713139',1.5);
+  if(!blink){ellipse(c,x+2,y,3.2,5,'#39292d',null);ellipse(c,x+1,y-2,1.2,1.5,'#fff',null);}
+ }
+ c.beginPath();c.moveTo(-8,-43);c.quadraticCurveTo(2,-36,13,-45);c.strokeStyle='#6d3030';c.lineWidth=2.5;c.stroke();
+ if(damage>.33)line(c,[[-43,-34],[-28,-40],[-33,-54],[-20,-57]],'#722735',3);
+ if(damage>.66)line(c,[[36,-83],[23,-79],[31,-64],[19,-55],[25,-37]],'#722735',3);
+ c.restore();
+}
 export function drawReferenceFusion(c,p,time=0){
  if(!REFERENCE_FUSION_IDS.includes(p?.id))return false;
  const bob=Math.sin((p.age??time)*2.2)*1.6;
  c.save();
  if(p.id==='solar-pea')solarPea(c,p,bob);
  else if(p.id==='pea-nut')nutShooter(c,p,bob);
+ else if(p.id==='cherry-nut')cherryNut(c,p,time);
  else if(p.id==='melon-kernel')cornMelon(c,p,bob);
  else if(p.id==='corn-taco')cornTaco(c,p,bob);
  else if(['repeater','split-pea','gatling-pea'].includes(p.id))peaFamily(c,p,bob);

@@ -211,7 +211,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun','cherry-nut'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
@@ -321,11 +321,20 @@ function paintZombie(c,z,t){
  box(c,-26,-99,54,69,9,'#574c43');
  line(c,[[-23,-83],[-39,-52]],'#879883',12);
  line(c,[[23,-83],[38,-66]],'#8d9a85',12);
+ if(z.type==='pea-zombie'){
+  // Independent hollow pea head, facing the plants; not a pasted plant sprite.
+  const recoil=z.biteFx>0?Math.min(1,z.biteFx/.24):0;
+  c.save();c.translate(recoil*5,0);oval(c,4,-132,31,33,'#569c3c');oval(c,8,-141,24,23,'#8fc858');
+  oval(c,-23,-126,19,18,'#74b94c');oval(c,-36,-126,9,18,'#316b32');oval(c,-39,-126,5,12,'#20462b');
+  oval(c,3,-143,5,8,'#f4f2cd');circle(c,1,-143,2.5,'#2d3628');
+  oval(c,23,-156,8,16,'#508534',-.6);c.restore();
+ }else{
  oval(c,-2,-128,29,35,'#8c9a7e');oval(c,7,-130,24,29,'#a9b79c');
  oval(c,-12,-137,8,10,'#f0efda');oval(c,10,-134,8,10,'#f0efda');
  circle(c,-9,-136,3,'#30322b');circle(c,13,-135,3,'#30322b');
  oval(c,8,-111,15,8,'#514535');
  for(let i=0;i<4;i++)box(c,1+i*7,-118,5,9,1,'#efe6ca');
+ }
  if(z.type==='cone'||z.type==='runner'){
   c.beginPath();c.moveTo(-30,-146);c.lineTo(0,-205);c.lineTo(30,-146);c.closePath();c.fillStyle='#e68d36';c.fill();
   box(c,-35,-151,70,10,4,'#d57d2f');line(c,[[-13,-178],[15,-178]],'#f5ecd0',6);
@@ -613,6 +622,9 @@ export function drawScene(c,s,options){
   for(const z of s.deadZombies||[])paintZombie(c,z,s.t);
   for(const z of [...s.zombies].sort((a,b)=>a.row-b.row)){c.save();if(s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t);c.restore();}
   for(const p of s.bullets){
+   if(p.hostile){
+    c.save();c.translate(p.x,p.y);oval(c,0,0,10,9,'#315f2d');oval(c,0,0,8,7,'#7db649');oval(c,-2,-3,3,2,'#d6f79a');c.restore();continue;
+   }
    if(p.projectileKind){
     c.save();c.translate(p.x,p.y);c.rotate((p.lobElapsed||0)*3.4);
     const drawn=drawCornPayload(c,p.projectileKind);c.restore();

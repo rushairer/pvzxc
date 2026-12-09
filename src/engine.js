@@ -10,7 +10,8 @@ import {applySpecialZombie,pickEndlessEnemy} from './zombie-special.js';
 import {ZOMBIE_DEATH_DURATION} from './animation.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed,advanceZomboniMotion} from './zomboni-motion.js';
 export const ENDLESS={name:'植物大战僵尸 新刺版',initialSun:500,waveDuration:34,initialSpawn:9,minimumSpawn:1.25};
-export const ZOMBIE_TYPES=CLASSIC_ZOMBIES;
+// Keep the 26 classic legacy IDs separate from Fusion-specific enemies.
+export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,'pea-zombie':{name:'豌豆射手僵尸',hp:270,speed:.16*BOARD.cw,attack:50,period:.5,peaShot:true}};
 const controlImmune=z=>!!ZOMBIE_TYPES[z.type]?.coldAndButterImmune;
 export const ZOMBIE_IDS=Object.freeze(Object.keys(CLASSIC_ZOMBIES));
 let seedIndex=1;
@@ -32,7 +33,7 @@ export function newAdventure(id=ADVENTURE_ONE.id){
  s.grid=Array.from({length:ADVENTURE_BOARD.rows},()=>Array(ADVENTURE_BOARD.cols).fill(null));
  s.decks=level.deckIds.map(id=>getPlant(id));
  s.sun=level.initialSun;s.coins=level.initialCoins;
- s.tutorialStep=0;s.bonusPeas=0;s.spawnTimer=level.spawnInterval;
+ s.tutorialStep=level.tutorial===false?3:0;s.bonusPeas=0;s.spawnTimer=level.spawnInterval;
  s.message=tutorialHint(0,id);s.messageLeft=5;
  if(level===ADVENTURE_FOUR){s.grid[2][5]=createPlant('cherry-nut');s.grid[2][9]=createPlant('twin-sun');}
  return s;
@@ -42,8 +43,10 @@ function center(r,c){return{x:BOARD.x+(c+.5)*BOARD.cw,y:BOARD.y+(r+.55)*BOARD.ch
 export function addSun(s,x,y,amount=25,sky=false){
  s.suns.push({id:seedIndex++,x,y:sky?-30:y-22,target:y,amount,life:11,phase:rnd(0,5)});
 }
+export const MAX_EFFECTS=480;
 export function particles(s,x,y,color='#fee48e',count=12){
- for(let i=0;i<count;i++){let a=rnd(0,Math.PI*2),speed=rnd(35,130);
+ const budget=Math.max(0,Math.min(count,MAX_EFFECTS-s.effects.length));
+ for(let i=0;i<budget;i++){let a=rnd(0,Math.PI*2),speed=rnd(35,130);
  s.effects.push({x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-30,life:rnd(.3,.8),color,size:rnd(2,6)});}
 }
 // Legacy snapshots store ice as {row,x,life}; use the same spatial cell
@@ -387,6 +390,7 @@ export function spawn(s,row,type='normal',x=1418){
   ...(isZomboni?{zomboniEntryLeft:ZOMBONI_ENTRY_SECONDS}:{}),
   airborne:!!spec.airborne,charmed:false,armor:spec.armor||0,attack:spec.attack,period:spec.period,
   biting:0,slow:0,burn:0,dead:false,anim:rnd(0,6),eating:false,hitFx:0,biteFx:0,specialTimer:spec.bungee?.5:spec.summon?4:spec.catapult?2.6:3,
+  ...(spec.peaShot?{peaTimer:1.5}:{}),
   jumped:false,returning:false,thrown:false,summoned:0,iceDamage:0,shield:!!spec.shield});
 }
 function rowFire(s,row,damage){
@@ -745,10 +749,29 @@ export function bounceCornRoll(s,b,from){
  b.lobHeight=30+distance*.18;b.speed=distance/b.lobDuration;b.life=Math.max(b.life,b.lobDuration+.1);
  return true;
 }
+function advanceHostilePea(s,b,dt){
+ const oldX=b.x;b.x+=b.speed*dt;b.life-=dt;
+ if(b.life<=0)return;
+ // Scan right-to-left: the first body intersected takes the hit. Low bodies
+ // are ignored unless a protective shell covers them. No friendly hits.
+ for(let c=boardFor(s).cols-1;c>=0;c--){
+  const p=s.grid[b.row]?.[c],spec=p&&getPlant(p.id);
+  if(!p||p.hp<=0||(!p.cover&&(spec?.low||spec?.spike)))continue;
+  const x=center(b.row,c).x;
+  if(oldX<x-24||b.x>x+24)continue;
+  damagePlantFromSpecial(s,b.row,c,b.damage);b.life=-1;
+  particles(s,x,b.y,'#b9e98a',4);break;
+ }
+}
 function advanceProjectiles(s,dt){
+ // Row lists preserve original spawn order, but avoid scanning unrelated rows.
+ const lanes=Array.from({length:BOARD.rows},()=>[]);
+ for(const z of s.zombies)lanes[z.row]?.push(z);
  for(const b of s.bullets){
+  if(b.hostile){advanceHostilePea(s,b,dt);continue;}
   if(b.homing){
-   const target=s.zombies.filter(z=>z.hp>0&&!z.charmed).sort((a,bz)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(bz.x-b.x,bz.y-b.y))[0];
+   let target=null,best=Infinity;
+   for(const z of s.zombies){if(z.hp<=0||z.charmed)continue;const d=(z.x-b.x)**2+(z.y-b.y)**2;if(d<best){best=d;target=z;}}
    if(target){
     const d=Math.hypot(target.x-b.x,target.y-40-b.y)||1;
     b.x+=(target.x-b.x)/d*370*dt;
@@ -774,7 +797,7 @@ function advanceProjectiles(s,dt){
    if(b.x>=tx-7&&b.x<=tx+22){b.torchCells.add(c);b.damage+=spec.torchBonus;
      b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);}
   }
-  for(const z of s.zombies){
+  for(const z of (b.star||b.homing?s.zombies:lanes[b.row]||[])){
    if(z.dead||z.hp<=0||z.charmed||(!b.star&&!b.homing&&z.row!==b.row)||b.hit.has(z.id))continue;
    if(b.bounceStartX!==undefined&&(z.x<=b.bounceStartX||z.x>b.bounceStartX+1.11*BOARD.cw))continue;
    if(z.submerged&&!b.lob&&!b.homing&&!b.star)continue;
@@ -839,6 +862,13 @@ function advanceZombies(s,dt){
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
   if(!(z.frozen>0||z.butter>0))z.anim+=dt*(z.slow>0?.55:1);
+  if(ZOMBIE_TYPES[z.type]?.peaShot&&!z.charmed&&!(z.frozen>0||z.butter>0)){
+   z.peaTimer=(z.peaTimer??1.5)-dt;
+   if(z.peaTimer<=1e-8){
+    z.peaTimer+=1.5;z.biteFx=.24;
+    s.bullets.push({x:z.x-30,y:z.y-49,row:z.row,hostile:true,damage:20,life:5,speed:-325,icon:'pea',hit:new Set(),torchCells:new Set()});
+   }
+  }
   if(!(z.butter>0)&&applySpecialZombie(s,z,dt,{BOARD:boardFor(s),spawn,getPlant,particles,damagePlantFromSpecial}))continue;
   if(z.fleeing&&z.x>1520){z.hp=0;continue;}
   z.slow=Math.max(0,z.slow-dt);z.frozen=Math.max(0,(z.frozen||0)-dt);
@@ -983,7 +1013,7 @@ export function tick(s,dt){
  for(const u of s.suns){u.phase+=dt*4;u.y+=Math.min(Math.max(0,u.target-u.y),dt*75);u.life-=dt;}
  s.suns=s.suns.filter(u=>u.life>0);
  for(const p of s.effects){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt;p.life-=dt;}
- s.effects=s.effects.filter(p=>p.life>0);
+ s.effects=s.effects.filter(p=>p.life>0).slice(-MAX_EFFECTS);
  if(s.phase==='lost')s.failed=true;
  else if(s.mode==='adventure'&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead)){
   s.phase='won';message(s,level.name+'通关！获得'+rewardLabel(level,getPlant),5);

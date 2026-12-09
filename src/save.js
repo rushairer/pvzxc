@@ -55,6 +55,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,100),
   burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
   garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
+  ...(spec.peaShot?{peaTimer:number(z.peaTimer,1.5,0,1.5)}:{}),
   specialTimer:number(z.specialTimer,2,-5,60),anim:number(z.anim,0,0,1e7),
   crushCell:(()=>{const i=integer(z.crushCell,-1,-1,sourceCols*board.rows-1);return i<0?-1:Math.floor(i/sourceCols)*board.cols+i%sourceCols;})(),
   ...(z.type==='zomboni'?{zomboniEntryLeft:entryLeft,speed:zomboniSpeed(BOARD.cw,entryLeft),baseSpeed:zomboniSpeed(BOARD.cw)}:{}),
@@ -106,7 +107,7 @@ export function restoreSnapshot(snapshot){
  try{if(!adventure&&Array.isArray(raw.deckIds))deckIds=deckFromIds(raw.deckIds).map(p=>p.id);}
  catch{throw new Error('存档携带的十张植物卡无效');}
  const s=adventure?newAdventure(raw.levelId):newGame(deckIds);
- if(adventure){s.tutorialStep=integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;}
+ if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;}
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
   throw new Error('存档草坪结构无效');
