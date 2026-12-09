@@ -1,9 +1,10 @@
+import {ADVENTURE_ONE,readAdventureProgress,recordAdventureVictory} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
-import {BOARD,ENDLESS,ZOMBIE_IDS,newGame,plantHere,canPlantHere,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
+import {BOARD,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,plantHere,canPlantHere,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
 import {installTouchScrollGuard} from './touch-scroll.js?v=mobile-r3';
-import {saveGame,loadGame,listSaves,deleteSave} from './save.js';
+import {saveGame,loadGame,listSaves,deleteSave,saveAdventure,loadAdventure} from './save.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
@@ -46,11 +47,14 @@ function updateResume(){
 }
 function menu(){
  cancelDrag();
- if(game&&game.phase==='playing')try{saveGame(game,'auto');}catch{}
+ if(game&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else saveGame(game,'auto');}catch{}
  scene='menu';game=null;
  heading.textContent='植物大战僵尸 新刺版';
- description.textContent='关卡系统重构中，当前保留旧战场作为过渡测试。按住卡牌拖到草坪，松手种植或融合。';
- primary.textContent='▶ 新建无尽战场';secondary.textContent='✦ 融合图鉴';
+ const progress=readAdventureProgress();
+ description.textContent='冒险模式第1关（迁移预览，波次近似） · '+(progress.completed?'已获得樱桃炸弹，可重玩':'学习融合并消灭最后一波僵尸')+'。旧无尽战场及存档仍保留。';
+ primary.textContent='▶ 冒险模式 第1关';secondary.textContent='✦ 融合图鉴';
+ $('legacyAction').hidden=false;$('adventureResume').hidden=false;
+ try{$('adventureResume').disabled=loadAdventure()?.phase!=='playing';}catch{$('adventureResume').disabled=true;}
  free.hidden=false;$('loadAction').hidden=false;
  updateResume();overlay.classList.add('is-visible');
 }
@@ -58,17 +62,26 @@ function start(g=null){
  cancelDrag();game=g||newGame(deckChoice);game.paused=false;game.selected=null;game.dragPreview=null;
  scene='playing';autosaveElapsed=0;
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
- free.hidden=true;$('loadAction').hidden=true;
- notify(g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
+ free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;
+ notify(game.mode==='adventure'?'冒险模式 第1关 · 拖拽卡牌开始':g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
  tone(g?740:610);
 }
 function endScreen(){
  cancelDrag();
  if(!game||scene!=='playing')return;
  scene='result';
+ if(game.mode==='adventure'){
+  const won=game.phase==='won';let saved=false;
+  if(won)try{saved=recordAdventureVictory(game);saveAdventure(game);}catch{}
+  else try{saveAdventure(game);}catch{}
+  heading.textContent=won?'冒险第1关 · 胜利！':'冒险第1关 · 防线失守';
+  description.textContent=won?'获得樱桃炸弹。'+(saved?'通关进度已保存。':'进度写入失败，请检查本地存储。')+'第2关尚未开放。':'可以重新挑战冒险第1关。';
+  primary.textContent='↻ 重玩冒险第1关';free.hidden=true;$('legacyAction').hidden=false;$('adventureResume').hidden=true;$('loadAction').hidden=false;
+  overlay.classList.add('is-visible');tone(won?740:190,.22);return;
+ }
  heading.textContent='第 '+game.wave+' 波 · 防线失守';
  description.textContent='你击败了 '+game.kills+' 个僵尸，累计收集 '+game.totalSuns+' 阳光，曾融合 '+game.solved.size+' 种植物。可以新开战场或读取以前的存档。';
- primary.textContent='↻ 重新开始无尽模式';
+ primary.textContent='▶ 冒险模式 第1关';$('legacyAction').hidden=false;
  free.hidden=true;$('loadAction').hidden=false;
  overlay.classList.add('is-visible');tone(190,.22);
 }
@@ -82,8 +95,8 @@ function closeGuide(){
 }
 function saveMessage(message){$('saveMessage').textContent=message;notify(message);}
 function writeSave(slot){
- if(!game||game.phase!=='playing'){saveMessage('需要先开始一局进行中的无尽游戏');return;}
- try{saveGame(game,slot);tone(810);saveMessage('已保存 '+slotName(slot)+'：第 '+game.wave+' 波');renderSlots();}
+ if(!game||game.phase!=='playing'){saveMessage('需要先开始一局进行中的游戏');return;}
+ try{if(game.mode==='adventure'){saveAdventure(game);tone(810);saveMessage('冒险战场已保存');return;}saveGame(game,slot);tone(810);saveMessage('已保存 '+slotName(slot)+'：第 '+game.wave+' 波');renderSlots();}
  catch(e){saveMessage('保存失败：'+e.message);}
 }
 function readSave(slot){
@@ -189,7 +202,7 @@ function renderSlots(){
   details.append(label,meta);
   const actions=document.createElement('div');actions.className='save-slot-actions';
   function action(text,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.addEventListener('click',fn);actions.append(b);}
-  action('保存',()=>writeSave(slot.slot),!game||game.phase!=='playing');
+  action('保存',()=>writeSave(slot.slot),!game||game.phase!=='playing'||game.mode==='adventure');
   action('读取',()=>readSave(slot.slot),!slot.exists);
   action('删除',()=>{if(!window.confirm('确定删除 '+slotName(slot.slot)+' 吗？此操作不可撤销。'))return;
    try{deleteSave(slot.slot);renderSlots();saveMessage('已删除 '+slotName(slot.slot));updateResume();}catch(e){saveMessage(e.message);}},!slot.exists);
@@ -212,7 +225,12 @@ $('closeGuide').addEventListener('click',closeGuide);
 $('closeSave').addEventListener('click',()=>closeSave());
 guide.addEventListener('click',ev=>{if(ev.target===guide)closeGuide();});
 saveOverlay.addEventListener('click',ev=>{if(ev.target===saveOverlay)closeSave();});
-primary.addEventListener('click',openDeck);
+primary.addEventListener('click',()=>{
+ try{if(loadAdventure()?.phase==='playing'&&!window.confirm('已有进行中的冒险存档。确定重新开始第1关？旧无尽存档不受影响。'))return;}catch{notify('现有冒险存档无法读取，请先备份浏览器数据。');return;}
+ start(newAdventure());
+});
+ $('legacyAction').addEventListener('click',openDeck);
+ $('adventureResume').addEventListener('click',()=>{try{const s=loadAdventure();if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
 free.addEventListener('click',()=>readSave('auto'));
 secondary.addEventListener('click',openGuide);
 $('loadAction').addEventListener('click',openSave);
@@ -368,7 +386,7 @@ document.addEventListener('keydown',ev=>{
 });
 function autosave(){
  if(!game||scene!=='playing'||game.phase!=='playing')return;
- try{saveGame(game,'auto');notify('自动存档已更新 · 第 '+game.wave+' 波');}catch(e){notify('自动存档失败：'+e.message);}
+ try{if(game.mode==='adventure'){saveAdventure(game);notify('冒险战场自动存档已更新');}else{saveGame(game,'auto');notify('自动存档已更新 · 第 '+game.wave+' 波');}}catch(e){notify('自动存档失败：'+e.message);}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){cancelDrag();autosave();}});
 window.addEventListener('pagehide',autosave);
@@ -379,7 +397,7 @@ function frame(now){
   if(!game.paused){
    autosaveElapsed+=dt;if(autosaveElapsed>=15){autosaveElapsed=0;autosave();}
   }
-  if(game.phase==='lost')endScreen();
+  if(game.phase==='lost'||game.phase==='won')endScreen();
  }
  refreshDrag();
  drawScene(ctx,game,{SEEDS,RECIPES,BOARD,ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});

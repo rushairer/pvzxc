@@ -137,3 +137,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #f7df8b;outline-offset:3p
 /* Ensure the canvas background is never a native pan/zoom surface, even
    on mobile browsers reporting a desktop pointer media query. */
 .game-frame canvas{touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+
+
+.menu-card .menu-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-actions .primary{grid-column:1/-1}.menu-actions [hidden]{display:none}

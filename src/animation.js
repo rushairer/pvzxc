@@ -15,6 +15,10 @@ export const ZOMBIE_DEATH_DURATION=.78;
 export const ARTICULATED_LOBBERS=Object.freeze(['melon-kernel','corn-taco']);
 // Launch is tied to the engine's .24-second attackFx; settle and reload are
 // original approximate motion curves, not measured original game keyframes.
+export function sunflowerPartsPose(p={},time=0){
+ const t=p.age??time;
+ return {stem:Math.sin(t*2.1)*2.5,head:Math.sin(t*2.1+.7)*.08,petals:1+Math.sin(t*2.1-.45)*.035};
+}
 export function lobberArmPose(p={}){
  const launch=pulse(p.attackFx,.24),t=1-launch;
  const swing=launch>0?Math.sin(t*Math.PI/2)*(1-t)*1.9:0;

@@ -1,3 +1,4 @@
+import {ADVENTURE_ONE,advanceTutorial,tutorialHint} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK} from './deck.js';
 export const BOARD={x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108};
@@ -20,6 +21,15 @@ export function newGame(deckIds=DEFAULT_DECK){
   tool:'seed',gloveMode:'plant',gloveCooldown:{plant:0,zombie:0},glovePickup:null,
   kills:0,spawnCount:0,spawnTimer:9,skyTimer:8,wave:1,flags:0,message:'无尽融合开始！本局10张植物卡组已锁定。',messageLeft:5,
   shake:0,uid:0,totalSuns:0,solved:new Set(),waveClock:0,record:0,failed:false};
+}
+export function newAdventure(){
+ const s=newGame();
+ s.mode='adventure';s.levelId=ADVENTURE_ONE.id;
+ s.decks=ADVENTURE_ONE.deckIds.map(id=>getPlant(id));
+ s.sun=ADVENTURE_ONE.initialSun;s.coins=ADVENTURE_ONE.initialCoins;
+ s.tutorialStep=0;s.bonusPeas=0;s.spawnTimer=ADVENTURE_ONE.spawnInterval;
+ s.message=tutorialHint(0);s.messageLeft=5;
+ return s;
 }
 export function message(s,t,seconds=2.8){s.message=t;s.messageLeft=seconds;}
 function center(r,c){return{x:BOARD.x+(c+.5)*BOARD.cw,y:BOARD.y+(r+.55)*BOARD.ch};}
@@ -99,10 +109,11 @@ export function plantHere(s,row,col,id,options={}){
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
  const selected=getPlant(id);
  if(!selected||!s.decks.some(x=>x.id===id))return false;
- if(s.cooldowns[id]>0){message(s,'植物尚在冷却');return false;}
+ const bonus=s.mode==='adventure'&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
+ if(s.cooldowns[id]>0&&!bonus){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater')){message(s,'先成功种植一种植物，再使用模仿者');return false;}
- const item=imitation||selected,price=costFor(item.id);
+ const item=imitation||selected,price=bonus?0:costFor(item.id);
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
  if(s.sun<price){message(s,'阳光不足');return false;}
@@ -211,6 +222,8 @@ export function plantHere(s,row,col,id,options={}){
  }
  if((fusion||item).coverOnPlant)created.cover=Math.max(created.cover,(fusion||item).coverOnPlant);
  s.grid[row][col]=created;s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
+ if(bonus){s.bonusPeas--;if(s.bonusPeas>0)s.cooldowns[id]=0;}
+ if(s.mode==='adventure')advanceTutorial(s);
  const {x,y}=center(row,col);particles(s,x,y-26,fusion?'#ffe17a':'#d0ef84',fusion?22:8);
  if((fusion||item).onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(4,row+1);rr++)rowFire(s,rr,300);
  
@@ -328,7 +341,7 @@ export function collectAt(s,x,y){
  for(let i=s.suns.length-1;i>=0;i--){
   const u=s.suns[i];
   if(Math.hypot(u.x-x,u.y-y)<44){
-   s.sun+=u.amount;s.totalSuns+=u.amount;s.suns.splice(i,1);particles(s,x,y,'#ffdd62',6);return true;
+   s.sun+=u.amount;if(s.mode==='adventure')s.sun=Math.min(ADVENTURE_ONE.sunCap,s.sun);s.totalSuns+=u.amount;s.suns.splice(i,1);particles(s,x,y,'#ffdd62',6);return true;
   }
  }
  return false;
@@ -896,6 +909,10 @@ export function tick(s,dt){
  s.skyTimer-=dt;
  if(s.skyTimer<=0){addSun(s,rnd(BOARD.x+45,BOARD.x+BOARD.w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
  s.waveClock+=dt;
+ if(s.mode==='adventure'){
+  advanceTutorial(s);
+  if(s.tutorialStep<3){s.message=tutorialHint(s.tutorialStep);s.messageLeft=2;}
+ }else{
  const nextWave=1+Math.floor(s.t/ENDLESS.waveDuration);
  if(nextWave>s.wave){
   s.wave=nextWave;s.flags++;s.record=Math.max(s.record,s.wave);
@@ -910,9 +927,20 @@ export function tick(s,dt){
    if(empties.length)s.graves.push(empties[Math.floor(Math.random()*empties.length)]);
   }
  }
+ }
  if(s.iceTrails){for(const trail of s.iceTrails)trail.life-=dt;s.iceTrails=s.iceTrails.filter(x=>x.life>0);}
 
- s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);
+ if(s.mode==='adventure'){
+  if(s.tutorialStep>=3&&s.spawnCount<ADVENTURE_ONE.spawnCount){
+   s.spawnTimer-=dt;
+   if(s.spawnTimer<=0){
+    // Provisional finite schedule: only the documented normal zombie type.
+    spawn(s,s.spawnCount%BOARD.rows,ADVENTURE_ONE.enemy);
+    s.spawnCount++;s.spawnTimer=ADVENTURE_ONE.spawnInterval;
+    if(s.spawnCount===ADVENTURE_ONE.spawnCount){s.flags=1;message(s,'最后一波僵尸！',4);}
+   }
+  }
+ }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
  for(let r=0;r<5;r++)for(let c=0;c<9;c++){const p=s.grid[r][c];if(p)updatePlant(s,p,r,c,dt);}
  advanceProjectiles(s,dt);advanceZombies(s,dt);
  for(const u of s.suns){u.phase+=dt*4;u.y+=Math.min(Math.max(0,u.target-u.y),dt*75);u.life-=dt;}
@@ -920,4 +948,8 @@ export function tick(s,dt){
  for(const p of s.effects){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt;p.life-=dt;}
  s.effects=s.effects.filter(p=>p.life>0);
  if(s.phase==='lost')s.failed=true;
+ else if(s.mode==='adventure'&&s.tutorialStep>=3&&s.spawnCount>=ADVENTURE_ONE.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead)){
+  s.phase='won';message(s,'冒险第1关通关！获得樱桃炸弹',5);
+ }
+ if(s.mode==='adventure'){s.sun=Math.min(ADVENTURE_ONE.sunCap,s.sun);s.coins=Math.min(ADVENTURE_ONE.coinCap,s.coins);}
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test('the real browser entrypoint supports endless start, save, load and catalog search',async()=>{
+test('browser entrypoint wiring supports adventure drag, isolated saves, legacy start, load and catalog search',async()=>{
  const listeners=new Map(),elements=new Map(),store=new Map();
  const makeNode=(name='div')=>{
   const classes=new Set(),events=new Map();
@@ -32,10 +32,24 @@ test('the real browser entrypoint supports endless start, save, load and catalog
  try{
   await import('../src/main.js?test=ui-endless-1');
   const el=id=>elements.get(id);
-  assert.equal(el('primaryAction').textContent,'▶ 新建无尽战场');
+  assert.equal(el('primaryAction').textContent,'▶ 冒险模式 第1关');
+  el('primaryAction').fire('click');
+  const advCanvas=el('game');
+  const mouse=(type,x,y)=>advCanvas.fire(type,{clientX:x,clientY:y,pointerId:1,pointerType:'mouse'});
+  mouse('pointerdown',220,20);mouse('pointermove',240,258);mouse('pointercancel',240,258);
+  el('quickSave').fire('click');assert.equal(JSON.parse(store.get('pvzxc.adventure.battle.v1')).state.sun,500);
+  mouse('pointerdown',220,20);mouse('pointermove',240,258);mouse('pointerup',240,258);
+  el('quickSave').fire('click');assert.equal(JSON.parse(store.get('pvzxc.adventure.battle.v1')).state.grid[0][0].id,'sun');
+  const f=(x,y)=>({identifier:17,clientX:x,clientY:y});
+  advCanvas.fire('touchstart',{touches:[f(345,20)],changedTouches:[f(345,20)],cancelable:true});
+  advCanvas.fire('touchmove',{touches:[f(240,258)],changedTouches:[f(240,258)],cancelable:true});
+  advCanvas.fire('touchend',{touches:[],changedTouches:[f(240,258)],cancelable:true});
+  el('quickSave').fire('click');assert.equal(JSON.parse(store.get('pvzxc.adventure.battle.v1')).state.grid[0][0].id,'solar-pea');
+  assert.ok(store.has('pvzxc.adventure.battle.v1'));assert.equal(store.has('pvzxc.endless.v1.slot1'),false);
+  el('toMenu').fire('click');assert.equal(el('adventureResume').disabled,false);
   assert.equal(el('freeAction').disabled,true);
   assert.equal(el('recipeGrid').children.length,422);
-  el('primaryAction').fire('click');
+  el('legacyAction').fire('click');
   assert.equal(el('deckOverlay').classList.contains('is-visible'),true);
   assert.equal(el('deckSelected').children.length,10);
   assert.equal(el('deckConfirm').disabled,true);

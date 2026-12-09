@@ -69,6 +69,8 @@ export function getPlant(id){return plantMap.get(id)||null;}
 export function recipeFor(first,second){
   const a=Array.isArray(first)?(first.length===1?first[0]:null):first;
   if(!a||!second)return null;
+  // The official Gatling Pea card explicitly lists Split Pea + Peashooter.
+  if(fusionKey(a,second)===fusionKey('split-pea','pea'))return plantMap.get('gatling-pea');
   return orderedRecipes.get(a+'>'+second)||recipes.get(fusionKey(a,second))||null;
 }
 export function costFor(id,depth=0){

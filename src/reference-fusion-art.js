@@ -1,4 +1,4 @@
-import {lobberArmPose} from './animation.js';
+import {lobberArmPose,sunflowerPartsPose} from './animation.js';
 // Original vector redraws of three documented Fusion silhouettes.
 // Reference images are used for visual comparison only, not embedded or traced.
 const TAU=Math.PI*2;
@@ -69,8 +69,10 @@ function solarPea(c,p,bob){
  solarHead(c,9,-81+bob,Math.max(0,Math.min(1,(p.attackFx||0)/.24)));
 }
 function twinSun(c,p,bob){
- stem(c,-23,-58+bob);stem(c,21,-81-bob*.35);roots(c);
- flower(c,-23,-59+bob,.82);flower(c,21,-82-bob*.35,.91);
+ const a=sunflowerPartsPose(p),b=sunflowerPartsPose({...p,age:(p.age||0)+.55});
+ stem(c,-23+a.stem,-58+bob);stem(c,21+b.stem,-81-bob*.35);roots(c);
+ c.save();c.translate(-23+a.stem,-59+bob);c.rotate(a.head);flower(c,0,0,.82*a.petals);c.restore();
+ c.save();c.translate(21+b.stem,-82-bob*.35);c.rotate(b.head);flower(c,0,0,.91*b.petals);c.restore();
 }
 function nutShooter(c,p,bob){
  // One shell with an integrated tan nozzle, no extra green pea head.

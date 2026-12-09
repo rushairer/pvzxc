@@ -1,3 +1,4 @@
+import {ADVENTURE_ONE,tutorialHint} from './levels.js';
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
@@ -443,7 +444,8 @@ function mower(c,x,y){
  c.restore();
 }
 function card(c,item,index,x,y,s){
- const W=DECK_LAYOUT.width,H=DECK_LAYOUT.height,cd=s?.cooldowns[item.id]||0;
+ const bonus=s?.mode==='adventure'&&item.id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
+ const W=DECK_LAYOUT.width,H=DECK_LAYOUT.height,cd=bonus?0:s?.cooldowns[item.id]||0;
  const selected=s?.selected===item.id;
  c.save();c.shadowColor='#10231577';c.shadowBlur=5;c.shadowOffsetY=2;
  box(c,x,y,W,H,8,selected?'#f0cf7b':'#4b713e',selected?'#fff3a8':'#9aba82',selected?3:1.5);
@@ -451,7 +453,7 @@ function card(c,item,index,x,y,s){
  const model={...item,parts:item.inputs||[item.id],age:22};
  paintPlant(c,model,x+28,y+48,.34,s?.t||0);
  text(c,item.name.length>7?item.name.slice(0,7):item.name,x+54,y+16,11,'#fdf1c6','850');
- text(c,'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#ffe2a0','800');
+ text(c,bonus?'赠卡 ×'+s.bonusPeas:'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#ffe2a0','800');
  text(c,String(index+1),x+12,y+11,10,'#294021','900','center');
  if(cd>0){
   box(c,x+1,y+1,W-2,H-2,7,'#102217cc');
@@ -499,20 +501,21 @@ function hud(c,s,options){
  text(c,s?.paused?'▶ 继续':'Ⅱ 暂停',1166,68,21,'#f8ebc8','900','center');
  text(c,'SPACE',1166,105,12,'#e0eac8','800','center');
  box(c,1252,30,157,100,9,'#304d37','#7d9c68',2);
- text(c,'携带 10 / 10',1330,59,16,'#fff1c5','900','center');
- text(c,'5列 × 2行',1330,95,14,'#cce1bb','750','center');
+ text(c,s?.mode==='adventure'?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,59,16,'#fff1c5','900','center');
+ text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,95,14,'#cce1bb','750','center');
 }
 function status(c,s){
  box(c,176,754,1076,54,10,'#182d1ee6','#87a666',2);
- const wave=s?.wave||1,duration=34,progress=s?Math.min(1,(s.t%duration)/duration):0;
- text(c,'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
+ const adventure=s?.mode==='adventure';
+ const wave=s?.wave||1,duration=34,progress=adventure?Math.min(1,s.spawnCount/ADVENTURE_ONE.spawnCount):s?Math.min(1,(s.t%duration)/duration):0;
+ text(c,adventure?'冒险 第1关':'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
  box(c,333,775,547,16,7,'#0f2217');
  box(c,336,778,Math.max(0,541*progress),10,4,'#eebd59');
- for(let k=1;k<=5;k++){
-  let x=333+547*k/5;
+ for(let k=1;k<=(adventure?1:5);k++){
+  let x=333+547*k/(adventure?1:5);
   text(c,'✦',x,767,14,k===5?'#f9cf7b':'#abc383','850','center');
  }
- text(c,'第 '+wave+' 波',909,781,18,'#f8ebc8','900');
+ text(c,adventure?'旗帜 '+s.flags+'/1':'第 '+wave+' 波',909,781,18,'#f8ebc8','900');
  text(c,'击败 '+(s?.kills||0),1060,781,15,'#d5e8bd','800');
  text(c,'金币 '+(s?.coins||0),1164,781,14,'#ffe8a0','800');
  if(s?.messageLeft>0){
