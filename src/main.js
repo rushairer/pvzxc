@@ -2,10 +2,12 @@ import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {BOARD,ENDLESS,ZOMBIE_IDS,newGame,plantHere,canPlantHere,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
+import {installTouchScrollGuard} from './touch-scroll.js';
 import {saveGame,loadGame,listSaves,deleteSave} from './save.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
+installTouchScrollGuard(document);
 const LOGICAL_WIDTH=1440,LOGICAL_HEIGHT=820;
 function configureResolution(){
  const dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1));

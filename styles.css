@@ -101,3 +101,35 @@ button:focus-visible,a:focus-visible{outline:3px solid #f7df8b;outline-offset:3p
  .overlay.is-visible{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);z-index:20;padding:10px}
  .game-frame{overflow:visible}.deck-card{max-height:95dvh}.deck-library{overscroll-behavior:contain;touch-action:pan-y}.rotate-tip{pointer-events:none}
 }
+
+/* Mobile viewport hotfix: the document is not a scrolling surface.
+   Only the explicit dialog scroll containers may scroll. Keep a stable
+   small viewport when mobile browser toolbars expand or collapse. */
+@media(any-pointer:coarse){
+ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+ body{position:fixed;inset:0;min-height:0}
+ .app-shell{width:100%;height:100vh;height:100svh;max-height:100%;overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+ .site-head{height:32px;flex:0 0 auto;margin-bottom:4px;min-width:0}
+ .wordmark{min-width:0;font-size:15px}.wordmark em,.version{display:none}
+ .mark-icon{width:26px;height:26px;font-size:18px;flex:none}.header-right{gap:0;flex:none}
+ main{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1 1 auto;min-height:0;width:100%}
+ .game-frame{flex:0 0 auto;width:100%;max-width:100%;overflow:visible;border-width:2px;border-radius:8px}
+ .game-frame canvas{border-radius:6px;touch-action:none}
+ .below-game{display:flex;flex:0 0 auto;justify-content:center;align-items:center;width:100%;margin:3px 0 0;gap:3px}
+ .play-instruction,.site-footer,.under-note>span:not(#saveIndicator){display:none}
+ .game-tools{justify-content:center;flex-wrap:wrap;gap:5px;margin:0;max-width:100%}
+ .tool-button{padding:5px 8px;min-height:32px}
+ .fusion-layer select{min-height:32px;padding:4px}
+ .under-note{display:block;flex:0 0 auto;width:100%;margin:2px 0 0;line-height:13px;min-height:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
+ .overlay.is-visible{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);padding:8px}
+ .overlay{z-index:10}.save-overlay{z-index:11}.guide-overlay{z-index:12}.deck-overlay{z-index:13}
+ .menu-card,.guide-card,.save-card,.deck-card{max-height:100%;max-width:100%}
+ .menu-card,.guide-card,.save-card,.deck-library{overscroll-behavior:none;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+ .deck-library{min-height:0;flex:1 1 auto;overflow-y:auto}
+ .rotate-tip{pointer-events:none}
+}
+@media(any-pointer:coarse) and (orientation:landscape){
+ .game-frame{width:min(100%,calc((100vh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*1.75609756));width:min(100%,calc((100svh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*1.75609756))}
+ .menu-card{padding:8px 16px}.menu-flower,.menu-tip{display:none}.menu-card h1{font-size:25px}
+ .deck-card{padding:8px}.deck-hint{display:none}
+}
