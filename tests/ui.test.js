@@ -110,7 +110,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, legacy 
   el('recipeSearch').value='';el('recipeSearch').fire('input');
   el('closeGuide').fire('click');
   assert.equal(el('guideOverlay').classList.contains('is-visible'),false);
-  // Plant in slot 1 (sunflower) and move it using the two-step glove tool.
+  // Plant in slot 1 and move it using a real glove drag.
   const canvas=el('game');
   const pointer=(type,x,y,id=1,extra={})=>canvas.fire(type,{clientX:x,clientY:y,pointerId:id,...extra});
   const snapshot=()=>{el('quickSave').fire('click');return JSON.parse(store.get('pvzxc.endless.v1.slot1')).state;};
@@ -148,8 +148,12 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, legacy 
   assert.equal(snapshot().grid[0][0].id,'sun');assert.equal(snapshot().sun,initial-50);
   canvas.getBoundingClientRect=()=>({left:0,top:0,width:1440,height:820});
   el('game').fire('pointerdown',{clientX:860,clientY:55});
-  el('game').fire('pointerdown',{clientX:240,clientY:258});
-  el('game').fire('pointerdown',{clientX:365,clientY:366});
+  pointer('pointerdown',240,258);pointer('pointermove',365,366);
+  assert.equal(snapshot().grid[0][0].id,'sun');assert.equal(snapshot().gloveCooldown.plant,0);
+  pointer('pointercancel',365,366);assert.equal(snapshot().grid[0][0].id,'sun');
+  pointer('pointerdown',240,258);pointer('pointerup',240,258);
+  assert.equal(snapshot().grid[0][0].id,'sun');assert.equal(snapshot().gloveCooldown.plant,0);
+  pointer('pointerdown',240,258);pointer('pointermove',365,366);pointer('pointerup',365,366);
   el('quickSave').fire('click');
   const state=JSON.parse(store.get('pvzxc.endless.v1.slot1')).state;
   assert.equal(state.deckIds.length,10);

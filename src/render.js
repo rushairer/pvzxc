@@ -222,10 +222,11 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const isSun=icon==='sun'||icon==='twin'||icon==='pea-sun'||icon==='sun-cherry'||icon==='sun-wall'||icon==='sun-potato'||icon==='sun-chomper';
  const isChomper=icon.includes('chomper');
  const isCherry=icon.includes('cherry')&&!isChomper;
+ let raster=false;
  const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
- }else if(drawPlantSprite(c,p,time)){
+ }else if((raster=drawPlantSprite(c,p,time))){
   // Transparent character illustration replaces the base form when loaded.
  }else if(drawClassicPlant(c,p.id,bob,p.age||time)||drawClassicPlant(c,icon,bob,p.age||time)){
   // Fully distinct portraits for classic seed types.
@@ -269,7 +270,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
    peaHead(c,icon.includes('ice')?'ice':icon.includes('blaze')||icon==='cherry-pea'||icon==='super-cherry'?'fire':'pea',bob);
   }
  }
- if(!dedicated){
+ if(!dedicated&&!raster){
  if(icon==='sun-cherry'){circle(c,24,-80+bob,18,'#df4142');sunflower(c,-9,-68+bob,true);}
  else if(icon==='pea-sun'){sunflower(c,-27,-88+bob,true,true);}
  else if(icon==='sun-wall'){sunflower(c,0,-76+bob,true);}
@@ -289,7 +290,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  }
  if(p.stacks>1)text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
  if(p.parts?.length>1&&!dedicated&&!drawFusionSpriteParts(c,p,time))paintFusionArt(c,p,time);
- finishPlantArt(c,{...p,...(getPlantForArt(p)||{})},time);
+ if(!raster&&!dedicated)finishPlantArt(c,{...p,...(getPlantForArt(p)||{})},time);
  if(hurt>0){
   c.save();c.globalCompositeOperation='screen';
   oval(c,0,-63,43,51,'rgba(255,137,108,'+Math.min(.46,hurt*1.7)+')');
@@ -591,7 +592,8 @@ export function drawScene(c,s,options){
     // Draw the existing original-art platform below its passenger.
     paintPlant(c,{...support,parts:[support.id],age:p.age},x,y+12,.91,s.t);
    }
-   paintPlant(c,{...p,spec},x,y-(support?8:0),plantScale,s.t);
+   c.save();if(s.dragPreview?.pickup?.kind==='plant'&&s.dragPreview.pickup.entity===p)c.globalAlpha*=.42;
+   paintPlant(c,{...p,spec},x,y-(support?8:0),plantScale,s.t);c.restore();
    if(p.cover>0){
     c.save();c.globalAlpha=.56;
     drawPumpkinCover(c,x,y,p.cover);c.restore();
@@ -604,12 +606,12 @@ export function drawScene(c,s,options){
   }
   if(s.dragPreview){
    for(const target of s.dragPreview.fusionTargets||[]){const x=B.x+target.col*B.cw,y=B.y+target.row*B.ch;rect(c,x+3,y+3,B.cw-6,B.ch-6,'#ffef7350');c.save();c.strokeStyle='#fff4a8';c.lineWidth=3;c.strokeRect(x+3,y+3,B.cw-6,B.ch-6);c.restore();}
-   const d=s.dragPreview,col=Math.floor((d.x-B.x)/B.cw),row=Math.floor((d.y-B.y)/B.ch);
-   if(row>=0&&row<B.rows&&col>=0&&col<B.cols)rect(c,B.x+col*B.cw,B.y+row*B.ch,B.cw,B.ch,d.valid?'#c4ff8260':'#ff5c625e');
+   const d=s.dragPreview,cell=d.cell;
+   if(cell){const {row,col}=cell,x=B.x+col*B.cw,y=B.y+row*B.ch;rect(c,x+2,y+2,B.cw-4,B.ch-4,d.valid?'#c4ff8250':'#ff5c6245');c.save();c.strokeStyle=d.valid?'#eaffb0':'#ff7777';c.lineWidth=3;c.strokeRect(x+2,y+2,B.cw-4,B.ch-4);c.restore();}
   }
   // Non-interactive death sprites animate independently from living enemies.
   for(const z of s.deadZombies||[])paintZombie(c,z,s.t);
-  for(const z of [...s.zombies].sort((a,b)=>a.row-b.row))paintZombie(c,z,s.t);
+  for(const z of [...s.zombies].sort((a,b)=>a.row-b.row)){c.save();if(s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t);c.restore();}
   for(const p of s.bullets){
    if(p.projectileKind){
     c.save();c.translate(p.x,p.y);c.rotate((p.lobElapsed||0)*3.4);
@@ -642,11 +644,17 @@ export function drawScene(c,s,options){
      else c.lineTo(Math.cos(a)*r,Math.sin(a)*r);
     }
     c.closePath();c.fillStyle=col;c.fill();c.restore();
-    circle(c,p.x,p.y,19,col+'39');
+
    }else{
-    circle(c,p.x-15,p.y,9,col+'22');
-    circle(c,p.x,p.y,14,col+'44');
-    circle(c,p.x,p.y,8,col);circle(c,p.x-2,p.y-2,2,'#fff9dc');
+    const icon=String(p.icon||''),fire=icon.includes('fire')||icon.includes('blaze')||p.burn,ice=p.freezeHit||icon.includes('ice');
+    const nut=icon.includes('nut')||icon.includes('wall'),sun=icon.includes('sun');
+    c.save();c.translate(p.x,p.y);
+    if(fire&&!ice){c.scale(p.speed<0?-1:1,1);c.beginPath();c.moveTo(-17,5);c.quadraticCurveTo(-8,-2,-16,-10);c.quadraticCurveTo(8,-14,11,0);c.quadraticCurveTo(11,12,-17,5);c.fillStyle='#ef7929';c.fill();}
+    const g=c.createRadialGradient(-3,-4,1,0,0,10);
+    g.addColorStop(0,ice?'#e1fbff':fire?'#fff5ad':sun?'#fff5a1':nut?'#f6d39b':'#dfff9d');
+    g.addColorStop(.5,col);g.addColorStop(1,ice?'#367caf':fire?'#c3541c':sun?'#a87621':nut?'#76512d':'#386b24');
+    if(nut)c.rotate(s.t*5+p.x*.06);
+    c.beginPath();c.ellipse(0,0,nut?10:8.5,nut?12:8,0,0,TAU);c.fillStyle=g;c.fill();c.strokeStyle=ice?'#255f8d':fire?'#b84d20':nut?'#694427':sun?'#9c691c':'#305f21';c.lineWidth=1.1;c.stroke();c.restore();
    }
   }
   for(const u of s.suns)paintSun(c,u);
@@ -669,8 +677,11 @@ export function drawScene(c,s,options){
  c.restore();
  hud(c,s,options);status(c,s);
  if(s?.dragPreview){
-  const d=s.dragPreview,seed=options.getPlant(d.id);
-  if(seed){c.save();c.globalAlpha=d.valid?.88:.55;paintPlant(c,{...seed,parts:seed.inputs||[seed.id],age:0},d.x,d.y+24,.76,s.t);c.restore();}
+  const d=s.dragPreview,entity=d.pickup?.entity,seed=d.kind==='glove'?entity:options.getPlant(d.id);
+  if(seed){c.save();c.globalAlpha=d.valid?.90:.60;
+   if(d.pickup?.kind==='zombie')paintZombie(c,{...entity,x:d.x,y:d.y+70},s.t);
+   else paintPlant(c,{...seed,parts:seed.parts||seed.inputs||[seed.id],age:seed.age||0},d.x,d.y+36,.82,s.t);
+   c.restore();}
  }
  if(s?.hover&&!s.dragPreview){
   const index=seedAtPoint(s.hover.x,s.hover.y);

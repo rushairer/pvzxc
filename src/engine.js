@@ -285,7 +285,7 @@ export function gloveAction(s,row,col,options={}){
   if(pickup.kind!=='plant'){s.glovePickup=null;return false;}
   const plant=s.grid[pickup.row]?.[pickup.col];
   if(!plant){s.glovePickup=null;message(s,'原位置植物已消失');return false;}
-  if(row===pickup.row&&col===pickup.col){s.glovePickup=null;message(s,'取消手套搬运');return true;}
+  if(row===pickup.row&&col===pickup.col){if(options.preview)return false;s.glovePickup=null;message(s,'取消手套搬运');return true;}
   if(icyCell(s,row,col)||s.craters.some(k=>k.row===row&&k.col===col&&k.life>0)||s.graves?.some(g=>g.row===row&&g.col===col)){
    message(s,'目标格不可放置植物');return false;
   }
@@ -302,6 +302,7 @@ export function gloveAction(s,row,col,options={}){
   const fuseShell=shellRecipe?.id===GARLIC_SHELL&&!options.forcePotFusion&&(options.forceFusion||!recipe);
   const fusePot=lowerRecipe?.id===NUT_POT&&(options.forcePotFusion||(!recipe&&!shellRecipe));
   if(other&&!recipe&&!bareShell&&!fuseShell&&!fusePot&&(!barePlatform||movingSpec.platform)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
+  if(options.preview)return true;
   // Do not move or discard the support and fitted shell when moving a passenger.
   // Validate destination first so a rejected move never mutates either cell.
   const remains=residualLayers(plant);
@@ -351,9 +352,21 @@ export function gloveAction(s,row,col,options={}){
  }
  const zombie=s.zombies.find(z=>z.id===pickup.id&&z.hp>0);
  if(!zombie){s.glovePickup=null;message(s,'僵尸已经消失');return false;}
+ if(options.preview)return true;
  zombie.row=row;zombie.x=x;zombie.y=y;zombie.biting=0;zombie.crushCell=-1;
  s.gloveCooldown.zombie=zombie.charmed?15:30;
  s.glovePickup=null;message(s,'僵尸手套搬运完成');particles(s,x,y-60,'#d4abe3',20);return true;
+}
+export function canDropGlove(s,pickup,row,col,options={}){
+ if(!pickup||pickup.kind!==s.gloveMode||!Number.isInteger(row)||!Number.isInteger(col))return false;
+ if(pickup.kind==='plant'&&s.grid[pickup.row]?.[pickup.col]!==pickup.entity)return false;
+ if(pickup.kind==='zombie'&&!s.zombies.some(z=>z===pickup.entity&&z.hp>0&&!z.dead))return false;
+ return gloveAction({...s,glovePickup:pickup},row,col,{...options,preview:true});
+}
+export function dropGlove(s,pickup,row,col,options={}){
+ if(!canDropGlove(s,pickup,row,col,options))return false;
+ s.glovePickup=pickup;
+ try{return gloveAction(s,row,col,options);}finally{s.glovePickup=null;}
 }
 export function collectAt(s,x,y){
  for(let i=s.suns.length-1;i>=0;i--){

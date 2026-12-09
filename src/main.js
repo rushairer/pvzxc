@@ -1,6 +1,7 @@
+import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geometry.js';
 import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
-import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
+import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
 import {installTouchScrollGuard} from './touch-scroll.js?v=mobile-r3';
@@ -296,14 +297,19 @@ function cancelDrag(){
  activeTouch=null;
  if(!drag)return;
  const pointer=drag.pointerId,source=drag.source;drag=null;
- if(game){game.dragPreview=null;game.selected=null;game.hover=null;}
+ if(game){game.dragPreview=null;game.selected=null;game.hover=null;game.glovePickup=null;}
  if(source==='pointer'&&canvas.hasPointerCapture?.(pointer))canvas.releasePointerCapture?.(pointer);
+}
+function dragCell(d,x=d.x,y=d.y){
+ const B=boardFor(game);
+ return d.kind==='glove'?snapBoardCell(B,x,y):seedDropCell(game,B,x,y,(p,row,col)=>!!recipeFor(p.id,d.id)&&canPlantHere(game,row,col,d.id,d.options));
 }
 function refreshDrag(){
  if(!drag)return;
  if(!playable()){cancelDrag();return;}
- const {x,y,id,options}=drag,cell=boardCell(x,y);
- game.dragPreview={x,y,id,valid:!!(cell&&canPlantHere(game,cell.row,cell.col,id,options)),fusionTargets:fusionTargets(game,id,options)};
+ const {x,y,id,options,pickup,kind}=drag,cell=dragCell(drag);
+ const valid=!!cell&&(kind==='glove'?canDropGlove(game,pickup,cell.row,cell.col,options):canPlantHere(game,cell.row,cell.col,id,options));
+ game.dragPreview={x,y,id,kind,cell,valid,pickup,fusionTargets:kind==='seed'?fusionTargets(game,id,options):[]};
  game.hover=null;
 }
 function canvasAction(x,y,options={}){
@@ -321,7 +327,7 @@ function canvasAction(x,y,options={}){
  }
  const cell=boardCell(x,y);if(!cell)return;
  const {row,col}=cell;
- if(game.tool==='glove'){if(gloveAction(game,row,col,options))tone(760);return;}
+ if(game.tool==='glove')return;
  if(game.shovel&&plantHere(game,row,col,null,options))tone(540);
 }
 // Mouse and pen use Pointer Events; fingers use native non-passive Touch
@@ -330,9 +336,22 @@ function canvasAction(x,y,options={}){
 function beginSeedDrag(ev,source,id){
  if(drag)return false;
  const {x,y}=point(ev),index=seedAtPoint(x,y),seed=index>=0&&game?.decks[index];
- if(!playable()||!seed)return false;
- game.selected=seed.id;game.shovel=false;game.tool='seed';game.glovePickup=null;
- drag={source,pointerId:id,id:seed.id,x,y,options:layerOptions(ev)};
+ if(!playable())return false;
+ const options=layerOptions(ev);
+ if(seed){
+  game.selected=seed.id;game.shovel=false;game.tool='seed';game.glovePickup=null;
+  drag={kind:'seed',source,pointerId:id,id:seed.id,x,y,startX:x,startY:y,options};
+ }else if(game.tool==='glove'&&(game.gloveCooldown[game.gloveMode]||0)<=0){
+  const B=boardFor(game);let pickup;
+  if(game.gloveMode==='plant'){
+   const hit=visualPlantCell(game,B,x,y);
+   if(hit)pickup={kind:'plant',...hit,entity:game.grid[hit.row][hit.col]};
+  }else{
+   const z=pickZombie(game,B,x,y);if(z)pickup={kind:'zombie',id:z.id,entity:z};
+  }
+  if(!pickup)return false;
+  drag={kind:'glove',source,pointerId:id,id:pickup.entity.id,x,y,startX:x,startY:y,options,pickup};
+ }else return false;
  if(source==='pointer')canvas.setPointerCapture?.(id);
  refreshDrag();tone(430);return true;
 }
@@ -342,8 +361,13 @@ function moveSeedDrag(ev,source,id){
 }
 function finishSeedDrag(ev,source,pointerId){
  if(!drag||drag.source!==source||drag.pointerId!==pointerId)return false;
- const {x,y}=point(ev),cell=boardCell(x,y),id=drag.id,options=layerOptions(ev);
- if(playable()&&cell){const {row,col}=cell,before=game.grid[row][col];if(plantHere(game,row,col,id,options))tone(before?820:540);}
+ const {x,y}=point(ev),id=drag.id,options=layerOptions(ev);
+ const cell=playable()?dragCell({...drag,options},x,y):null;
+ if(cell&&Math.hypot(x-drag.startX,y-drag.startY)>=12){
+  const {row,col}=cell;
+  if(drag.kind==='glove'){if(dropGlove(game,drag.pickup,row,col,options))tone(760);}
+  else{const before=game.grid[row][col];if(plantHere(game,row,col,id,options))tone(before?820:540);}
+ }
  cancelDrag();return true;
 }
 canvas.addEventListener('pointerdown',ev=>{
