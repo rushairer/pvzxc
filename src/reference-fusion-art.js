@@ -1,4 +1,4 @@
-import {lobberArmPose,sunflowerPartsPose} from './animation.js';
+import {lobberArmPose,sunflowerPartsPose,basePlantPartsPose} from './animation.js';
 // Original vector redraws of three documented Fusion silhouettes.
 // Reference images are used for visual comparison only, not embedded or traced.
 const TAU=Math.PI*2;
@@ -201,4 +201,29 @@ export function drawReferenceFusion(c,p,time=0){
  else if(['repeater','split-pea','gatling-pea'].includes(p.id))peaFamily(c,p,bob);
  else twinSun(c,p,bob);
  c.restore();return true;
+}
+
+// Separate base-plant path: native vectors, fixed roots, independently posed organs.
+export function drawArticulatedBase(c,p,time=0,reducedMotion=false){
+ if(!['pea','sun'].includes(p?.id))return false;
+ const pose=basePlantPartsPose(p,time,reducedMotion);
+ const sun=p.id==='sun',height=sun?-61:-62;
+ c.save();
+ stem(c,pose.stemX,height);
+ for(const [side,angle] of [[-1,pose.leafLeft],[1,pose.leafRight]]){
+  c.save();c.translate(0,-3);c.rotate(angle);leaf(c,0,0,side);c.restore();
+ }
+ c.save();c.translate(pose.stemX+pose.headX,height);c.rotate(pose.headAngle);c.scale(pose.headScaleX,pose.headScaleY);
+ if(sun){flower(c,0,0,pose.petalScale);}
+ else{
+  // Round head and hollow nozzle are distinct from the anchored stem.
+  ellipse(c,-10,-3,29,29,radial(c,-12,-8,37,'#d6f495','#83c23c','#437b2a'),'#315429',2.7);
+  ellipse(c,17,2,19,17,radial(c,17,0,24,'#d8f18a','#8dc244','#50812c'),'#325529',2.4);
+  ellipse(c,33,2,8,17*pose.muzzleScale,'#54852d','#2c5223',2.4);
+  ellipse(c,35,2,4,12*pose.muzzleScale,'#28491e',null);
+  ellipse(c,-15,-12,4,6,'#253c24',null);ellipse(c,-16,-14,1.5,2,'#fff9d6',null);
+  ellipse(c,1,-13,3.5,5.8,'#253c24',null);ellipse(c,0,-15,1.3,1.8,'#fff9d6',null);
+  leaf(c,-32,-12,-1);
+ }
+ c.restore();c.restore();return true;
 }

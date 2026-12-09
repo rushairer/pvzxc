@@ -1,7 +1,10 @@
 import {ADVENTURE_ONE,advanceTutorial,tutorialHint} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK} from './deck.js';
-export const BOARD={x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108};
+// Keep the original logical cell coordinates and physics for historical endless saves.
+export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
+export const ADVENTURE_BOARD=Object.freeze({...BOARD,cols:ADVENTURE_ONE.sourceCols,w:BOARD.cw*ADVENTURE_ONE.sourceCols});
+export function boardFor(s){return s?.mode==='adventure'?ADVENTURE_BOARD:BOARD;}
 import {CLASSIC_ZOMBIES} from './classic.js';
 import {applySpecialZombie,pickEndlessEnemy} from './zombie-special.js';
 import {ZOMBIE_DEATH_DURATION} from './animation.js';
@@ -25,6 +28,7 @@ export function newGame(deckIds=DEFAULT_DECK){
 export function newAdventure(){
  const s=newGame();
  s.mode='adventure';s.levelId=ADVENTURE_ONE.id;
+ s.grid=Array.from({length:ADVENTURE_BOARD.rows},()=>Array(ADVENTURE_BOARD.cols).fill(null));
  s.decks=ADVENTURE_ONE.deckIds.map(id=>getPlant(id));
  s.sun=ADVENTURE_ONE.initialSun;s.coins=ADVENTURE_ONE.initialCoins;
  s.tutorialStep=0;s.bonusPeas=0;s.spawnTimer=ADVENTURE_ONE.spawnInterval;
@@ -98,7 +102,7 @@ function residualLayers(p){
 }
 export function plantHere(s,row,col,id,options={}){
  if(s.phase!=='playing'||s.paused)return false;
- if(row<0||row>4||col<0||col>8)return false;
+ if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>=BOARD.rows||col<0||col>=boardFor(s).cols)return false;
  const cur=s.grid[row][col];
  if(s.craters.some(k=>k.row===row&&k.col===col&&k.life>0)){message(s,'弹坑尚未恢复，无法种植！');return false;}
  if(s.shovel){
@@ -250,11 +254,11 @@ export function switchGloveMode(s){
 }
 export function cancelTool(s){s.tool='seed';s.shovel=false;s.glovePickup=null;s.selected=null;}
 function emptyCell(s,row,col){
- return row>=0&&row<BOARD.rows&&col>=0&&col<BOARD.cols&&!s.grid[row][col]&&!s.graves?.some(g=>g.row===row&&g.col===col)&&!s.craters.some(k=>k.row===row&&k.col===col&&k.life>0);
+ return row>=0&&row<BOARD.rows&&col>=0&&col<boardFor(s).cols&&!s.grid[row][col]&&!s.graves?.some(g=>g.row===row&&g.col===col)&&!s.craters.some(k=>k.row===row&&k.col===col&&k.life>0);
 }
 export function gloveAction(s,row,col,options={}){
  if(s.phase!=='playing'||s.paused||s.tool!=='glove')return false;
- if(row<0||row>=BOARD.rows||col<0||col>=BOARD.cols)return false;
+ if(row<0||row>=BOARD.rows||col<0||col>=boardFor(s).cols)return false;
  const mode=s.gloveMode||'plant',cooldown=s.gloveCooldown?.[mode]||0;
  if(cooldown>0){message(s,'手套冷却 '+cooldown.toFixed(1)+' 秒');return false;}
  const x=BOARD.x+(col+.5)*BOARD.cw,y=BOARD.y+(row+.55)*BOARD.ch;
@@ -360,7 +364,7 @@ export function spawn(s,row,type='normal',x=1418){
 }
 function rowFire(s,row,damage){
  for(const z of s.zombies)if(z.row===row&&z.hp>0)z.hp-=damage;
- for(let i=0;i<30;i++)particles(s,BOARD.x+i*BOARD.w/30,BOARD.y+(row+.52)*BOARD.ch,'#ffad45',2);
+ for(let i=0;i<30;i++)particles(s,BOARD.x+i*boardFor(s).w/30,BOARD.y+(row+.52)*BOARD.ch,'#ffad45',2);
  s.shake=6;
 }
 function boom(s,x,y,damage,radius){
@@ -444,7 +448,7 @@ function fireStars(s,p,spec,row,col){
 }
 function createCrater(s,x,y,duration){
  const col=Math.floor((x-BOARD.x)/BOARD.cw),row=Math.floor((y-BOARD.y)/BOARD.ch);
- if(row<0||row>=BOARD.rows||col<0||col>=BOARD.cols)return;
+ if(row<0||row>=BOARD.rows||col<0||col>=boardFor(s).cols)return;
  s.craters=s.craters.filter(k=>k.row!==row||k.col!==col);
  s.craters.push({row,col,life:duration});
 }
@@ -465,7 +469,7 @@ function updatePlant(s,p,r,c,dt){
   p.summonTimer-=dt;
   if(p.summonTimer<=0){
    const type=spec.summonAlly.type||'normal';
-   const start=Math.min(BOARD.x+BOARD.w-10,x+BOARD.cw*1.6);
+   const start=Math.min(BOARD.x+boardFor(s).w-10,x+BOARD.cw*1.6);
    spawn(s,r,type,start);
    const ally=s.zombies[s.zombies.length-1];
    ally.charmed=true;ally.biting=0;ally.frozen=0;
@@ -737,7 +741,7 @@ function advanceProjectiles(s,dt){
   if(b.range!==undefined&&Math.abs(b.x-b.originX)>b.range)b.life=-1;
   if(b.y<BOARD.y-60||b.y>BOARD.y+BOARD.h+60)b.life=-1;
   if(b.life<=0)continue;
-  for(let c=0;c<BOARD.cols&&!b.star&&!b.homing&&!b.projectileKind;c++){
+  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind;c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
    if(b.x>=tx-7&&b.x<=tx+22){b.torchCells.add(c);b.damage+=spec.torchBonus;
@@ -808,7 +812,7 @@ function advanceZombies(s,dt){
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
   if(!(z.frozen>0||z.butter>0))z.anim+=dt*(z.slow>0?.55:1);
-  if(!(z.butter>0)&&applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damagePlantFromSpecial}))continue;
+  if(!(z.butter>0)&&applySpecialZombie(s,z,dt,{BOARD:boardFor(s),spawn,getPlant,particles,damagePlantFromSpecial}))continue;
   if(z.fleeing&&z.x>1520){z.hp=0;continue;}
   z.slow=Math.max(0,z.slow-dt);z.frozen=Math.max(0,(z.frozen||0)-dt);
   z.butter=Math.max(0,(z.butter||0)-dt);if(!z.butter)z.butterSilent=false;
@@ -822,11 +826,11 @@ function advanceZombies(s,dt){
     z.biting-=dt;
     if(z.biting<=0){enemy.hp-=z.attack;enemy.hitFx=.26;z.biteFx=.3;z.biting=z.period;}
    }else z.x+=z.speed*dt;
-   if(z.x>BOARD.x+BOARD.w+170)z.hp=0;
+   if(z.x>BOARD.x+boardFor(s).w+170)z.hp=0;
    continue;
   }
   const c=Math.floor((z.x-BOARD.x)/BOARD.cw);
-  const plant=c>=0&&c<9?s.grid[z.row][c]:null;
+  const plant=c>=0&&c<boardFor(s).cols?s.grid[z.row][c]:null;
   const px=BOARD.x+(c+.5)*BOARD.cw;
   if(z.frozen>0||z.butter>0)continue;
   if(z.type!=='zomboni'&&plant&&(!getPlant(plant.id)?.low||(plant.pumpkinShell&&plant.cover>0))&&!z.airborne&&Math.abs(z.x-px)<49){
@@ -911,7 +915,7 @@ export function tick(s,dt){
  for(const id of Object.keys(s.cooldowns))s.cooldowns[id]=Math.max(0,(s.cooldowns[id]||0)-dt);
  for(const type of ['plant','zombie'])s.gloveCooldown[type]=Math.max(0,(s.gloveCooldown?.[type]||0)-dt);
  s.skyTimer-=dt;
- if(s.skyTimer<=0){addSun(s,rnd(BOARD.x+45,BOARD.x+BOARD.w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
+ if(s.skyTimer<=0){addSun(s,rnd(BOARD.x+45,BOARD.x+boardFor(s).w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
  s.waveClock+=dt;
  if(s.mode==='adventure'){
   advanceTutorial(s);
@@ -926,7 +930,7 @@ export function tick(s,dt){
   if(s.wave%10===0)spawn(s,Math.floor(rnd(0,5)),'zomboss',1540);
   if(s.wave%4===0&&s.graves.length<6){
    const empties=[];
-   for(let r=0;r<5;r++)for(let c=5;c<9;c++)
+   for(let r=0;r<5;r++)for(let c=5;c<boardFor(s).cols;c++)
     if(!s.grid[r][c]&&!s.graves.some(g=>g.row===r&&g.col===c))empties.push({row:r,col:c});
    if(empties.length)s.graves.push(empties[Math.floor(Math.random()*empties.length)]);
   }
@@ -945,7 +949,7 @@ export function tick(s,dt){
    }
   }
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
- for(let r=0;r<5;r++)for(let c=0;c<9;c++){const p=s.grid[r][c];if(p)updatePlant(s,p,r,c,dt);}
+ for(let r=0;r<5;r++)for(let c=0;c<boardFor(s).cols;c++){const p=s.grid[r][c];if(p)updatePlant(s,p,r,c,dt);}
  advanceProjectiles(s,dt);advanceZombies(s,dt);
  for(const u of s.suns){u.phase+=dt*4;u.y+=Math.min(Math.max(0,u.target-u.y),dt*75);u.life-=dt;}
  s.suns=s.suns.filter(u=>u.life>0);

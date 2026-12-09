@@ -1,7 +1,7 @@
 import {ADVENTURE_ONE,ADVENTURE_SAVE_KEY} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
-import {BOARD,newGame,newAdventure,ZOMBIE_TYPES} from './engine.js';
+import {BOARD,boardFor,newGame,newAdventure,ZOMBIE_TYPES} from './engine.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed} from './zomboni-motion.js';
 
 export const SAVE_VERSION=1;
@@ -41,7 +41,7 @@ function worldPlant(p){
  if(base.pumpkinShell&&base.cover>0&&p.shellPlantId==='garlic-pumpkin')base.shellPlantId=p.shellPlantId;
  return base;
 }
-function worldZombie(z,index){
+function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
  if(!z||typeof z.type!=='string'||!ZOMBIE_TYPES[z.type])return null;
  const spec=ZOMBIE_TYPES[z.type];
  // Legacy cars have no individual spawn timestamp: resume cruising rather than grant a new boost.
@@ -56,16 +56,16 @@ function worldZombie(z,index){
   burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
   garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
   specialTimer:number(z.specialTimer,2,-5,60),anim:number(z.anim,0,0,1e7),
-  crushCell:integer(z.crushCell,-1,-1,BOARD.rows*BOARD.cols-1),
+  crushCell:(()=>{const i=integer(z.crushCell,-1,-1,sourceCols*board.rows-1);return i<0?-1:Math.floor(i/sourceCols)*board.cols+i%sourceCols;})(),
   ...(z.type==='zomboni'?{zomboniEntryLeft:entryLeft,speed:zomboniSpeed(BOARD.cw,entryLeft),baseSpeed:zomboniSpeed(BOARD.cw)}:{}),
   charmed:!!z.charmed,airborne:!!z.airborne,dead:false};
 }
-function projectile(b){
+function projectile(b,cols=BOARD.cols){
  const copy={...asObject(b)};
  copy.hit=Array.from(b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,150);
- copy.torchCells=Array.from(b?.torchCells||[]).filter(x=>Number.isInteger(x)).slice(0,9);
+ copy.torchCells=Array.from(b?.torchCells||[]).filter(x=>Number.isInteger(x)).slice(0,cols);
  if(copy.hitSun?.owner){
-  copy.hitSun={row:integer(copy.hitSun.row,0,0,4),col:integer(copy.hitSun.col,0,0,8),each:integer(copy.hitSun.each,3,1,50)};
+  copy.hitSun={row:integer(copy.hitSun.row,0,0,4),col:integer(copy.hitSun.col,0,0,cols-1),each:integer(copy.hitSun.each,3,1,50)};
  }
  return copy;
 }
@@ -82,7 +82,7 @@ export function makeSnapshot(s,now=Date.now()){
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
   ...(s.mode==='adventure'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas}:{}),
   t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,
-  bullets:s.bullets.slice(0,600).map(projectile),
+  bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
   kills:s.kills,spawnCount:s.spawnCount,spawnTimer:s.spawnTimer,skyTimer:s.skyTimer,
@@ -107,20 +107,22 @@ export function restoreSnapshot(snapshot){
  catch{throw new Error('存档携带的十张植物卡无效');}
  const s=adventure?newAdventure():newGame(deckIds);
  if(adventure){s.tutorialStep=integer(raw.tutorialStep,0,0,3);s.bonusPeas=integer(raw.bonusPeas,0,0,3);}
- if(!Array.isArray(raw.grid)||raw.grid.length!==5||raw.grid.some(r=>!Array.isArray(r)||r.length!==9))
+ const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
+ if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
   throw new Error('存档草坪结构无效');
- s.grid=raw.grid.map(row=>row.map(worldPlant));
- s.zombies=(Array.isArray(raw.zombies)?raw.zombies:[]).slice(0,400).map(worldZombie).filter(Boolean);
+ // R1 adventure saves had nine columns. Append only; do not shift entities or clear data.
+ s.grid=raw.grid.map(row=>[...row.map(worldPlant),...Array(board.cols-sourceCols).fill(null)]);
+ s.zombies=(Array.isArray(raw.zombies)?raw.zombies:[]).slice(0,400).map((z,i)=>worldZombie(z,i,board,sourceCols)).filter(Boolean);
  for(const z of s.zombies)z.y=188+(z.row+.55)*108;
  s.bullets=(Array.isArray(raw.bullets)?raw.bullets:[]).slice(0,600).map(restoreProjectile).filter(b=>typeof b.x==='number'&&typeof b.y==='number');
  for(const b of s.bullets)if(b.hitSun){
   const owner=s.grid[b.hitSun.row]?.[b.hitSun.col];
-  b.hitSun=owner?{owner,each:integer(b.hitSun.each,3,1,50)}:null;
+  b.hitSun=owner?{owner,row:b.hitSun.row,col:b.hitSun.col,each:integer(b.hitSun.each,3,1,50)}:null;
  }
  s.suns=(Array.isArray(raw.suns)?raw.suns:[]).slice(0,200).map(asObject);
  s.mowers=Array.isArray(raw.mowers)&&raw.mowers.length===5?raw.mowers.map(Boolean):Array(5).fill(true);
- s.craters=(Array.isArray(raw.craters)?raw.craters:[]).slice(0,45).map(asObject).filter(c=>number(c.life,0)>0);
- s.graves=(Array.isArray(raw.graves)?raw.graves:[]).slice(0,20).map(asObject).filter(g=>Number.isInteger(g.row)&&g.row>=0&&g.row<5&&Number.isInteger(g.col)&&g.col>=0&&g.col<9);
+ s.craters=(Array.isArray(raw.craters)?raw.craters:[]).slice(0,board.rows*board.cols).map(asObject).filter(c=>number(c.life,0)>0);
+ s.graves=(Array.isArray(raw.graves)?raw.graves:[]).slice(0,20).map(asObject).filter(g=>Number.isInteger(g.row)&&g.row>=0&&g.row<5&&Number.isInteger(g.col)&&g.col>=0&&g.col<board.cols);
  // Earlier versions wrote multiple overlapping samples per ice-covered cell.
  // Keep the longest remaining life so old saves retain all legal ice terrain.
  const iceCells=new Map();
@@ -128,8 +130,8 @@ export function restoreSnapshot(snapshot){
   const row=t?.row,x=t?.x,life=number(t?.life,0,0,32);
   if(!Number.isInteger(row)||row<0||row>=BOARD.rows||!Number.isFinite(x)||life<=0)continue;
   const col=Math.floor((x-BOARD.x)/BOARD.cw);
-  if(col<0||col>=BOARD.cols)continue;
-  const key=row*BOARD.cols+col,prior=iceCells.get(key);
+  if(col<0||col>=board.cols)continue;
+  const key=row*board.cols+col,prior=iceCells.get(key);
   if(!prior||life>prior.life)iceCells.set(key,{row,x:BOARD.x+(col+.5)*BOARD.cw,life});
  }
  s.iceTrails=[...iceCells.values()];

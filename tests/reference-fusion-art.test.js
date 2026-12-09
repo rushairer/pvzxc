@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REFERENCE_FUSION_IDS,drawReferenceFusion} from '../src/reference-fusion-art.js';
+import {REFERENCE_FUSION_IDS,drawReferenceFusion,drawArticulatedBase} from '../src/reference-fusion-art.js';
 import {createPlant,recipeFor} from '../src/model.js';
 import {readFileSync} from 'node:fs';
 function recording(){
@@ -42,4 +42,14 @@ test('shared paint path prioritizes dedicated art before atlas and suppresses ov
  const source=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
  assert.ok(source.includes('const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite'));
  assert.ok(source.includes('if(p.parts?.length>1&&!dedicated&&!drawFusionSpriteParts'));
+});
+
+test('base sunflower and peashooter render independent vectors without changing fusion dispatch',()=>{
+ const a=recording(),b=recording(),c=recording();
+ assert.ok(drawArticulatedBase(a.c,createPlant('sun'),1));
+ assert.ok(drawArticulatedBase(b.c,createPlant('pea'),1));
+ assert.ok(drawArticulatedBase(c.c,{...createPlant('pea'),attackFx:.24},1));
+ assert.equal(a.depth(),0);assert.equal(b.depth(),0);assert.equal(c.depth(),0);
+ assert.notDeepEqual(a.calls,b.calls);assert.notDeepEqual(b.calls,c.calls);
+ assert.equal(drawArticulatedBase(a.c,createPlant('wall')),false);
 });

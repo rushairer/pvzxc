@@ -3,7 +3,7 @@ import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
 import {paintFusionArt} from './fusion-art.js';
-import {drawReferenceFusion} from './reference-fusion-art.js';
+import {drawReferenceFusion,drawArticulatedBase} from './reference-fusion-art.js';
 import {renderZombieAccessories} from './zombie-art.js';
 import {finishPlantArt,plantContactShadow,paintZombieSurface,paintWorldAtmosphere} from './painterly.js';
 import {drawZombieSprite} from './sprite-atlas.js';
@@ -211,10 +211,10 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt;
- c.translate(x+pose.x,y+pose.y);
- c.rotate(pose.angle);
- c.scale(scale*pose.scaleX,scale*pose.scaleY);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun'].includes(p.id);
+ c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
+ c.rotate(articulatedBase?0:pose.angle);
+ c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
  const bob=Math.sin(time*2.4+x*.025)*2;
  oval(c,0,5,35,11,'#385c29bb');
  const low=p.low||icon.includes('spike')||icon==='puff'||icon==='potato';
@@ -222,7 +222,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const isSun=icon==='sun'||icon==='twin'||icon==='pea-sun'||icon==='sun-cherry'||icon==='sun-wall'||icon==='sun-potato'||icon==='sun-chomper';
  const isChomper=icon.includes('chomper');
  const isCherry=icon.includes('cherry')&&!isChomper;
- const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time);
+ const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion);
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
  }else if(drawPlantSprite(c,p,time)){
@@ -392,7 +392,8 @@ function paintSun(c,s){
  circle(c,0,0,26,'#ffe27a');circle(c,0,0,19,'#f9b847');
  text(c,'☀',0,0,26,'#fff7bb','900','center');c.restore();
 }
-let cachedLawn=null;
+// Keep a bounded background cache for the legacy and adventure board geometries.
+const cachedLawns=new Map();
 function background(c,B){
  const sky=c.createLinearGradient(0,0,0,820);
  sky.addColorStop(0,'#354f3e');sky.addColorStop(.23,'#96a967');sky.addColorStop(.48,'#779957');sky.addColorStop(1,'#26472d');
@@ -534,12 +535,13 @@ export function drawScene(c,s,options){
  c.save();
  if(s?.shake)c.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);
  if(typeof document!=='undefined'&&typeof c.drawImage==='function'){
-  if(!cachedLawn){
+  const key=[B.x,B.y,B.rows,B.cols,B.cw,B.ch].join(':');
+  if(!cachedLawns.has(key)){
    const layer=document.createElement('canvas');layer.width=2880;layer.height=1640;
    const buffer=layer.getContext('2d');buffer.setTransform(2,0,0,2,0,0);
-   background(buffer,B);cachedLawn=layer;
+   background(buffer,B);cachedLawns.set(key,layer);
   }
-  c.drawImage(cachedLawn,0,0,1440,820);
+  c.drawImage(cachedLawns.get(key),0,0,1440,820);
  }else background(c,B);
  for(let r=0;r<5;r++)if(!s||s.mowers[r])mower(c,B.x-45,B.y+(r+.72)*B.ch);
  if(s){
@@ -573,12 +575,12 @@ export function drawScene(c,s,options){
   }
   if(s.hover&&s.shovel){
    const col=Math.floor((s.hover.x-B.x)/B.cw),r=Math.floor((s.hover.y-B.y)/B.ch);
-   if(r>=0&&r<5&&col>=0&&col<9){
+   if(r>=0&&r<B.rows&&col>=0&&col<B.cols){
     rect(c,B.x+col*B.cw,B.y+r*B.ch,B.cw,B.ch,s.shovel?'#ffbd6d55':'#f4f1c050');
 
    }
   }
-  for(let row=0;row<5;row++)for(let col=0;col<9;col++){
+  for(let row=0;row<B.rows;row++)for(let col=0;col<B.cols;col++){
    const p=s.grid[row][col];if(!p)continue;
    const x=B.x+(col+.5)*B.cw,y=B.y+(row+.78)*B.ch;
    const plantScale=row===0?.78:.91;
@@ -602,7 +604,7 @@ export function drawScene(c,s,options){
   }
   if(s.dragPreview){
    const d=s.dragPreview,col=Math.floor((d.x-B.x)/B.cw),row=Math.floor((d.y-B.y)/B.ch);
-   if(row>=0&&row<5&&col>=0&&col<9)rect(c,B.x+col*B.cw,B.y+row*B.ch,B.cw,B.ch,d.valid?'#c4ff8260':'#ff5c625e');
+   if(row>=0&&row<B.rows&&col>=0&&col<B.cols)rect(c,B.x+col*B.cw,B.y+row*B.ch,B.cw,B.ch,d.valid?'#c4ff8260':'#ff5c625e');
   }
   // Non-interactive death sprites animate independently from living enemies.
   for(const z of s.deadZombies||[])paintZombie(c,z,s.t);

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newAdventure,newGame,plantHere,tick,spawn} from '../src/engine.js';
+import {newAdventure,newGame,plantHere,canPlantHere,tick,spawn,BOARD,boardFor,setTool,gloveAction} from '../src/engine.js';
 import {ADVENTURE_ONE,recordAdventureVictory,readAdventureProgress,ADVENTURE_SAVE_KEY,ADVENTURE_PROGRESS_KEY} from '../src/levels.js';
-import {saveAdventure,loadAdventure,saveGame,loadGame,SAVE_PREFIX} from '../src/save.js';
+import {saveAdventure,loadAdventure,saveGame,loadGame,SAVE_PREFIX,makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {recipeFor} from '../src/model.js';
-import {sunflowerPartsPose} from '../src/animation.js';
+import {sunflowerPartsPose,basePlantPartsPose} from '../src/animation.js';
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
 test('first adventure initializes documented resources and pauses enemy spawning during tutorial',()=>{
  const s=newAdventure();assert.equal(s.sun,500);assert.equal(s.coins,3000);
@@ -40,4 +40,46 @@ test('adventure saves and completion are isolated from historical endless saves'
 test('sunflower organs animate independently and deterministically',()=>{
  const a=sunflowerPartsPose({age:1}),b=sunflowerPartsPose({age:1.55});
  assert.notDeepEqual(a,b);assert.deepEqual(a,sunflowerPartsPose({age:1},100));assert.ok(Math.abs(a.head)<=.08);
+});
+
+test('adventure has a real tenth column; old endless still has nine',()=>{
+ const s=newAdventure(),old=newGame();
+ assert.equal(boardFor(s).cols,10);assert.equal(boardFor(s).w,1170);
+ assert.ok(s.grid.every(r=>r.length===10));assert.ok(old.grid.every(r=>r.length===9));
+ assert.ok(canPlantHere(s,4,9,'sun'));assert.equal(s.sun,500);
+ assert.equal(canPlantHere(old,4,9,'sun'),false);
+ assert.equal(plantHere(s,4,10,'sun'),false);assert.equal(plantHere(s,4,9.5,'sun'),false);
+ assert.ok(plantHere(s,4,9,'sun'));assert.equal(s.sun,450);
+ assert.ok(plantHere(s,4,9,'pea'));assert.equal(s.grid[4][9].id,'solar-pea');
+ setTool(s,'glove');assert.ok(gloveAction(s,4,9));assert.ok(gloveAction(s,3,9));
+ assert.equal(s.grid[4][9],null);assert.equal(s.grid[3][9].id,'solar-pea');
+});
+test('tenth-column plants update and can be bitten, not just drawn',()=>{
+ const s=newAdventure();assert.ok(plantHere(s,0,9,'pea'));
+ const x=BOARD.x+9.5*BOARD.cw;spawn(s,0,'normal',x+30);
+ const p=s.grid[0][9];p.fireTimer=0;
+ tick(s,.05);assert.ok(s.bullets.length>0);assert.ok(p.hp<p.maxHp);assert.ok(p.age>0);
+});
+test('nine-column adventure snapshots append empty cells without altering prior coordinates',()=>{
+ const s=newAdventure();assert.ok(plantHere(s,2,8,'sun'));spawn(s,2,'normal',1250);
+ const snap=makeSnapshot(s);snap.state.grid=snap.state.grid.map(r=>r.slice(0,9));
+ const restored=restoreSnapshot(snap);
+ assert.equal(restored.grid[2][8].id,'sun');assert.equal(restored.grid[2][9],null);
+ assert.equal(restored.zombies[0].x,1250);assert.equal(restored.sun,s.sun);
+ assert.ok(restored.grid.every(r=>r.length===10));
+});
+test('tenth-column plants, terrain and projectile owner survive repeated saves',()=>{
+ const s=newAdventure();assert.ok(plantHere(s,0,9,'sun'));assert.ok(plantHere(s,0,9,'pea'));
+ const x=BOARD.x+9.5*BOARD.cw;
+ s.iceTrails.push({row:1,x,life:8});s.graves.push({row:2,col:9});
+ spawn(s,0,'normal',1410);s.grid[0][9].fireTimer=0;tick(s,.05);
+ let r=restoreSnapshot(makeSnapshot(s));r=restoreSnapshot(makeSnapshot(r));
+ assert.equal(r.grid[0][9].id,'solar-pea');assert.equal(r.iceTrails[0].x,x);
+ assert.equal(r.graves[0].col,9);assert.equal(r.bullets[0].hitSun.owner,r.grid[0][9]);
+});
+test('base organs use deterministic independent poses and fixed reduced-motion idle',()=>{
+ const a=basePlantPartsPose({id:'pea',age:1}),b=basePlantPartsPose({id:'pea',age:1,attackFx:.24});
+ assert.equal(a.stemX,b.stemX);assert.equal(a.leafLeft,b.leafLeft);assert.ok(b.headX<a.headX);assert.ok(b.muzzleScale>a.muzzleScale);
+ assert.notEqual(a.leafLeft,a.leafRight);
+ assert.deepEqual(basePlantPartsPose({id:'sun',age:1},0,true),basePlantPartsPose({id:'sun',age:5},0,true));
 });

@@ -1,6 +1,6 @@
 import {ADVENTURE_ONE,readAdventureProgress,recordAdventureVictory} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
-import {BOARD,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,plantHere,canPlantHere,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
+import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,plantHere,canPlantHere,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
 import {installTouchScrollGuard} from './touch-scroll.js?v=mobile-r3';
@@ -259,8 +259,8 @@ function point(ev){
  return {x:(ev.clientX-rect.left)*LOGICAL_WIDTH/rect.width,y:(ev.clientY-rect.top)*LOGICAL_HEIGHT/rect.height};
 }
 function boardCell(x,y){
- const col=Math.floor((x-BOARD.x)/BOARD.cw),row=Math.floor((y-BOARD.y)/BOARD.ch);
- return row>=0&&row<BOARD.rows&&col>=0&&col<BOARD.cols?{row,col}:null;
+ const B=boardFor(game),col=Math.floor((x-B.x)/B.cw),row=Math.floor((y-B.y)/B.ch);
+ return row>=0&&row<B.rows&&col>=0&&col<B.cols?{row,col}:null;
 }
 function playable(){
  return !!(game&&scene==='playing'&&!game.paused&&game.phase==='playing'&&!guide.classList.contains('is-visible')&&!saveOverlay.classList.contains('is-visible')&&!deckOverlay.classList.contains('is-visible'));
@@ -401,7 +401,7 @@ function frame(now){
   if(game.phase==='lost'||game.phase==='won')endScreen();
  }
  refreshDrag();
- drawScene(ctx,game,{SEEDS,RECIPES,BOARD,ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});
+ drawScene(ctx,game,{SEEDS,RECIPES,BOARD:boardFor(game),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});
  requestAnimationFrame(frame);
 }
 menu();requestAnimationFrame(frame);

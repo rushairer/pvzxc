@@ -74,3 +74,17 @@ export function zombiePose(z={},time=0,reducedMotion=false){
   walking
  };
 }
+
+// Original per-organ keyframes; not measured Fusion 4.2 animation data.
+// The plant foot is fixed. Only the stem tip, head, leaves and muzzle move.
+export function basePlantPartsPose(p={},time=0,reducedMotion=false){
+ const t=Number.isFinite(p.age)?p.age:time;
+ const phase=t*2.2;
+ const recoil=p.id==='pea'?pulse(p.attackFx,.24):0;
+ const idle=reducedMotion?0:Math.sin(phase);
+ return {stemX:idle*2.8,headAngle:reducedMotion?0:Math.sin(phase+.58)*.065,
+  leafLeft:reducedMotion?0:Math.sin(phase-1.1)*.075,
+  leafRight:reducedMotion?0:Math.sin(phase+1.0)*.065,
+  headX:-recoil*6,headScaleX:1+recoil*.055,headScaleY:1-recoil*.04,
+  muzzleScale:1+recoil*.12,petalScale:1+(reducedMotion?0:Math.sin(phase-.35)*.035)};
+}
