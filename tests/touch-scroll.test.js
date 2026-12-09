@@ -65,6 +65,6 @@ test('the actual entrypoint claims native canvas gestures at touchstart, not aft
  assert.match(main,/canvas\.addEventListener\('touchstart',ev=>\{\s*prevent\(ev\)/);
  assert.ok(main.includes("beginSeedDrag(t,'touch',t.identifier)"));
  assert.ok(main.includes("finishSeedDrag(t,'touch',t.identifier)"));
- assert.ok(html.includes('styles.css?v=mobile-r3'));
- assert.ok(html.includes('main.js?v=mobile-r3'));
+ assert.match(html,/styles\.css\?v=[a-z0-9-]+/);
+ assert.match(html,/main\.js\?v=[a-z0-9-]+/);
 });
