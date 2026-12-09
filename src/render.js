@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,tutorialHint} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,tutorialHint} from './levels.js';
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
@@ -507,9 +507,9 @@ function hud(c,s,options){
 }
 function status(c,s){
  box(c,176,754,1076,54,10,'#182d1ee6','#87a666',2);
- const adventure=s?.mode==='adventure';
- const wave=s?.wave||1,duration=34,progress=adventure?Math.min(1,s.spawnCount/ADVENTURE_ONE.spawnCount):s?Math.min(1,(s.t%duration)/duration):0;
- text(c,adventure?'冒险 第1关':'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
+ const adventure=s?.mode==='adventure',level=adventure?getAdventureLevel(s.levelId):null;
+ const wave=s?.wave||1,duration=34,progress=adventure?Math.min(1,s.spawnCount/level.spawnCount):s?Math.min(1,(s.t%duration)/duration):0;
+ text(c,adventure?'冒险 第'+level.number+'关':'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
  box(c,333,775,547,16,7,'#0f2217');
  box(c,336,778,Math.max(0,541*progress),10,4,'#eebd59');
  for(let k=1;k<=(adventure?1:5);k++){
@@ -603,6 +603,7 @@ export function drawScene(c,s,options){
    }
   }
   if(s.dragPreview){
+   for(const target of s.dragPreview.fusionTargets||[]){const x=B.x+target.col*B.cw,y=B.y+target.row*B.ch;rect(c,x+3,y+3,B.cw-6,B.ch-6,'#ffef7350');c.save();c.strokeStyle='#fff4a8';c.lineWidth=3;c.strokeRect(x+3,y+3,B.cw-6,B.ch-6);c.restore();}
    const d=s.dragPreview,col=Math.floor((d.x-B.x)/B.cw),row=Math.floor((d.y-B.y)/B.ch);
    if(row>=0&&row<B.rows&&col>=0&&col<B.cols)rect(c,B.x+col*B.cw,B.y+row*B.ch,B.cw,B.ch,d.valid?'#c4ff8260':'#ff5c625e');
   }

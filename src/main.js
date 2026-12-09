@@ -1,6 +1,6 @@
-import {ADVENTURE_ONE,readAdventureProgress,recordAdventureVictory} from './levels.js';
+import {ADVENTURE_ONE,ADVENTURE_TWO,getAdventureLevel,canStartAdventure,readAdventureProgress,recordAdventureVictory} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
-import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,plantHere,canPlantHere,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
+import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
 import {installTouchScrollGuard} from './touch-scroll.js?v=mobile-r3';
@@ -51,10 +51,13 @@ function menu(){
  scene='menu';game=null;
  heading.textContent='植物大战僵尸 新刺版';
  const progress=readAdventureProgress();
- description.textContent='冒险模式第1关（迁移预览，波次近似） · '+(progress.completed?'已获得樱桃炸弹，可重玩':'学习融合并消灭最后一波僵尸')+'。旧无尽战场及存档仍保留。';
+ description.textContent='冒险第1–2关迁移预览（波次近似） · '+(progress.completed?'已解锁第2关':'先完成第1关')+'。旧无尽战场及存档仍保留。';
+ $('levelTwo').hidden=false;$('levelTwo').disabled=!canStartAdventure(ADVENTURE_TWO.id,progress);
+ $('levelTwo').textContent=$('levelTwo').disabled?'第2关 · 未解锁':'▶ 冒险模式 第2关';
  primary.textContent='▶ 冒险模式 第1关';secondary.textContent='✦ 融合图鉴';
  $('legacyAction').hidden=false;$('adventureResume').hidden=false;
  try{$('adventureResume').disabled=loadAdventure()?.phase!=='playing';}catch{$('adventureResume').disabled=true;}
+ $('resumeTwo').hidden=false;try{$('resumeTwo').disabled=!canStartAdventure(ADVENTURE_TWO.id,progress)||loadAdventure(undefined,ADVENTURE_TWO.id)?.phase!=='playing';}catch{$('resumeTwo').disabled=true;}
  free.hidden=false;$('loadAction').hidden=false;
  updateResume();overlay.classList.add('is-visible');
 }
@@ -62,8 +65,8 @@ function start(g=null){
  cancelDrag();game=g||newGame(deckChoice);game.paused=false;game.selected=null;game.dragPreview=null;
  scene='playing';autosaveElapsed=0;
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
- free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;
- notify(game.mode==='adventure'?'冒险模式 第1关 · 拖拽卡牌开始':g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
+ free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;$('levelTwo').hidden=true;$('resumeTwo').hidden=true;
+ notify(game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
  tone(g?740:610);
 }
 function endScreen(){
@@ -74,9 +77,11 @@ function endScreen(){
   const won=game.phase==='won';let saved=false;
   if(won)try{saved=recordAdventureVictory(game);saveAdventure(game);}catch{}
   else try{saveAdventure(game);}catch{}
-  heading.textContent=won?'冒险第1关 · 胜利！':'冒险第1关 · 防线失守';
-  description.textContent=won?'获得樱桃炸弹。'+(saved?'通关进度已保存。':'进度写入失败，请检查本地存储。')+'第2关尚未开放。':'可以重新挑战冒险第1关。';
-  primary.textContent='↻ 重玩冒险第1关';free.hidden=true;$('legacyAction').hidden=false;$('adventureResume').hidden=true;$('loadAction').hidden=false;
+  const level=getAdventureLevel(game.levelId);
+  heading.textContent=level.name+(won?' · 胜利！':' · 防线失守');
+  description.textContent=won?'获得'+getPlant(level.reward).name+'。'+(saved?'通关进度已保存。':'进度写入失败，请检查本地存储。'):'可以重新挑战本关。';
+  primary.textContent='▶ 冒险模式 第1关';free.hidden=true;$('legacyAction').hidden=false;$('adventureResume').hidden=true;$('loadAction').hidden=false;
+  $('levelTwo').hidden=false;$('levelTwo').disabled=!canStartAdventure(ADVENTURE_TWO.id,readAdventureProgress());$('levelTwo').textContent='▶ 冒险模式 第2关';$('resumeTwo').hidden=true;
   overlay.classList.add('is-visible');tone(won?740:190,.22);return;
  }
  heading.textContent='第 '+game.wave+' 波 · 防线失守';
@@ -225,10 +230,14 @@ $('closeGuide').addEventListener('click',closeGuide);
 $('closeSave').addEventListener('click',()=>closeSave());
 guide.addEventListener('click',ev=>{if(ev.target===guide)closeGuide();});
 saveOverlay.addEventListener('click',ev=>{if(ev.target===saveOverlay)closeSave();});
-primary.addEventListener('click',()=>{
- try{if(loadAdventure()?.phase==='playing'&&!window.confirm('已有进行中的冒险存档。确定重新开始第1关？旧无尽存档不受影响。'))return;}catch{notify('现有冒险存档无法读取，请先备份浏览器数据。');return;}
- start(newAdventure());
-});
+function startLevel(id){
+ if(!canStartAdventure(id,readAdventureProgress()))return;
+ try{if(loadAdventure(undefined,id)?.phase==='playing'&&!window.confirm('本关已有存档，确定重新开始？其他关卡及旧无尽存档不受影响。'))return;}catch{notify('现有冒险存档无法读取，请先备份浏览器数据。');return;}
+ start(newAdventure(id));
+}
+primary.addEventListener('click',()=>startLevel(ADVENTURE_ONE.id));
+$('levelTwo').addEventListener('click',()=>startLevel(ADVENTURE_TWO.id));
+$('resumeTwo').addEventListener('click',()=>{if(!canStartAdventure(ADVENTURE_TWO.id,readAdventureProgress()))return;try{const s=loadAdventure(undefined,ADVENTURE_TWO.id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
  $('legacyAction').addEventListener('click',openDeck);
  $('adventureResume').addEventListener('click',()=>{try{const s=loadAdventure();if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
 free.addEventListener('click',()=>readSave('auto'));
@@ -280,7 +289,7 @@ function refreshDrag(){
  if(!drag)return;
  if(!playable()){cancelDrag();return;}
  const {x,y,id,options}=drag,cell=boardCell(x,y);
- game.dragPreview={x,y,id,valid:!!(cell&&canPlantHere(game,cell.row,cell.col,id,options))};
+ game.dragPreview={x,y,id,valid:!!(cell&&canPlantHere(game,cell.row,cell.col,id,options)),fusionTargets:fusionTargets(game,id,options)};
  game.hover=null;
 }
 function canvasAction(x,y,options={}){

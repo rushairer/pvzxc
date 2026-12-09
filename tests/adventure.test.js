@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newAdventure,newGame,plantHere,canPlantHere,tick,spawn,BOARD,boardFor,setTool,gloveAction} from '../src/engine.js';
-import {ADVENTURE_ONE,recordAdventureVictory,readAdventureProgress,ADVENTURE_SAVE_KEY,ADVENTURE_PROGRESS_KEY} from '../src/levels.js';
+import {newAdventure,newGame,plantHere,canPlantHere,tick,spawn,BOARD,boardFor,setTool,gloveAction,fusionTargets} from '../src/engine.js';
+import {ADVENTURE_ONE,ADVENTURE_TWO,adventureSaveKey,canStartAdventure,recordAdventureVictory,readAdventureProgress,ADVENTURE_SAVE_KEY,ADVENTURE_PROGRESS_KEY} from '../src/levels.js';
 import {saveAdventure,loadAdventure,saveGame,loadGame,SAVE_PREFIX,makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {recipeFor} from '../src/model.js';
 import {sunflowerPartsPose,basePlantPartsPose} from '../src/animation.js';
@@ -58,7 +58,8 @@ test('tenth-column plants update and can be bitten, not just drawn',()=>{
  const s=newAdventure();assert.ok(plantHere(s,0,9,'pea'));
  const x=BOARD.x+9.5*BOARD.cw;spawn(s,0,'normal',x+30);
  const p=s.grid[0][9];p.fireTimer=0;
- tick(s,.05);assert.ok(s.bullets.length>0);assert.ok(p.hp<p.maxHp);assert.ok(p.age>0);
+ const z=s.zombies[0],hp=z.hp;
+ tick(s,.05);assert.ok(z.hp<hp,'a point-blank projectile hits and is removed in the same tick');assert.ok(p.hp<p.maxHp);assert.ok(p.age>0);
 });
 test('nine-column adventure snapshots append empty cells without altering prior coordinates',()=>{
  const s=newAdventure();assert.ok(plantHere(s,2,8,'sun'));spawn(s,2,'normal',1250);
@@ -82,4 +83,40 @@ test('base organs use deterministic independent poses and fixed reduced-motion i
  assert.equal(a.stemX,b.stemX);assert.equal(a.leafLeft,b.leafLeft);assert.ok(b.headX<a.headX);assert.ok(b.muzzleScale>a.muzzleScale);
  assert.notEqual(a.leafLeft,a.leafRight);
  assert.deepEqual(basePlantPartsPose({id:'sun',age:1},0,true),basePlantPartsPose({id:'sun',age:5},0,true));
+});
+
+test('level 2 is unlocked by level 1 victory and old progress migrates without losing keys',()=>{
+ const store=storage(),l1=newAdventure(),l2=newAdventure(ADVENTURE_TWO.id);
+ assert.equal(canStartAdventure(ADVENTURE_TWO.id,readAdventureProgress(store)),false);
+ l2.phase='won';assert.equal(recordAdventureVictory(l2,store),false);
+ store.setItem(ADVENTURE_PROGRESS_KEY,JSON.stringify({completed:true,legacyField:17}));
+ assert.ok(canStartAdventure(ADVENTURE_TWO.id,readAdventureProgress(store)));
+ assert.ok(recordAdventureVictory(l2,store));assert.ok(recordAdventureVictory({...l1,phase:'won'},store));
+ assert.deepEqual(readAdventureProgress(store).unlocked,['sun','pea','cherry','wall']);
+ assert.equal(JSON.parse(store.getItem(ADVENTURE_PROGRESS_KEY)).legacyField,17);
+});
+test('level 2 highlights legal occupied fusion targets, never charges for preview, starts after fusion',()=>{
+ const s=newAdventure(ADVENTURE_TWO.id);
+ assert.deepEqual(s.decks.map(p=>p.id),['sun','pea','cherry']);
+ assert.ok(plantHere(s,0,9,'sun'));assert.ok(plantHere(s,1,0,'pea'));
+ s.cooldowns.pea=0;s.spawnTimer=0;tick(s,.05);assert.equal(s.spawnCount,0);
+ const before=s.sun,grid=JSON.stringify(s.grid);
+ assert.deepEqual(fusionTargets(s,'pea'),[{row:0,col:9},{row:1,col:0}]);
+ assert.equal(JSON.stringify(s.grid),grid);assert.equal(s.sun,before);
+ s.cooldowns.pea=1;assert.deepEqual(fusionTargets(s,'pea'),[]);
+ s.cooldowns.pea=0;assert.ok(plantHere(s,0,9,'pea'));assert.equal(s.tutorialStep,3);
+ assert.equal(s.grid[0][9].id,'solar-pea');assert.equal(s.bonusPeas,0);
+});
+test('second level finite wave includes cone enemies and only wins after the final enemy dies',()=>{
+ const s=newAdventure(ADVENTURE_TWO.id);s.tutorialStep=3;s.spawnCount=ADVENTURE_TWO.spawnCount-1;s.spawnTimer=0;
+ tick(s,.05);assert.equal(s.zombies[0].type,'cone');assert.equal(s.flags,1);assert.equal(s.phase,'playing');
+ s.zombies[0].hp=0;tick(s,.05);assert.equal(s.phase,'won');
+});
+test('both adventure battle slots remain independent across save and reload',()=>{
+ const store=storage(),a=newAdventure(),b=newAdventure(ADVENTURE_TWO.id);
+ a.sun=345;b.sun=222;b.tutorialStep=3;
+ saveAdventure(a,store);const old=store.getItem(ADVENTURE_SAVE_KEY);saveAdventure(b,store);
+ assert.equal(store.getItem(ADVENTURE_SAVE_KEY),old);assert.ok(store.getItem(adventureSaveKey(ADVENTURE_TWO.id)));
+ const r=loadAdventure(store,ADVENTURE_TWO.id);assert.equal(r.levelId,ADVENTURE_TWO.id);assert.equal(r.sun,222);
+ assert.equal(r.decks.length,3);assert.equal(r.tutorialStep,3);assert.equal(loadAdventure(store).sun,345);
 });

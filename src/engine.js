@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,advanceTutorial,tutorialHint} from './levels.js';
+import {ADVENTURE_ONE,ADVENTURE_TWO,getAdventureLevel,adventureEnemy,advanceTutorial,tutorialHint} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
@@ -25,14 +25,15 @@ export function newGame(deckIds=DEFAULT_DECK){
   kills:0,spawnCount:0,spawnTimer:9,skyTimer:8,wave:1,flags:0,message:'无尽融合开始！本局10张植物卡组已锁定。',messageLeft:5,
   shake:0,uid:0,totalSuns:0,solved:new Set(),waveClock:0,record:0,failed:false};
 }
-export function newAdventure(){
+export function newAdventure(id=ADVENTURE_ONE.id){
+ const level=getAdventureLevel(id);if(!level)throw new Error('未知冒险关卡');
  const s=newGame();
- s.mode='adventure';s.levelId=ADVENTURE_ONE.id;
+ s.mode='adventure';s.levelId=level.id;
  s.grid=Array.from({length:ADVENTURE_BOARD.rows},()=>Array(ADVENTURE_BOARD.cols).fill(null));
- s.decks=ADVENTURE_ONE.deckIds.map(id=>getPlant(id));
- s.sun=ADVENTURE_ONE.initialSun;s.coins=ADVENTURE_ONE.initialCoins;
- s.tutorialStep=0;s.bonusPeas=0;s.spawnTimer=ADVENTURE_ONE.spawnInterval;
- s.message=tutorialHint(0);s.messageLeft=5;
+ s.decks=level.deckIds.map(id=>getPlant(id));
+ s.sun=level.initialSun;s.coins=level.initialCoins;
+ s.tutorialStep=0;s.bonusPeas=0;s.spawnTimer=level.spawnInterval;
+ s.message=tutorialHint(0,id);s.messageLeft=5;
  return s;
 }
 export function message(s,t,seconds=2.8){s.message=t;s.messageLeft=seconds;}
@@ -113,7 +114,7 @@ export function plantHere(s,row,col,id,options={}){
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
  const selected=getPlant(id);
  if(!selected||!s.decks.some(x=>x.id===id))return false;
- const bonus=s.mode==='adventure'&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
+ const bonus=s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
  if(s.cooldowns[id]>0&&!bonus){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater')){message(s,'先成功种植一种植物，再使用模仿者');return false;}
@@ -239,6 +240,16 @@ export function canPlantHere(s,row,col,id,options={}){
  if(!s||!Number.isInteger(row)||!Number.isInteger(col))return false;
  return plantHere({...s,shovel:false},row,col,id,{...options,preview:true});
 }
+// Only valid, occupied fusion targets glow; preview must not mutate battle state.
+export function fusionTargets(s,id,options={}){
+ if(s?.mode!=='adventure'||s.levelId!==ADVENTURE_TWO.id||s.phase!=='playing'||s.paused)return [];
+ const targets=[];
+ for(let row=0;row<s.grid.length;row++)for(let col=0;col<s.grid[row].length;col++){
+  const p=s.grid[row][col];
+  if(p&&recipeFor(p.id,id)&&canPlantHere(s,row,col,id,options))targets.push({row,col});
+ }
+ return targets;
+}
 export function setTool(s,tool='seed'){
  if(!['seed','shovel','glove'].includes(tool))return false;
  s.tool=s.tool===tool&&tool!=='seed'?'seed':tool;
@@ -345,7 +356,7 @@ export function collectAt(s,x,y){
  for(let i=s.suns.length-1;i>=0;i--){
   const u=s.suns[i];
   if(Math.hypot(u.x-x,u.y-y)<44){
-   s.sun+=u.amount;if(s.mode==='adventure')s.sun=Math.min(ADVENTURE_ONE.sunCap,s.sun);s.totalSuns+=u.amount;s.suns.splice(i,1);particles(s,x,y,'#ffdd62',6);return true;
+   s.sun+=u.amount;if(s.mode==='adventure')s.sun=Math.min(getAdventureLevel(s.levelId).sunCap,s.sun);s.totalSuns+=u.amount;s.suns.splice(i,1);particles(s,x,y,'#ffdd62',6);return true;
   }
  }
  return false;
@@ -903,6 +914,7 @@ function spawnWave(s){
 }
 export function tick(s,dt){
  if(!s||s.phase!=='playing'||s.paused)return;
+ const level=s.mode==='adventure'?getAdventureLevel(s.levelId):null;
  dt=Math.min(.05,Math.max(0,dt));s.t+=dt;s.messageLeft=Math.max(0,s.messageLeft-dt);
  s.deadZombies??=[];
  for(const z of s.deadZombies)z.deathElapsed+=dt;
@@ -919,7 +931,7 @@ export function tick(s,dt){
  s.waveClock+=dt;
  if(s.mode==='adventure'){
   advanceTutorial(s);
-  if(s.tutorialStep<3){s.message=tutorialHint(s.tutorialStep);s.messageLeft=2;}
+  if(s.tutorialStep<3){s.message=tutorialHint(s.tutorialStep,s.levelId);s.messageLeft=2;}
  }else{
  const nextWave=1+Math.floor(s.t/ENDLESS.waveDuration);
  if(nextWave>s.wave){
@@ -939,13 +951,13 @@ export function tick(s,dt){
  if(s.iceTrails){for(const trail of s.iceTrails)trail.life-=dt;s.iceTrails=s.iceTrails.filter(x=>x.life>0);}
 
  if(s.mode==='adventure'){
-  if(s.tutorialStep>=3&&s.spawnCount<ADVENTURE_ONE.spawnCount){
+  if(s.tutorialStep>=3&&s.spawnCount<level.spawnCount){
    s.spawnTimer-=dt;
    if(s.spawnTimer<=0){
-    // Provisional finite schedule: only the documented normal zombie type.
-    spawn(s,s.spawnCount%BOARD.rows,ADVENTURE_ONE.enemy);
-    s.spawnCount++;s.spawnTimer=ADVENTURE_ONE.spawnInterval;
-    if(s.spawnCount===ADVENTURE_ONE.spawnCount){s.flags=1;message(s,'最后一波僵尸！',4);}
+    // Provisional finite schedule uses only level-documented enemy types.
+    spawn(s,s.spawnCount%BOARD.rows,adventureEnemy(level,s.spawnCount));
+    s.spawnCount++;s.spawnTimer=level.spawnInterval;
+    if(s.spawnCount===level.spawnCount){s.flags=level.flags;message(s,'最后一波僵尸！',4);}
    }
   }
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
@@ -956,8 +968,8 @@ export function tick(s,dt){
  for(const p of s.effects){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt;p.life-=dt;}
  s.effects=s.effects.filter(p=>p.life>0);
  if(s.phase==='lost')s.failed=true;
- else if(s.mode==='adventure'&&s.tutorialStep>=3&&s.spawnCount>=ADVENTURE_ONE.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead)){
-  s.phase='won';message(s,'冒险第1关通关！获得樱桃炸弹',5);
+ else if(s.mode==='adventure'&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead)){
+  s.phase='won';message(s,level.name+'通关！获得'+getPlant(level.reward).name,5);
  }
- if(s.mode==='adventure'){s.sun=Math.min(ADVENTURE_ONE.sunCap,s.sun);s.coins=Math.min(ADVENTURE_ONE.coinCap,s.coins);}
+ if(s.mode==='adventure'){s.sun=Math.min(level.sunCap,s.sun);s.coins=Math.min(level.coinCap,s.coins);}
 }

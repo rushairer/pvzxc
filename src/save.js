@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,ADVENTURE_SAVE_KEY} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,ZOMBIE_TYPES} from './engine.js';
@@ -102,11 +102,11 @@ export function restoreSnapshot(snapshot){
  // playable ten-card legacy selection while keeping battlefield progression.
  let deckIds=DEFAULT_DECK;
  const adventure=raw.mode==='adventure';
- if(adventure&&raw.levelId!==ADVENTURE_ONE.id)throw new Error('未知冒险关卡');
+ if(adventure&&!getAdventureLevel(raw.levelId))throw new Error('未知冒险关卡');
  try{if(!adventure&&Array.isArray(raw.deckIds))deckIds=deckFromIds(raw.deckIds).map(p=>p.id);}
  catch{throw new Error('存档携带的十张植物卡无效');}
- const s=adventure?newAdventure():newGame(deckIds);
- if(adventure){s.tutorialStep=integer(raw.tutorialStep,0,0,3);s.bonusPeas=integer(raw.bonusPeas,0,0,3);}
+ const s=adventure?newAdventure(raw.levelId):newGame(deckIds);
+ if(adventure){s.tutorialStep=integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;}
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
   throw new Error('存档草坪结构无效');
@@ -194,9 +194,9 @@ export function deleteSave(slot,storage=globalThis.localStorage){
 // Separate key: starting or saving adventure must never overwrite a legacy slot.
 export function saveAdventure(s,storage=globalThis.localStorage){
  if(s?.mode!=='adventure')throw new Error('无效冒险存档');
- const snapshot=makeSnapshot(s);storage.setItem(ADVENTURE_SAVE_KEY,JSON.stringify(snapshot));return snapshot;
+ const snapshot=makeSnapshot(s);storage.setItem(adventureSaveKey(s.levelId),JSON.stringify(snapshot));return snapshot;
 }
-export function loadAdventure(storage=globalThis.localStorage){
- const raw=storage.getItem(ADVENTURE_SAVE_KEY);if(!raw)return null;
- const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='adventure')throw new Error('无效冒险存档');return s;
+export function loadAdventure(storage=globalThis.localStorage,id=ADVENTURE_ONE.id){
+ const raw=storage.getItem(adventureSaveKey(id));if(!raw)return null;
+ const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='adventure'||s.levelId!==id)throw new Error('无效冒险存档');return s;
 }
