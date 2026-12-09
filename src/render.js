@@ -294,7 +294,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
   oval(c,0,-63,43,51,'rgba(255,137,108,'+Math.min(.46,hurt*1.7)+')');
   c.restore();
  }
- if(attack>0){
+ if(attack>0&&!['melon-kernel','corn-taco'].includes(p.id)){
   c.save();c.globalCompositeOperation='screen';
   oval(c,31,-71,9+attack*15,11+attack*15,'rgba(255,245,168,'+Math.min(.45,attack*1.55)+')');
   c.restore();
@@ -568,12 +568,11 @@ export function drawScene(c,s,options){
    oval(c,x,y+22,26,10,'#251f1d');
    if(crater.life<25)oval(c,x,y+20,39,19,'#73ac4a55');
   }
-  if(s.hover&&(s.selected||s.shovel)){
+  if(s.hover&&s.shovel){
    const col=Math.floor((s.hover.x-B.x)/B.cw),r=Math.floor((s.hover.y-B.y)/B.ch);
    if(r>=0&&r<5&&col>=0&&col<9){
     rect(c,B.x+col*B.cw,B.y+r*B.ch,B.cw,B.ch,s.shovel?'#ffbd6d55':'#f4f1c050');
-    if(s.selected&&!s.shovel){const seed=options.getPlant(s.selected);
-     if(seed)paintPlant(c,{...seed,parts:[seed.id],age:19},B.x+(col+.5)*B.cw,B.y+(r+.55)*B.ch,.72,s.t);}
+
    }
   }
   for(let row=0;row<5;row++)for(let col=0;col<9;col++){
@@ -596,6 +595,10 @@ export function drawScene(c,s,options){
     box(c,x-31,y+10,62,6,3,'#30352a');
     box(c,x-30,y+11,60*Math.max(0,p.hp/p.maxHp),4,2,'#b5db76');
    }
+  }
+  if(s.dragPreview){
+   const d=s.dragPreview,col=Math.floor((d.x-B.x)/B.cw),row=Math.floor((d.y-B.y)/B.ch);
+   if(row>=0&&row<5&&col>=0&&col<9)rect(c,B.x+col*B.cw,B.y+row*B.ch,B.cw,B.ch,d.valid?'#c4ff8260':'#ff5c625e');
   }
   // Non-interactive death sprites animate independently from living enemies.
   for(const z of s.deadZombies||[])paintZombie(c,z,s.t);
@@ -658,7 +661,11 @@ export function drawScene(c,s,options){
  }
  c.restore();
  hud(c,s,options);status(c,s);
- if(s?.hover){
+ if(s?.dragPreview){
+  const d=s.dragPreview,seed=options.getPlant(d.id);
+  if(seed){c.save();c.globalAlpha=d.valid?.88:.55;paintPlant(c,{...seed,parts:seed.inputs||[seed.id],age:0},d.x,d.y+24,.76,s.t);c.restore();}
+ }
+ if(s?.hover&&!s.dragPreview){
   const index=seedAtPoint(s.hover.x,s.hover.y);
   const seed=index>=0?s.decks[index]:null;
   if(seed){
@@ -666,7 +673,7 @@ export function drawScene(c,s,options){
    box(c,x,162,386,79,12,'#233b2df5','#c9bd76',2);
    text(c,seed.name,x+15,182,16,'#ffe5a5','900');
    text(c,'冷却 '+(seed.cooldown||14)+'秒',x+364,182,13,'#f1e1bc','750','right');
-   const desc=seed.desc||'点击草坪即可种植';
+   const desc=seed.desc||'按住卡牌拖至草坪种植';
    text(c,desc.length>28?desc.slice(0,27)+'…':desc,x+15,219,13,'#e5f1d3','650');
   }
  }

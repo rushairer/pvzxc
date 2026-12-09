@@ -4,25 +4,25 @@
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#172b20">
- <meta name="description" content="融合花园：49种经典植物、26类僵尸、无尽融合玩法及本地多槽位存档。">
- <title>融合花园 · 无尽融合</title>
+ <meta name="description" content="植物大战僵尸 新刺版：支持鼠标与触屏拖拽种植的独立融合游戏网页。">
+ <title>植物大战僵尸 新刺版</title>
  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
  <div class="app-shell">
   <header class="site-head">
-   <a class="wordmark" href="./"><span class="mark-icon">✿</span><span>融合花园 <em>ENDLESS FUSION</em></span></a>
+   <a class="wordmark" href="./"><span class="mark-icon">✿</span><span>植物大战僵尸 新刺版 <em>PVZXC</em></span></a>
    <div class="header-right"><span class="version">WEB · ALPHA 1.6</span><button class="plain-button" id="headerHelp" type="button">图鉴与说明 <span aria-hidden="true">?</span></button></div>
   </header>
   <main>
    <div class="game-frame">
-    <canvas id="game" width="1440" height="820" aria-label="无尽融合塔防战场，49种植物和所有融合配方从开始便可使用">当前浏览器不支持Canvas</canvas>
+    <canvas id="game" width="1440" height="820" aria-label="新刺版战场，拖拽植物卡牌种植或融合">当前浏览器不支持Canvas</canvas>
     <div class="overlay is-visible" id="mainOverlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
      <div class="menu-card">
-      <div class="menu-kicker">UNLIMITED WAVES · FUSION DEFENSE</div>
+      <div class="menu-kicker">XINCI EDITION · FUSION DEFENSE</div>
       <div class="menu-flower" aria-hidden="true">✿</div>
-      <h1 id="overlayTitle">融合无尽</h1>
-      <p id="overlayDescription">49种基础植物、421条融合配方；每个存档挑选10张植物，5列2行卡槽，持续挑战无尽尸潮。</p>
+      <h1 id="overlayTitle">植物大战僵尸 新刺版</h1>
+      <p id="overlayDescription">49种基础植物、422条融合配方；每个存档挑选10张植物，5列2行卡槽，持续挑战无尽尸潮。</p>
       <div class="menu-actions">
        <button class="action-button primary" id="primaryAction" type="button">▶ 新建无尽战场</button>
        <button class="action-button secondary free-play" id="freeAction" type="button">↻ 继续自动存档</button>
@@ -35,7 +35,7 @@
     <div class="overlay deck-overlay" id="deckOverlay" role="dialog" aria-modal="true" aria-labelledby="deckTitle" aria-hidden="true">
      <div class="deck-card">
       <header class="guide-head"><div><span class="menu-kicker">PICK YOUR PLANTS</span><h2 id="deckTitle">为本次无尽存档选择10张植物</h2></div><button class="close-button" id="closeDeck" type="button" aria-label="取消选卡">×</button></header>
-      <p class="deck-hint">所有49种基础植物与421种融合植物都可在开局选择。每局携带10张植物，所有已编码配方也可通过对应材料在战场融合。</p>
+      <p class="deck-hint">所有49种基础植物与422种融合植物都可在开局选择。每局携带10张植物，所有已编码配方也可通过对应材料在战场融合。</p>
       <div class="deck-selected" id="deckSelected" aria-live="polite"></div>
       <div class="deck-controls">
        <input id="deckSearch" type="search" placeholder="搜索植物名称、效果或融合配方" autocomplete="off" aria-label="搜索待选植物">
@@ -50,12 +50,12 @@
      <div class="guide-card">
       <header class="guide-head"><div><span class="menu-kicker">FUSION ALMANAC</span><h2 id="guideTitle">全部融合配方</h2></div><button class="close-button" id="closeGuide" type="button" aria-label="关闭图鉴">×</button></header>
       <div class="guide-intro">所有基础植物和融合配方从开局可选。新存档须先固定选择10张卡；图鉴仅供查询，战斗中不可绕过卡槽限制。将融合体加入新战场的10张植物卡组，并继续参与融合。部分机制属于原创近似实现。</div>
-      <div class="shortcuts"><span>数字 1–9、0：10张植物</span><span>X：铲子 / G：手套</span><span>V：植物/僵尸手套切换</span><span>Alt：坚果花盆底座融合</span><span>空格：暂停</span><span>Esc / 右键：取消</span><span>Ctrl/Cmd + S：快速保存</span></div>
+      <div class="shortcuts"><span>按住植物卡牌，拖到草坪松手</span><span>X：铲子 / G：手套</span><span>V：植物/僵尸手套切换</span><span>Alt：坚果花盆底座融合</span><span>空格：暂停</span><span>Esc / 右键：取消</span><span>Ctrl/Cmd + S：快速保存</span></div>
       <div class="guide-section-title">融合配方检索</div>
       <div class="recipe-searchbar">
        <label for="recipeSearch">搜索</label>
        <input id="recipeSearch" type="search" placeholder="搜索植物名称、融合名字或特性" autocomplete="off">
-       <span id="recipeCount" aria-live="polite">421 条</span>
+       <span id="recipeCount" aria-live="polite">422 条</span>
       </div>
       <div class="recipe-grid" id="recipeGrid"></div>
       <div class="guide-foot">全部原版基础植物和僵尸类型均已列入可玩名录，但部分原作特殊机制、画面、碰撞与数值仍是近似，不宣称原版1:1完成。</div>
@@ -75,8 +75,9 @@
     <div class="rotate-tip">横屏游戏体验更好</div>
    </div>
    <div class="below-game">
-    <div class="play-instruction"><strong>无尽模式</strong>：开局选10张植物（5列×2行）；所有421条融合配方可选。手套可以搬运植物和僵尸。</div>
+    <div class="play-instruction"><strong>无尽模式</strong>：开局选10张植物（5列×2行）；所有422条融合配方可选。手套可以搬运植物和僵尸。</div>
     <div class="game-tools">
+     <label class="fusion-layer">融合层 <select id="fusionLayer" aria-label="选择融合层"><option value="auto">自动</option><option value="shell">南瓜</option><option value="pot">花盆</option></select></label>
      <button type="button" id="quickSave" class="tool-button">保存游戏</button>
      <button type="button" id="quickLoad" class="tool-button">读取存档</button>
      <button type="button" id="toMenu" class="tool-button">主菜单</button>
@@ -84,7 +85,7 @@
    </div>
    <div class="under-note"><span id="saveIndicator" aria-live="polite">所有游戏数据保存在浏览器本地</span><span>49种透明植物贴图 · 原创美术 · 非官方版本</span></div>
   </main>
-  <footer class="site-footer"><span>PVZXC · Endless Fusion · Canvas 2D</span><a href="https://github.com/rushairer/pvzxc" target="_blank" rel="noopener noreferrer">GitHub 源码 ↗</a></footer>
+  <footer class="site-footer"><span>PVZXC · 新刺版 · Canvas 2D</span><a href="https://github.com/rushairer/pvzxc" target="_blank" rel="noopener noreferrer">GitHub 源码 ↗</a></footer>
  </div>
  <script type="module" src="./src/main.js"></script>
 </body>

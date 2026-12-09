@@ -85,8 +85,23 @@ test('the real browser entrypoint supports endless start, save, load and catalog
   el('closeGuide').fire('click');
   assert.equal(el('guideOverlay').classList.contains('is-visible'),false);
   // Plant in slot 1 (sunflower) and move it using the two-step glove tool.
-  el('game').fire('pointerdown',{clientX:220,clientY:20});
-  el('game').fire('pointerdown',{clientX:240,clientY:258});
+  const canvas=el('game');
+  const pointer=(type,x,y,id=1,extra={})=>canvas.fire(type,{clientX:x,clientY:y,pointerId:id,...extra});
+  const snapshot=()=>{el('quickSave').fire('click');return JSON.parse(store.get('pvzxc.endless.v1.slot1')).state;};
+  const initial=snapshot().sun;
+  pointer('pointerdown',220,20);pointer('pointerup',220,20);
+  pointer('pointerdown',240,258);assert.equal(snapshot().grid[0][0],null);
+  pointer('pointerdown',220,20,2,{pointerType:'touch'});pointer('pointermove',240,258,2,{pointerType:'touch'});pointer('pointercancel',240,258,2);
+  assert.equal(snapshot().sun,initial);
+  pointer('pointerdown',220,20);pointer('pointermove',-30,258);pointer('pointerup',-30,258);
+  assert.equal(snapshot().sun,initial);
+  // Real CSS-to-logical scaling: a 720x410 mobile canvas with page offsets.
+  canvas.getBoundingClientRect=()=>({left:10,top:20,width:720,height:410});
+  pointer('pointerdown',120,30,4,{pointerType:'touch'});pointer('pointermove',130,149,4,{pointerType:'touch'});
+  assert.equal(snapshot().grid[0][0],null);
+  pointer('pointerup',130,149,4,{pointerType:'touch'});
+  assert.equal(snapshot().grid[0][0].id,'sun');assert.equal(snapshot().sun,initial-50);
+  canvas.getBoundingClientRect=()=>({left:0,top:0,width:1440,height:820});
   el('game').fire('pointerdown',{clientX:860,clientY:55});
   el('game').fire('pointerdown',{clientX:240,clientY:258});
   el('game').fire('pointerdown',{clientX:365,clientY:366});

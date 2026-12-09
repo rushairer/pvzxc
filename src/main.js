@@ -1,5 +1,5 @@
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
-import {BOARD,ENDLESS,ZOMBIE_IDS,newGame,plantHere,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
+import {BOARD,ENDLESS,ZOMBIE_IDS,newGame,plantHere,canPlantHere,collectAt,tick,setTool,switchGloveMode,cancelTool,gloveAction} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
 import {saveGame,loadGame,listSaves,deleteSave} from './save.js';
@@ -18,7 +18,8 @@ window.addEventListener('resize',configureResolution);
 const overlay=$('mainOverlay'),guide=$('guideOverlay'),saveOverlay=$('saveOverlay'),deckOverlay=$('deckOverlay');
 const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeAction');
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
-let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[];
+let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null;
+let layerMode='auto';
 function tone(freq=440,duration=.08){
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
@@ -42,16 +43,17 @@ function updateResume(){
  free.textContent=autosave?.exists?'↻ 继续自动存档 · 第 '+autosave.wave+' 波':'↻ 暂无自动存档';
 }
 function menu(){
+ cancelDrag();
  if(game&&game.phase==='playing')try{saveGame(game,'auto');}catch{}
  scene='menu';game=null;
- heading.textContent='融合无尽';
- description.textContent='49种基础植物和164条融合配方开局开放。新建每个存档时先选择10张植物卡，战斗固定5列2行。';
+ heading.textContent='植物大战僵尸 新刺版';
+ description.textContent='关卡系统重构中，当前保留旧战场作为过渡测试。按住卡牌拖到草坪，松手种植或融合。';
  primary.textContent='▶ 新建无尽战场';secondary.textContent='✦ 融合图鉴';
  free.hidden=false;$('loadAction').hidden=false;
  updateResume();overlay.classList.add('is-visible');
 }
 function start(g=null){
- game=g||newGame(deckChoice);game.paused=false;
+ cancelDrag();game=g||newGame(deckChoice);game.paused=false;game.selected=null;game.dragPreview=null;
  scene='playing';autosaveElapsed=0;
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;
@@ -59,6 +61,7 @@ function start(g=null){
  tone(g?740:610);
 }
 function endScreen(){
+ cancelDrag();
  if(!game||scene!=='playing')return;
  scene='result';
  heading.textContent='第 '+game.wave+' 波 · 防线失守';
@@ -68,6 +71,7 @@ function endScreen(){
  overlay.classList.add('is-visible');tone(190,.22);
 }
 function openGuide(){
+ cancelDrag();
  guide.classList.add('is-visible');guide.setAttribute('aria-hidden','false');
  $('recipeSearch').focus({preventScroll:true});
 }
@@ -191,6 +195,7 @@ function renderSlots(){
  }
 }
 function openSave(){
+ cancelDrag();
  saveReturnPause=game?.paused||false;
  if(game)game.paused=true;
  saveOverlay.classList.add('is-visible');saveOverlay.setAttribute('aria-hidden','false');
@@ -232,37 +237,76 @@ function point(ev){
  const rect=canvas.getBoundingClientRect();
  return {x:(ev.clientX-rect.left)*LOGICAL_WIDTH/rect.width,y:(ev.clientY-rect.top)*LOGICAL_HEIGHT/rect.height};
 }
-function canvasAction(x,y,forceFusion=false,forcePotFusion=false){
- if(!game||scene!=='playing'||game.paused||guide.classList.contains('is-visible')||saveOverlay.classList.contains('is-visible')||deckOverlay.classList.contains('is-visible'))return;
+function boardCell(x,y){
+ const col=Math.floor((x-BOARD.x)/BOARD.cw),row=Math.floor((y-BOARD.y)/BOARD.ch);
+ return row>=0&&row<BOARD.rows&&col>=0&&col<BOARD.cols?{row,col}:null;
+}
+function playable(){
+ return !!(game&&scene==='playing'&&!game.paused&&game.phase==='playing'&&!guide.classList.contains('is-visible')&&!saveOverlay.classList.contains('is-visible')&&!deckOverlay.classList.contains('is-visible'));
+}
+function layerOptions(ev={}){
+ return {forceFusion:ev.shiftKey===true||layerMode==='shell',forcePotFusion:ev.altKey===true||layerMode==='pot'};
+}
+$('fusionLayer').addEventListener('change',()=>{layerMode=$('fusionLayer').value;if(drag)refreshDrag();});
+function cancelDrag(){
+ if(!drag)return;
+ const pointer=drag.pointerId;drag=null;
+ if(game){game.dragPreview=null;game.selected=null;game.hover=null;}
+ if(canvas.hasPointerCapture?.(pointer))canvas.releasePointerCapture?.(pointer);
+}
+function refreshDrag(){
+ if(!drag)return;
+ if(!playable()){cancelDrag();return;}
+ const {x,y,id,options}=drag,cell=boardCell(x,y);
+ game.dragPreview={x,y,id,valid:!!(cell&&canPlantHere(game,cell.row,cell.col,id,options))};
+ game.hover=null;
+}
+function canvasAction(x,y,options={}){
+ if(!game||scene!=='playing'||guide.classList.contains('is-visible')||saveOverlay.classList.contains('is-visible')||deckOverlay.classList.contains('is-visible'))return;
+ if(y>=10&&y<=155&&x>=1096&&x<=1238){game.paused=!game.paused;tone(390);return;}
+ if(!playable())return;
  if(collectAt(game,x,y)){tone(740);return;}
  if(y>=10&&y<=155){
-  const index=seedAtPoint(x,y);
-  if(index>=0){
-   const seed=game.decks[index];
-   if(seed){
-    game.selected=game.selected===seed.id?null:seed.id;
-    game.shovel=false;game.tool='seed';game.glovePickup=null;tone(430);
-   }return;
-  }
   if(x>=847&&x<=973){
    if(x>913&&y>80)switchGloveMode(game);
    else setTool(game,'glove');
    tone(350);return;
   }
   if(x>=982&&x<=1087){setTool(game,'shovel');tone(330);return;}
-  if(x>=1096&&x<=1238){game.paused=!game.paused;tone(390);return;}
  }
- const col=Math.floor((x-BOARD.x)/BOARD.cw),row=Math.floor((y-BOARD.y)/BOARD.ch);
- if(col>=0&&col<9&&row>=0&&row<5){
-  const before=game.grid[row][col];
-  if(game.tool==='glove'){if(gloveAction(game,row,col,{forceFusion,forcePotFusion}))tone(760);return;}
-  if(plantHere(game,row,col,game.selected,{forceFusion,forcePotFusion}))tone(before?820:540);
- }
+ const cell=boardCell(x,y);if(!cell)return;
+ const {row,col}=cell;
+ if(game.tool==='glove'){if(gloveAction(game,row,col,options))tone(760);return;}
+ if(game.shovel&&plantHere(game,row,col,null,options))tone(540);
 }
-canvas.addEventListener('pointerdown',ev=>{ev.preventDefault();const p=point(ev);canvasAction(p.x,p.y,ev.shiftKey===true,ev.altKey===true);});
-canvas.addEventListener('pointermove',ev=>{if(game)game.hover=point(ev);});
-canvas.addEventListener('pointerleave',()=>{if(game)game.hover=null;});
-canvas.addEventListener('contextmenu',ev=>{ev.preventDefault();if(game)cancelTool(game);});
+canvas.addEventListener('pointerdown',ev=>{
+ if(ev.isPrimary===false||(ev.button??0)!==0||drag)return;
+ ev.preventDefault();const {x,y}=point(ev);
+ const index=seedAtPoint(x,y),seed=index>=0&&game?.decks[index];
+ if(playable()&&seed){
+  game.selected=seed.id;game.shovel=false;game.tool='seed';game.glovePickup=null;
+  drag={pointerId:ev.pointerId??0,id:seed.id,x,y,options:layerOptions(ev)};
+  canvas.setPointerCapture?.(drag.pointerId);refreshDrag();tone(430);return;
+ }
+ canvasAction(x,y,layerOptions(ev));
+});
+canvas.addEventListener('pointermove',ev=>{
+ if(drag){
+  if((ev.pointerId??0)!==drag.pointerId)return;
+  ev.preventDefault();Object.assign(drag,point(ev),{options:layerOptions(ev)});refreshDrag();
+ }else if(game&&ev.pointerType!=='touch')game.hover=point(ev);
+});
+canvas.addEventListener('pointerup',ev=>{
+ if(!drag||(ev.pointerId??0)!==drag.pointerId)return;
+ ev.preventDefault();const {x,y}=point(ev),cell=boardCell(x,y),id=drag.id,options=layerOptions(ev);
+ if(playable()&&cell){const {row,col}=cell,before=game.grid[row][col];if(plantHere(game,row,col,id,options))tone(before?820:540);}
+ cancelDrag();
+});
+canvas.addEventListener('pointercancel',ev=>{if(drag&&(ev.pointerId??0)===drag.pointerId)cancelDrag();});
+canvas.addEventListener('lostpointercapture',ev=>{if(drag&&(ev.pointerId??0)===drag.pointerId)cancelDrag();});
+canvas.addEventListener('pointerleave',()=>{if(game&&!drag)game.hover=null;});
+canvas.addEventListener('contextmenu',ev=>{ev.preventDefault();cancelDrag();if(game)cancelTool(game);});
+window.addEventListener('blur',cancelDrag);
 document.addEventListener('keydown',ev=>{
  if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){
   ev.preventDefault();if(game)writeSave('slot1');else openSave();return;
@@ -271,24 +315,18 @@ document.addEventListener('keydown',ev=>{
  if(ev.key==='Escape'&&guide.classList.contains('is-visible')){closeGuide();return;}
  if(ev.key==='Escape'&&saveOverlay.classList.contains('is-visible')){closeSave();return;}
  if(!game||scene!=='playing'||saveOverlay.classList.contains('is-visible')||guide.classList.contains('is-visible')||deckOverlay.classList.contains('is-visible'))return;
- if(/^[1-9]$/.test(ev.key)||ev.key==='0'){
-  // In endless mode the ten slots are mapped to keys 1-9 and 0.
-  const index=ev.key==='0'?9:Number(ev.key)-1;
-  game.selected=game.decks[index]?.id||null;
-  game.tool='seed';game.shovel=false;game.glovePickup=null;
- }
- if(ev.key.toLowerCase()==='x'){setTool(game,'shovel');}
- if(ev.key.toLowerCase()==='g'){setTool(game,'glove');}
- if(ev.key.toLowerCase()==='v'){switchGloveMode(game);}
- if(ev.key==='Escape')cancelTool(game);
- if(ev.code==='Space'){ev.preventDefault();game.paused=!game.paused;}
+ if(ev.key.toLowerCase()==='x'){cancelDrag();setTool(game,'shovel');}
+ if(ev.key.toLowerCase()==='g'){cancelDrag();setTool(game,'glove');}
+ if(ev.key.toLowerCase()==='v'){cancelDrag();switchGloveMode(game);}
+ if(ev.key==='Escape'){cancelDrag();cancelTool(game);}
+ if(ev.code==='Space'){ev.preventDefault();cancelDrag();game.paused=!game.paused;}
 
 });
 function autosave(){
  if(!game||scene!=='playing'||game.phase!=='playing')return;
  try{saveGame(game,'auto');notify('自动存档已更新 · 第 '+game.wave+' 波');}catch(e){notify('自动存档失败：'+e.message);}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autosave();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){cancelDrag();autosave();}});
 window.addEventListener('pagehide',autosave);
 function frame(now){
  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
@@ -299,6 +337,7 @@ function frame(now){
   }
   if(game.phase==='lost')endScreen();
  }
+ refreshDrag();
  drawScene(ctx,game,{SEEDS,RECIPES,BOARD,ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});
  requestAnimationFrame(frame);
 }

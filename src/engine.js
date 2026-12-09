@@ -5,7 +5,7 @@ import {CLASSIC_ZOMBIES} from './classic.js';
 import {applySpecialZombie,pickEndlessEnemy} from './zombie-special.js';
 import {ZOMBIE_DEATH_DURATION} from './animation.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed,advanceZomboniMotion} from './zomboni-motion.js';
-export const ENDLESS={name:'融合无尽',initialSun:500,waveDuration:34,initialSpawn:9,minimumSpawn:1.25};
+export const ENDLESS={name:'植物大战僵尸 新刺版',initialSun:500,waveDuration:34,initialSpawn:9,minimumSpawn:1.25};
 export const ZOMBIE_TYPES=CLASSIC_ZOMBIES;
 const controlImmune=z=>!!ZOMBIE_TYPES[z.type]?.coldAndButterImmune;
 export const ZOMBIE_IDS=Object.freeze(Object.keys(CLASSIC_ZOMBIES));
@@ -93,6 +93,7 @@ export function plantHere(s,row,col,id,options={}){
  if(s.craters.some(k=>k.row===row&&k.col===col&&k.life>0)){message(s,'弹坑尚未恢复，无法种植！');return false;}
  if(s.shovel){
    if(!cur)return false;
+ if(options.preview)return true;
    leavePumpkinShell(s,row,col,cur);s.shovel=false;s.tool='seed';message(s,'植物已移除');return true;
  }
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
@@ -107,6 +108,7 @@ export function plantHere(s,row,col,id,options={}){
  if(s.sun<price){message(s,'阳光不足');return false;}
  if(selected.coffee){
   if(!cur){message(s,'咖啡豆需要种在植物上');return false;}
+ if(options.preview)return true;
   cur.boostLeft=16;cur.fireTimer=0;cur.sunTimer=Math.min(cur.sunTimer||8,2);
   s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
   particles(s,center(row,col).x,center(row,col).y-40,'#dcac77',12);return true;
@@ -114,6 +116,7 @@ export function plantHere(s,row,col,id,options={}){
  if(selected.graveBuster){
   const grave=s.graves?.find(g=>g.row===row&&g.col===col);
   if(!grave){message(s,'请把墓碑吞噬者种在墓碑上');return false;}
+ if(options.preview)return true;
   s.graves=s.graves.filter(g=>g!==grave);s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
   particles(s,center(row,col).x,center(row,col).y,'#bca17c',24);return true;
  }
@@ -125,6 +128,7 @@ export function plantHere(s,row,col,id,options={}){
  // A real body recipe wins unless the player explicitly selects the shell.
  // The garlic recipe is ordered pumpkin -> garlic; other shell families remain pending.
  if(shellRecipe?.id===GARLIC_SHELL&&!options.forcePotFusion&&(options.forceFusion||!fusion)){
+ if(options.preview)return true;
   cur.shellPlantId=GARLIC_SHELL;cur.cover=shellRecipe.hp;
   s.solved.add(shellRecipe.id);s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
   const {x,y}=center(row,col);particles(s,x,y,'#d9e6a3',18);
@@ -132,11 +136,13 @@ export function plantHere(s,row,col,id,options={}){
  }
  // A directly selected garlic shell may be fitted around a vacant outer layer.
  if(cur&&item.id===GARLIC_SHELL&&!fusion&&!cur.cover&&!getPlant(cur.id)?.pumpkin&&!getPlant(cur.id)?.platform){
+ if(options.preview)return true;
   copyShell(cur,createPlant(item),true);
   s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
   message(s,'大蒜南瓜护甲装配完成');return true;
  }
  if(lowerRecipe?.id===NUT_POT&&(options.forcePotFusion||(!fusion&&!shellRecipe))){
+ if(options.preview)return true;
   copyPlatform(cur,createPlant(lowerRecipe));
   s.solved.add(lowerRecipe.id);s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
   const {x,y}=center(row,col);particles(s,x,y,'#ffe17a',18);
@@ -152,6 +158,7 @@ export function plantHere(s,row,col,id,options={}){
      const max=fitted?getPlant(shellId(cur)).hp:cur.maxHp;
      const current=fitted?cur.cover:cur.hp;
      if(current*3>=max*2){message(s,'南瓜受损超过三分之一后才可修补');return false;}
+ if(options.preview)return true;
      if(fitted)cur.cover=max;
      else cur.hp=max;
      s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
@@ -161,6 +168,7 @@ export function plantHere(s,row,col,id,options={}){
  }
  // The pumpkin is an outer shell unless Shift explicitly requests a fusion.
  if((cur?.id==='pumpkin'||(cur?.id===GARLIC_SHELL&&vacantBody(cur,item)))&&!options.forceFusion){
+ if(options.preview)return true;
    const inside=createPlant(item,item.inputs||[item.id]);
    copyShell(inside,cur,true);
    inside.cover=Math.max(inside.cover,item.coverOnPlant||0);
@@ -174,14 +182,17 @@ export function plantHere(s,row,col,id,options={}){
  if(item.id==='pumpkin'&&cur&&!fusion){
    const max=getPlant('pumpkin').hp;
    if(cur.cover>=max){message(s,'南瓜护甲已经完好');return false;}
+ if(options.preview)return true;
    cur.cover=max;cur.pumpkinShell=true;delete cur.shellPlantId;s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
    const {x,y}=center(row,col);particles(s,x,y,'#ffba6c',18);
    message(s,'南瓜护甲装配完成');return true;
  }
  if(cur?.id==='puff'&&item.id==='puff'&&cur.stacks<3){
+ if(options.preview)return true;
   cur.stacks++;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;message(s,'小喷菇密植 '+cur.stacks+'/3');return true;
  }
  if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item)))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
+ if(options.preview)return true;
    const newPlant=createPlant(item,[item.id]);
    copyPlatform(newPlant,cur);
    if(cur.pumpkinShell&&cur.cover>0){copyShell(newPlant,cur);newPlant.cover=Math.max(newPlant.cover,item.coverOnPlant||0);}
@@ -189,6 +200,7 @@ export function plantHere(s,row,col,id,options={}){
    s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;return true;
  }
  if(cur&&!fusion){message(s,'这两种植物没有对应融合配方',3);return false;}
+ if(options.preview)return true;
  const created=createPlant(fusion||item,cur?[...cur.parts,item.id]:(item.inputs||[item.id]));
  if(cur?.pumpkinShell&&cur.cover>0)copyShell(created,cur);
  if(attachedPlatform(cur))copyPlatform(created,cur);
@@ -203,6 +215,12 @@ export function plantHere(s,row,col,id,options={}){
  if((fusion||item).onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(4,row+1);rr++)rowFire(s,rr,300);
  
  return true;
+}
+// Read-only preview uses the same branching as real planting, without RNG,
+ // particle creation, resource changes, cooldowns or mutations of nested cells.
+export function canPlantHere(s,row,col,id,options={}){
+ if(!s||!Number.isInteger(row)||!Number.isInteger(col))return false;
+ return plantHere({...s,shovel:false},row,col,id,{...options,preview:true});
 }
 export function setTool(s,tool='seed'){
  if(!['seed','shovel','glove'].includes(tool))return false;

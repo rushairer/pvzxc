@@ -1,3 +1,4 @@
+import {lobberArmPose} from './animation.js';
 // Original vector redraws of three documented Fusion silhouettes.
 // Reference images are used for visual comparison only, not embedded or traced.
 const TAU=Math.PI*2;
@@ -104,8 +105,8 @@ function cornMelon(c,p,bob){
  roots(c);
  c.save();c.translate(0,bob);
  // Long curved rear stalk and spoon swing separately from the low round head.
- const attack=Math.max(0,Math.min(1,(p.attackFx||0)/.24));
- c.save();c.translate(-17,-13);c.rotate(-.24-attack*.65);
+ const arm=lobberArmPose(p);
+ c.save();c.translate(-17,-13);c.rotate(arm.angle);
  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-9,-31,-17,-53);
  c.strokeStyle='#31592a';c.lineWidth=10;c.lineCap='round';c.stroke();
  c.strokeStyle='#87b944';c.lineWidth=5;c.stroke();
@@ -135,14 +136,14 @@ function cornMelon(c,p,bob){
 function cornTaco(c,p,bob){
  roots(c);
  c.save();c.translate(0,bob);
- const attack=Math.max(0,Math.min(1,(p.attackFx||0)/.24));
+ const arm=lobberArmPose(p);
  // Rear catapult arm is articulated separately from the body.
- c.save();c.translate(-7,-11);c.rotate(-.28-attack*.85);
+ c.save();c.translate(-7,-11);c.rotate(arm.angle);
  c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-12,-24,-6,-49,-32,-58);
  c.strokeStyle='#2b612d';c.lineWidth=8;c.lineCap='round';c.stroke();
  c.strokeStyle='#91bf41';c.lineWidth=3;c.stroke();
  ellipse(c,-35,-60,17,7,'#548833','#2d622a',2,-.2);
- if(attack<.15){
+ if(arm.loaded){
   ellipse(c,-35,-69,15,11,radial(c,-35,-70,19,'#fff2a0','#e9c638','#ac7922'),'#8c6d20',2,-.2);
   for(let i=-1;i<=1;i++)ellipse(c,-35+i*7,-70,4,6,'#f8d951','#b48b2b',.7);
  }

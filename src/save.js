@@ -86,7 +86,7 @@ export function makeSnapshot(s,now=Date.now()){
   kills:s.kills,spawnCount:s.spawnCount,spawnTimer:s.spawnTimer,skyTimer:s.skyTimer,
   wave:s.wave,waveClock:s.waveClock,flags:s.flags,uid:s.uid,solved:Array.from(s.solved),
   totalSuns:s.totalSuns,page:s.page,lastPlanted:s.lastPlanted,record:s.record,
-  quickRecipe:s.quickRecipe,selected:s.selected,
+  quickRecipe:s.quickRecipe,selected:null,
   deckIds:s.decks.map(p=>p.id),tool:s.tool,gloveMode:s.gloveMode,
   gloveCooldown:s.gloveCooldown,glovePickup:s.glovePickup
  };

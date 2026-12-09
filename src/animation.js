@@ -12,22 +12,32 @@ function hash(value=''){
  return v%1024/1024*TAU;
 }
 export const ZOMBIE_DEATH_DURATION=.78;
+export const ARTICULATED_LOBBERS=Object.freeze(['melon-kernel','corn-taco']);
+// Launch is tied to the engine's .24-second attackFx; settle and reload are
+// original approximate motion curves, not measured original game keyframes.
+export function lobberArmPose(p={}){
+ const launch=pulse(p.attackFx,.24),t=1-launch;
+ const swing=launch>0?Math.sin(t*Math.PI/2)*(1-t)*1.9:0;
+ const reload=launch>0&&t<.82?0:1;
+ return {angle:launch>0?-.26-1.03*launch+swing*.33:-.26,loaded:reload===1};
+}
 
 /** Origin is the planting cell foot, not the center of the image. */
 export function plantPose(p={},time=0,reducedMotion=false){
  const phase=hash(p.id||p.icon)+(p.age??time)*2.25;
  const attack=pulse(p.attackFx,.30);
+ const recoil=ARTICULATED_LOBBERS.includes(p.id)?0:attack;
  const hurt=pulse(p.hurtFx,.26);
  const low=!!(p.low||p.spike||/spike|potato|lilypad|tangle/.test(p.id||''));
  const sway=reducedMotion?0:(low?.009:.038)*Math.sin(phase);
  const breathe=reducedMotion?0:Math.sin(phase*.87);
  const shiver=reducedMotion?0:Math.sin(time*83);
  return {
-  x:-14*attack+hurt*7*shiver,
-  y:(reducedMotion?0:(low?.5:2.5)*Math.sin(phase*.84))-2.6*attack,
-  angle:sway-.056*attack+hurt*shiver*.035,
-  scaleX:1+.016*breathe+.12*attack,
-  scaleY:1-.014*breathe-.10*attack,
+  x:-14*recoil+hurt*7*shiver,
+  y:(reducedMotion?0:(low?.5:2.5)*Math.sin(phase*.84))-2.6*recoil,
+  angle:sway-.056*recoil+hurt*shiver*.035,
+  scaleX:1+.016*breathe+.12*recoil,
+  scaleY:1-.014*breathe-.10*recoil,
   attack,hurt
  };
 }
