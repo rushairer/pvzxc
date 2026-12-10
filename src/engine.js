@@ -50,6 +50,7 @@ export function newAdventure(id=ADVENTURE_ONE.id){
  s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
  s.decks=level.deckIds.map(id=>{const p=getPlant(id);if(!p)throw new Error('未注册卡牌 '+id);return p;});
  s.temporaryCards={};
+ if(level.conveyor){s.conveyorTimer=3;s.decks=[];}
  if(adventureFertilizerAvailable(s)){s.fertilizerCount=level.number===13?1:0;s.fertilizerTimer=70;}
  if(level.number===13)s.grid[2][2]=createPlant('wall');
  s.sun=level.initialSun;s.coins=level.initialCoins;
@@ -147,7 +148,14 @@ function residualLayers(p){
  }
  return base;
 }
+// Conveyor cards are inventory, not reusable cooldown cards. Consume only after a committed placement.
 export function plantHere(s,row,col,id,options={}){
+ const belt=!!battleLevel(s)?.conveyor&&!s.shovel;
+ const placed=plantHereInternal(s,row,col,id,options);
+ if(belt&&placed&&!options.preview){const i=s.decks.findIndex(p=>p.id===id);if(i>=0)s.decks.splice(i,1);delete s.cooldowns[id];}
+ return placed;
+}
+function plantHereInternal(s,row,col,id,options={}){
  if(s.phase!=='playing'||s.paused)return false;
  if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>=boardFor(s).rows||col<0||col>=boardFor(s).cols)return false;
  const cur=s.grid[row][col];
@@ -163,10 +171,10 @@ export function plantHere(s,row,col,id,options={}){
  const selected=getPlant(id);
  if(!selected||!battleCanUse(s,id)||!s.decks.some(x=>x.id===id))return false;
  const bonus=s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
- if(s.cooldowns[id]>0&&!bonus){message(s,'植物尚在冷却');return false;}
+ if(s.cooldowns[id]>0&&!bonus&&!battleLevel(s)?.conveyor){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater')){message(s,'先成功种植一种植物，再使用模仿者');return false;}
- const item=imitation||selected,temporary=(s.temporaryCards?.[id]||0)>0,price=bonus||temporary?0:costFor(item.id);
+ const item=imitation||selected,temporary=(s.temporaryCards?.[id]||0)>0,price=bonus||temporary||battleLevel(s)?.conveyor?0:costFor(item.id);
  if(!battleCanUse(s,item.id)||!poolTerrain(s,row,item,cur))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
@@ -175,8 +183,8 @@ export function plantHere(s,row,col,id,options={}){
   if(cur)return false;if(options.preview)return true;
   s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;return true;
  }
- if(s.mode==='adventure'&&id==='tallnut'){
-  if(cur?.id!=='wall')return false;if(options.preview)return true;
+ if(s.mode==='adventure'&&['tallnut','spikerock'].includes(id)){
+  if(cur?.id!==(id==='tallnut'?'wall':'spikeweed'))return false;if(options.preview)return true;
   const next=createPlant(item);if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);
   s.grid[row][col]=next;s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);advanceTutorial(s);return true;
  }
@@ -1206,7 +1214,10 @@ export function tick(s,dt){
  for(const type of ['plant','zombie'])s.gloveCooldown[type]=Math.max(0,(s.gloveCooldown?.[type]||0)-dt);
  if(adventureFertilizerAvailable(s)&&s.tutorialStep>=3){s.fertilizerTimer-=dt;if(s.fertilizerTimer<=1e-8){s.fertilizerCount++;s.fertilizerTimer+=70;message(s,'新的肥料已出现');}}
  s.skyTimer-=dt;
- if(s.skyTimer<=0&&level?.map!=='night'){addSun(s,rnd(BOARD.x+45,BOARD.x+boardFor(s).w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
+ if(level?.conveyor){
+  if(s.decks.length<10){s.conveyorTimer-=dt;if(s.conveyorTimer<=1e-8){const id=level.deckIds[Math.floor(Math.random()*level.deckIds.length)];s.decks.push(getPlant(id));s.conveyorTimer=3;}}
+ }
+ if(s.skyTimer<=0&&level?.map!=='night'&&!level?.conveyor){addSun(s,rnd(BOARD.x+45,BOARD.x+boardFor(s).w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
  s.waveClock+=dt;
  if(level){
   if(s.mode==='adventure'){

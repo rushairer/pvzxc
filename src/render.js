@@ -476,14 +476,14 @@ function cardPortrait(c,item,x,y){
 }
 function card(c,item,index,x,y,s){
  const bonus=s?.mode==='adventure'&&item.id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
- const W=DECK_LAYOUT.width,H=DECK_LAYOUT.height,cd=bonus?0:s?.cooldowns[item.id]||0;
+ const W=DECK_LAYOUT.width,H=DECK_LAYOUT.height,cd=bonus||battleLevel(s)?.conveyor?0:s?.cooldowns[item.id]||0;
  const selected=s?.selected===item.id;
  c.save();c.shadowColor='#10231577';c.shadowBlur=5;c.shadowOffsetY=2;
  box(c,x,y,W,H,5,selected?'#ffdf83':'#ede3bc',selected?'#fff2ab':'#876b43',selected?3:1.5);
  box(c,x+4,y+4,45,H-8,4,'#b9d99c');
  cardPortrait(c,item,x+28,y+48);
  text(c,item.name.length>7?item.name.slice(0,7):item.name,x+54,y+16,11,'#443b25','850');
- text(c,bonus?'赠卡 ×'+s.bonusPeas:'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#79521f','800');
+ text(c,battleLevel(s)?.conveyor?'传送带':bonus?'赠卡 ×'+s.bonusPeas:'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#79521f','800');
  text(c,String(index+1),x+12,y+11,10,'#294021','900','center');
  if(cd>0){
   box(c,x+1,y+1,W-2,H-2,7,'#102217cc');
@@ -512,8 +512,8 @@ function hud(c,s,options){
  box(c,25,20,178,126,13,'#345337','#a2bc73',2);
  circle(c,73,73,29,'#f4cb61');
  text(c,'☀',73,74,34,'#ffefae','900','center');
- text(c,String(s?.sun??500),137,73,30,'#f9e29d','900','center');
- text(c,'阳光',113,119,15,'#d9e6c7','800','center');
+ text(c,battleLevel(s)?.conveyor?'—':String(s?.sun??500),137,73,30,'#f9e29d','900','center');
+ text(c,battleLevel(s)?.conveyor?'免费卡牌':'阳光',113,119,15,'#d9e6c7','800','center');
  const cards=s?.decks??options.SEEDS.slice(0,10),L=DECK_LAYOUT;
  for(let i=0;i<10;i++){
   const x=L.x+(i%5)*L.columnStep,y=L.y+Math.floor(i/5)*L.rowStep;

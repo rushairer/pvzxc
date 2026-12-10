@@ -67,8 +67,14 @@ export const ADVENTURE_20=levelDef(20,'threepeater',1,["sun","pea","lilypad","wa
 export const ADVENTURE_21=levelDef(21,'tangle',2,["sun","pea","lilypad","wall","cherry","squash","threepeater"],["normal","cone","bucket","snorkel"],22,9,{map:'pool',sourceRows:6,initialSun:300});
 export const ADVENTURE_22=levelDef(22,'jalapeno',2,["sun","pea","lilypad","wall","cherry","squash","threepeater","tangle"],["normal","cone","pole","newspaper"],24,9,{map:'pool',sourceRows:6,initialSun:300});
 export const ADVENTURE_23=levelDef(23,'spikeweed',3,["sun","pea","lilypad","wall","cherry","squash","threepeater","tangle","jalapeno"],["normal","cone","bucket","newspaper","bobsled"],30,9,{map:'pool',sourceRows:6,initialSun:300});
+// BWIKI pool 24–27; enemy subsets and wave timings are migration previews.
+const latePool=['sun','pea','lilypad','wall','squash','threepeater','tangle','jalapeno','spikeweed','torch'];
+export const ADVENTURE_24=levelDef(24,'torch',3,latePool.filter(id=>id!=='torch'),['normal','cone','bucket','screen'],33,9,{map:'pool',sourceRows:6,initialSun:300});
+export const ADVENTURE_25=levelDef(25,'spikerock',4,latePool,['normal','cone','bucket','screen'],40,8,{map:'pool',sourceRows:6,initialSun:300});
+export const ADVENTURE_26=levelDef(26,null,4,['sun','pea','lilypad','wall','threepeater','tangle','jalapeno','spikeweed','torch','spikerock'],['normal','cone','bucket','zomboni','bobsled'],40,8,{map:'pool',sourceRows:6,initialSun:300});
+export const ADVENTURE_27=levelDef(27,'seashroom',4,['lilypad','wall','threepeater','tangle','squash','jalapeno','spikeweed','torch'],['normal','cone','snorkel','dolphin','zomboni','bobsled'],44,8,{map:'pool',sourceRows:6,initialSun:0,conveyor:true});
 export const ICE_TUTORIAL_CELLS=Object.freeze([[1,2,'ice-pea'],[1,3,'ice-pea'],[2,5,'v10-ice-fume'],[2,6,'v10-ice-fume'],[3,2,'puff-ice'],[3,3,'puff-ice']].map(Object.freeze));
-export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN,ADVENTURE_ELEVEN,ADVENTURE_TWELVE,ADVENTURE_THIRTEEN,ADVENTURE_FOURTEEN,ADVENTURE_FIFTEEN,ADVENTURE_SIXTEEN,ADVENTURE_SEVENTEEN,ADVENTURE_EIGHTEEN,ADVENTURE_19,ADVENTURE_20,ADVENTURE_21,ADVENTURE_22,ADVENTURE_23]);
+export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN,ADVENTURE_ELEVEN,ADVENTURE_TWELVE,ADVENTURE_THIRTEEN,ADVENTURE_FOURTEEN,ADVENTURE_FIFTEEN,ADVENTURE_SIXTEEN,ADVENTURE_SEVENTEEN,ADVENTURE_EIGHTEEN,ADVENTURE_19,ADVENTURE_20,ADVENTURE_21,ADVENTURE_22,ADVENTURE_23,ADVENTURE_24,ADVENTURE_25,ADVENTURE_26,ADVENTURE_27]);
 export function adventureFertilizerAvailable(s){return s?.mode==='adventure'&&getAdventureLevel(s.levelId)?.number>=13;}
 export const CLASSIC_LEVEL_COUNT=45;
 // Separate playable preview. Remaining original enemies/traits are not yet implemented.
@@ -159,6 +165,7 @@ export function recordAdventureVictory(s,storage=globalThis.localStorage){
  return true;
 }
 export function tutorialHint(step,levelId=ADVENTURE_ONE.id){
+ if(getAdventureLevel(levelId)?.conveyor)return '传送带每3秒提供一张卡，拖拽有效落点消耗一张，无需阳光';
  if(getAdventureLevel(levelId)?.map==='pool')return '泳池六路 · 先放睡莲再种陆生植物；波次为迁移预览';
  if(levelId===ADVENTURE_SIX.id)return '打破套娃头套，消灭全部内层僵尸；也可用大嘴花吞噬';
  if(levelId===ADVENTURE_SEVEN.id)return step===0?'将惊喜礼盒拖到第三行第二列的双发射手上':step===1?'用赠送的樱桃坚果抵挡第一行樱桃读报僵尸':'消灭剩余僵尸';
