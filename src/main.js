@@ -2,7 +2,7 @@ import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geom
 import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable,readTravelProgress,TRAVEL_LEVELS,getTravelLevel,canStartTravel,travelCardPool} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
-import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant} from './engine.js';
+import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant,activateCherrySplit} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
 import {installTouchScrollGuard} from './touch-scroll.js?v=mobile-r3';
@@ -346,7 +346,7 @@ function canvasAction(x,y,options={}){
  const {row,col}=cell;
  if(game.tool==='fertilizer'){if(applyFertilizer(game,row,col))tone(790);return;}
  if(game.tool==='glove')return;
- if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>['travel-solar-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activateTravelPlant(game,target.row,target.col))tone(620);}
+ if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>['cherry-split','travel-solar-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
 }
 // Mouse and pen use Pointer Events; fingers use native non-passive Touch
 // Events. WebKit can begin browser scrolling before pointermove fires,

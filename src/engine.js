@@ -539,6 +539,10 @@ function removePlant(s,r,c,p){
 // A direct hit is intercepted by an existing cover; already-created blast
 // damage is separate. No overflow into the body on the same direct hit.
 function plantHit(s,p,r,c,damage){if(s.mode==='travel'&&p.id==='travel-steel-rock')return bodyDamage(p,steelIncoming(s,damage));if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return emperorDamage(s);}return bodyDamage(p,damage);}
+export function activateCherrySplit(s,r,c){
+ const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||p?.id!=='cherry-split'||p.age<15)return false;
+ const next=getPlant('cherry-gatling');Object.assign(p,{id:next.id,name:next.name,icon:next.icon,parts:[next.id],age:0,fireTimer:.65,attackFx:0,burstRemaining:0,burstTimer:0,shotsFired:0});s.solved.add(next.id);message(s,'增生豆荚：樱桃机枪射手');return true;
+}
 export function activateTravelPlant(s,r,c){
  const p=s.grid[r]?.[c];if(s.mode!=='travel'||s.phase!=='playing'||s.paused||!p)return false;
  if(['travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))return umbrellaUltimate(s,p,r,c,boardFor(s));
@@ -598,7 +602,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
   if(s.mode==='travel')launchUmbrella(s,s.bullets.at(-1),row,col,boardFor(s));
  }
  if(spec.reboundShots){
-  for(let k=0;k<spec.reboundShots;k++)s.bullets.push({x:x-32+k*13,y:y-24+k*7,row,damage:spec.damage,life:12,speed:-325,icon:'pea',reboundLeft:true,hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
+  for(let k=0;k<spec.reboundShots;k++)s.bullets.push({x:x-32+k*13,y:y-24+k*7,row,damage:spec.damage,life:12,speed:-325,icon:spec.icon,artPlantId:spec.id,reboundLeft:true,hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
  }else if(spec.backShot)s.bullets.push({x:x-26,y:y-20,row,damage:20,life:3.8,speed:-280,icon:'pea',hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
 }
 function fireStars(s,p,spec,row,col){

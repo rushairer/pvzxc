@@ -47,6 +47,7 @@ export const RECIPES = Object.freeze([
   f('potato-chomper','土豆大嘴花',['potato','chomper'],{icon:'potato-chomper',hp:300,chomp:{range:1.22,digest:30},onDeathExplosion:{damage:1800,radius:.74}},'吞噬与地雷爆炸结合。'),
   f('super-cherry','超级樱桃射手',['cherry-shooter','cherry'],{icon:'super-cherry',hp:300,damage:300,interval:3,splash:{radius:1,damage:300},cherryRecharge:.85},'每3秒发射一颗300伤害的范围爆炸樱桃。'),
   f('cherry-repeater','樱桃双发射手',['repeater','cherry'],{icon:'cherry-pea',hp:300,damage:60,interval:1.5,shots:2},'发射2颗樱桃子弹，每颗60伤害。'),
+  f('cherry-split','樱桃裂荚射手',['split-pea','cherry'],{icon:'cherry-pea',hp:300,cost:450,cooldown:50,damage:40,interval:1.5,shots:1,backShot:true,reboundShots:2,source:'wiki-data',approximate:true},'前射一发粉樱桃，后射两发碰到左屏边缘反弹；15秒后点击升级为樱桃机枪。'),
   f('split-pea','裂荚射手',['repeater','pea'],{icon:'pea',hp:300,cost:300,cooldown:7.5,damage:20,interval:1.5,shots:1,backShot:true,reboundShots:2},'前射1颗，后射2颗触及左屏边缘反弹，20×3/1.5秒。'),
   f('gatling-pea','机枪射手',['repeater','repeater'],{icon:'pea',hp:300,cost:400,cooldown:7.5,damage:20,interval:1.5,shots:4},'每轮连发4颗豌豆；裂荚射手+豌豆也可融合。'),
   ...EXTRA_RECIPES,
@@ -101,6 +102,9 @@ export function giftCandidates(mode,current){
 }
 // Seed.1032: a second verified formula, not a duplicate species.
 recipes.set(fusionKey('split-pea','pea'),plantMap.get('gatling-pea'));
+recipes.set(fusionKey('cherry-repeater','pea'),plantMap.get('cherry-split'));
+recipes.set(fusionKey('repeater','cherry-shooter'),plantMap.get('cherry-split'));
+recipes.set(fusionKey('cherry-split','pea'),plantMap.get('cherry-gatling'));
 export function getPlant(id){return plantMap.get(id)||null;}
 export function recipeFor(first,second){
   const a=Array.isArray(first)?(first.length===1?first[0]:null):first;

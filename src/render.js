@@ -705,7 +705,7 @@ export function drawScene(c,s,options){
    }
    const shotPos=r19ShotPosition(p);
    if(p.icon==='cherry-pea'||p.icon==='super-cherry'){
-    c.save();c.translate(shotPos.x,shotPos.y);oval(c,0,0,11,10,'#702532');oval(c,0,-1,9,8,'#d63835');oval(c,-3,-4,3.6,2.4,'#ffab90');
+    c.save();c.translate(shotPos.x,shotPos.y);oval(c,0,0,11,10,'#702532');const cherryColor=c.createRadialGradient(-3,-4,1,0,0,10);cherryColor.addColorStop(0,'#ffe0df');cherryColor.addColorStop(.45,'#ef7993');cherryColor.addColorStop(1,'#a8344d');oval(c,0,-1,9,8,p.icon==='super-cherry'?'#c83632':cherryColor);oval(c,-3,-4,3.6,2.4,'#fff1da');
     line(c,[[0,-8],[3,-13],[7,-15]],'#526c30',2);c.restore();continue;
    }
    let col=p.freezeHit?'#a5efff':p.butterChance?'#f9d477':p.icon.includes('ice')?'#a4eeff':p.icon.includes('blaze')||p.icon.includes('fire')?'#ff9d4e':p.icon.includes('cherry')?'#f39b54':p.icon.includes('sun')?'#f7d75a':p.icon.includes('nut')?'#b79d62':p.icon.includes('puff')||p.icon.includes('fume')?'#bb9dea':'#8bbf4c';

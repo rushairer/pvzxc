@@ -11,7 +11,7 @@ import {R15_IDS,R15_REFERENCE} from './plant-art-r15.js';
 import {R19_REFERENCE,R20_REFERENCE} from './plant-art-r19.js';
 const current=new Set(R15_IDS);
 const previous=new Set([...STARTER_ART_IDS,...R13_ART_IDS,...R14_ART_IDS,'solar-pea','pea-nut']);
-const dedicated=new Set([...REFERENCE_FUSION_IDS,...FUSION_SPRITE_IDS,...FUSION_V8_SPRITE_IDS,...FUSION_V9_SPRITE_IDS,...FUSION_V10_SPRITE_IDS]);
+const dedicated=new Set(['cherry-split',...REFERENCE_FUSION_IDS,...FUSION_SPRITE_IDS,...FUSION_V8_SPRITE_IDS,...FUSION_V9_SPRITE_IDS,...FUSION_V10_SPRITE_IDS]);
 const base=new Set(PLANT_ATLAS_IDS);
 export const ART_ROSTER=Object.freeze([...SEEDS,...ADVENTURE_SEEDS,...RECIPES]);
 export function artStatus(id){
@@ -24,4 +24,4 @@ export function artCounts(){const counts={redrawn:0,dedicated:0,base:0,fallback:
 
 const starterReference=Object.fromEntries(STARTER_ART_IDS.map((id,i)=>[id,{url:'https://wiki.biligame.com/pvzrh/'+['豌豆射手','向日葵','樱桃炸弹','坚果','土豆雷','大嘴花'][i],note:'现有原创高清图集器官分层；对照旧版实机比例，4.2动作时长与70%相似度未验收'}]));
 const travelRefs={'travel-magnetic-pumpkin':'磁性南瓜','travel-omni-pumpkin':'多功能南瓜','travel-cabbage-umbrella':'卷心菜保护伞','travel-super-umbrella':'超级保护伞','travel-emerald-umbrella':'绿宝石伞','travel-oblivion':'究极忧郁菇','travel-solar-god':'究极太阳神卷心菜','travel-ice-rock':'寒冰地刺王','travel-fire-rock':'火焰地刺王','travel-steel-rock':'玄钢地刺王','travel-cat-squash':'猫瓜','travel-magic-cattail':'魔法猫尾草','travel-solar-emperor':'阳光帝果','travel-gatling-puff':'机枪小喷菇','travel-frost-gatling':'寒冰机枪小喷菇','hypno-emperor':'魅帝菇','travel-calamity':'幻灭菇','travel-ash-three':'灰烬三线射手','travel-phoenix':'浴火三线射手'};
-export const artReference=id=>travelRefs[id]?{url:'https://wiki.biligame.com/pvzrh/'+travelRefs[id],note:'旅行专项，造型与4.2逐帧待验收'}:R20_REFERENCE[id]||R19_REFERENCE[id]||starterReference[id]||R15_REFERENCE[id]||R14_REFERENCE[id]||null;
+export const artReference=id=>id==='cherry-split'?{url:'https://wiki.biligame.com/pvzrh/樱桃裂荚射手',note:'R28 配方与双向发射已核对；造型近似'}:travelRefs[id]?{url:'https://wiki.biligame.com/pvzrh/'+travelRefs[id],note:'旅行专项，造型与4.2逐帧待验收'}:R20_REFERENCE[id]||R19_REFERENCE[id]||starterReference[id]||R15_REFERENCE[id]||R14_REFERENCE[id]||null;

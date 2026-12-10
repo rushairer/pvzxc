@@ -60,7 +60,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   el('levelFour').fire('click');el('quickSave').fire('click');
   const fourth=JSON.parse(store.get('pvzxc.adventure.battle.v1.adventure-4')).state;assert.equal(fourth.grid[2][9].id,'twin-sun');assert.equal(fourth.grid[2][5].id,'cherry-nut');
   el('toMenu').fire('click');assert.equal(el('resumeFour').disabled,false);assert.equal(store.get('pvzxc.adventure.battle.v1'),first);
-  assert.equal(el('recipeGrid').children.length,422);
+  assert.equal(el('recipeGrid').children.length,423);
   assert.equal(el('legacyAction').hidden,true);assert.equal(el('freeAction').hidden,true);
   const raw='{"version":1,"state":{"mode":"endless","wave":3}}';store.set('pvzxc.endless.v1.slot1',raw);
   el('quickLoad').fire('click');assert.equal(el('saveSlots').children.length,4);
