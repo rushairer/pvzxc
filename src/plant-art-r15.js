@@ -4,6 +4,7 @@
 // individual fusion names/identities from BWIKI and fusiondb. Unseen fusion
 // silhouettes and all timings are explicitly provisional.
 import {getPlant} from './model.js';
+import {R15C_IDS,R15C_REFERENCE,drawR15CPlant,drawR15CStar} from './plant-art-r15c.js';
 const W='https://wiki.biligame.com/pvzrh/';
 const P={
  green:['#e0ee92','#8bc544','#36772d'],leaf:['#c1e878','#59ac2f','#236326'],
@@ -45,9 +46,9 @@ const defs={
  'ice-three':['gun','icethree','寒冰三线射手','三个冰棱射头，独立茎和炮口'],
  'ice-shroom':['shroom','ice','寒冰菇','旧版实机见密集横向冰晶帽与青色短柄']
 };
-export const R15_IDS=Object.freeze(Object.keys(defs));
-export const isR15Art=id=>Object.hasOwn(defs,id);
-export const R15_REFERENCE=Object.freeze(Object.fromEntries(R15_IDS.map(id=>[id,{url:W+defs[id][2],note:defs[id][3]+'；原创近似，未完成4.2逐帧核验'}])));
+export const R15_IDS=Object.freeze([...Object.keys(defs),...R15C_IDS]);
+export const isR15Art=id=>Object.hasOwn(defs,id)||R15C_IDS.includes(id);
+export const R15_REFERENCE=Object.freeze({...Object.fromEntries(Object.keys(defs).map(id=>[id,{url:W+defs[id][2],note:defs[id][3]+'；原创近似，未完成4.2逐帧核验'}])),...R15C_REFERENCE});
 const T=Math.PI*2;
 function grad(c,x,y,r,p){const g=c.createRadialGradient(x-r*.31,y-r*.36,1,x,y,r);g.addColorStop(0,p[0]);g.addColorStop(.64,p[1]);g.addColorStop(1,p[2]);return g;}
 function shape(c,f,fill,edge='#3d472a',w=2.4){c.beginPath();f(c);c.closePath();c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=w;c.lineJoin='round';c.stroke();}}
@@ -216,6 +217,7 @@ export function r15Pose(p={},time=0,reduced=false){
  return {bob:reduced?0:Math.sin(t*2.4)*1.4,recoil:reduced?0:attack*5,arm:reduced?0:-.45*wind+1.06*attack,loaded:attack<.15,attack};
 }
 export function drawR15Plant(c,p,time=0,reduced=false){
+ if(drawR15CPlant(c,p,time,reduced))return true;
  const def=defs[p?.id];if(!def)return false;const [type,k]=def,q=r15Pose(p,time,reduced);
  if(type==='pult'){
   // The arm pivot is fixed in the soil. The spoon and its payload share
@@ -248,6 +250,7 @@ export function r15PayloadPosition(b){
 }
 // Exposed only for visual dispatch; no damage or other physics are changed.
 export function drawR15Payload(c,b){
+ if(drawR15CStar(c,b))return true;
  if(!b?.lob||b.projectileKind)return false;
  const id=b.artPlantId||b.icon,d=defs[id];if(!d||d[0]!=='pult')return false;
  const k=d[1];

@@ -569,7 +569,7 @@ function fireStars(s,p,spec,row,col){
   const speed=290;
   s.bullets.push({x:x+dx*18,y:y-28+dy*15,originX:x,originY:y-28,
    speed:speed*dx,vy:speed*dy,damage:spec.damage,life:5.8,icon:spec.icon,
-   star:true,freezeHit:spec.freezeHit||0,through:false,hit:new Set(),torchCells:new Set()});
+   star:true,artPlantId:spec.id,freezeHit:spec.freezeHit||0,through:false,hit:new Set(),torchCells:new Set()});
  }
  particles(s,x,y-40,'#ffe589',4);
 }
