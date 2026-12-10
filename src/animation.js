@@ -52,7 +52,7 @@ export function plantPose(p={},time=0,reducedMotion=false){
  */
 export function zombiePose(z={},time=0,reducedMotion=false){
  const phase=hash(z.type)+((z.anim||0)*5.2);
- const walking=!!(!z.eating&&!z.frozen&&!z.butter);
+ const walking=!!(!z.eating&&!z.frozen&&!z.butter&&!(z.rageLeft>0));
  const weight=/garg|zomboss|football|zomboni/.test(z.type||'')?.62:1;
  const slow=z.slow>0?.56:1;
  const movement=(walking&&!reducedMotion?1:0)*weight*slow;

@@ -15,7 +15,7 @@ export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,'pea-zombie':{name:'豌豆射手�
  'diamond-box':{name:'钻石套娃僵尸',hp:5000,armor:3000,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'gold-box'},
  'gold-box':{name:'黄金套娃僵尸',hp:3350,armor:1350,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'silver-box'},
  'silver-box':{name:'白银套娃僵尸',hp:2720,armor:720,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'cone'},
- 'cherry-newspaper':{name:'樱桃读报僵尸',hp:1700,armor:200,speed:16,attack:50,period:.5,shootDamage:1000,shootInterval:.75,shootWhenUnarmored:true,cherryShot:true},
+ 'cherry-newspaper':{name:'樱桃读报僵尸',hp:1700,armor:200,speed:.13*BOARD.cw,attack:50,period:.5,shootDamage:1000,shootInterval:.75,shootWhenUnarmored:true,cherryShot:true},
  'iron-pea-zombie':{name:'铁豌豆射手僵尸',hp:1350,speed:.16*BOARD.cw,attack:50,period:.5,shootDamage:80,shootInterval:1.5},
  'iron-nut-zombie':{name:'铁坚果僵尸',hp:2470,armor:2200,speed:.16*BOARD.cw,attack:50,period:.5,approximate:true},
  'cherry-nut-zombie':{name:'樱桃坚果僵尸',hp:1370,armor:1100,speed:.16*BOARD.cw,attack:50,period:.5}
@@ -805,6 +805,16 @@ export function bounceCornRoll(s,b,from){
  return true;
 }
 function absorbShot(s,row,col,p){const {x,y}=center(row,col);p.absorbedShots=(p.absorbedShots||0)+1;p.hp-=200;addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
+// Cherry splash prevention is a property of the nut lineage, not HP.
+function nutLineage(id,depth=0){
+ if(id==='wall'||id==='tallnut')return true;
+ return depth<12&&(getPlant(id)?.inputs||[]).some(part=>nutLineage(part,depth+1));
+}
+function cherryImpact(s,r,c,damage,splash=false){
+ const p=s.grid[r]?.[c];if(!p||p.hp<=0)return;
+ if(p.id==='cherry-nut'&&(splash||!(p.cover>0))){p.hp=Math.min(p.maxHp,p.hp+200);return;}
+ damagePlantFromSpecial(s,r,c,damage,splash);
+}
 function advanceHostilePea(s,b,dt){
  const oldX=b.x;b.x+=b.speed*dt;b.life-=dt;
  if(b.life<=0)return;
@@ -816,13 +826,19 @@ function advanceHostilePea(s,b,dt){
   const x=center(b.row,c).x;
   if(oldX<x-24||b.x>x+24)continue;
   if(spec?.absorbsShots){absorbShot(s,b.row,c,p);b.life=-1;break;}
-  if(b.cherry&&p.id==='cherry-nut')p.hp=Math.min(p.maxHp,p.hp+b.damage);
-  else damagePlantFromSpecial(s,b.row,c,b.damage);
-  if(b.cherry&&p.maxHp<4000&&!p.cover){
-   for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const rr=b.row+dr,cc=c+dc;if(s.grid[rr]?.[cc])damagePlantFromSpecial(s,rr,cc,b.damage);}
-  }
+  if(b.cherry){
+   // Snapshot the contacted layer BEFORE damage; breaking the shell cannot generate splash.
+   // Preview has no difficulty selector; use the documented <=4 nut behavior.
+   const blocks=(p.pumpkinShell&&p.cover>0)||spec?.pumpkin||nutLineage(p.id);
+   cherryImpact(s,b.row,c,b.damage);
+   if(!blocks){
+    for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]])cherryImpact(s,b.row+dr,c+dc,b.damage,true);
+    for(const z of s.zombies)if(z.charmed&&z.hp>0&&Math.hypot(z.x-x,z.y-center(b.row,c).y)<=BOARD.cw){z.hp-=300;z.hitFx=.26;}
+    particles(s,x,b.y,'#ff8867',16);
+   }
+  }else damagePlantFromSpecial(s,b.row,c,b.damage);
   b.life=-1;
-  particles(s,x,b.y,'#b9e98a',4);break;
+  particles(s,x,b.y,b.cherry?'#ef6261':'#b9e98a',4);break;
  }
 }
 function advanceProjectiles(s,dt){
@@ -938,9 +954,20 @@ function advanceZombies(s,dt){
   if(z.hp<=0)continue;
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
-  if(!(z.frozen>0||z.butter>0))z.anim+=dt*(z.slow>0?.55:1);
   const shooter=ZOMBIE_TYPES[z.type];
-  if(shooter?.shootDamage&&!z.charmed&&!(z.frozen>0||z.butter>0)&&(!shooter.shootWhenUnarmored||z.armor<=0)){
+  let rageBlocked=false;
+  if(z.type==='cherry-newspaper'&&z.armor<=0){
+   // Losing paper starts a control-sensitive two-second stationary roar.
+   z.rageLeft??=2;
+   if(z.rageLeft>0){
+    rageBlocked=true;
+    if(!(z.frozen>0||z.butter>0))z.rageLeft=Math.max(0,z.rageLeft-dt*(z.slow>0?.5:1));
+    if(z.rageLeft<1e-8)z.rageLeft=0;
+   }
+   if(z.rageLeft===0){z.speed=shooter.speed*2.5;z.period=shooter.period/1.5;}
+  }
+  if(!rageBlocked&&!(z.frozen>0||z.butter>0))z.anim+=dt*(z.slow>0?.55:1);
+  if(!rageBlocked&&shooter?.shootDamage&&!z.charmed&&!(z.frozen>0||z.butter>0)&&(!shooter.shootWhenUnarmored||z.armor<=0)){
    z.shootTimer=(z.shootTimer??shooter.shootInterval)-dt;
    if(z.shootTimer<=1e-8){z.shootTimer+=shooter.shootInterval;z.biteFx=.24;s.bullets.push({x:z.x-30,y:z.y-49,row:z.row,hostile:true,cherry:!!shooter.cherryShot,damage:shooter.shootDamage,life:5,speed:-325,icon:shooter.cherryShot?'cherry-pea':'pea',visualKind:shooter.cherryShot?'cherry':'iron-pea',hit:new Set(),torchCells:new Set()});}
   }
@@ -957,7 +984,7 @@ function advanceZombies(s,dt){
   z.butter=Math.max(0,(z.butter||0)-dt);if(!z.butter)z.butterSilent=false;
   if(z.burn>0){z.hp-=7*dt;z.burn=Math.max(0,z.burn-dt);}
   if(z.poison>0){z.hp-=6*dt;z.poison=Math.max(0,z.poison-dt);}
-  if(z.hp<=0)continue;
+  if(z.hp<=0||rageBlocked)continue;
   if(z.charmed){
    const enemy=s.zombies.find(other=>!other.charmed&&other.hp>0&&other.row===z.row&&Math.abs(other.x-z.x)<44);
    if(enemy){

@@ -357,6 +357,21 @@ function paintZombie(c,z,t){
   line(c,[[-21,-161],[21,-161]],'#5d7378',3);
  }
  if(z.type==='runner'){box(c,-27,-150,56,10,4,'#d34d3e');}
+ if(z.type==='cherry-newspaper'){
+  // Original articulated paper and mouth states; not original animation frames.
+  if(z.armor>0){
+   c.save();c.translate(-15,-76);c.rotate(Math.sin((z.anim||0)*4)*.045);
+   box(c,-39,-27,78,55,3,'#f2d6bb','#713e3a',2);line(c,[[0,-26],[0,26]],'#a45d55',2);
+   text(c,'CHERRY',0,-14,11,'#963f43','900','center');
+   for(const y of [-4,4,12]){line(c,[[-31,y],[-6,y]],'#a87969',2);line(c,[[6,y],[31,y]],'#a87969',2);}
+   c.restore();
+  }else{
+   const mouth=z.rageLeft>0?12+4*Math.sin(z.rageLeft*14):6+Math.max(0,z.biteFx||0)*27;
+   line(c,[[-22,-146],[-6,-139]],'#5d2826',4);line(c,[[4,-139],[19,-146]],'#5d2826',4);
+   oval(c,-12,-112,15,mouth,'#542a2e');oval(c,-16,-116,6,4,'#eb8871');
+   if(z.rageLeft>0)oval(c,1,-126,29,30,'#ee55442b');
+  }
+ }
  if(z.type==='newspaper'){
   box(c,-35,-93,66,47,3,'#e3dbc3','#777e78',2);
   text(c,'NEWS',-2,-78,14,'#6a5c43','900','center');
@@ -647,7 +662,11 @@ export function drawScene(c,s,options){
     line(c,[[-radius*.5,radius*.3],[0,radius*.52],[radius*.57,radius*.1]],'#3b2548',2);c.restore();continue;
    }
    if(p.hostile){
-    c.save();c.translate(p.x,p.y);oval(c,0,0,10,9,'#315f2d');oval(c,0,0,8,7,'#7db649');oval(c,-2,-3,3,2,'#d6f79a');c.restore();continue;
+    c.save();c.translate(p.x,p.y);
+    if(p.cherry){oval(c,0,0,13,12,'#692c31');oval(c,0,-1,11,10,'#d44342');oval(c,-4,-4,4,3,'#ffb59a');line(c,[[0,-10],[4,-17],[9,-18]],'#52733c',3);}
+    else if(p.visualKind==='iron-pea'){oval(c,0,0,11,10,'#45535c');oval(c,0,0,9,8,'#a3b4bc');oval(c,-3,-3,4,3,'#edf6f7');}
+    else{oval(c,0,0,10,9,'#315f2d');oval(c,0,0,8,7,'#7db649');oval(c,-2,-3,3,2,'#d6f79a');}
+    c.restore();continue;
    }
    if(p.projectileKind==='corpse-roll'){
     c.save();c.translate(p.x,p.y);c.rotate(p.x*.075);oval(c,0,0,13,12,'#4e6550');oval(c,-3,-3,10,8,'#9aaa83');line(c,[[-8,3],[0,-5],[7,2]],'#d1d5b7',3);c.restore();continue;

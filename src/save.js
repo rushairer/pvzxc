@@ -56,6 +56,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
   garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
   ...(spec.peaShot?{peaTimer:number(z.peaTimer,1.5,0,1.5)}:{}),
+  ...(z.type==='cherry-newspaper'&&z.armor<=0?{rageLeft:number(z.rageLeft,0,0,2),shootTimer:number(z.shootTimer,.75,0,.75)}:{}),
   specialTimer:number(z.specialTimer,2,-5,60),anim:number(z.anim,0,0,1e7),
   crushCell:(()=>{const i=integer(z.crushCell,-1,-1,sourceCols*board.rows-1);return i<0?-1:Math.floor(i/sourceCols)*board.cols+i%sourceCols;})(),
   ...(z.type==='zomboni'?{zomboniEntryLeft:entryLeft,speed:zomboniSpeed(BOARD.cw,entryLeft),baseSpeed:zomboniSpeed(BOARD.cw)}:{}),
