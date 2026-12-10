@@ -1001,6 +1001,7 @@ function advanceZombies(s,dt){
  for(const z of s.zombies){
   z.hitFx=Math.max(0,(z.hitFx||0)-dt);
   z.biteFx=Math.max(0,(z.biteFx||0)-dt);
+  if(z.catapultFx>0)z.catapultFx=Math.max(0,z.catapultFx-dt);
   z.eating=false;
   if(z.hp<=0)continue;
   // Normalize obsolete control state even when an old snapshot or future attack supplies it.

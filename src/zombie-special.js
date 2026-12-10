@@ -65,6 +65,8 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
     !protectedByUmbrella(s,z.row,c,getPlant))choices.push(c);
   if(choices.length){
    const targetCol=rand(choices);
+   z.catapultFx=.55; // visual release pulse; existing instantaneous damage is unchanged
+   z.catapultStartX=z.x;z.catapultTargetX=BOARD.x+(targetCol+.5)*BOARD.cw;
    damagePlantFromSpecial(s,z.row,targetCol,120);
    particles(s,BOARD.x+(targetCol+.5)*BOARD.cw,BOARD.y+(z.row+.55)*BOARD.ch-35,'#d6bda0',10);
   }
