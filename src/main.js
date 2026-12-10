@@ -59,7 +59,7 @@ function refreshLevelControls(visible=true){
   try{resume.disabled=!allowed||loadAdventure(undefined,level.id)?.phase!=='playing';}catch{resume.disabled=true;}
  }
 }
-const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive']];
+const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive'],['travelSix','travelResumeSix']];
 function refreshTravelControls(visible=true){const p=readTravelProgress();for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_LEVELS[i],allowed=canStartTravel(l.id,p);$(a).hidden=$(b).hidden=!visible;$(a).disabled=!allowed;$(a).textContent=allowed?'▶ 旅行第'+l.number+'关'+(p.completedLevels.includes(l.id)?' · 已通关':' · 选卡'):'旅行第'+l.number+'关 · 未解锁';try{$(b).disabled=!allowed||loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}}
 
 function menu(){
@@ -318,7 +318,7 @@ function cancelDrag(){
 }
 function dragCell(d,x=d.x,y=d.y){
  const B=boardFor(game);
- return d.kind==='glove'?snapBoardCell(B,x,y):seedDropCell(game,B,x,y,(p,row,col)=>canPlantHere(game,row,col,d.id,d.options));
+ return d.kind==='glove'?snapBoardCell(B,x,y,0):seedDropCell(game,B,x,y,(p,row,col)=>canPlantHere(game,row,col,d.id,d.options));
 }
 function refreshDrag(){
  if(!drag)return;

@@ -7,7 +7,7 @@ function plot(s,z,color,count=8){
  }
 }
 function protectedByUmbrella(s,row,col,getPlant){
- for(let r=Math.max(0,row-1);r<=Math.min(4,row+1);r++)
+ for(let r=Math.max(0,row-1);r<=Math.min(s.grid.length-1,row+1);r++)
   for(let c=Math.max(0,col-1);c<=Math.min(s.grid[row].length-1,col+1);c++){
    const p=s.grid[r][c];
    if(p&&getPlant(p.id)?.umbrella)return true;
@@ -45,7 +45,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
   z.speed=-Math.abs(z.speed);
  }
  if(spec.summon&&z.specialTimer<=0&&z.summoned<8){
-  const neighbor=rand([-1,0,1]);const row=Math.max(0,Math.min(4,z.row+neighbor));
+  const neighbor=rand([-1,0,1]);const row=Math.max(0,Math.min(s.grid.length-1,z.row+neighbor));
   spawn(s,row,'backup',z.x+Math.random()*60);z.summoned++;z.specialTimer=spec.summon;
   plot(s,z,'#e1a5d1');
  }
@@ -77,7 +77,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
  }
  if(spec.bungee){
   if(z.specialTimer<=0){
-   const candidates=[];for(let r=0;r<5;r++)for(let c=0;c<BOARD.cols;c++)if(s.grid[r][c]&&!protectedByUmbrella(s,r,c,getPlant))candidates.push({r,c});
+   const candidates=[];for(let r=0;r<s.grid.length;r++)for(let c=0;c<BOARD.cols;c++)if(s.grid[r][c]&&!protectedByUmbrella(s,r,c,getPlant))candidates.push({r,c});
    if(candidates.length){
     const cell=rand(candidates);s.grid[cell.r][cell.c]=null;
     particles(s,BOARD.x+(cell.c+.5)*BOARD.cw,BOARD.y+(cell.r+.55)*BOARD.ch,'#f6d982',18);

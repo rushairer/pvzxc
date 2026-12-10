@@ -51,7 +51,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
  const spec=ZOMBIE_TYPES[z.type];
  // Legacy cars have no individual spawn timestamp: resume cruising rather than grant a new boost.
  const entryLeft=number(z.zomboniEntryLeft,0,0,ZOMBONI_ENTRY_SECONDS);
- return {...asObject(z),id:integer(z.id,index),type:z.type,row:integer(z.row,0,0,4),
+ return {...asObject(z),id:integer(z.id,index),type:z.type,row:integer(z.row,0,0,board.rows-1),
   x:number(z.x,1400,-100,1700),y:0,hp:number(z.hp,spec.hp,-1e4,1e7),
   maxHp:number(z.maxHp,spec.hp,1,1e7),speed:number(z.speed,spec.speed,0,200),
   attack:number(z.attack,spec.attack,0,1e4),period:number(z.period,spec.period,.2,30),
@@ -70,12 +70,12 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   ...(z.type==='zomboni'?{zomboniEntryLeft:entryLeft,speed:zomboniSpeed(BOARD.cw,entryLeft),baseSpeed:zomboniSpeed(BOARD.cw)}:{}),
   charmed:!!z.charmed,airborne:z.type==='imp'&&Number.isFinite(z.impFlightStart)?number(z.impFlight,0,0,.65)>0:!!z.airborne,dead:false};
 }
-function projectile(b,cols=BOARD.cols){
+function projectile(b,cols=BOARD.cols,rows=BOARD.rows){
  const copy={...asObject(b)};
  copy.hit=Array.from(b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,150);
  copy.torchCells=Array.from(b?.torchCells||[]).filter(x=>Number.isInteger(x)).slice(0,cols);
  if(copy.hitSun?.owner){
-  copy.hitSun={row:integer(copy.hitSun.row,0,0,4),col:integer(copy.hitSun.col,0,0,cols-1),each:integer(copy.hitSun.each,3,1,50)};
+  copy.hitSun={row:integer(copy.hitSun.row,0,0,rows-1),col:integer(copy.hitSun.col,0,0,cols-1),each:integer(copy.hitSun.each,3,1,50)};
  }
  return copy;
 }
@@ -94,7 +94,7 @@ export function makeSnapshot(s,now=Date.now()){
   ...(adventureFertilizerAvailable(s)?{fertilizerCount:s.fertilizerCount,fertilizerTimer:s.fertilizerTimer}:{}),
   ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks}:{}),
   t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,
-  bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols)),
+  bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
   kills:s.kills,spawnCount:s.spawnCount,spawnTimer:s.spawnTimer,skyTimer:s.skyTimer,
@@ -126,22 +126,22 @@ export function restoreSnapshot(snapshot){
  // R1 adventure saves had nine columns. Append only; do not shift entities or clear data.
  s.grid=raw.grid.map(row=>[...row.map(worldPlant),...Array(board.cols-sourceCols).fill(null)]);
  s.zombies=(Array.isArray(raw.zombies)?raw.zombies:[]).slice(0,400).map((z,i)=>worldZombie(z,i,board,sourceCols)).filter(Boolean);
- for(const z of s.zombies)z.y=188+(z.row+.55)*108;
+ for(const z of s.zombies)z.y=board.y+(z.row+.55)*board.ch;
  s.bullets=(Array.isArray(raw.bullets)?raw.bullets:[]).slice(0,600).map(restoreProjectile).filter(b=>typeof b.x==='number'&&typeof b.y==='number');
  for(const b of s.bullets)if(b.hitSun){
   const owner=s.grid[b.hitSun.row]?.[b.hitSun.col];
   b.hitSun=owner?{owner,row:b.hitSun.row,col:b.hitSun.col,each:integer(b.hitSun.each,3,1,50)}:null;
  }
  s.suns=(Array.isArray(raw.suns)?raw.suns:[]).slice(0,200).map(asObject);
- s.mowers=Array.isArray(raw.mowers)&&raw.mowers.length===5?raw.mowers.map(Boolean):Array(5).fill(true);
+ s.mowers=Array.isArray(raw.mowers)&&raw.mowers.length===board.rows?raw.mowers.map(Boolean):Array(board.rows).fill(true);
  s.craters=(Array.isArray(raw.craters)?raw.craters:[]).slice(0,board.rows*board.cols).map(asObject).filter(c=>number(c.life,0)>0);
- s.graves=(Array.isArray(raw.graves)?raw.graves:[]).slice(0,20).map(asObject).filter(g=>Number.isInteger(g.row)&&g.row>=0&&g.row<5&&Number.isInteger(g.col)&&g.col>=0&&g.col<board.cols);
+ s.graves=(Array.isArray(raw.graves)?raw.graves:[]).slice(0,20).map(asObject).filter(g=>Number.isInteger(g.row)&&g.row>=0&&g.row<board.rows&&Number.isInteger(g.col)&&g.col>=0&&g.col<board.cols);
  // Earlier versions wrote multiple overlapping samples per ice-covered cell.
  // Keep the longest remaining life so old saves retain all legal ice terrain.
  const iceCells=new Map();
  for(const t of (Array.isArray(raw.iceTrails)?raw.iceTrails:[])){
   const row=t?.row,x=t?.x,life=number(t?.life,0,0,32);
-  if(!Number.isInteger(row)||row<0||row>=BOARD.rows||!Number.isFinite(x)||life<=0)continue;
+  if(!Number.isInteger(row)||row<0||row>=board.rows||!Number.isFinite(x)||life<=0)continue;
   const col=Math.floor((x-BOARD.x)/BOARD.cw);
   if(col<0||col>=board.cols)continue;
   const key=row*board.cols+col,prior=iceCells.get(key);

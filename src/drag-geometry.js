@@ -12,7 +12,7 @@ export function visualPlantCell(s,B,x,y,predicate=()=>true){
  return null;
 }
 export function seedDropCell(s,B,x,y,canFuse){
- const cell=snapBoardCell(B,x,y);if(!cell)return null;
+ const cell=snapBoardCell(B,x,y,0);if(!cell)return null;
  if(s.grid[cell.row]?.[cell.col])return cell;
  // Do not silently plant in an adjacent empty tile when aiming at an incompatible visible head.
  return visualPlantCell(s,B,x,y)||cell;

@@ -1,11 +1,16 @@
-import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval,travelSunValue,travelCardCooldown,travelGloveCooldown,GATLING_SHOT_GAP,getTravelLevel,travelDeckIds,travelUnlocks,adventureFertilizerAvailable,ICE_TUTORIAL_CELLS} from './levels.js';
+import {ADVENTURE_LEVELS,TRAVEL_LEVELS,ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval,travelSunValue,travelCardCooldown,travelGloveCooldown,GATLING_SHOT_GAP,getTravelLevel,travelDeckIds,travelUnlocks,adventureFertilizerAvailable,ICE_TUTORIAL_CELLS} from './levels.js';
 import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
 export const ADVENTURE_BOARD=Object.freeze({...BOARD,cols:ADVENTURE_ONE.sourceCols,w:BOARD.cw*ADVENTURE_ONE.sourceCols});
-export function boardFor(s){return battleLevel(s)?ADVENTURE_BOARD:BOARD;}
+export const POOL_BOARD=Object.freeze({...ADVENTURE_BOARD,rows:6,ch:90});
+const levelBoards=new Map([...ADVENTURE_LEVELS,...TRAVEL_LEVELS].map(l=>[l.id,l.map==='pool'?POOL_BOARD:ADVENTURE_BOARD]));
+export function boardFor(s){return s&&(s.mode==='adventure'||s.mode==='travel')?(levelBoards.get(s.levelId)||BOARD):BOARD;}
+export const waterRow=(s,row)=>boardFor(s)===POOL_BOARD&&(row===2||row===3);
+function poolTerrain(s,row,item,cur){if(boardFor(s)!==POOL_BOARD)return true;const aquatic=item.platform==='water'||item.waterPreferred;if(!waterRow(s,row))return !aquatic;if(aquatic)return item.platform!=='water'||!cur;return item.platform!=='roof'&&!!cur&&(cur.platform==='water'||getPlant(cur.id)?.waterPreferred);}
+function zombieTerrain(s,row,type){return boardFor(s)!==POOL_BOARD||!!ZOMBIE_TYPES[type]?.water===waterRow(s,row)||!!ZOMBIE_TYPES[type]?.airborne;}
 import {travelAllows,denseTravel,emperorCost,emperorDamage,frostTravelFlags} from './travel-r21.js';
 import {CLASSIC_ZOMBIES} from './classic.js';
 import {applySpecialZombie,pickEndlessEnemy} from './zombie-special.js';
@@ -14,6 +19,8 @@ import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed,advanceZomboniMotion} from './zomboni
 export const ENDLESS={name:'植物大战僵尸 新刺版',initialSun:500,waveDuration:34,initialSpawn:9,minimumSpawn:1.25};
 // Keep the 26 classic legacy IDs separate from Fusion-specific enemies.
 export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,'pea-zombie':{name:'豌豆射手僵尸',hp:270,speed:.16*BOARD.cw,attack:50,period:.5,peaShot:true},
+ 'duck-cone':{...CLASSIC_ZOMBIES.cone,name:'鸭子救生圈路障僵尸',speed:.16*BOARD.cw,attack:50,period:.5,water:true},
+ 'duck-bucket':{...CLASSIC_ZOMBIES.bucket,name:'鸭子救生圈铁桶僵尸',speed:.16*BOARD.cw,attack:50,period:.5,water:true},
  'diamond-box':{name:'钻石套娃僵尸',hp:5000,armor:3000,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'gold-box'},
  'gold-box':{name:'黄金套娃僵尸',hp:3350,armor:1350,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'silver-box'},
  'silver-box':{name:'白银套娃僵尸',hp:2720,armor:720,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'cone'},
@@ -40,7 +47,7 @@ export function newAdventure(id=ADVENTURE_ONE.id){
  const level=getAdventureLevel(id);if(!level)throw new Error('未知冒险关卡');
  const s=newGame();
  s.mode='adventure';s.levelId=level.id;
- s.grid=Array.from({length:ADVENTURE_BOARD.rows},()=>Array(ADVENTURE_BOARD.cols).fill(null));
+ s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
  s.decks=level.deckIds.map(id=>{const p=getPlant(id);if(!p)throw new Error('未注册卡牌 '+id);return p;});
  s.temporaryCards={};
  if(adventureFertilizerAvailable(s)){s.fertilizerCount=level.number===13?1:0;s.fertilizerTimer=70;}
@@ -65,14 +72,14 @@ export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={}){
  const s=newGame(),level=getTravelLevel(id);if(!level)throw new Error('未知旅行关卡');
  s.travelUnlocks=travelUnlocks(level,progress);
  s.mode='travel';s.levelId=level.id;
- s.grid=Array.from({length:ADVENTURE_BOARD.rows},()=>Array(ADVENTURE_BOARD.cols).fill(null));
+ s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
  s.decks=travelDeckIds(level,ids||level.deckIds,s.travelUnlocks).map(id=>{const p=getPlant(id);if(!p||!travelAllows(s,id))throw new Error('未注册或未解锁旅行卡牌 '+id);return p;});
  s.sun=level.initialSun;s.coins=level.initialCoins;s.tutorialStep=3;s.bonusPeas=0;
  s.spawnTimer=level.spawnInterval;s.message=level.name+' · '+level.flags+'旗战斗';s.messageLeft=5;return s;
 }
 export function syncTutorialDeck(s){if(s.mode!=='adventure')return;const ids=getAdventureLevel(s.levelId).deckIds;s.decks=[...ids,...Object.keys(s.temporaryCards||{}).filter(id=>s.temporaryCards[id]>0&&!ids.includes(id))].map(getPlant);}
 export function message(s,t,seconds=2.8){s.message=t;s.messageLeft=seconds;}
-function center(r,c){return{x:BOARD.x+(c+.5)*BOARD.cw,y:BOARD.y+(r+.55)*BOARD.ch};}
+function center(s,r,c){return{x:BOARD.x+(c+.5)*BOARD.cw,y:BOARD.y+(r+.55)*boardFor(s).ch};}
 export function addSun(s,x,y,amount=25,sky=false){
  s.suns.push({id:seedIndex++,x,y:sky?-30:y-22,target:y,amount:travelSunValue(s,amount),life:11,phase:rnd(0,5)});
 }
@@ -123,8 +130,8 @@ function bodyDamage(p,amount){
 // A bare pumpkin or basic flowerpot has no main plant. Normal planting
 // (including glove placement) takes precedence over a lower-layer recipe.
 // Lily pads have separate assimilation rules and are deliberately excluded.
-function vacantBody(target,item){
- return !!target&&['pumpkin',GARLIC_SHELL,'flowerpot',NUT_POT].includes(target.id)&&!item.platform&&!item.pumpkin;
+function vacantBody(target,item,allowLily=false){
+ return !!target&&(['pumpkin',GARLIC_SHELL,'flowerpot',NUT_POT].includes(target.id)||(allowLily&&target.id==='lilypad'))&&!item.platform&&!item.pumpkin;
 }
 function residualLayers(p){
  const id=attachedPlatform(p);
@@ -142,7 +149,7 @@ function residualLayers(p){
 }
 export function plantHere(s,row,col,id,options={}){
  if(s.phase!=='playing'||s.paused)return false;
- if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>=BOARD.rows||col<0||col>=boardFor(s).cols)return false;
+ if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>=boardFor(s).rows||col<0||col>=boardFor(s).cols)return false;
  const cur=s.grid[row][col];
  // Protect only the two guided cells until the fertilizer lesson is completed.
  if(s.mode==='adventure'&&s.levelId==='adventure-13'&&s.tutorialStep<3&&row===2&&(col===2||col===3))return false;
@@ -160,7 +167,7 @@ export function plantHere(s,row,col,id,options={}){
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater')){message(s,'先成功种植一种植物，再使用模仿者');return false;}
  const item=imitation||selected,temporary=(s.temporaryCards?.[id]||0)>0,price=bonus||temporary?0:costFor(item.id);
- if(!battleCanUse(s,item.id))return false;
+ if(!battleCanUse(s,item.id)||!poolTerrain(s,row,item,cur))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
  if(s.sun<price){message(s,'阳光不足');return false;}
@@ -174,7 +181,7 @@ export function plantHere(s,row,col,id,options={}){
   s.grid[row][col]=next;s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);advanceTutorial(s);return true;
  }
  if(id==='gift-box'){
-  const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id));
+  const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id)&&poolTerrain(s,row,p,cur));
   if(!candidates.length)return false;if(options.preview)return true;
   const result=candidates[Math.floor(Math.random()*candidates.length)],next=createPlant(result);
   if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);next.stacks=cur.stacks||1;s.solved.add(result.id);}
@@ -187,7 +194,7 @@ export function plantHere(s,row,col,id,options={}){
  if(options.preview)return true;
   cur.boostLeft=16;cur.fireTimer=0;cur.sunTimer=Math.min(cur.sunTimer||8,2);
   s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;
-  particles(s,center(row,col).x,center(row,col).y-40,'#dcac77',12);return true;
+  particles(s,center(s,row,col).x,center(s,row,col).y-40,'#dcac77',12);return true;
  }
  if(selected.graveBuster){
   const grave=s.graves?.find(g=>g.row===row&&g.col===col);
@@ -195,7 +202,7 @@ export function plantHere(s,row,col,id,options={}){
  if(options.preview)return true;
   if(s.mode==='adventure'){if(cur)return false;s.grid[row][col]=createPlant(selected);s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;return true;}
   s.graves=s.graves.filter(g=>g!==grave);s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;
-  particles(s,center(row,col).x,center(row,col).y,'#bca17c',24);return true;
+  particles(s,center(s,row,col).x,center(s,row,col).y,'#bca17c',24);return true;
  }
  const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
  if(candidate&&!battleCanUse(s,candidate.id))return false;
@@ -210,7 +217,7 @@ export function plantHere(s,row,col,id,options={}){
  if(options.preview)return true;
   cur.shellPlantId=GARLIC_SHELL;cur.cover=shellRecipe.hp;
   s.solved.add(shellRecipe.id);s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;
-  const {x,y}=center(row,col);particles(s,x,y,'#d9e6a3',18);
+  const {x,y}=center(s,row,col);particles(s,x,y,'#d9e6a3',18);
   message(s,'外壳融合成功：'+shellRecipe.name);return true;
  }
  // A directly selected garlic shell may be fitted around a vacant outer layer.
@@ -224,7 +231,7 @@ export function plantHere(s,row,col,id,options={}){
  if(options.preview)return true;
   copyPlatform(cur,createPlant(lowerRecipe));
   s.solved.add(lowerRecipe.id);s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;
-  const {x,y}=center(row,col);particles(s,x,y,'#ffe17a',18);
+  const {x,y}=center(s,row,col);particles(s,x,y,'#ffe17a',18);
   message(s,'底座融合成功：'+lowerRecipe.name);return true;
  }
  // Fusion Wiki: the pumpkin repair skill requires strictly more than 1/3 damage.
@@ -241,7 +248,7 @@ export function plantHere(s,row,col,id,options={}){
      if(fitted)cur.cover=max;
      else cur.hp=max;
      s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;
-     const {x,y}=center(row,col);particles(s,x,y-22,'#ffba6c',18);
+     const {x,y}=center(s,row,col);particles(s,x,y-22,'#ffba6c',18);
      message(s,'南瓜护甲修补完成');return true;
    }
  }
@@ -255,7 +262,7 @@ export function plantHere(s,row,col,id,options={}){
    s.grid[row][col]=inside;
    message(s,'已将'+item.name+'种进南瓜');
    s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;
-   const {x,y}=center(row,col);particles(s,x,y-22,'#ffba6c',18);
+   const {x,y}=center(s,row,col);particles(s,x,y-22,'#ffba6c',18);
    return true;
  }
  if(item.id==='pumpkin'&&cur&&!fusion){
@@ -263,14 +270,14 @@ export function plantHere(s,row,col,id,options={}){
    if(cur.cover>=max){message(s,'南瓜护甲已经完好');return false;}
  if(options.preview)return true;
    cur.cover=max;cur.pumpkinShell=true;delete cur.shellPlantId;s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;
-   const {x,y}=center(row,col);particles(s,x,y,'#ffba6c',18);
+   const {x,y}=center(s,row,col);particles(s,x,y,'#ffba6c',18);
    message(s,'南瓜护甲装配完成');return true;
  }
  if(cur&&cur.id===item.id&&(cur.id==='puff'||denseTravel(cur.id))&&cur.stacks<3){
  if(options.preview)return true;
   cur.stacks++;if(denseTravel(cur.id))s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;message(s,'小喷菇密植 '+cur.stacks+'/3');return true;
  }
- if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item)))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
+ if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item,waterRow(s,row))))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
  if(options.preview)return true;
    const newPlant=createPlant(item,[item.id]);
    copyPlatform(newPlant,cur);
@@ -293,8 +300,8 @@ export function plantHere(s,row,col,id,options={}){
  s.grid[row][col]=created;s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;
  if(bonus){s.bonusPeas--;if(s.bonusPeas>0)s.cooldowns[id]=0;}
  if(s.mode==='adventure')advanceTutorial(s);
- const {x,y}=center(row,col);particles(s,x,y-26,fusion?'#ffe17a':'#d0ef84',fusion?22:8);
- if((fusion||item).onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(4,row+1);rr++)rowFire(s,rr,(fusion||item).id==='travel-phoenix'?600:300);
+ const {x,y}=center(s,row,col);particles(s,x,y-26,fusion?'#ffe17a':'#d0ef84',fusion?22:8);
+ if((fusion||item).onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(boardFor(s).rows-1,row+1);rr++)rowFire(s,rr,(fusion||item).id==='travel-phoenix'?600:300);
  
  return true;
 }
@@ -338,7 +345,7 @@ export function applyFertilizer(s,row,col){
  if(result.digestTimer>0)result.digestTimer=0;
  // No sun, seed cooldown, or legacy save mutation.
  s.fertilizerCount--;s.tool='seed';s.shovel=false;
- const {x,y}=center(row,col);particles(s,x,y-30,'#b7e472',16);
+ const {x,y}=center(s,row,col);particles(s,x,y-30,'#b7e472',16);
  if(teaching&&s.tutorialStep===0&&result.id==='tallnut'){
   s.tutorialStep=1;s.grid[2][3]=createPlant('nut-chomper');s.grid[2][3].hp=1;s.fertilizerCount++;
  }else if(teaching&&s.tutorialStep===1&&result.id==='nut-chomper'&&result.hp===result.maxHp){
@@ -366,14 +373,14 @@ export function switchGloveMode(s){
 }
 export function cancelTool(s){s.tool='seed';s.shovel=false;s.glovePickup=null;s.selected=null;}
 function emptyCell(s,row,col){
- return row>=0&&row<BOARD.rows&&col>=0&&col<boardFor(s).cols&&!s.grid[row][col]&&!s.graves?.some(g=>g.row===row&&g.col===col)&&!s.craters.some(k=>k.row===row&&k.col===col&&k.life>0);
+ return row>=0&&row<boardFor(s).rows&&col>=0&&col<boardFor(s).cols&&!s.grid[row][col]&&!s.graves?.some(g=>g.row===row&&g.col===col)&&!s.craters.some(k=>k.row===row&&k.col===col&&k.life>0);
 }
 export function gloveAction(s,row,col,options={}){
  if(s.phase!=='playing'||s.paused||s.tool!=='glove'||!adventureGloveAvailable(s))return false;
- if(row<0||row>=BOARD.rows||col<0||col>=boardFor(s).cols)return false;
+ if(row<0||row>=boardFor(s).rows||col<0||col>=boardFor(s).cols)return false;
  const mode=s.gloveMode||'plant',cooldown=s.gloveCooldown?.[mode]||0;
  if(cooldown>0){message(s,'手套冷却 '+cooldown.toFixed(1)+' 秒');return false;}
- const x=BOARD.x+(col+.5)*BOARD.cw,y=BOARD.y+(row+.55)*BOARD.ch;
+ const x=BOARD.x+(col+.5)*BOARD.cw,y=BOARD.y+(row+.55)*boardFor(s).ch;
  const pickup=s.glovePickup;
  if(mode==='plant'){
   if(!pickup){
@@ -389,7 +396,8 @@ export function gloveAction(s,row,col,options={}){
   }
   const other=s.grid[row][col];
   const movingSpec=getPlant(plant.id);
-  const emptyBody=vacantBody(other,movingSpec);
+  if(!poolTerrain(s,row,movingSpec,other))return false;
+  const emptyBody=vacantBody(other,movingSpec,waterRow(s,row))&&!options.forceFusion;
   const recipe=other&&!emptyBody?battleRecipe(s,other.id,plant.id):null;
   const barePlatform=other&&getPlant(other.id)?.platform;
   const bareShell=emptyBody&&(other.id==='pumpkin'||other.id===GARLIC_SHELL);
@@ -450,6 +458,7 @@ export function gloveAction(s,row,col,options={}){
  }
  const zombie=s.zombies.find(z=>z.id===pickup.id&&z.hp>0);
  if(!zombie){s.glovePickup=null;message(s,'僵尸已经消失');return false;}
+ if(!zombieTerrain(s,row,zombie.type))return false;
  if(options.preview)return true;
  zombie.row=row;zombie.x=x;zombie.y=y;zombie.biting=0;zombie.crushCell=-1;
  s.gloveCooldown.zombie=travelGloveCooldown(s,'zombie',zombie.charmed?15:30);
@@ -476,10 +485,11 @@ export function collectAt(s,x,y){
  return false;
 }
 export function spawn(s,row,type='normal',x=1418){
- const spec=ZOMBIE_TYPES[type]||ZOMBIE_TYPES.normal;
- const actualRow=Math.min(4,Math.max(0,Math.trunc(row)));
+ let actualRow=Math.min(boardFor(s).rows-1,Math.max(0,Math.trunc(row)));
+ if(boardFor(s)===POOL_BOARD){if(waterRow(s,actualRow))type=({normal:'ducky',cone:'duck-cone',bucket:'duck-bucket'})[type]||type;if(!zombieTerrain(s,actualRow,type))actualRow=ZOMBIE_TYPES[type]?.water?2+(actualRow%2):[0,1,4,5][actualRow%4];}
+ const spec=boardFor(s)===POOL_BOARD&&type==='ducky'?{...ZOMBIE_TYPES.ducky,speed:.16*BOARD.cw,attack:50,period:.5}:ZOMBIE_TYPES[type]||ZOMBIE_TYPES.normal;
  const isZomboni=type==='zomboni';
- s.zombies.push({id:s.uid++,row:actualRow,x,y:BOARD.y+(actualRow+.55)*BOARD.ch,type,
+ s.zombies.push({id:s.uid++,row:actualRow,x,y:BOARD.y+(actualRow+.55)*boardFor(s).ch,type,
   hp:spec.hp,maxHp:spec.hp,speed:isZomboni?zomboniSpeed(BOARD.cw,ZOMBONI_ENTRY_SECONDS):spec.speed,
   baseSpeed:isZomboni?zomboniSpeed(BOARD.cw):spec.speed,
   ...(isZomboni?{zomboniEntryLeft:ZOMBONI_ENTRY_SECONDS}:{}),
@@ -490,7 +500,7 @@ export function spawn(s,row,type='normal',x=1418){
 }
 function rowFire(s,row,damage){
  for(const z of s.zombies)if(z.row===row&&z.hp>0)z.hp-=damage;
- for(let i=0;i<30;i++)particles(s,BOARD.x+i*boardFor(s).w/30,BOARD.y+(row+.52)*BOARD.ch,'#ffad45',2);
+ for(let i=0;i<30;i++)particles(s,BOARD.x+i*boardFor(s).w/30,BOARD.y+(row+.52)*boardFor(s).ch,'#ffad45',2);
  s.shake=6;
 }
 function boom(s,x,y,damage,radius){
@@ -503,17 +513,17 @@ function leavePumpkinShell(s,r,c,p){
  s.grid[r][c]=s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)?null:residualLayers(p);
 }
 function removePlant(s,r,c,p){
- const {x,y}=center(r,c),spec=getPlant(p.id);
+ const {x,y}=center(s,r,c),spec=getPlant(p.id);
  if(p.id==='endoflame'&&adventureFertilizerAvailable(s))s.fertilizerCount++;
  if(spec.sunOnDeath)addSun(s,x,y-23,spec.sunOnDeath);
  if(spec.onDeathExplosion)boom(s,x,y,spec.onDeathExplosion.damage,spec.onDeathExplosion.radius);
- if(spec.deathRowFire){if(p.id==='travel-phoenix')for(let rr=Math.max(0,r-1);rr<=Math.min(4,r+1);rr++)rowFire(s,rr,600);else rowFire(s,r,600);}
+ if(spec.deathRowFire){if(p.id==='travel-phoenix')for(let rr=Math.max(0,r-1);rr<=Math.min(boardFor(s).rows-1,r+1);rr++)rowFire(s,rr,600);else rowFire(s,r,600);}
  particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);
 }
 // Special damage must use the same death path as ordinary bites.
 // A direct hit is intercepted by an existing cover; already-created blast
 // damage is separate. No overflow into the body on the same direct hit.
-function plantHit(s,p,r,c,damage){if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(r,c);addSun(s,x,y-55,15);return emperorDamage(s);}return bodyDamage(p,damage);}
+function plantHit(s,p,r,c,damage){if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return emperorDamage(s);}return bodyDamage(p,damage);}
 export function activateTravelPlant(s,r,c){
  const p=s.grid[r]?.[c];if(s.mode!=='travel'||s.phase!=='playing'||s.paused||p?.id!=='travel-solar-emperor')return false;
  if((p.emperorCharge||0)>=3){message(s,'本轮预览最多蓄力3次');return false;}
@@ -541,9 +551,9 @@ export function cornPayload(spec,damage,random=Math.random){
 }
 function shoot(s,p,spec,row,col,burstIndex=null){
  const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;const dense=denseTravel(spec.id);
- const {x,y}=center(row,col),count=burstIndex!==null?(dense?Math.min(3,p.stacks||1):1):spec.shots||1;
- const rows=spec.triple?[row-1,row,row+1].filter(r=>r>=0&&r<BOARD.rows):[row];
- const edge=spec.triple&&(row===0||row===BOARD.rows-1);
+ const {x,y}=center(s,row,col),count=burstIndex!==null?(dense?Math.min(3,p.stacks||1):1):spec.shots||1;
+ const rows=spec.triple?[row-1,row,row+1].filter(r=>r>=0&&r<boardFor(s).rows):[row];
+ const edge=spec.triple&&(row===0||row===boardFor(s).rows-1);
  if(edge&&spec.edgeCompensation==='extra-shot')rows.push(row);
  for(const targetRow of rows)for(let k=0;k<count;k++){
   const shot=travelDoom?travelDoomShot(p.shotsFired=(p.shotsFired||0)+1,doomFlags):null;
@@ -554,7 +564,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
   const distance=target?Math.max(110,target.x-origin):BOARD.cw*4.5;
   const flightDuration=spec.lob?Math.max(.55,Math.min(2.4,distance/290)):0;
   const rolling=spec.id==='pea-nut';
-  const launchY=y+(rolling?15:-24)+(targetRow-row)*BOARD.ch+(rolling?0:burstIndex!==null?0:(k-(count-1)/2)*12);
+  const launchY=y+(rolling?15:-24)+(targetRow-row)*boardFor(s).ch+(rolling?0:burstIndex!==null?0:(k-(count-1)/2)*12);
   const payload=cornPayload(spec,damage);
   s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
    damage:payload?.damage??damage,artPlantId:spec.id,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
@@ -573,7 +583,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
  }else if(spec.backShot)s.bullets.push({x:x-26,y:y-20,row,damage:20,life:3.8,speed:-280,icon:'pea',hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
 }
 function fireStars(s,p,spec,row,col){
- const {x,y}=center(row,col);
+ const {x,y}=center(s,row,col);
  const directions=[[-1,0],[0,-1],[0,1],[.76,-.65],[.76,.65]];
  if(spec.frontal)directions.push([1,0]);
  for(const [dx,dy] of directions){
@@ -586,13 +596,13 @@ function fireStars(s,p,spec,row,col){
 }
 function createCrater(s,x,y,duration){
  if(s.mode==='travel'&&s.levelId==='travel-5'&&s.flags>=1)return;
- const col=Math.floor((x-BOARD.x)/BOARD.cw),row=Math.floor((y-BOARD.y)/BOARD.ch);
- if(row<0||row>=BOARD.rows||col<0||col>=boardFor(s).cols)return;
+ const col=Math.floor((x-BOARD.x)/BOARD.cw),row=Math.floor((y-BOARD.y)/boardFor(s).ch);
+ if(row<0||row>=boardFor(s).rows||col<0||col>=boardFor(s).cols)return;
  s.craters=s.craters.filter(k=>k.row!==row||k.col!==col);
  s.craters.push({row,col,life:duration});
 }
 function charmZombie(s,z,keepType=false){
- z.charmed=true;z.airborne=false;if(!keepType)z.type=z.type==='bucket'||z.type==='cone'?z.type:'normal';
+ z.charmed=true;z.airborne=false;if(!keepType&&!waterRow(s,z.row))z.type=z.type==='bucket'||z.type==='cone'?z.type:'normal';
  z.frozen=0;z.slow=0;z.biting=0;
  particles(s,z.x,z.y-85,'#f1a0ff',24);
 }
@@ -606,11 +616,11 @@ function calamityBlast(s,x,y,damage,radius){
 }
 function zombieCanBeEaten(z){return !z.dead&&z.hp>0&&!z.charmed;}
 function updatePlant(s,p,r,c,dt){
- const spec=getPlant(p.id),{x,y}=center(r,c);
+ const spec=getPlant(p.id),{x,y}=center(s,r,c);
  if(!spec)return;
  p.age+=dt;
  if(s.mode==='adventure'&&p.id==='gravebuster'){
-  if(p.age>=5-1e-8){s.graves=s.graves.filter(g=>g.row!==r||g.col!==c);s.grid[r][c]=null;particles(s,center(r,c).x,center(r,c).y,'#bca17c',16);}
+  if(p.age>=5-1e-8){s.graves=s.graves.filter(g=>g.row!==r||g.col!==c);s.grid[r][c]=null;particles(s,center(s,r,c).x,center(s,r,c).y,'#bca17c',16);}
   return;
  }
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
@@ -647,7 +657,7 @@ function updatePlant(s,p,r,c,dt){
   if(p.auraTimer<=0){
    const radius=(spec.gloom?.range||1.25)*BOARD.cw;
    for(const z of s.zombies){
-    if(z.hp<=0||z.charmed||Math.hypot(z.x-x,(z.row-r)*BOARD.ch)>radius)continue;
+    if(z.hp<=0||z.charmed||Math.hypot(z.x-x,(z.row-r)*boardFor(s).ch)>radius)continue;
     if(spec.freezeAura&&!controlImmune(z))z.slow=Math.max(z.slow,spec.freezeAura);
     if(spec.burnAura)z.burn=Math.max(z.burn,spec.burnAura);
     if(spec.poisonAura)z.poison=Math.max(z.poison,spec.poisonAura);
@@ -667,10 +677,10 @@ function updatePlant(s,p,r,c,dt){
  if(spec.gravePulse){
   p.graveTimer=(p.graveTimer??spec.gravePulse.interval)-dt;
   if(p.graveTimer<=0){
-   const grave=s.graves.find(g=>Math.hypot((g.col-c)*BOARD.cw,(g.row-r)*BOARD.ch)<=spec.gravePulse.radius*BOARD.cw);
+   const grave=s.graves.find(g=>Math.hypot((g.col-c)*BOARD.cw,(g.row-r)*boardFor(s).ch)<=spec.gravePulse.radius*BOARD.cw);
    if(grave){
     s.graves=s.graves.filter(g=>g!==grave);
-    particles(s,BOARD.x+(grave.col+.5)*BOARD.cw,BOARD.y+(grave.row+.5)*BOARD.ch,'#bfaa82',16);
+    particles(s,BOARD.x+(grave.col+.5)*BOARD.cw,BOARD.y+(grave.row+.5)*boardFor(s).ch,'#bfaa82',16);
    }
    p.graveTimer=spec.gravePulse.interval;
   }
@@ -686,7 +696,7 @@ function updatePlant(s,p,r,c,dt){
  if(spec.gloom){
   p.gloomTimer=(p.gloomTimer??0)-dt;
   if(p.gloomTimer<=0){
-   const targets=s.zombies.filter(z=>!z.charmed&&z.hp>0&&Math.hypot(z.x-x,(z.row-r)*BOARD.ch)<spec.gloom.range*BOARD.cw);
+   const targets=s.zombies.filter(z=>!z.charmed&&z.hp>0&&Math.hypot(z.x-x,(z.row-r)*boardFor(s).ch)<spec.gloom.range*BOARD.cw);
    if(targets.length){for(const z of targets){
     z.hp-=spec.gloom.damage;
     if(spec.freezeAura&&!controlImmune(z))z.slow=Math.max(z.slow,spec.freezeAura);
@@ -702,8 +712,8 @@ function updatePlant(s,p,r,c,dt){
   if(p.cannonTimer<=0){
    const targets=s.zombies.filter(z=>!z.charmed&&z.hp>0);
    if(targets.length){
-    const victim=targets.reduce((best,z)=>s.zombies.filter(other=>other.hp>0&&Math.hypot(other.x-z.x,(other.row-z.row)*BOARD.ch)<spec.cannon.radius*BOARD.cw).length>
-    s.zombies.filter(other=>other.hp>0&&Math.hypot(other.x-best.x,(other.row-best.row)*BOARD.ch)<spec.cannon.radius*BOARD.cw).length?z:best,targets[0]);
+    const victim=targets.reduce((best,z)=>s.zombies.filter(other=>other.hp>0&&Math.hypot(other.x-z.x,(other.row-z.row)*boardFor(s).ch)<spec.cannon.radius*BOARD.cw).length>
+    s.zombies.filter(other=>other.hp>0&&Math.hypot(other.x-best.x,(other.row-best.row)*boardFor(s).ch)<spec.cannon.radius*BOARD.cw).length?z:best,targets[0]);
     boom(s,victim.x,victim.y,spec.cannon.damage,spec.cannon.radius);
     p.cannonTimer=spec.cannon.interval;p.attackFx=.3;particles(s,victim.x,victim.y-40,'#ffd173',36);
    }else p.cannonTimer=.3;
@@ -722,7 +732,7 @@ function updatePlant(s,p,r,c,dt){
   p.magnetTimer-=dt;
   if(p.magnetTimer<=0){
    const z=s.zombies.find(z=>!z.charmed&&z.hp>0&&z.armor>0&&
-     Math.hypot(z.x-x,(z.row-r)*BOARD.ch)<spec.magnet.range*BOARD.cw);
+     Math.hypot(z.x-x,(z.row-r)*boardFor(s).ch)<spec.magnet.range*BOARD.cw);
    if(z){
     z.hp-=z.armor;z.armor=0;z.type='normal';particles(s,z.x,z.y-129,'#c0e0f0',24);
     message(s,'磁力菇吸走了金属防具！',1.5);
@@ -780,7 +790,7 @@ function updatePlant(s,p,r,c,dt){
        calamityBlast(s,x,y,spec.instant.damage,spec.instant.radius);
        // Registered ordinary giant is a temporary subset of the documented special summon.
        const n=s.levelId==='travel-5'&&s.flags>=2?3:1;
-       for(let i=0;i<n;i++){spawn(s,Math.max(0,Math.min(4,r+i-((n-1)>>1))), 'garg',x+BOARD.cw);s.zombies.at(-1).charmed=true;}
+       for(let i=0;i<n;i++){spawn(s,Math.max(0,Math.min(boardFor(s).rows-1,r+i-((n-1)>>1))), 'garg',x+BOARD.cw);s.zombies.at(-1).charmed=true;}
        createCrater(s,x,y,spec.instant.crater);s.screenFlash=1;
      }
      if(spec.instant.kind==='wind'){
@@ -821,7 +831,7 @@ function updatePlant(s,p,r,c,dt){
    boom(s,x,y,spec.mine.damage,spec.mine.radius);
    if(spec.mine.freeze){
     for(const z of s.zombies){
-     if(z.hp>0&&!controlImmune(z)&&Math.hypot(z.x-x,(z.row-r)*BOARD.ch)<spec.mine.radius*BOARD.cw){
+     if(z.hp>0&&!controlImmune(z)&&Math.hypot(z.x-x,(z.row-r)*boardFor(s).ch)<spec.mine.radius*BOARD.cw){
       z.frozen=Math.max(z.frozen||0,spec.mine.freeze);
       z.slow=Math.max(z.slow,8);
      }
@@ -894,12 +904,12 @@ export function bounceCornRoll(s,b,from){
  if(!target)return false;
  const distance=target.x-from.x;
  b.bouncesLeft--;b.bounceStartX=from.x;
- b.x=b.originX=from.x;b.y=b.originY=BOARD.y+(from.row+.55)*BOARD.ch-24;
+ b.x=b.originX=from.x;b.y=b.originY=BOARD.y+(from.row+.55)*boardFor(s).ch-24;
  b.lobTargetX=target.x;b.lobElapsed=0;b.lobDuration=Math.max(.28,Math.min(.65,distance/220));
  b.lobHeight=30+distance*.18;b.speed=distance/b.lobDuration;b.life=Math.max(b.life,b.lobDuration+.1);
  return true;
 }
-function absorbShot(s,row,col,p){const {x,y}=center(row,col);p.absorbedShots=(p.absorbedShots||0)+1;p.hp-=200;addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
+function absorbShot(s,row,col,p){const {x,y}=center(s,row,col);p.absorbedShots=(p.absorbedShots||0)+1;p.hp-=200;addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
 // Cherry splash prevention is a property of the nut lineage, not HP.
 function nutLineage(id,depth=0){
  if(id==='wall'||id==='tallnut')return true;
@@ -918,7 +928,7 @@ function advanceHostilePea(s,b,dt){
  for(let c=boardFor(s).cols-1;c>=0;c--){
   const p=s.grid[b.row]?.[c],spec=p&&getPlant(p.id);
   if(!p||p.hp<=0||(!p.cover&&(spec?.low||spec?.spike)))continue;
-  const x=center(b.row,c).x;
+  const x=center(s,b.row,c).x;
   if(oldX<x-24||b.x>x+24)continue;
   if(spec?.absorbsShots){absorbShot(s,b.row,c,p);b.life=-1;break;}
   if(b.cherry){
@@ -928,7 +938,7 @@ function advanceHostilePea(s,b,dt){
    cherryImpact(s,b.row,c,b.damage);
    if(!blocks){
     for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]])cherryImpact(s,b.row+dr,c+dc,b.damage,true);
-    for(const z of s.zombies)if(z.charmed&&z.hp>0&&Math.hypot(z.x-x,z.y-center(b.row,c).y)<=BOARD.cw){z.hp-=300;z.hitFx=.26;}
+    for(const z of s.zombies)if(z.charmed&&z.hp>0&&Math.hypot(z.x-x,z.y-center(s,b.row,c).y)<=BOARD.cw){z.hp-=300;z.hitFx=.26;}
     particles(s,x,b.y,'#ff8867',16);
    }
   }else damagePlantFromSpecial(s,b.row,c,b.damage);
@@ -938,7 +948,7 @@ function advanceHostilePea(s,b,dt){
 }
 function advanceProjectiles(s,dt){
  // Row lists preserve original spawn order, but avoid scanning unrelated rows.
- const lanes=Array.from({length:BOARD.rows},()=>[]);
+ const lanes=Array.from({length:boardFor(s).rows},()=>[]);
  for(const z of s.zombies)lanes[z.row]?.push(z);
  for(const b of s.bullets){
   if(b.delay>0){b.delay=Math.max(0,b.delay-dt);if(b.delay>0)continue;}
@@ -956,7 +966,7 @@ function advanceProjectiles(s,dt){
   // Screen-edge reflection: preserve remaining motion in the same tick.
   if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.star||b.iceSplit)b.y+=(b.vy||0)*dt;
-  if(b.iceSplit)b.row=Math.max(0,Math.min(4,Math.floor((b.y-BOARD.y+24)/BOARD.ch)));
+  if(b.iceSplit)b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));
   if(b.lob){
    b.lobElapsed=Math.min(b.lobDuration,b.lobElapsed+dt);
    const t=Math.max(0,Math.min(1,b.lobElapsed/b.lobDuration));
@@ -970,7 +980,7 @@ function advanceProjectiles(s,dt){
   if(b.life<=0)continue;
   // Restrict to actually crossed columns. Fire lotus absorbs both allegiances.
   for(let c=Math.max(0,Math.floor((Math.min(prevX,b.x)-BOARD.x-20)/BOARD.cw));c<Math.min(boardFor(s).cols,Math.floor((Math.max(prevX,b.x)-BOARD.x+20)/BOARD.cw)+1);c++){
-   const p=s.grid[b.row]?.[c],cx=center(b.row,c).x;
+   const p=s.grid[b.row]?.[c],cx=center(s,b.row,c).x;
    if(getPlant(p?.id)?.absorbsShots&&Math.min(prevX,b.x)<=cx+20&&Math.max(prevX,b.x)>=cx-20){absorbShot(s,b.row,c,p);b.life=-1;break;}
   }
   if(b.life<=0)continue;
@@ -986,7 +996,7 @@ function advanceProjectiles(s,dt){
    if(z.submerged&&!b.lob&&!b.homing&&!b.star)continue;
    if(z.airborne&&!b.antiAir&&!b.star&&!b.homing)continue;
    const hit=b.lob
-    ? b.lobElapsed>=b.lobDuration*.92&&Math.abs(z.x-b.x)<48&&Math.abs(z.y-(BOARD.y+(b.row+.55)*BOARD.ch))<58
+    ? b.lobElapsed>=b.lobDuration*.92&&Math.abs(z.x-b.x)<48&&Math.abs(z.y-(BOARD.y+(b.row+.55)*boardFor(s).ch))<58
     : b.star||b.homing?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
@@ -1023,7 +1033,7 @@ function advanceProjectiles(s,dt){
    if(!b.through||(b.artPlantId==='travel-phoenix'&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
   }
   if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
-   if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*BOARD.ch);
+   if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*boardFor(s).ch);
    b.life=-1;
   }
  }
@@ -1126,8 +1136,8 @@ function advanceZombies(s,dt){
     z.biting=z.period;
     if(garlicContact&&!z.charmed){
      if(contact.toxicBite)applyToxicBite(z);
-     const newRow=z.row===0?1:z.row===BOARD.rows-1?BOARD.rows-2:z.row+(Math.random()<.5?-1:1);
-     z.row=newRow;z.y=BOARD.y+(newRow+.55)*BOARD.ch;z.x+=20;
+     const newRow=z.row===0?1:z.row===boardFor(s).rows-1?boardFor(s).rows-2:z.row+(Math.random()<.5?-1:1);
+     if(zombieTerrain(s,newRow,z.type)){z.row=newRow;z.y=BOARD.y+(newRow+.55)*boardFor(s).ch;z.x+=20;}
      particles(s,z.x,z.y-48,'#e9c394',6);
     }
    }
@@ -1215,11 +1225,11 @@ export function tick(s,dt){
   s.wave=nextWave;s.flags++;s.record=Math.max(s.record,s.wave);
   message(s,s.wave%10===0?'首领来袭！ 第 '+s.wave+' 波':'无尽尸潮 · 第 '+s.wave+' 波',3.5);
   s.shake=6;
-  for(let r=0;r<5;r++)spawn(s,r,s.wave%10===0?'football':'flag',1470+r*26);
+  for(let r=0;r<boardFor(s).rows;r++)spawn(s,r,s.wave%10===0?'football':'flag',1470+r*26);
   if(s.wave%10===0)spawn(s,Math.floor(rnd(0,5)),'zomboss',1540);
   if(s.wave%4===0&&s.graves.length<6){
    const empties=[];
-   for(let r=0;r<5;r++)for(let c=5;c<boardFor(s).cols;c++)
+   for(let r=0;r<boardFor(s).rows;r++)for(let c=5;c<boardFor(s).cols;c++)
     if(!s.grid[r][c]&&!s.graves.some(g=>g.row===r&&g.col===c))empties.push({row:r,col:c});
    if(empties.length)s.graves.push(empties[Math.floor(Math.random()*empties.length)]);
   }
@@ -1237,12 +1247,12 @@ export function tick(s,dt){
      if(s.mode==='travel'&&s.levelId===TRAVEL_ONE.id&&flags===1)for(const row of s.grid)for(const p of row)if(p?.id==='doom-gatling')p.fireTimer=Math.min(p.fireTimer,1.5);
      if(s.mode==='travel'&&s.levelId==='travel-4'&&flags===1)for(const row of s.grid)for(const p of row)if(p?.id==='hypno-emperor')p.summonTimer=Math.min(p.summonTimer,10);
      message(s,s.mode==='travel'&&level.flagTraits[flags-1]?('解锁词条：'+level.flagTraits[flags-1]):(flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！'),4);}
-    spawn(s,s.spawnCount%BOARD.rows,s.mode==='travel'?level.enemies[s.spawnCount%level.enemies.length]:adventureEnemy(level,s.spawnCount));
+    spawn(s,s.spawnCount%boardFor(s).rows,s.mode==='travel'?level.enemies[s.spawnCount%level.enemies.length]:adventureEnemy(level,s.spawnCount));
     s.spawnCount++;s.spawnTimer=level.spawnInterval;
    }
   }
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
- for(let r=0;r<5;r++)for(let c=0;c<boardFor(s).cols;c++){const p=s.grid[r][c];if(p)updatePlant(s,p,r,c,dt);}
+ for(let r=0;r<boardFor(s).rows;r++)for(let c=0;c<boardFor(s).cols;c++){const p=s.grid[r][c];if(p)updatePlant(s,p,r,c,dt);}
  advanceProjectiles(s,dt);advanceZombies(s,dt);
  for(const u of s.suns){u.phase+=dt*4;u.y+=Math.min(Math.max(0,u.target-u.y),dt*75);u.life-=dt;}
  s.suns=s.suns.filter(u=>u.life>0);

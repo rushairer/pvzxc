@@ -62,8 +62,13 @@ const lateNight=['sun','wall','pea','puff','fume','hypno','gravebuster','scaredy
 export const ADVENTURE_SIXTEEN=levelDef(16,'zombie-gift-box',3,lateNight,['normal','cone','bucket','newspaper','football','dancer'],33,9,{map:'night',initialSun:150});
 export const ADVENTURE_SEVENTEEN=levelDef(17,'gloom',3,lateNight,['normal','cone','bucket','newspaper','dancer'],36,8,{map:'night',initialSun:150});
 export const ADVENTURE_EIGHTEEN=levelDef(18,'lilypad',3,['sun','wall','puff','fume','gloom','hypno','gravebuster','scaredy','ice-shroom','doom'],['normal','cone','bucket','screen','newspaper','diamond-box','football'],39,8,{map:'night',initialSun:150});
+export const ADVENTURE_19=levelDef(19,'squash',1,["sun","pea","lilypad","wall","cherry"],["normal","cone"],12,9,{map:'pool',sourceRows:6,initialSun:300});
+export const ADVENTURE_20=levelDef(20,'threepeater',1,["sun","pea","lilypad","wall","cherry","squash"],["normal","cone","football"],15,9,{map:'pool',sourceRows:6,initialSun:300});
+export const ADVENTURE_21=levelDef(21,'tangle',2,["sun","pea","lilypad","wall","cherry","squash","threepeater"],["normal","cone","bucket","snorkel"],22,9,{map:'pool',sourceRows:6,initialSun:300});
+export const ADVENTURE_22=levelDef(22,'jalapeno',2,["sun","pea","lilypad","wall","cherry","squash","threepeater","tangle"],["normal","cone","pole","newspaper"],24,9,{map:'pool',sourceRows:6,initialSun:300});
+export const ADVENTURE_23=levelDef(23,'spikeweed',3,["sun","pea","lilypad","wall","cherry","squash","threepeater","tangle","jalapeno"],["normal","cone","bucket","newspaper","bobsled"],30,9,{map:'pool',sourceRows:6,initialSun:300});
 export const ICE_TUTORIAL_CELLS=Object.freeze([[1,2,'ice-pea'],[1,3,'ice-pea'],[2,5,'v10-ice-fume'],[2,6,'v10-ice-fume'],[3,2,'puff-ice'],[3,3,'puff-ice']].map(Object.freeze));
-export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN,ADVENTURE_ELEVEN,ADVENTURE_TWELVE,ADVENTURE_THIRTEEN,ADVENTURE_FOURTEEN,ADVENTURE_FIFTEEN,ADVENTURE_SIXTEEN,ADVENTURE_SEVENTEEN,ADVENTURE_EIGHTEEN]);
+export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN,ADVENTURE_ELEVEN,ADVENTURE_TWELVE,ADVENTURE_THIRTEEN,ADVENTURE_FOURTEEN,ADVENTURE_FIFTEEN,ADVENTURE_SIXTEEN,ADVENTURE_SEVENTEEN,ADVENTURE_EIGHTEEN,ADVENTURE_19,ADVENTURE_20,ADVENTURE_21,ADVENTURE_22,ADVENTURE_23]);
 export function adventureFertilizerAvailable(s){return s?.mode==='adventure'&&getAdventureLevel(s.levelId)?.number>=13;}
 export const CLASSIC_LEVEL_COUNT=45;
 // Separate playable preview. Remaining original enemies/traits are not yet implemented.
@@ -76,11 +81,12 @@ export const TRAVEL_TWO=Object.freeze({...day,id:'travel-2',number:2,name:'旅�
 export const TRAVEL_THREE=Object.freeze({...day,id:'travel-3',number:3,name:'旅行冒险 第3关（迁移预览）',map:'night',initialSun:300,flags:2,tutorial:false,deckIds:Object.freeze(['sun','wall','puff','travel-gatling-puff','ice-shroom','travel-frost-gatling','gravebuster']),required:Object.freeze(['travel-gatling-puff','ice-shroom','travel-frost-gatling']),enemies:Object.freeze(['bucket','dancer']),spawnCount:20,spawnInterval:10,reward:'hypno-emperor',flagTraits:Object.freeze(['势如破竹','冻彻心扉']),source:'https://wiki.biligame.com/pvzrh/旅行冒险_第3关'});
 export const TRAVEL_FOUR=Object.freeze({...day,id:'travel-4',number:4,name:'旅行冒险 第4关（迁移预览）',map:'night',initialSun:300,flags:2,tutorial:false,deckIds:Object.freeze(['sun','wall','puff','hypno','hypno-emperor','gravebuster','doom']),required:Object.freeze(['hypno','hypno-emperor']),enemies:Object.freeze(['bucket','garg']),spawnCount:24,spawnInterval:9,reward:'travel-calamity',flagTraits:Object.freeze(['撒豆成兵','精兵强将']),source:'https://wiki.biligame.com/pvzrh/旅行冒险_第4关'});
 export const TRAVEL_FIVE=Object.freeze({...day,id:'travel-5',number:5,name:'旅行冒险 第5关（迁移预览）',map:'night',initialSun:300,flags:3,tutorial:false,deckIds:Object.freeze(['sun','wall','puff','doom-hypno','doom','travel-calamity','gravebuster']),required:Object.freeze(['doom-hypno','doom','travel-calamity']),enemies:Object.freeze(['bucket','dancer','diamond-box']),spawnCount:30,spawnInterval:9,reward:'travel-phoenix',flagTraits:Object.freeze(['可控核聚变','人多势众']),source:'https://wiki.biligame.com/pvzrh/旅行冒险_第5关'});
-export const TRAVEL_LEVELS=Object.freeze([TRAVEL_ONE,TRAVEL_TWO,TRAVEL_THREE,TRAVEL_FOUR,TRAVEL_FIVE]);
+export const TRAVEL_SIX=Object.freeze({...day,id:'travel-6',number:6,name:'旅行冒险 第6关（迁移预览）',map:'pool',sourceRows:6,initialSun:600,flags:2,tutorial:false,deckIds:Object.freeze(['sun','pea','lilypad','wall','charred-three','jalapeno','travel-phoenix','travel-ash-three']),required:Object.freeze(['charred-three','jalapeno','travel-phoenix']),enemies:Object.freeze(['bucket','duck-bucket','snorkel','diamond-box','bobsled']),spawnCount:24,spawnInterval:9,reward:'travel-steel-pending',flagTraits:Object.freeze(['怒火攻心（待实现）','百步穿杨（待实现）']),source:'https://wiki.biligame.com/pvzrh/旅行冒险_第6关'});
+export const TRAVEL_LEVELS=Object.freeze([TRAVEL_ONE,TRAVEL_TWO,TRAVEL_THREE,TRAVEL_FOUR,TRAVEL_FIVE,TRAVEL_SIX]);
 export const getTravelLevel=id=>TRAVEL_LEVELS.find(l=>l.id===id)||null;
 export const canStartTravel=(id,p)=>{const i=TRAVEL_LEVELS.findIndex(l=>l.id===id);return i===0||i>0&&!!p.completedLevels?.includes(TRAVEL_LEVELS[i-1].id);};
-export function travelUnlocks(level,progress={}){return [...new Set([...TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.reward),...level.required.filter(id=>id.startsWith('travel-')||id==='hypno-emperor')])];}
-export function travelCardPool(level,progress={}){return [...new Set([...level.deckIds,...travelUnlocks(level,progress),'sun','pea','wall','cherry','potato','puff','fume','torch','ice-shroom','doom','gatling-pea','ice-gatling','travel-gatling-puff','solar-nut','twin-sun','gravebuster','hypno','charred-three','jalapeno','travel-ash-three'])];}
+export function travelUnlocks(level,progress={}){return [...new Set([...TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.reward).filter(id=>id!=='travel-steel-pending'),...level.required.filter(id=>id.startsWith('travel-')||id==='hypno-emperor')])];}
+export function travelCardPool(level,progress={}){return [...new Set([...level.deckIds,...travelUnlocks(level,progress),'sun','pea','wall','cherry','potato','puff','fume','torch','ice-shroom','doom','gatling-pea','ice-gatling','travel-gatling-puff','solar-nut','twin-sun','gravebuster','hypno','charred-three','jalapeno','travel-ash-three','lilypad'])];}
 export function travelDeckIds(level,ids,unlocks=[]){const allowed=new Set([...travelCardPool(level),...unlocks]);if(!Array.isArray(ids)||ids.length>10||new Set(ids).size!==ids.length||!level.required.every(id=>ids.includes(id))||!ids.every(id=>allowed.has(id)))throw new Error('旅行卡组无效：必带卡不能移除，当前界面最多10张');return ids.slice();}
 export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.levelId):s?.mode==='travel'?getTravelLevel(s.levelId):null;}
 // Source: BWIKI travel traits, 2026-10-08. These modifiers are derived
@@ -103,7 +109,7 @@ export function recordTravelVictory(s,storage=globalThis.localStorage){if(s?.mod
 export const GATLING_SHOT_GAP=.09; // provisional intra-burst spacing; exact 4.2 frame timing not yet measured
 export function travelDoomShot(shot,flags){const large=shot%(flags>=2?4:16)===0;return {large,damage:large?1800:300,splash:large?{damage:1800,radius:2.96}:null};}
 export function travelDoomInterval(shot,flags){return flags<1&&shot%16===0?4.5:1.5;}
-export function rewardLabel(level,getPlant){return !level.reward?'无新卡牌':[level.reward].flat().map(id=>id==='glove'?'手套':id==='fertilizer'?'肥料':id==='zombie-gift-box'?'僵尸盲盒（卡牌待迁移）':getPlant(id)?.name||id).join('、');}
+export function rewardLabel(level,getPlant){return !level.reward?'无新卡牌':[level.reward].flat().map(id=>id==='glove'?'手套':id==='fertilizer'?'肥料':id==='travel-steel-pending'?'玄钢地刺王（配方待迁移）':id==='zombie-gift-box'?'僵尸盲盒（卡牌待迁移）':getPlant(id)?.name||id).join('、');}
 export function adventureGloveAvailable(s){return s?.mode!=='adventure'||getAdventureLevel(s.levelId)?.number>=4;}
 export function getAdventureLevel(id){return ADVENTURE_LEVELS.find(l=>l.id===id)||null;}
 export function adventureEnemy(level,index){
@@ -153,6 +159,7 @@ export function recordAdventureVictory(s,storage=globalThis.localStorage){
  return true;
 }
 export function tutorialHint(step,levelId=ADVENTURE_ONE.id){
+ if(getAdventureLevel(levelId)?.map==='pool')return '泳池六路 · 先放睡莲再种陆生植物；波次为迁移预览';
  if(levelId===ADVENTURE_SIX.id)return '打破套娃头套，消灭全部内层僵尸；也可用大嘴花吞噬';
  if(levelId===ADVENTURE_SEVEN.id)return step===0?'将惊喜礼盒拖到第三行第二列的双发射手上':step===1?'用赠送的樱桃坚果抵挡第一行樱桃读报僵尸':'消灭剩余僵尸';
  if(levelId===ADVENTURE_EIGHT.id)return '击败铁桶僵尸并收集装备（机制预览）';

@@ -583,7 +583,7 @@ export function drawScene(c,s,options){
   }
   c.drawImage(cachedLawns.get(key),0,0,1440,820);
  }else gardenBackground(c,B,battleLevel(s)?.map==='night');
- for(let r=0;r<5;r++)if(!s||s.mowers[r])mower(c,B.x-45,B.y+(r+.72)*B.ch);
+ for(let r=0;r<B.rows;r++)if(!s||s.mowers[r])mower(c,B.x-45,B.y+(r+.72)*B.ch);
  if(s){
   for(const grave of s.graves||[]){
    const x=B.x+(grave.col+.5)*B.cw,y=B.y+(grave.row+.5)*B.ch;
@@ -623,7 +623,7 @@ export function drawScene(c,s,options){
   for(let row=0;row<B.rows;row++)for(let col=0;col<B.cols;col++){
    const p=s.grid[row][col];if(!p)continue;
    const x=B.x+(col+.5)*B.cw,y=B.y+(row+.78)*B.ch;
-   const plantScale=.90;
+   const plantScale=B.rows===6?.80:.90;
    // One inexpensive contact shadow; avoid allocating a radial gradient per plant per frame.
    oval(c,x,y+9,32,9,'#233b2850');
    const spec=options.getPlant(p.id);
