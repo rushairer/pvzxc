@@ -19,17 +19,31 @@ export function gardenBackground(c,B,night=false){
  for(let row=0;row<B.rows;row++)for(let col=0;col<B.cols;col++)if((row+col)%2===0)rect(c,x+col*B.cw,y+row*B.ch,B.cw,B.ch,night?'#96c28d14':'#d5d9581d');
  for(let i=0;i<540;i++){
   const px=x+rand()*w,py=y+rand()*h,rx=9+rand()*44,ry=5+rand()*22;
-  const g=c.createRadialGradient(px,py,0,px,py,rx);
   const color=night?(i%3?'#142e302e':'#92bd7440'):(i%3?'#3d751b36':'#e1db6549');
-  g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');ellipse(c,px,py,rx,ry,g,rand()-.5);
+  // Transform the entire radial gradient with its ellipse so the edge is
+  // transparent in every direction; no cut-off translucent leaf shapes.
+  c.save();c.translate(px,py);c.rotate(rand()-.5);c.scale(rx,ry);
+  const g=c.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,color);g.addColorStop(.65,color.slice(0,7)+'16');g.addColorStop(1,color.slice(0,7)+'00');ellipse(c,0,0,1,1,g);c.restore();
  }
- for(let i=0;i<2700;i++){const px=x+rand()*w,py=y+rand()*h,z=1+rand()*2.6;ellipse(c,px,py,z,z*.6,night?(i%3?'#91b67b22':'#172e2e33'):(i%3?'#d7d97a3b':'#3d6f2333'));}
+ for(let i=0;i<3500;i++){
+  const px=x+rand()*w,py=y+rand()*h,z=.65+rand()*1.7;
+  ellipse(c,px,py,z,z*.55,night?(i%3?'#91b67b22':'#172e2e28'):(i%3?'#d7d97a38':'#3d6f2328'));
+ }
+ for(let i=0;i<1700;i++){
+  const px=x+rand()*w,py=y+rand()*h,len=2+rand()*5;
+  stroke(c,px,py,px+(rand()-.5)*5,py-len,night?(i%3?'#68926240':'#19382d49'):(i%3?'#afc65b58':'#4e7d2860'),.65+rand()*.55);
+ }
  for(let k=0;k<34;k++){const cx=x+rand()*w,cy=y+rand()*h;for(let j=0;j<8;j++){const px=cx+(rand()-.5)*23,py=cy+(rand()-.5)*18;ellipse(c,px,py,1.6,1.3,night?'#91a7ac80':'#f1ebcbb0');if(j%3===0)ellipse(c,px,py,1,1,night?'#c3d5b4':'#e2b85e');}}
  c.restore();
  rect(c,x-4,156,w+8,28,night?'#324c42':'#759a43');
  for(let i=0;i<Math.ceil(w/38);i++){const px=x+i*38;round(c,px,158,11,26,2,night?'#8d9482':'#e1d8b4',night?'#5a6e64':'#a59974',1);}
  rect(c,x-4,174,w+8,5,night?'#667e70':'#c4ba94');
- rect(c,0,150,x-69,620,night?'#775a61':'#d3a18b');
+ const facade=c.createLinearGradient(0,0,x-69,0);
+ facade.addColorStop(0,night?'#423c49':'#9e776c');facade.addColorStop(.34,night?'#775a61':'#d7a78e');facade.addColorStop(.85,night?'#594c58':'#ba8d77');facade.addColorStop(1,night?'#353b45':'#8f6c60');
+ rect(c,0,150,x-69,620,facade);
+ rect(c,x-85,150,8,620,night?'#434752':'#a68171');
+ rect(c,x-77,150,7,620,night?'#9c9990':'#e2c8aa');
  for(let j=0;j<15;j++){const yy=160+j*40;stroke(c,0,yy,x-69,yy,night?'#5e4b55':'#b08372',2);for(let k=0;k<3;k++){const xx=k*56+(j%2)*28;if(xx<x-69)stroke(c,xx,yy,xx,yy+40,night?'#5e4b55':'#b08372',1);}}
  round(c,9,202,79,125,7,night?'#3d5259':'#a66c49',night?'#b1ac9b':'#f1d1ae',5);
  round(c,18,215,61,102,3,night?'#3c6272':'#62899d',night?'#505e62':'#6e5142',3);

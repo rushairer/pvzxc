@@ -6,6 +6,7 @@
  * The original Canvas artwork remains an asset-loading fallback.
  */
 import {getPlant} from './model.js';
+import {basePlantPartsPose} from './animation.js';
 
 const IDS=[
  'pea','sun','cherry','wall','potato','chomper','puff','fume','ice-shroom','squash','threepeater','jalapeno','spikeweed','torch','cabbage','melon',
@@ -19,6 +20,10 @@ const lowPlants=new Set(['potato','puff','spikeweed','spikerock','lilypad','tang
 const tallPlants=new Set(['tallnut','cactus','scaredy','cobcannon','torch']);
 const widePlants=new Set(['spikeweed','spikerock','lilypad','tangle','cobcannon','twin-base','melon','wintermelon']);
 const tile=256,columns=7;
+// Measured from the existing local RGBA atlas, not hand-guessed. Each
+// rectangle excludes transparent padding while retaining connected details.
+const CONTENT_BOUNDS=Object.freeze([[44,59,192,186],[43,39,179,201],[19,46,218,192],[41,28,176,217],[31,79,190,150],[30,38,189,196],[75,87,127,125],[28,41,202,183],[20,34,207,194],[34,34,185,198],[33,34,192,190],[66,26,146,222],[23,110,215,104],[33,31,206,198],[17,37,222,185],[17,29,213,193],[30,26,196,222],[47,26,161,222],[17,27,222,221],[48,26,160,222],[50,26,156,222],[36,26,184,222],[19,26,218,222],[56,26,143,222],[63,26,129,222],[34,26,187,222],[42,26,172,222],[51,26,154,222],[17,133,222,115],[44,59,192,186],[27,71,187,167],[30,26,196,222],[22,26,211,222],[17,104,222,144],[24,26,207,222],[30,26,196,222],[65,26,125,222],[0,59,236,186],[21,26,214,222],[26,26,204,222],[18,26,220,222],[44,43,192,202],[21,74,213,156],[17,68,222,180],[61,26,133,222],[17,29,213,193],[27,26,201,222],[17,68,222,180],[29,26,198,222]]);
+export function plantContentRect(id){const i=indexById.get(id);if(i===undefined)return null;const [x,y,w,h]=CONTENT_BOUNDS[i];return [(i%columns)*tile+x,Math.floor(i/columns)*tile+y,w,h];}
 let loaded=false;
 let failed=false;
 const atlas=typeof Image==='undefined'?null:new Image();
@@ -57,11 +62,25 @@ function sizeFor(id){
  const low=lowPlants.has(id),tall=tallPlants.has(id),wide=widePlants.has(id);
  return {width:wide?136:low?105:tall?114:106,height:low?78:tall?143:119};
 }
+function fitTile(id,width,height){const rect=plantContentRect(id);if(!rect)return null;const scale=Math.min(width/rect[2],height/rect[3]);return {rect,w:rect[2]*scale,h:rect[3]*scale,scale};}
 function drawTile(c,id,x,y,width,height){
- const rect=rectOf(id);
- if(!isPlantAtlasReady()||!rect||typeof c.drawImage!=='function')return false;
- c.drawImage(atlas,...rect,x,y,width,height);
+ const f=fitTile(id,width,height);
+ if(!isPlantAtlasReady()||!f||typeof c.drawImage!=='function')return false;
+ c.drawImage(atlas,...f.rect,x+(width-f.w)/2,y+height-f.h,f.w,f.h);
  return true;
+}
+function drawStarterLayers(c,spec,id,width,height,time){
+ if(spec?.id!==id||!['pea','sun'].includes(id)||!c.translate||!c.rotate||!c.scale)return false;
+ const f=fitTile(id,width,height),[sx,sy,sw,sh]=f.rect,k=f.scale;
+ // Seam is at the neck in the base atlas. Draw the anchored stem and
+ // leaves first, then the separately posed head with a small overlap.
+ const split=(id==='pea'?166:160)-CONTENT_BOUNDS[indexById.get(id)][1];
+ const seam=Math.max(12,Math.min(sh-12,split)),bottomStart=seam-6;
+ const left=-f.w/2,top=3-f.h,hinge=top+seam*k;
+ c.drawImage(atlas,sx,sy+bottomStart,sw,sh-bottomStart,left,top+bottomStart*k,f.w,(sh-bottomStart)*k);
+ const pose=basePlantPartsPose(spec,time,false);
+ c.save();c.translate((id==='pea'?pose.headX:0)+pose.stemX*.35,hinge);c.rotate(pose.headAngle*.55);c.scale(pose.headScaleX,pose.headScaleY);
+ c.drawImage(atlas,sx,sy,sw,seam+3,left,-seam*k,f.w,(seam+3)*k);c.restore();return true;
 }
 export function drawPlantSprite(c,spec,time=0){
  const id=resolvePlantSpriteId(spec);
@@ -69,7 +88,7 @@ export function drawPlantSprite(c,spec,time=0){
  const {width,height}=sizeFor(id);
  c.save();
  const yBounce=Math.sin(time*2.4)*1.5;
- const drawn=drawTile(c,id,-width/2,-height+yBounce+3,width,height);
+ const drawn=drawStarterLayers(c,spec,id,width,height,time)||drawTile(c,id,-width/2,-height+yBounce+3,width,height);
  c.restore();
  return drawn;
 }

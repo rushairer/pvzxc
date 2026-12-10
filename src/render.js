@@ -434,11 +434,20 @@ function paintSun(c,s){
 const cachedLawns=new Map();
 function mower(c,x,y){
  c.save();c.translate(x,y);
- oval(c,0,7,37,10,'#283b2b');
- box(c,-29,-30,53,43,8,'#b94735','#d9934d',3);
- circle(c,-18,14,12,'#383b39');circle(c,15,14,12,'#383b39');
- line(c,[[-17,-30],[-14,-52],[21,-52]],'#afb7a7',4);
- text(c,'★',0,-9,24,'#f2d17e','900','center');
+ oval(c,0,10,39,11,'#23322675');
+ // Handle behind the engine, with bent steel rails and rubber grip.
+ line(c,[[-18,-13],[-27,-43],[-45,-53]],'#343d3b',6);
+ line(c,[[-17,-15],[-25,-42],[-44,-51]],'#9ea9a3',2);
+ line(c,[[-47,-54],[-38,-61]],'#272f2b',8);
+ for(const [xx,yy] of [[-23,9],[24,9],[-17,-12],[22,-12]]){
+  oval(c,xx,yy,12,13,'#252a29');oval(c,xx,yy,7,8,'#505958');oval(c,xx,yy,3,3,'#9caca2');
+ }
+ c.beginPath();c.moveTo(-35,3);c.lineTo(-28,-11);c.quadraticCurveTo(-5,-21,29,-11);c.lineTo(37,2);c.quadraticCurveTo(35,13,-29,12);c.closePath();
+ const deck=c.createLinearGradient(0,-13,0,13);deck.addColorStop(0,'#ef6250');deck.addColorStop(.5,'#b53e34');deck.addColorStop(1,'#732b2d');
+ c.fillStyle=deck;c.fill();c.strokeStyle='#542e2e';c.lineWidth=2;c.stroke();
+ box(c,-17,-30,34,26,5,'#444a46','#232a28',2);box(c,-13,-35,25,9,3,'#b84b3a','#73342e',1.5);
+ for(let i=0;i<4;i++)line(c,[[-9+i*6,-25],[-9+i*6,-12]],'#78827a',1.5);
+ oval(c,11,-36,6,4,'#323b36');line(c,[[-27,2],[-13,0],[21,0]],'#f6a380',2);
  c.restore();
 }
 const cardPortraits=new Map();

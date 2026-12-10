@@ -66,3 +66,8 @@ test('missing sprite file gracefully preserves original procedural fallback',asy
   assert.equal(sprites.drawFusionSpriteParts({},RECIPES[0]),false);
  }finally{if(old===undefined)delete globalThis.Image;else globalThis.Image=old;}
 });
+
+test('all base sprite content rectangles stay inside their own tile',async()=>{
+ const a=await import('../src/plant-sprites.js');
+ for(const id of a.PLANT_ATLAS_IDS){const [x,y,w,h]=a.plantTileRect(id),[cx,cy,cw,ch]=a.plantContentRect(id);assert.ok(cx>=x&&cy>=y&&cx+cw<=x+w&&cy+ch<=y+h&&cw>0&&ch>0,id);}
+});
