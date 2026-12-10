@@ -16,7 +16,14 @@ export const R14_REFERENCE=Object.freeze({
  'wall':{url:'https://www.bilibili.tv/video/4793735171543057',note:'旧版实机：粗糙金褐外壳、向右白圆眼、细小嘴巴'},
  'cherry-nut':{url:WIKI+'废稿与卫星',note:'参考旧版红色坚果轮廓；新版细节待核实'},
  'v6-wall-ice-shroom':{url:'https://pvz-fusion.com/plants/',note:'旧版图鉴浅蓝坚果和冰晶，当前版本待核实'},
- 'potato-nut':{url:'https://pvz-fusion.com/plants/',note:'旧版图鉴：金褐粗糙坚果、顶部引信与土块底座'}
+ 'potato-nut':{url:'https://pvz-fusion.com/plants/',note:'旧版图鉴：金褐粗糙坚果、顶部引信与土块底座'},
+ 'giant-nut':{url:WIKI+'巨型坚果',note:'独立厚重外壳与裂纹；旧版参考，4.2待验收'},
+ 'pea-mine':{url:peaChart,note:'独立矮身土豆炮口和埋地底座；旧版参考'},
+ 'solar-mine':{url:nutChart,note:'金黄扁身、花瓣边缘、地雷引信；旧版参考'},
+ 'cherry-mine':{url:WIKI+'樱桃土豆雷',note:'樱桃质地、埋地引信；旧版参考'},
+ 'solar-chomper':{url:nutChart,note:'花瓣围绕大嘴花头，独立上下颚；旧版参考'},
+ 'cherry-chomper':{url:WIKI+'樱桃大嘴花',note:'红色巨颚与叶脉，独立上下颚；旧版参考'},
+ 'nut-chomper':{url:WIKI+'大嘴坚果',note:'一体坚果厚壳与吞噬口；旧版参考'}
 });
 export const R14_ART_IDS=Object.freeze(Object.keys(R14_REFERENCE));
 export const isR14Art=id=>Object.hasOwn(R14_REFERENCE,id);
@@ -93,7 +100,8 @@ function nut(c,id,damage){
  if(id==='cherry-nut'){whiteEye(c,-4,-67,9,10);whiteEye(c,20,-70,8,10);curve(c,q=>{q.moveTo(-14,-83);q.lineTo(5,-78);},'#632b2c',3);}
  else if(id==='pea-nut'){
   whiteEye(c,-6,-75,8.7,10.2);whiteEye(c,11,-82,6.9,8.5);
- }else{whiteEye(c,-2,-68,11,12);whiteEye(c,22,-67,11,11.5);}
+ }else if(id==='giant-nut'){whiteEye(c,-8,-73,11,13);whiteEye(c,18,-73,11,13);line(c,[[-21,-89],[-7,-84]],'#66512f',3);line(c,[[12,-84],[30,-90]],'#66512f',3);}
+ else{whiteEye(c,-2,-68,11,12);whiteEye(c,22,-67,11,11.5);}
  curve(c,q=>{q.moveTo(0,-49);q.quadraticCurveTo(7,-46,12,-51);},'#5e4128',2.0);
  if(id==='potato-nut'){line(c,[[1,-99],[1,-112]],'#8c8975',5);oval(c,1,-118,9,8,grad(c,1,-118,11,colors.cherry),'#8a4329',1.8);}
  if(damage>0)line(c,[[-21,-101],[-12,-87],[-23,-69],[-15,-54]],'#5c4127',3.0);
@@ -126,14 +134,14 @@ function puffCap(c){shape(c,q=>{q.moveTo(-32,0);q.bezierCurveTo(-32,-20,-14,-39,
  oval(c,-13,-20,8,4,'#ffffd18c',null,0,-.4);curve(c,q=>{q.moveTo(-30,-2);q.quadraticCurveTo(-7,9,32,-4);},'#739b25',1.7);
  leaf(c,-6,-33,-2.5,.26);}
 function puffMuzzle(c){oval(c,23,-12,10,9,grad(c,23,-12,13,colors.pea),'#3b4c24',1.7);oval(c,31,-12,4.5,8,'#9acb3d','#3b4c24',1.5);oval(c,32,-12,2.1,5.3,'#304524');blackEye(c,8,-15,2.8,3.5);}
-const cache=new Map(),MAX=48;
+const cache=new Map(),MAX=40;
 function layer(c,k,draw){
  if(typeof document==='undefined'||typeof c.drawImage!=='function'){draw(c);return;}
  let im=cache.get(k);if(im)cache.delete(k);else{
-  im=document.createElement('canvas');im.width=320;im.height=336;const g=im.getContext('2d');if(!g){draw(c);return;}
+  im=document.createElement('canvas');im.width=320;im.height=416;const g=im.getContext('2d');if(!g){draw(c);return;}
   g.scale(2,2);g.translate(80,144);draw(g);
   if(cache.size>=MAX)cache.delete(cache.keys().next().value);
- }cache.set(k,im);c.drawImage(im,-80,-144,160,168);
+ }cache.set(k,im);c.drawImage(im,-80,-144,160,208);
 }
 export function r14Pose(p={},time=0,reduced=false,phase=0){const t=(Number.isFinite(p.age)?p.age:time)+phase;const attack=limit((p.attackFx||0)/.24,0,1);return {bob:reduced?0:Math.sin(t*2.6)*1.8,angle:reduced?0:Math.sin(t*2.4+.4)*.04,recoil:reduced?0:attack*5,attack,t};}
 export function drawR14Plant(c,p,time=0,reduced=false){
@@ -141,12 +149,24 @@ export function drawR14Plant(c,p,time=0,reduced=false){
  const pose=r14Pose(p,time,reduced);
  if(id==='solar-pea'){
   // Observed current card is a branched plant, not the old petal-ring head.
-  layer(c,'solar:root',q=>{stem(q,-25,57);stem(q,20,94);roots(q);leaf(q,12,-40,-.45,.42);});
-  c.save();c.translate(-25,-59+pose.bob*.5);c.rotate(-pose.angle);c.scale(.76,.76);layer(c,'flower',sunflower);c.restore();
-  c.save();c.translate(16-pose.recoil,-95+pose.bob);c.rotate(pose.angle);c.scale(.82,.82);layer(c,'goldhead',q=>head(q,'gold'));c.restore();
+  layer(c,'solar:root',q=>{stem(q,-25,53);stem(q,19,82);roots(q);leaf(q,12,-37,-.45,.42);});
+  c.save();c.translate(-25,-55+pose.bob*.5);c.rotate(-pose.angle);c.scale(.76,.76);layer(c,'flower',sunflower);c.restore();
+  c.save();c.translate(16-pose.recoil,-83+pose.bob);c.rotate(pose.angle);c.scale(.82,.82);layer(c,'goldhead',q=>head(q,'gold'));c.restore();
  }else if(['cherry-shooter','ice-pea','snowpea'].includes(id)){
   const kind=id==='cherry-shooter'?'cherry':'ice';
   layer(c,'pea:stem',q=>{stem(q,0,61);roots(q);});c.save();c.translate(-7-pose.recoil,-65+pose.bob);c.rotate(pose.angle);layer(c,kind+'head',q=>head(q,kind));c.restore();
+ }else if(['pea-mine','solar-mine','cherry-mine'].includes(id)){
+  layer(c,id+':soil',q=>mineFusion(q,id,0));
+  c.save();c.translate(-pose.recoil*.5,0);layer(c,id+':head',q=>mineFusion(q,id,1));c.restore();
+  if(id!=='pea-mine'&&(p.age??time)>=(p.armedAt||16)){c.save();c.translate(0,pose.bob*.4);layer(c,id+':fuse',q=>mineFusion(q,id,2));c.restore();}
+ }else if(['solar-chomper','cherry-chomper','nut-chomper'].includes(id)){
+  layer(c,id+':root:'+damageLevel(p),q=>fusionMouthRoot(q,id,damageLevel(p)));
+  const gape=p.digestTimer>0?.06+.11*Math.sin(pose.t*9):.12+pose.attack*.48;
+  c.save();c.translate(id==='nut-chomper'?4:0,id==='nut-chomper'?-62:-60+pose.bob);
+  oval(c,8,3,34,16+gape*18,'#482a29','#432f27',2.4);
+  for(const upper of [true,false]){c.save();c.translate(-22,upper?-2:7);c.rotate(upper?-gape:gape*.62);c.translate(22,upper?2:-7);layer(c,id+':'+upper,q=>fusionJaw(q,id,upper));c.restore();}c.restore();
+ }else if(id==='giant-nut'){
+  c.save();c.scale(1.08,1.23);layer(c,id+':'+damageLevel(p),q=>nut(q,'giant-nut',damageLevel(p)));c.restore();
  }else if(id==='pea-chomper'){
   layer(c,'chomp:root',q=>{stem(q,-13,58,10);roots(q);leaf(q,-10,-33,-2.4,.54);});
   c.save();c.translate(-5,-62+pose.bob);c.rotate(pose.angle);
@@ -165,4 +185,23 @@ export function drawR14Plant(c,p,time=0,reduced=false){
   if(id==='pea-nut'){c.save();c.translate(-pose.recoil*.75,0);layer(c,'nut:cannon',nutCannon);c.restore();}
  }
  return true;
+}
+
+function mineFusion(c,id,part){
+ const solar=id==='solar-mine',pea=id==='pea-mine',p=solar?colors.gold:pea?colors.nut:colors.rednut;
+ if(part===0){for(const [x,y,r] of [[-40,0,11],[-30,-4,13],[-13,2,9],[8,2,11],[26,1,13],[40,-3,10]])oval(c,x,y,r,7,grad(c,x,y,15,['#c69b65','#9a6c42','#63482e']),'#6c4b2e',1.8);return;}
+ if(part===2){line(c,[[1,-46],[1,-63]],'#8f7f57',4);oval(c,1,-67,10,10,grad(c,1,-67,15,solar?colors.gold:colors.cherry),'#754629',2);if(!solar)leaf(c,7,-64,-.9,.27);return;}
+ if(solar)for(let i=0;i<11;i++){const a=Math.PI+i*Math.PI/10;c.save();c.translate(Math.cos(a)*36,-10+Math.sin(a)*30);c.rotate(a+Math.PI/2);oval(c,0,-5,7,12,grad(c,0,-5,16,colors.gold),'#875b24',1.6);c.restore();}
+ shape(c,q=>{q.moveTo(-43,-4);q.bezierCurveTo(-47,-30,-28,-48,-8,-48);q.bezierCurveTo(13,-53,38,-40,43,-23);q.quadraticCurveTo(50,-3,34,0);q.quadraticCurveTo(-4,7,-43,-4);},grad(c,-13,-27,52,p),'#5b4827',2.8);
+ for(const [x,y] of [[-24,-31],[-33,-16],[-14,-12],[23,-13],[27,-30],[-7,-39]])oval(c,x,y,2.4,1.7,p[2]);
+ if(pea){shape(c,q=>{q.moveTo(8,-43);q.quadraticCurveTo(30,-49,42,-53);q.lineTo(43,-24);q.quadraticCurveTo(31,-30,11,-26);},grad(c,23,-38,30,colors.gold),'#65512a',2.2);oval(c,43,-38,9,16,grad(c,43,-38,17,colors.gold),'#65512a',2.5);oval(c,44,-38,5,11,'#503919');blackEye(c,-6,-30,4,6);blackEye(c,9,-33,3,4);}
+ else{blackEye(c,-10,-24,5,7);blackEye(c,11,-24,5,7);curve(c,q=>{q.moveTo(-4,-10);q.quadraticCurveTo(2,-6,8,-11);},'#6a4028',2);}
+}
+function fusionMouthRoot(c,id,damage){if(id==='nut-chomper'){nutShape(c,colors.nut);if(damage)line(c,[[-25,-94],[-16,-79],[-24,-60]],'#6a4928',3);if(damage>1)line(c,[[35,-32],[18,-19],[20,0]],'#6a4928',3);return;}stem(c,-6,61,11);roots(c);leaf(c,-12,-32,-2.5,.56);}
+function fusionJaw(c,id,upper){
+ const solar=id==='solar-chomper',nutty=id==='nut-chomper',p=solar?colors.gold:nutty?colors.nut:colors.cherry;
+ if(solar&&upper)for(let i=0;i<10;i++){const a=1.8+i*.37;c.save();c.translate(-13+Math.cos(a)*31,Math.sin(a)*28);c.rotate(a-Math.PI/2);oval(c,0,0,7,12,grad(c,0,-4,14,colors.gold),'#805623',1.6);c.restore();}
+ if(upper){shape(c,q=>{q.moveTo(-36,2);q.bezierCurveTo(-45,-20,-25,-43,4,-36);q.bezierCurveTo(30,-32,35,-14,53,-19);q.quadraticCurveTo(54,-7,44,-3);q.quadraticCurveTo(12,1,-2,10);q.quadraticCurveTo(-26,14,-36,2);},grad(c,-8,-18,55,p),'#563a2d',2.9);oval(c,-13,-23,10,5,p[0]+'99',null,0,-.4);whiteEye(c,-13,-13,8,10);line(c,[[-24,-26],[-6,-22]],p[2],2.4);}
+ else{shape(c,q=>{q.moveTo(-27,2);q.quadraticCurveTo(3,15,27,2);q.quadraticCurveTo(45,-7,52,-3);q.bezierCurveTo(42,25,20,29,-7,27);q.quadraticCurveTo(-28,22,-27,2);},grad(c,0,14,46,p),'#563a2d',2.8);}
+ for(let i=0;i<8;i++){const x=-19+i*9,y=upper?6-Math.min(i,6)*1.6:15-Math.min(i,6)*1.9;shape(c,q=>{q.moveTo(x,y);q.lineTo(x+3.6,y+(upper?10:-10));q.lineTo(x+7,y);},'#f6e8bd','#746044',1);}
 }

@@ -1,9 +1,9 @@
 import {ART_ROSTER,artStatus,artCounts,artReference} from './art-audit.js';
 import {createPlant} from './model.js';
 import {paintPlant} from './render.js';
-const $=id=>document.getElementById(id),labels={redrawn:'R16C 对照重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
+const $=id=>document.getElementById(id),labels={redrawn:'R17 对照重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
 const counts=artCounts(),visible=new Set();
-$('summary').textContent='共 '+ART_ROSTER.length+' 个植物条目｜本轮重绘 '+counts.redrawn+'｜既有专属 '+counts.dedicated+'｜基础图集 '+counts.base+'｜待独立重绘 '+counts.fallback+'。尚无统一70%实机相似度证明。';
+$('summary').textContent='共 '+ART_ROSTER.length+' 个植物条目｜本轮重绘 '+counts.redrawn+'｜既有专属 '+counts.dedicated+'｜基础图集 '+counts.base+'｜待独立重绘 '+counts.fallback+'。尚无统一80%实机相似度证明。';
 function draw(canvas){
  const p=createPlant(canvas.dataset.id),mode=$('pose').value;
  p.age=22;p.fireTimer=1;if(mode==='attack')p.attackFx=.22;if(mode==='hurt'){p.hurtFx=.2;p.hp=p.maxHp*.28;}if(mode==='dense')p.stacks=3;

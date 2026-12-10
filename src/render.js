@@ -4,6 +4,7 @@ import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
 import {drawReferenceFusion,drawArticulatedBase,REFERENCE_FUSION_IDS} from './reference-fusion-art.js';
 import {renderZombieAccessories} from './zombie-art.js';
+import {drawR17Zombie,isR17Zombie,R17_ZOMBIE_HEIGHT} from './zombie-art-r17.js';
 import {finishPlantArt,plantContactShadow,paintZombieSurface,paintWorldAtmosphere} from './painterly.js';
 import {drawZombieSprite} from './sprite-atlas.js';
 import {drawPlantSprite,PLANT_ATLAS_IDS,isPlantAtlasReady,drawStarterPlant,STARTER_ART_IDS} from './plant-sprites.js';
@@ -307,16 +308,17 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  }
  c.restore();
 }
-function paintZombie(c,z,t){
+export function paintZombie(c,z,t){
  const pose=zombiePose(z,t,prefersReducedMotion);
  if(pose.opacity<=0)return;
  c.save();
- c.translate(z.x+pose.x,z.y+pose.y);
- c.rotate(pose.angle);
- c.scale(pose.scaleX,pose.scaleY);
+ const articulated=isR17Zombie(z.type);
+ c.translate(z.x+(articulated?0:pose.x),z.y+(articulated?pose.death*7:pose.y));
+ c.rotate(articulated?-pose.death*.85:pose.angle);
+ c.scale(articulated?1:pose.scaleX,articulated?1-pose.death*.20:pose.scaleY);
  c.globalAlpha*=pose.opacity;
  const step=pose.walking?Math.sin((z.anim||0)*5.2)*6:0;
- const hasIllustration=drawZombieSprite(c,z,t);
+ const hasIllustration=drawR17Zombie(c,z,prefersReducedMotion)||drawZombieSprite(c,z,t);
  if(!hasIllustration){
  oval(c,0,7,32,9,'#30492aa3');
  line(c,[[-11,-31],[-14+step,0]],'#464955',14);
@@ -412,7 +414,7 @@ function paintZombie(c,z,t){
  }
  if(!hasIllustration)renderZombieAccessories(c,z,t);
  if(!hasIllustration)paintZombieSurface(c,z,t);
- if(pose.bite>0){
+ if(pose.bite>0&&!articulated){
   c.save();c.globalAlpha*=Math.min(.55,pose.bite*.9);
   oval(c,-24,-102,27+pose.bite*12,22+pose.bite*9,'#f4d0a858');
   c.restore();
@@ -422,10 +424,11 @@ function paintZombie(c,z,t){
   oval(c,0,-111,37,67,'rgba(255,172,137,'+Math.min(.58,pose.hit*.6)+')');
   c.restore();
  }
- if(z.frost>0&&!(z.frozen>0)){box(c,-23,-222,46,5,2,'#18364d');box(c,-22,-221,44*Math.min(1,z.frost/(z.frostMax||100)),3,1,'#9deaff');}
+ const barY=-(R17_ZOMBIE_HEIGHT[z.type]||202)-10;
+ if(z.frost>0&&!(z.frozen>0)){box(c,-23,barY-10,46,5,2,'#18364d');box(c,-22,barY-9,44*Math.min(1,z.frost/(z.frostMax||100)),3,1,'#9deaff');}
  if(z.hp>0&&z.hp<z.maxHp){
-  box(c,-29,-212,58,7,3,'#3a2b2a');
-  box(c,-28,-211,56*Math.max(0,z.hp/z.maxHp),5,2,'#9bce5b');
+  box(c,-29,barY,58,7,3,'#3a2b2a');
+  box(c,-28,barY+1,56*Math.max(0,z.hp/z.maxHp),5,2,'#9bce5b');
  }
  c.restore();
 }
