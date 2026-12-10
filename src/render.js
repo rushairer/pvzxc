@@ -295,7 +295,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  else if(icon==='potato-chomper'){circle(c,-13,-65+bob,15,'#8a5ca4');}
  highlightPlant(c,icon,bob);
  }
- if(p.stacks>1&&!isR13DensePlant(p.id)&&p.id!=='puff-pea')text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
+ if(p.stacks>1&&!isR13DensePlant(p.id)&&p.id!=='puff-pea'&&!['travel-gatling-puff','travel-frost-gatling'].includes(p.id))text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
  // Art completion status belongs in the catalog/documentation, never on the character.
  if(!raster&&!dedicated)finishPlantArt(c,{...p,...(getPlantForArt(p)||{})},time);
  if(hurt>0){
@@ -315,8 +315,9 @@ export function paintZombie(c,z,t){
  if(pose.opacity<=0)return;
  c.save();
  const articulated=isR17Zombie(z.type)||isR18Zombie(z.type);
- c.translate(z.x+(articulated?0:pose.x),z.y+(articulated?pose.death*7:pose.y));
- c.rotate(articulated?-pose.death*.85:pose.angle);
+ const flight=z.type==='imp'&&z.impFlight>0?1-z.impFlight/.65:0;
+ c.translate(z.x+(articulated?0:pose.x),z.y+(articulated?pose.death*7:pose.y)-Math.sin(Math.PI*flight)*85);
+ if(flight>0){c.translate(0,-47);c.rotate(-flight*Math.PI*2);c.translate(0,47);}else c.rotate(articulated?-pose.death*.85:pose.angle);
  c.scale(articulated?1:pose.scaleX,articulated?1-pose.death*.20:pose.scaleY);
  c.globalAlpha*=pose.opacity;
  const step=pose.walking?Math.sin((z.anim||0)*5.2)*6:0;
@@ -463,7 +464,7 @@ function mower(c,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){
@@ -545,7 +546,7 @@ function status(c,s){
  box(c,176,754,1076,54,10,'#182d1ee6','#87a666',2);
  const level=battleLevel(s),adventure=!!level;
  const wave=s?.wave||1,duration=34,progress=adventure?Math.min(1,s.spawnCount/level.spawnCount):s?Math.min(1,(s.t%duration)/duration):0;
- text(c,adventure?(s.mode==='travel'?'旅行 第1关':'冒险 第'+level.number+'关'):'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
+ text(c,adventure?(s.mode==='travel'?'旅行 第'+level.number+'关':'冒险 第'+level.number+'关'):'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
  box(c,333,775,547,16,7,'#0f2217');
  box(c,336,778,Math.max(0,541*progress),10,4,'#eebd59');
  for(let k=1;k<=(adventure?level.flags:5);k++){
@@ -653,6 +654,7 @@ export function drawScene(c,s,options){
   for(const z of [...s.zombies].sort((a,b)=>a.row-b.row)){c.save();if(s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t);c.restore();}
   for(const p of s.bullets){
    if(p.delay>0)continue;
+   if(p.visualKind==='solar-emperor-roll'){c.save();c.translate(p.x,p.y);c.rotate(p.x*.04);const r=25+Math.min(5,p.charge||1)*3;oval(c,0,0,r,r,'#885f23');oval(c,-2,-2,r-3,r-3,'#e7b63c');oval(c,-r*.32,-r*.38,r*.31,r*.22,'#fff2a0');line(c,[[-9,-r+5],[2,-5],[-6,6],[4,r-3]],'#9d742b',3);c.restore();continue;}
    if(p.visualKind==='rolling-nut'){
     c.save();c.translate(p.x,p.y-52*Math.max(0,1-Math.abs(p.x-(p.originX??p.x))/85));c.rotate(p.x*.075);oval(c,0,0,13,15,'#744c2a');oval(c,-1,-1,11,13,'#d1a16a');oval(c,-4,-5,5,6,'#f4d59b');
     line(c,[[-4,-12],[2,-6],[-2,1],[4,11]],'#926236',2);c.restore();continue;
@@ -673,7 +675,7 @@ export function drawScene(c,s,options){
     const drawn=drawCornPayload(c,p.projectileKind);c.restore();
     if(drawn)continue;
    }
-   if(p.artPlantId==='puff-ice'){
+   if(p.artPlantId==='puff-ice'||p.artPlantId==='travel-frost-gatling'){
     c.save();c.translate(p.x,p.y);c.scale(p.speed<0?-1:1,1);
     c.beginPath();c.moveTo(-13,-4);c.lineTo(-5,-10);c.lineTo(15,0);c.lineTo(-5,8);c.closePath();c.fillStyle='#9be8f7';c.fill();c.strokeStyle='#417caa';c.lineWidth=1.4;c.stroke();
     line(c,[[-5,-10],[-1,0],[15,0]],'#effdff',1.6);line(c,[[-1,0],[-5,8]],'#619ec8',1.2);c.restore();continue;

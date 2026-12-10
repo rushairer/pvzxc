@@ -8,6 +8,7 @@ import { FUSIONS_ULTIMATE } from './fusions-ultimate.js';
 import { FUSIONS_V8 } from './fusions8.js';
 import { FUSIONS_V9 } from './fusions9.js';
 import { FUSIONS_V10 } from './fusions10.js';
+import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -69,7 +70,7 @@ export const ADVENTURE_SEEDS=Object.freeze([
  {id:'gift-box',name:'惊喜礼盒',icon:'gift-box',cost:100,cooldown:15,hp:300,desc:'空格开出基础植物；在植物上随机进行合法的基础卡融合，失败返还卡。'},
  {id:'endoflame',name:'火红莲',icon:'endoflame',cost:125,cooldown:50,hp:1200,absorbsShots:true,desc:'吸收经过的双方子弹，每枚产生25阳光，六次吸收死亡；肥料暂未实现。'}
 ]);
-const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...RECIPES].map(x=>[x.id,x]));
+const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...RECIPES,...TRAVEL_VARIANTS].map(x=>[x.id,x]));
 // Conservative classification of known ultimate families and their descendants.
 // Legacy experimental recipes remain available only in the old sandbox or travel.
 const travelRoots=new Set([...FUSIONS_ULTIMATE,...FUSIONS_V8,...FUSIONS_V9].map(p=>p.id));
@@ -82,12 +83,13 @@ function requiresTravel(id,seen=new Set()){
 }
 export function canUsePlant(mode,id){
  const p=getPlant(id);if(!p)return false;
+ if(TRAVEL_VARIANTS.some(v=>v.id===id))return mode==='travel';
  if(mode!=='adventure')return true;
  if(!travelCache.has(id))travelCache.set(id,requiresTravel(id));
  return !travelCache.get(id);
 }
 export function recipeForMode(mode,a,b){
- const result=recipeFor(a,b);
+ const result=mode==='travel'&&travelRecipeId(a,b)?getPlant(travelRecipeId(a,b)):recipeFor(a,b);
  return result&&canUsePlant(mode,a)&&canUsePlant(mode,b)&&canUsePlant(mode,result.id)?result:null;
 }
 export function giftCandidates(mode,current){
@@ -125,6 +127,6 @@ export function createPlant(source,parts){
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?4:Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
     summonTimer:spec.summonAlly?spec.summonAlly.interval:Infinity,
-    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0};
+    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0,emperorCharge:0,emperorTimer:0,charmCharges:spec.charmCharges||0};
 }
 export function unlockedSeeds(){return SEEDS;}

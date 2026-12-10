@@ -1,7 +1,8 @@
-import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE,recordTravelVictory,readTravelProgress} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE,getTravelLevel,travelSaveKey,recordTravelVictory,readTravelProgress} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,newTravel,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
+import {denseTravel,TRAVEL_RECIPE_IDS} from './travel-r21.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed} from './zomboni-motion.js';
 
 export const SAVE_VERSION=1;
@@ -34,8 +35,10 @@ function worldPlant(p){
    base.platformHp=number(p.platformHp,spec.hp,1,maxHp);
   }
  }
- base.burstRemaining=['gatling-pea','doom-gatling'].includes(base.id)?integer(p.burstRemaining,0,0,3):0;
+ base.burstRemaining=(['gatling-pea','doom-gatling'].includes(base.id)||denseTravel(base.id))?integer(p.burstRemaining,0,0,3):0;
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
+ base.emperorCharge=base.id==='travel-solar-emperor'?integer(p.emperorCharge,0,0,3):0;
+ base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
  base.hp=number(p.hp,base.hp,1,base.maxHp);
  // Advanced fusion shields can exceed the classic pumpkin's 4000 HP.
  // Retain the legitimate maximum while rejecting implausible/corrupt values.
@@ -61,10 +64,11 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   ...(spec.peaShot?{peaTimer:number(z.peaTimer,1.5,0,1.5)}:{}),
   ...(z.type==='cherry-newspaper'&&z.armor<=0?{rageLeft:number(z.rageLeft,0,0,2),shootTimer:number(z.shootTimer,.75,0,.75)}:{}),
   specialTimer:number(z.specialTimer,2,-5,60),anim:number(z.anim,0,0,1e7),
+  ...(z.type==='imp'&&Number.isFinite(z.impFlightStart)?{impFlight:number(z.impFlight,0,0,.65),impFlightStart:number(z.impFlightStart,z.x,0,1700)}:{}),
   ...(z.type==='catapult'?{catapultFx:Number.isFinite(z.catapultStartX)&&Number.isFinite(z.catapultTargetX)?number(z.catapultFx,0,0,.55):0,catapultStartX:number(z.catapultStartX,0,-100,1700),catapultTargetX:number(z.catapultTargetX,0,-100,1700)}:{}),
   crushCell:(()=>{const i=integer(z.crushCell,-1,-1,sourceCols*board.rows-1);return i<0?-1:Math.floor(i/sourceCols)*board.cols+i%sourceCols;})(),
   ...(z.type==='zomboni'?{zomboniEntryLeft:entryLeft,speed:zomboniSpeed(BOARD.cw,entryLeft),baseSpeed:zomboniSpeed(BOARD.cw)}:{}),
-  charmed:!!z.charmed,airborne:!!z.airborne,dead:false};
+  charmed:!!z.charmed,airborne:z.type==='imp'&&Number.isFinite(z.impFlightStart)?number(z.impFlight,0,0,.65)>0:!!z.airborne,dead:false};
 }
 function projectile(b,cols=BOARD.cols){
  const copy={...asObject(b)};
@@ -88,6 +92,7 @@ export function makeSnapshot(s,now=Date.now()){
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
   ...(s.mode==='adventure'||s.mode==='travel'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
   ...(adventureFertilizerAvailable(s)?{fertilizerCount:s.fertilizerCount,fertilizerTimer:s.fertilizerTimer}:{}),
+  ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks}:{}),
   t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
@@ -109,11 +114,11 @@ export function restoreSnapshot(snapshot){
  // playable ten-card legacy selection while keeping battlefield progression.
  let deckIds=DEFAULT_DECK;
  const adventure=raw.mode==='adventure',travel=raw.mode==='travel';
- if(travel&&raw.levelId!==TRAVEL_ONE.id)throw new Error('未知旅行关卡');
+ if(travel&&!getTravelLevel(raw.levelId))throw new Error('未知旅行关卡');
  if(adventure&&!getAdventureLevel(raw.levelId))throw new Error('未知冒险关卡');
  try{if(!adventure&&!travel&&Array.isArray(raw.deckIds))deckIds=deckFromIds(raw.deckIds).map(p=>p.id);}
  catch{throw new Error('存档携带的十张植物卡无效');}
- const s=adventure?newAdventure(raw.levelId):travel?newTravel():newGame(deckIds);
+ const s=adventure?newAdventure(raw.levelId):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:['travel-1','travel-2','travel-3'].filter((id,i)=>Array.isArray(raw.travelUnlocks)&&raw.travelUnlocks.includes(TRAVEL_RECIPE_IDS[i]))}):newGame(deckIds);
  if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;s.temporaryCards=Object.fromEntries(Object.entries(asObject(raw.temporaryCards)).filter(([id])=>id==='cherry-nut').map(([id,v])=>[id,integer(v,0,0,1)]));syncTutorialDeck(s);}
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
@@ -169,7 +174,7 @@ export function restoreSnapshot(snapshot){
  };
  if(travel)s.gloveCooldown.plant=0;
  s.glovePickup=null; // pending click sequences must be restarted after loading
- s.record=integer(raw.record,s.wave,0);s.solved=new Set((Array.isArray(raw.solved)?raw.solved:[]).filter(x=>RECIPES.some(r=>r.id===x)));
+ s.record=integer(raw.record,s.wave,0);s.solved=new Set((Array.isArray(raw.solved)?raw.solved:[]).filter(x=>!!getPlant(x)));
  s.phase=raw.phase==='lost'?'lost':(adventure||travel)&&raw.phase==='won'?'won':'playing';s.paused=false;s.hover=null;
  s.message='存档已载入 · 第 '+s.wave+' 波';s.messageLeft=4;
  return s;
@@ -215,12 +220,12 @@ export function loadAdventure(storage=globalThis.localStorage,id=ADVENTURE_ONE.i
 
 export const TRAVEL_SAVE_KEY='pvzxc.travel.battle.v1';
 export function saveTravel(s,storage=globalThis.localStorage){
- if(s?.mode!=='travel'||s.levelId!==TRAVEL_ONE.id)throw new Error('无效旅行存档');
+ if(s?.mode!=='travel'||!getTravelLevel(s.levelId))throw new Error('无效旅行存档');
  // Preserve a previously completed R19 battle before replacing its active slot.
- const prior=readTravelProgress(storage);if(prior.completed)recordTravelVictory({mode:'travel',levelId:TRAVEL_ONE.id,phase:'won',kills:prior.bestKills},storage);
- const snapshot=makeSnapshot(s);storage.setItem(TRAVEL_SAVE_KEY,JSON.stringify(snapshot));if(s.phase==='won')recordTravelVictory(s,storage);return snapshot;
+ const prior=readTravelProgress(storage);for(const id of prior.completedLevels)recordTravelVictory({mode:'travel',levelId:id,phase:'won',kills:prior.bestByLevel[id]},storage);
+ const snapshot=makeSnapshot(s);storage.setItem(travelSaveKey(s.levelId),JSON.stringify(snapshot));if(s.phase==='won')recordTravelVictory(s,storage);return snapshot;
 }
-export function loadTravel(storage=globalThis.localStorage){
- const raw=storage.getItem(TRAVEL_SAVE_KEY);if(!raw)return null;
- const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='travel')throw new Error('非旅行存档');return s;
+export function loadTravel(storage=globalThis.localStorage,id=TRAVEL_ONE.id){
+ const raw=storage.getItem(travelSaveKey(id));if(!raw)return null;
+ const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='travel'||s.levelId!==id)throw new Error('非旅行存档');return s;
 }

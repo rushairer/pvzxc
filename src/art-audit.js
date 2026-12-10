@@ -23,4 +23,5 @@ export function artStatus(id){
 export function artCounts(){const counts={redrawn:0,dedicated:0,base:0,fallback:0};for(const p of ART_ROSTER)counts[artStatus(p.id)]++;return counts;}
 
 const starterReference=Object.fromEntries(STARTER_ART_IDS.map((id,i)=>[id,{url:'https://wiki.biligame.com/pvzrh/'+['豌豆射手','向日葵','樱桃炸弹','坚果','土豆雷','大嘴花'][i],note:'现有原创高清图集器官分层；对照旧版实机比例，4.2动作时长与70%相似度未验收'}]));
-export const artReference=id=>R20_REFERENCE[id]||R19_REFERENCE[id]||starterReference[id]||R15_REFERENCE[id]||R14_REFERENCE[id]||null;
+const travelRefs={'travel-solar-emperor':'阳光帝果','travel-gatling-puff':'机枪小喷菇','travel-frost-gatling':'寒冰机枪小喷菇'};
+export const artReference=id=>travelRefs[id]?{url:'https://wiki.biligame.com/pvzrh/'+travelRefs[id],note:'R21 旅行专项原创造型，未验收4.2逐帧'}:R20_REFERENCE[id]||R19_REFERENCE[id]||starterReference[id]||R15_REFERENCE[id]||R14_REFERENCE[id]||null;

@@ -65,20 +65,33 @@ export const TRAVEL_ONE=Object.freeze({...day,id:'travel-1',number:1,name:'旅�
  initialSun:1000,initialCoins:3000,flags:2,tutorial:false,
  deckIds:Object.freeze(['sun','wall','pea','gatling-pea','doom','doom-gatling']),
  enemies:Object.freeze(['bucket','bobsled','garg']),spawnCount:14,spawnInterval:10,
- source:'https://wiki.biligame.com/pvzrh/旅行冒险_第1关'});
-export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.levelId):s?.mode==='travel'?TRAVEL_ONE:null;}
+ source:'https://wiki.biligame.com/pvzrh/旅行冒险_第1关',reward:'travel-solar-emperor',required:Object.freeze(['gatling-pea','doom','doom-gatling']),flagTraits:Object.freeze(['枕戈待旦','核能威慑'])});
+export const TRAVEL_TWO=Object.freeze({...day,id:'travel-2',number:2,name:'旅行冒险 第2关（迁移预览）',initialSun:1000,flags:2,tutorial:false,deckIds:Object.freeze(['sun','pea','wall','solar-nut','travel-solar-emperor','gatling-pea','cherry']),required:Object.freeze(['wall','solar-nut','travel-solar-emperor']),enemies:Object.freeze(['bucket','iron-nut-zombie']),spawnCount:18,spawnInterval:10,reward:'travel-frost-gatling',flagTraits:Object.freeze(['妙手回春','无关痛痒']),source:'https://wiki.biligame.com/pvzrh/旅行冒险_第2关'});
+export const TRAVEL_THREE=Object.freeze({...day,id:'travel-3',number:3,name:'旅行冒险 第3关（迁移预览）',map:'night',initialSun:300,flags:2,tutorial:false,deckIds:Object.freeze(['sun','wall','puff','travel-gatling-puff','ice-shroom','travel-frost-gatling','gravebuster']),required:Object.freeze(['travel-gatling-puff','ice-shroom','travel-frost-gatling']),enemies:Object.freeze(['bucket','dancer']),spawnCount:20,spawnInterval:10,reward:'hypno-emperor',flagTraits:Object.freeze(['势如破竹','冻彻心扉']),source:'https://wiki.biligame.com/pvzrh/旅行冒险_第3关'});
+export const TRAVEL_LEVELS=Object.freeze([TRAVEL_ONE,TRAVEL_TWO,TRAVEL_THREE]);
+export const getTravelLevel=id=>TRAVEL_LEVELS.find(l=>l.id===id)||null;
+export const canStartTravel=(id,p)=>{const i=TRAVEL_LEVELS.findIndex(l=>l.id===id);return i===0||i>0&&!!p.completedLevels?.includes(TRAVEL_LEVELS[i-1].id);};
+export function travelUnlocks(level,progress={}){return [...new Set([...TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.reward),...level.required.filter(id=>id.startsWith('travel-'))])];}
+export function travelCardPool(level,progress={}){return [...new Set([...level.deckIds,...travelUnlocks(level,progress),'sun','pea','wall','cherry','potato','puff','fume','torch','ice-shroom','doom','gatling-pea','ice-gatling','travel-gatling-puff','solar-nut','twin-sun','gravebuster','hypno'])];}
+export function travelDeckIds(level,ids,unlocks=[]){const allowed=new Set([...travelCardPool(level),...unlocks]);if(!Array.isArray(ids)||ids.length>10||new Set(ids).size!==ids.length||!level.required.every(id=>ids.includes(id))||!ids.every(id=>allowed.has(id)))throw new Error('旅行卡组无效：必带卡不能移除，当前界面最多10张');return ids.slice();}
+export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.levelId):s?.mode==='travel'?getTravelLevel(s.levelId):null;}
 // Source: BWIKI travel traits, 2026-10-08. These modifiers are derived
 // from mode and flag progress, so legacy saves require no new schema.
 export const TRAVEL_TRAITS=Object.freeze(['熠熠生辉','至极手速','全息制冷']);
-export function travelTraits(s){return s?.mode!=='travel'?[]:[...TRAVEL_TRAITS,...(s.flags>=1?['枕戈待旦']:[]),...(s.flags>=2?['核能威慑']:[])];}
+export function travelTraits(s){return s?.mode!=='travel'?[]:[...TRAVEL_TRAITS,...(getTravelLevel(s.levelId)?.flagTraits||[]).slice(0,s.flags)];}
 export function travelSunValue(s,amount){return s?.mode==='travel'?({5:15,15:25,25:50,50:75,75:75}[amount]??amount):amount;}
 export function travelCardCooldown(s,seconds){return s?.mode==='travel'?seconds/2:seconds;}
 export function travelGloveCooldown(s,mode,seconds){return s?.mode==='travel'?(mode==='plant'?0:Math.max(0,seconds-10)):seconds;}
 export const TRAVEL_PROGRESS_KEY='pvzxc.travel.progress.v1';
+export function travelSaveKey(id=TRAVEL_ONE.id){if(!getTravelLevel(id))throw new Error('未知旅行关卡');return 'pvzxc.travel.battle.v1'+(id===TRAVEL_ONE.id?'':'.'+id);}
 export function readTravelProgress(storage=globalThis.localStorage){
- try{const p=JSON.parse(storage.getItem(TRAVEL_PROGRESS_KEY)||'null');const old=JSON.parse(storage.getItem('pvzxc.travel.battle.v1')||'null');return {completed:p?.completed===true||(old?.state?.mode==='travel'&&old.state.levelId===TRAVEL_ONE.id&&old.state.phase==='won'),bestKills:Math.max(0,Number(p?.bestKills)||0,old?.state?.phase==='won'?Number(old.state.kills)||0:0)};}catch{return {completed:false,bestKills:0};}
+ const read=k=>{try{return JSON.parse(storage.getItem(k)||'null');}catch{return null;}};
+ const p=read(TRAVEL_PROGRESS_KEY),done=new Set(TRAVEL_LEVELS.filter(l=>Array.isArray(p?.completedLevels)&&p.completedLevels.includes(l.id)).map(l=>l.id));
+ const best={};for(const l of TRAVEL_LEVELS){const old=read(travelSaveKey(l.id))?.state;best[l.id]=Math.max(0,Number(p?.bestByLevel?.[l.id])||0,l===TRAVEL_ONE?Number(p?.bestKills)||0:0,old?.mode==='travel'&&old.levelId===l.id&&old.phase==='won'?Number(old.kills)||0:0);if(old?.mode==='travel'&&old.levelId===l.id&&old.phase==='won')done.add(l.id);}
+ if(p?.completed===true)done.add(TRAVEL_ONE.id);
+ return {completed:done.has(TRAVEL_ONE.id),bestKills:best[TRAVEL_ONE.id],completedLevels:[...done],bestByLevel:best};
 }
-export function recordTravelVictory(s,storage=globalThis.localStorage){if(s?.mode!=='travel'||s.levelId!==TRAVEL_ONE.id||s.phase!=='won')return false;const old=readTravelProgress(storage);storage.setItem(TRAVEL_PROGRESS_KEY,JSON.stringify({completed:true,bestKills:Math.max(old.bestKills,s.kills||0)}));return true;}
+export function recordTravelVictory(s,storage=globalThis.localStorage){if(s?.mode!=='travel'||!getTravelLevel(s.levelId)||s.phase!=='won')return false;const old=readTravelProgress(storage);const completedLevels=[...new Set([...old.completedLevels,s.levelId])],bestByLevel={...old.bestByLevel,[s.levelId]:Math.max(old.bestByLevel[s.levelId]||0,s.kills||0)};storage.setItem(TRAVEL_PROGRESS_KEY,JSON.stringify({completed:completedLevels.includes(TRAVEL_ONE.id),bestKills:bestByLevel[TRAVEL_ONE.id],completedLevels,bestByLevel}));return true;}
 export const GATLING_SHOT_GAP=.09; // provisional intra-burst spacing; exact 4.2 frame timing not yet measured
 export function travelDoomShot(shot,flags){const large=shot%(flags>=2?4:16)===0;return {large,damage:large?1800:300,splash:large?{damage:1800,radius:2.96}:null};}
 export function travelDoomInterval(shot,flags){return flags<1&&shot%16===0?4.5:1.5;}

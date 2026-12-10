@@ -49,8 +49,11 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
   spawn(s,row,'backup',z.x+Math.random()*60);z.summoned++;z.specialTimer=spec.summon;
   plot(s,z,'#e1a5d1');
  }
- if(spec.garg&&z.hp<z.maxHp*.55&&!z.thrown){
-  z.thrown=true;spawn(s,z.row,'imp',Math.max(BOARD.x+90,z.x-220));plot(s,z,'#f2c1aa',20);
+ if(spec.garg&&!z.thrown&&z.hp<z.maxHp*(s.mode==='travel'?.5:.55)&&(s.mode!=='travel'||z.x>=BOARD.x+6*BOARD.cw)){
+  z.thrown=true;
+  if(s.mode==='travel'){const start=z.x-1.48*BOARD.cw;spawn(s,z.row,'imp',start);const imp=s.zombies.at(-1);imp.impFlight=.65;imp.impFlightStart=start;imp.airborne=true;}
+  else spawn(s,z.row,'imp',Math.max(BOARD.x+90,z.x-220));
+  plot(s,z,'#f2c1aa',20);
  }
  if(spec.jack&&z.specialTimer<=0){
   z.hp=0;const targets=s.grid[z.row];
