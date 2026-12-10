@@ -6,7 +6,7 @@ import {drawReferenceFusion,drawArticulatedBase,REFERENCE_FUSION_IDS} from './re
 import {renderZombieAccessories} from './zombie-art.js';
 import {finishPlantArt,plantContactShadow,paintZombieSurface,paintWorldAtmosphere} from './painterly.js';
 import {drawZombieSprite} from './sprite-atlas.js';
-import {drawPlantSprite,PLANT_ATLAS_IDS,isPlantAtlasReady} from './plant-sprites.js';
+import {drawPlantSprite,PLANT_ATLAS_IDS,isPlantAtlasReady,drawStarterPlant,STARTER_ART_IDS} from './plant-sprites.js';
 import {gardenBackground} from './garden-art.js';
 import {drawFusionPlantSprite} from './fusion-sprites.js';
 import {drawDoomGatling,drawDoomShell} from './doom-art.js';
@@ -215,7 +215,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
@@ -227,7 +227,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const isChomper=icon.includes('chomper');
  const isCherry=icon.includes('cherry')&&!isChomper;
  let raster=false;
- const dedicated=drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
+ const dedicated=drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
@@ -564,7 +564,7 @@ function L_DECK_X(index){return DECK_LAYOUT.x+(index%5)*DECK_LAYOUT.columnStep;}
 export function drawScene(c,s,options){
  const B=options.BOARD;c.clearRect(0,0,1440,820);
  c.save();
- if(s?.shake)c.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);
+ if(s?.phase==='playing'&&!s.paused&&!prefersReducedMotion&&s.shake)c.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);
  if(typeof document!=='undefined'&&typeof c.drawImage==='function'){
   const night=battleLevel(s)?.map==='night';
   const density=Math.max(1,Math.min(2,(c.canvas?.width||1440)/1440));
@@ -727,14 +727,14 @@ export function drawScene(c,s,options){
    circle(c,p.x,p.y,p.size,p.color);
   }
   c.globalAlpha=1;
-  if(s.windLeft>0){
+  if(s.phase==='playing'&&s.windLeft>0){
    c.save();c.globalAlpha=Math.min(.6,s.windLeft/3);
    for(let j=0;j<12;j++){
     const y=190+j*45+(s.t*31)%42,x=((s.t*420+j*213)%1700)-150;
     line(c,[[x-95,y],[x+45,y-7],[x+125,y-7]],'#e5ffff',4);
    }c.restore();
   }
-  if(s.screenFlash>0)rect(c,0,165,1440,587,'#fff3b6'+Math.round(Math.min(1,s.screenFlash)*150).toString(16).padStart(2,'0'));
+  if(s.phase==='playing'&&!s.paused&&!prefersReducedMotion&&s.screenFlash>0)rect(c,0,165,1440,587,'#fff3b6'+Math.round(Math.min(1,s.screenFlash)*150).toString(16).padStart(2,'0'));
  }
  c.restore();
  hud(c,s,options);status(c,s);

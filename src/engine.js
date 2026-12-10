@@ -1194,4 +1194,6 @@ export function tick(s,dt){
   s.phase='won';message(s,s.mode==='travel'?'旅行机制预览完成！':level.name+'通关！获得'+rewardLabel(level,getPlant),5);
  }
  if(level){s.sun=Math.min(level.sunCap,s.sun);s.coins=Math.min(level.coinCap,s.coins);}
+ // A stopped simulation cannot decay transient screen effects.
+ if(s.phase!=='playing'){s.shake=0;s.screenFlash=0;s.windLeft=0;}
 }

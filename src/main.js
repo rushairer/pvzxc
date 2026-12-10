@@ -88,9 +88,10 @@ function start(g=null){
 function endScreen(){
  cancelDrag();
  if(!game||scene!=='playing')return;
- scene='result';refreshTravelControls();
+ scene='result';game.shake=0;game.screenFlash=0;game.windLeft=0;refreshTravelControls();
  if(game.mode==='travel'){
   try{saveTravel(game);}catch{}
+  refreshTravelControls();
   const won=game.phase==='won';
   heading.textContent=won?'旅行机制预览 · 胜利！':'旅行机制预览 · 防线失守';
   description.textContent='双旗试玩 · 不写入冒险进度，也不授予原版植物解锁。';

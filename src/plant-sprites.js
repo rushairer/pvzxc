@@ -127,3 +127,61 @@ export function drawFusionSpriteParts(c,spec,time=0){
  c.restore();
  return true;
 }
+
+// R16C: use the project's existing original HD atlas, not external game sprites.
+// Tile-space pivots are measured from the actual local illustration. Cropped
+// organs overlap at their joints; idle and event motion are provisional.
+export const STARTER_ART_IDS=Object.freeze(['pea','sun','cherry','wall','potato','chomper']);
+const starterIds=new Set(STARTER_ART_IDS);
+const clamp01=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
+export function starterPose(p={},time=0,reduced=false){
+ const t=Number.isFinite(p.age)?p.age:time,a=clamp01((p.attackFx||0)/.24),bite=clamp01((p.attackFx||0)/.3);
+ const idle=reduced?0:Math.sin(t*2.5),shoot=reduced?0:a,chew=!reduced&&p.digestTimer>0?Math.sin(t*9):0;
+ const fuse=p.id==='cherry'&&Number.isFinite(p.fuseTimer)?clamp01(1-p.fuseTimer/.7):0;
+ return {idle,shoot,bite:reduced?0:bite,chew,fuse:reduced?0:fuse,armed:p.age>=(p.armedAt??16),damage:p.maxHp>0?p.hp/p.maxHp:1,production:reduced?0:clamp01(((p.sunTimer||0)-24.4)/.6)};
+}
+function atlasPart(c,id,polygon,pivot=[0,0],dx=0,dy=0,angle=0,sx=1,sy=1){
+ const r=rectOf(id);c.save();c.translate(pivot[0]+dx,pivot[1]+dy);c.rotate(angle);c.scale(sx,sy);c.translate(-pivot[0],-pivot[1]);
+ c.beginPath();polygon.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip();c.drawImage(atlas,...r,0,0,256,256);c.restore();
+}
+const area=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+function crack(c,points){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.lineCap='round';c.lineJoin='round';c.strokeStyle='#76501c';c.lineWidth=4;c.stroke();c.strokeStyle='#e8ba6a';c.lineWidth=1.2;c.stroke();}
+export function drawStarterPlant(c,p,time=0,reduced=false){
+ const id=p?.id;if(!starterIds.has(id)||!isPlantAtlasReady()||typeof c.clip!=='function'||typeof c.drawImage!=='function')return false;
+ const q=starterPose(p,time,reduced),size=sizeFor(id),f=fitTile(id,size.width,size.height),bounds=CONTENT_BOUNDS[indexById.get(id)],k=f.scale;
+ c.save();c.translate(-f.w/2-bounds[0]*k,3-f.h-bounds[1]*k);c.scale(k,k);
+ const part=(poly,pivot,dx,dy,a,sx,sy)=>atlasPart(c,id,poly,pivot,dx,dy,a,sx,sy);
+ if(id==='pea'||id==='sun'){
+  const pea=id==='pea',seam=pea?154:177;
+  part(area(0,seam-7,256,263-seam));
+  // Head remains connected to the fixed foot and the neck. Flatten the
+  // sunflower disk toward the older gameplay silhouette, not a tall circle.
+  part(area(0,0,256,seam+7),[128,seam],q.idle*2-(pea?q.shoot*9:0),0,q.idle*.027,1+(pea?q.shoot*.065:q.production*.035),pea?1-q.shoot*.045:.87+q.production*.03);
+ }else if(id==='cherry'){
+  // Each fruit has a separate pivot at the stalk; the fork stays attached.
+  const swell=1+q.fuse*.065,tilt=q.idle*.018;
+  part(area(0,126,129,130),[85,137],0,0,-tilt,swell,swell);
+  part(area(127,126,129,130),[169,138],0,0,tilt,swell,swell);
+  part(area(0,0,256,145),[128,137],0,0,tilt*.35);
+ }else if(id==='wall'){
+  part(area(0,0,256,256));
+  if(q.damage<2/3)crack(c,[[88,62],[82,78],[91,88],[80,111],[87,139],[80,157]]);
+  if(q.damage<1/3){crack(c,[[196,127],[183,145],[194,161],[178,181],[184,205]]);crack(c,[[87,139],[109,153],[104,174]]);}
+ }else if(id==='potato'){
+  // The unarmed mine stays partly underground, with a dull metal switch.
+  if(q.armed)part(area(0,0,256,256));
+  else{
+   part(area(0,139,256,117),[128,228],0,0,0,1,.56);
+   c.save();c.translate(128,189);c.fillStyle='#827f70';c.fillRect(-5,-22,10,24);const g=c.createRadialGradient(-3,-26,1,0,-23,13);g.addColorStop(0,'#f2f4ed');g.addColorStop(1,'#747c79');c.beginPath();c.arc(0,-24,12,0,Math.PI*2);c.fillStyle=g;c.fill();c.strokeStyle='#565c57';c.lineWidth=2;c.stroke();c.restore();
+  }
+ }else{
+  // The rear purple head and plant foot stay anchored. Upper and lower
+  // jaw masks meet at the rear hinge; digestion closes the mouth in pulses.
+  if(!p.digestTimer&&!q.bite){part(area(0,0,256,256));c.restore();return true;}
+  part(area(0,172,256,84));part(area(0,0,102,182));
+  const digest=p.digestTimer>0,close=digest?.09+q.chew*.035:0,open=q.bite*.10;
+  part([[92,0],[256,0],[256,113],[169,115],[151,128],[123,134],[101,125],[92,132]],[102,121],0,0,close-open);
+  part([[92,123],[101,120],[123,128],[151,123],[169,110],[256,108],[256,186],[92,186]],[102,121],0,0,-close*.8+open*.7);
+ }
+ c.restore();return true;
+}

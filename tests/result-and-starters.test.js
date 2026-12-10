@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {newTravel,newAdventure,newGame,spawn,tick,BOARD} from '../src/engine.js';
+import {TRAVEL_ONE,ADVENTURE_ONE} from '../src/levels.js';
+import {createPlant} from '../src/model.js';
+import {starterPose,STARTER_ART_IDS} from '../src/plant-sprites.js';
+import {readFileSync} from 'node:fs';
+import {artReference} from '../src/art-audit.js';
+test('travel and adventure victory stop all persistent screen effects',()=>{for(const [s,l] of [[newTravel(),TRAVEL_ONE],[newAdventure(),ADVENTURE_ONE]]){s.tutorialStep=3;s.spawnCount=l.spawnCount;s.shake=16;s.screenFlash=1;s.windLeft=1;tick(s,.05);assert.equal(s.phase,'won');assert.deepEqual([s.shake,s.screenFlash,s.windLeft],[0,0,0]);}});
+test('travel and legacy defeat stop all persistent screen effects',()=>{for(const s of [newTravel(),newGame()]){s.spawnTimer=999;s.mowers[0]=false;s.shake=16;s.screenFlash=1;s.windLeft=1;spawn(s,0,'normal',BOARD.x-110);tick(s,.05);assert.equal(s.phase,'lost');assert.deepEqual([s.shake,s.screenFlash,s.windLeft],[0,0,0]);}});
+test('playing shake decays and renderer guards ended, paused and reduced-motion scenes',()=>{const s=newTravel();s.shake=16;tick(s,.05);assert.ok(s.shake>0&&s.shake<16);const src=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');assert.ok(src.includes("s?.phase==='playing'&&!s.paused&&!prefersReducedMotion&&s.shake"));assert.ok(src.includes("s.phase==='playing'&&!s.paused&&!prefersReducedMotion&&s.screenFlash>0"));});
+test('starter poses depend on attack, digestion, fuse, production, mine and health',()=>{const p=createPlant('pea');assert.equal(starterPose({...p,attackFx:.24}).shoot,1);assert.equal(starterPose({...p,attackFx:.24},0,true).shoot,0);const m=createPlant('potato');assert.equal(starterPose(m).armed,false);assert.equal(starterPose({...m,age:m.armedAt}).armed,true);assert.notEqual(starterPose({...createPlant('chomper'),digestTimer:5,age:.2}).chew,0);assert.equal(starterPose({...createPlant('cherry'),fuseTimer:0}).fuse,1);assert.equal(starterPose({...createPlant('sun'),sunTimer:25}).production,1);assert.equal(starterPose({...createPlant('wall'),hp:1000}).damage,.25);for(const id of STARTER_ART_IDS)assert.ok(artReference(id).url);});
