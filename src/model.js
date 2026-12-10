@@ -125,6 +125,6 @@ export function createPlant(source,parts){
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?4:Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
     summonTimer:spec.summonAlly?spec.summonAlly.interval:Infinity,
-    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,crackPhase:0,absorbedShots:0};
+    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0};
 }
 export function unlockedSeeds(){return SEEDS;}

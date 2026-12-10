@@ -5,7 +5,7 @@ import {R17_ZOMBIE_IDS} from './zombie-art-r17.js';
 import {R18_ZOMBIE_IDS} from './zombie-art-r18.js';
 const $=id=>document.getElementById(id),cards=[];
 const refs={garg:'巨人僵尸',zomboni:'雪橇车僵尸',catapult:'投篮车僵尸',zomboss:'BOSS僵王博士','pea-zombie':'豌豆射手僵尸','iron-pea-zombie':'铁桶豌豆僵尸','iron-nut-zombie':'铁桶坚果僵尸','cherry-nut-zombie':'樱桃坚果僵尸','cherry-newspaper':'樱桃读报僵尸','diamond-box':'钻石套娃僵尸','gold-box':'黄金套娃僵尸','silver-box':'白银套娃僵尸'};
-const status=id=>R18_ZOMBIE_IDS.includes(id)?'R18 独立器官 · 近似':R17_ZOMBIE_IDS.includes(id)?'R17 独立器官 · 近似':ZOMBIE_ATLAS_IDS.includes(id)?'既有图集 · 动作待核对':'旧通用身体 · 待重绘';
+const status=id=>id==='garg'?'R20 巨人专项返工 · 近似':R18_ZOMBIE_IDS.includes(id)?'R18 独立器官 · 近似':R17_ZOMBIE_IDS.includes(id)?'R17 独立器官 · 近似':ZOMBIE_ATLAS_IDS.includes(id)?'既有图集 · 动作待核对':'旧通用身体 · 待重绘';
 for(const [id,spec] of Object.entries(ZOMBIE_TYPES)){
  const a=document.createElement('article'),c=document.createElement('canvas'),d=document.createElement('div'),name=document.createElement('strong'),s=document.createElement('small');c.width=480;c.height=600;c.setAttribute('aria-label',spec.name);name.textContent=spec.name;s.textContent=id+' ｜ '+status(id);d.append(name,s);if(refs[id]){const link=document.createElement('a');link.href='https://wiki.biligame.com/pvzrh/'+refs[id];link.textContent='原版参考';link.target='_blank';link.rel='noopener noreferrer';d.append(link);}a.append(c,d);$('cards').append(a);cards.push({id,c});
 }

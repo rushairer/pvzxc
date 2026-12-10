@@ -1,7 +1,7 @@
 import {ART_ROSTER,artStatus,artCounts,artReference} from './art-audit.js';
 import {createPlant} from './model.js';
 import {paintPlant} from './render.js';
-import {isR19Art} from './plant-art-r19.js';
+import {isR19Art,isR20Art} from './plant-art-r19.js';
 const $=id=>document.getElementById(id),labels={redrawn:'R18 对照重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
 const counts=artCounts(),visible=new Set();
 $('summary').textContent='共 '+ART_ROSTER.length+' 个植物条目｜本轮重绘 '+counts.redrawn+'｜既有专属 '+counts.dedicated+'｜基础图集 '+counts.base+'｜待独立重绘 '+counts.fallback+'。尚无统一90%实机相似度证明。';
@@ -16,7 +16,7 @@ const observer=typeof IntersectionObserver==='function'?new IntersectionObserver
 function refresh(){observer?.disconnect();visible.clear();const q=$('q').value.trim().toLowerCase(),f=$('filter').value,items=ART_ROSTER.filter(p=>(f==='all'||artStatus(p.id)===f)&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
  const frag=document.createDocumentFragment();for(const p of items){
  const el=document.createElement('article'),canvas=document.createElement('canvas'),info=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small');
- el.dataset.status=artStatus(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
+ el.dataset.status=artStatus(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=isR20Art(p.id)?'R20 重点返工 · 原版逐帧待验收':isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
  if(observer)observer.observe(canvas);else{visible.add(canvas);draw(canvas);}
  }$('cards').replaceChildren(frag);$('result').textContent='当前显示 '+items.length+' 个植物。';
 }

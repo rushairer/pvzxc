@@ -1,5 +1,5 @@
 import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geometry.js';
-import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable} from './levels.js';
+import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable,readTravelProgress} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
@@ -60,6 +60,7 @@ function refreshLevelControls(visible=true){
 }
 function refreshTravelControls(visible=true){
  $('travelAction').hidden=$('travelResume').hidden=!visible;
+ $('travelAction').textContent=readTravelProgress().completed?'▶ 旅行冒险 第1关 · 已通关（重玩）':'▶ 旅行冒险 第1关（机制预览）';
  try{$('travelResume').disabled=loadTravel()?.phase!=='playing';}catch{$('travelResume').disabled=true;}
 }
 function menu(){
@@ -94,7 +95,7 @@ function endScreen(){
   refreshTravelControls();
   const won=game.phase==='won';
   heading.textContent=won?'旅行机制预览 · 胜利！':'旅行机制预览 · 防线失守';
-  description.textContent='双旗试玩 · 不写入冒险进度，也不授予原版植物解锁。';
+  description.textContent=won?(readTravelProgress().completed?'第1关通关纪录已保存。':'通关纪录写入失败，请检查浏览器存储。')+' 第2关与原版配方奖励仍在迁移中。':'可以重新挑战旅行第1关；历史冒险进度不受影响。';
   primary.textContent='▶ 冒险模式 第1关';free.hidden=true;$('legacyAction').hidden=false;$('loadAction').hidden=false;
   refreshLevelControls();overlay.classList.add('is-visible');tone(won?740:190,.22);return;
  }

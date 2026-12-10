@@ -27,21 +27,34 @@ function wheel(c,x,y,r,a,spoke=false){ell(c,x,y,r,r,g(c,x,y,r,['#66676c','#38343
 function ball(c,x,y,r){ell(c,x,y,r,r,g(c,x,y,r,['#ffc070','#c56c30','#8c4227']),'#60351f',1.6);c.beginPath();c.ellipse(x,y,r*.45,r,0,0,T);c.strokeStyle='#754222';c.lineWidth=1.5;c.stroke();line(c,[[x-r,y],[x+r,y]],'#754222',1.5);}
 function driver(c,x,y,cap,q){c.save();c.translate(x,y);shape(c,a=>{a.moveTo(-22,-68);a.quadraticCurveTo(11,-91,33,-66);a.lineTo(41,-15);a.lineTo(-7,-6);a.lineTo(-29,-35);},g(c,3,-44,62,cloth),'#303643',3);poly(c,[[-8,-69],[-17,-45],[1,-49],[6,-65]],'#9dada3','#354347',1.7);bar(c,[19,-57],[-17,-35],17,cloth);bar(c,[-17,-35],[-42,-35],10,skin);ell(c,-45,-35,9,7,g(c,-45,-35,12,skin));head(c,-8,-92,1.05,q.bite,cap);line(c,[[26,-21],[5,-15],[0,-38]],'#242e39',3);c.restore();}
 function garg(c,z,q){
- ell(c,0,7,56,12,'#263d275e',null);const a=q.step*10;
- for(const [x,dx] of [[-30,a],[32,-a]]){bar(c,[x,-70],[x+dx,-10],27,cloth);shape(c,k=>{k.moveTo(x+dx-21,-17);k.lineTo(x+dx+11,-16);k.lineTo(x+dx+19,-2);k.quadraticCurveTo(x+dx-5,9,x+dx-31,1);},g(c,x+dx,-4,30,leather),'#312d2b',3);}
- // A huge hunched torso, not a scaled normal suit. The carrier stays behind.
- if(!z.thrown){ell(c,56,-160,28,31,g(c,56,-160,35,metal),'#4d4a43',3);line(c,[[34,-153],[77,-144]],'#9b7c42',5);c.save();c.translate(53,-177);c.scale(.63,.63);imp(c,{...q,step:0});c.restore();}
- shape(c,k=>{k.moveTo(-57,-100);k.bezierCurveTo(-68,-149,-40,-182,9,-179);k.bezierCurveTo(53,-183,76,-151,71,-111);k.lineTo(55,-65);k.lineTo(19,-52);k.lineTo(-27,-61);k.lineTo(-52,-82);},g(c,8,-116,85,leather),'#302e2b',3.5);
- poly(c,[[-44,-155],[-20,-145],[-26,-131],[-4,-138],[4,-116],[-19,-101],[-48,-103]],g(c,-24,-126,42,skin),'#414c39',2);
- line(c,[[-46,-93],[-14,-80],[33,-77],[62,-90]],'#9a7c4c',7);line(c,[[-43,-93],[-11,-82],[33,-79],[58,-90]],'#d1b37b',2);
- for(const [x,y] of [[15,-149],[37,-117],[9,-63]])poly(c,[[x,y],[x+12,y+5],[x+3,y+15]],'#879379','#494638',1.5);
- c.save();c.translate(-36,-166+q.step*1.8);c.rotate(-.12+q.step*.035);c.scale(1.45,1.45);face(c,q.bite);c.restore();
- // The far hand and the thick near arm drive the telegraph pole together.
- c.save();c.translate(29,-135);c.rotate(-q.bite*1.22+q.step*.055);
- shape(c,k=>{k.moveTo(-2,-20);k.bezierCurveTo(25,-27,37,-5,30,26);k.bezierCurveTo(33,52,18,77,-1,84);k.quadraticCurveTo(-25,78,-17,51);k.lineTo(-19,15);k.quadraticCurveTo(-22,-10,-2,-20);},g(c,3,22,66,skin),'#3f5143',3.5);
- line(c,[[10,-5],[15,15],[6,37]],'#b5c096',4);line(c,[[19,39],[12,56]],'#62765e',2);line(c,[[-9,48],[-15,59]],'#455744',2);
- c.save();c.translate(-9,76);c.rotate(.12);poly(c,[[-100,-12],[70,-12],[81,8],[-105,12]],g(c,-25,0,100,['#af8756','#805534','#513926']),'#423023',3);line(c,[[-90,-4],[36,0],[66,-4]],'#c29967',2);poly(c,[[-96,-29],[-76,-30],[-76,29],[-96,30]],'#89633d','#4b3728',3);for(const y of [-22,20])ell(c,-86,y,4,4,'#aeb2a5','#484b45');c.restore();ell(c,0,74,16,17,g(c,0,74,22,skin));for(let i=0;i<3;i++)line(c,[[-11+i*8,68],[-9+i*8,81]],'#50684e',2);c.restore();
+ // Reference: the Fusion almanac's hunched Gargantuar, low asymmetric head,
+ // torn sleeveless vest, rope harness and bolted horizontal utility pole.
+ const olive=['#b1bb8d','#788866','#50634d'],shade=['#a1ae80','#657858','#3b4e3c'],vest=['#a5816c','#715047','#463936'],denim=['#8191a7','#4b566e','#30384f'];
+ ell(c,-1,7,61,12,'#263d275e',null);const a=q.step*9;
+ for(const [x,dx] of [[-30,a],[35,-a]]){shape(c,k=>{k.moveTo(x-23,-82);k.quadraticCurveTo(x+4,-85,x+23,-71);k.lineTo(x+dx+17,-15);k.lineTo(x+dx-17,-12);k.lineTo(x+dx-25,-37);},g(c,x,-51,49,denim),'#343d45',3);line(c,[[x-18,-53],[x+5,-43],[x+dx-5,-20]],'#8994a0',2);poly(c,[[x+dx-19,-16],[x+dx+17,-19],[x+dx+20,-7],[x+dx+9,3],[x+dx-37,3],[x+dx-40,-6],[x+dx-28,-16]],g(c,x+dx-10,-7,34,leather),'#372f29',3);line(c,[[x+dx-36,-5],[x+dx+14,-4]],'#a07e61',2);}
+ // Bucket and harness on the rear shoulder; imp stays in the bucket.
+ shape(c,k=>{k.moveTo(42,-185);k.quadraticCurveTo(72,-191,87,-174);k.lineTo(79,-127);k.quadraticCurveTo(52,-115,42,-133);},g(c,64,-156,37,metal),'#414b46',3);ell(c,64,-178,24,10,'#38413c','#899186',2.8);line(c,[[45,-148],[79,-139]],'#6c5b34',5);
+ if(!z.thrown){c.save();c.translate(60,-165);c.scale(.64,.64);imp(c,{...q,step:0});c.restore();}else ell(c,64,-178,19,6,'#2d3530');
+ // The shoulders rise ABOVE the head, giving a genuinely hunched outline.
+ shape(c,k=>{k.moveTo(-61,-129);k.bezierCurveTo(-42,-174,-11,-187,30,-185);k.bezierCurveTo(63,-192,78,-163,70,-121);k.quadraticCurveTo(64,-89,53,-68);k.quadraticCurveTo(12,-47,-27,-67);k.quadraticCurveTo(-55,-75,-61,-129);},g(c,0,-118,90,olive),'#35463a',3.5);
+ shape(c,k=>{k.moveTo(-43,-163);k.lineTo(-18,-181);k.lineTo(-10,-173);k.lineTo(9,-184);k.lineTo(17,-174);k.lineTo(38,-176);k.lineTo(24,-150);k.lineTo(32,-140);k.lineTo(15,-130);k.lineTo(9,-105);k.lineTo(32,-89);k.lineTo(25,-76);k.quadraticCurveTo(-12,-65,-42,-84);k.lineTo(-48,-109);k.lineTo(-59,-121);},g(c,-18,-120,72,vest),'#4d3933',3);
+ line(c,[[-41,-105],[-13,-91],[17,-93],[56,-108],[80,-140]],'#79582d',7);line(c,[[-41,-106],[-13,-92],[17,-94],[56,-109],[80,-141]],'#cb9c4f',2.5);line(c,[[-44,-126],[-15,-115],[16,-118],[63,-133],[82,-158]],'#9c7237',5);for(let i=0;i<7;i++)line(c,[[-37+i*11,-103+Math.sin(i)*5],[-35+i*11,-98+Math.sin(i)*5]],'#5d4729',1.3);
+ for(const [x,y] of [[-16,-167],[4,-153],[-29,-99]])poly(c,[[x,y],[x+9,y+3],[x+5,y+12],[x-3,y+7]],'#68775a','#4c4037',1.5);
+ // Far arm is visible beneath the cheek, with actual sleeve/hand contact.
+ bar(c,[-43,-120],[-61,-61],20,shade);ell(c,-62,-55,14,19,g(c,-62,-55,20,olive),'#3c4d3b',2.4);
+ c.save();c.translate(-45,-153+q.step*1.8);c.rotate(-.16+q.step*.025);
+ shape(c,k=>{k.moveTo(-35,4);k.quadraticCurveTo(-42,-13,-33,-24);k.bezierCurveTo(-29,-49,-10,-58,12,-48);k.bezierCurveTo(31,-43,38,-23,26,2);k.lineTo(22,21);k.quadraticCurveTo(6,35,-16,25);k.lineTo(-32,17);},g(c,-8,-13,53,olive),'#344337',3.3);
+ shape(c,k=>{k.moveTo(-34,-24);k.quadraticCurveTo(-18,-47,3,-48);k.quadraticCurveTo(19,-48,24,-37);k.quadraticCurveTo(4,-36,-4,-25);k.quadraticCurveTo(-22,-17,-34,-24);},'#62755b','#3e5040',2);for(const [x,y] of [[-25,-39],[-15,-49],[-2,-52],[12,-48]])line(c,[[x,y],[x-3,y-8],[x+2,y-9]],'#344337',2);
+ ell(c,-26,-10,9.4,11.5,'#f0eac2','#51604a',2);ell(c,4,-9,17,19,'#fff4ce','#53624a',2.4);ell(c,-28,-9,2,2.5,'#34392d',null);ell(c,0,-8,2.6,3.2,'#34392d',null);ell(c,-19,5,2.8,4.5,'#455840',null);ell(c,-10,5,2.3,3.7,'#455840',null);
+ shape(c,k=>{k.moveTo(-26,16);k.quadraticCurveTo(-4,10,17,17);k.lineTo(18,21+q.bite*7);k.quadraticCurveTo(2,25+q.bite*7,-24,22);},'#3d362d','#364538',2.4);for(let i=0;i<5;i++)poly(c,[[-23+i*7.7,15],[-17+i*7.7,15],[-18+i*7.7,20],[-23+i*7.7,20]],'#eee6c4','#6e7056',.9);line(c,[[-22,27],[-6,30],[9,28]],'#a6b48b',2);c.restore();
+ // The near shoulder/arm and pole rotate about the shoulder on actual smash.
+ c.save();c.translate(33,-145);c.rotate(-q.bite*1.10+q.step*.035);
+ shape(c,k=>{k.moveTo(-8,-27);k.bezierCurveTo(21,-38,40,-16,39,14);k.quadraticCurveTo(45,44,29,59);k.quadraticCurveTo(34,77,17,97);k.quadraticCurveTo(-6,104,-19,87);k.quadraticCurveTo(-25,70,-17,51);k.bezierCurveTo(-30,25,-33,-12,-8,-27);},g(c,-5,22,78,shade),'#394d3b',3.8);line(c,[[11,-16],[19,-1],[10,21],[13,36]],'#a1af80',3.2);line(c,[[24,29],[16,45],[22,59]],'#657e57',3);line(c,[[-19,19],[-12,34],[-15,46]],'#52674c',2.2);
+ c.save();c.translate(0,88);c.rotate(.06);shape(c,k=>{k.moveTo(-117,-12);k.lineTo(101,-11);k.lineTo(114,-3);k.lineTo(108,3);k.lineTo(115,8);k.lineTo(97,13);k.lineTo(-113,13);k.quadraticCurveTo(-121,4,-117,-12);},g(c,-4,0,110,['#b58a56','#8e5b36','#573623']),'#493124',3);for(let i=0;i<5;i++)line(c,[[-108,-7+i*3],[-48,-8+i*3],[26,-6+i*3],[91,-8+i*3]],i%2?'#674126':'#bd8c57',1.6);for(const x of [-103,-72]){poly(c,[[x-8,-32],[x+7,-34],[x+9,32],[x-8,32]],g(c,x,-10,36,['#c79762','#825434','#573b29']),'#4d3427',3);for(const y of [-23,22]){ell(c,x,y,6,5,gradBolt(c,x,y),'#474d48',1.4);line(c,[[x-2,y-2],[x+2,y+2]],'#555f5a',1);}}
+ ell(c,-88,-8,15,18,g(c,-88,-8,23,olive),'#41563e',2.5);c.restore();
+ shape(c,k=>{k.moveTo(-13,75);k.quadraticCurveTo(5,66,20,79);k.lineTo(22,100);k.quadraticCurveTo(13,112,6,104);k.quadraticCurveTo(-2,116,-10,107);k.quadraticCurveTo(-20,106,-21,96);},g(c,0,92,25,olive),'#40553e',2.8);for(const x of [-10,0,10])line(c,[[x,86],[x+1,100]],'#617751',2.4);c.restore();
 }
+function gradBolt(c,x,y){return g(c,x,y,8,['#e9e7d0','#a1aaa0','#656f69']);}
 function imp(c,q){const a=q.step*6;for(const x of [-10,10]){bar(c,[x,-26],[x+(x<0?a:-a),-4],10,cloth);ell(c,x+(x<0?a:-a)-5,-1,10,5,'#57443b');}shape(c,k=>{k.moveTo(-21,-58);k.quadraticCurveTo(0,-68,22,-54);k.lineTo(21,-26);k.lineTo(-20,-24);},g(c,0,-43,35,['#e58b73','#a23e37','#68312b']),'#5e2e2b');bar(c,[17,-49],[-22,-33],9,skin);head(c,-6,-72,.73,q.bite);}
 function vehicle(c,z,q,ice){
  ell(c,0,8,94,12,'#243b2860',null);

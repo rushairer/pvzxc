@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel,adventureFertilizerAvailable} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel,adventureFertilizerAvailable,travelTraits} from './levels.js';
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
@@ -14,7 +14,7 @@ import {drawFusionPlantSprite} from './fusion-sprites.js';
 import {drawDoomGatling,drawDoomShell} from './doom-art.js';
 import {drawR13Plant,isR13Art,isR13DensePlant} from './plant-art-r13.js';
 import {drawR14Plant,isR14Art} from './plant-art-r14.js';
-import {drawR19Plant,isR19Art,r19ShotPosition} from './plant-art-r19.js';
+import {drawR19Plant,isR19Art,r19ShotPosition,drawR20Plant,isR20Art} from './plant-art-r19.js';
 import {drawR15Plant,drawR15Payload,r15PayloadPosition,isR15Art} from './plant-art-r15.js';
 import {drawFusionV8Sprite} from './fusion-sprites8.js';
 import {drawFusionV9Sprite} from './fusion-sprites9.js';
@@ -218,7 +218,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
@@ -230,7 +230,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const isChomper=icon.includes('chomper');
  const isCherry=icon.includes('cherry')&&!isChomper;
  let raster=false;
- const dedicated=drawR19Plant(c,p,time,prefersReducedMotion)||drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
+ const dedicated=drawR20Plant(c,p,time,prefersReducedMotion)||drawR19Plant(c,p,time,prefersReducedMotion)||drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
@@ -554,6 +554,7 @@ function status(c,s){
  }
  text(c,adventure?'旗帜 '+s.flags+'/'+level.flags:'第 '+wave+' 波',909,781,18,'#f8ebc8','900');
  text(c,'击败 '+(s?.kills||0),1060,781,15,'#d5e8bd','800');
+ if(s?.mode==='travel'){text(c,travelTraits(s).join(' · '),606,744,13,'#fff1ae','800','center');}
  text(c,'金币 '+(s?.coins||0),1164,781,14,'#ffe8a0','800');
  if(s?.messageLeft>0){
   box(c,475,161,490,36,13,'#213c25e9','#a8c175',1);

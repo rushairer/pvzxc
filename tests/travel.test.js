@@ -16,9 +16,9 @@ test('travel stages change large shell cadence without changing legacy stats',()
  assert.deepEqual([1,2,3,4].map(i=>travelDoomShot(i,2).damage),[300,300,300,1800]);
  const s=newTravel();s.spawnTimer=99;s.grid[0][0]=createPlant('doom-gatling');s.grid[0][0].shotsFired=12;
  spawn(s,0,'garg',1300);
- for(let i=0;i<14;i++)tick(s,.05);
+ for(let i=0;i<20;i++)tick(s,.05);
  assert.deepEqual(s.bullets.map(b=>b.damage),[300,300,300,1800]);assert.equal(s.bullets[3].visualKind,'doom-large');
- assert.ok(s.grid[0][0].fireTimer>4.3);
+ assert.ok(s.grid[0][0].fireTimer>4.2);
 });
 test('travel save preserves shell counter and never overwrites historical slots',()=>{
  const st=store(),old=newGame();saveGame(old,'slot1',st);const previous=st.getItem('pvzxc.endless.v1.slot1');

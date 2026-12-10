@@ -64,9 +64,22 @@ export const CLASSIC_LEVEL_COUNT=45;
 export const TRAVEL_ONE=Object.freeze({...day,id:'travel-1',number:1,name:'旅行冒险 第1关（机制预览）',
  initialSun:1000,initialCoins:3000,flags:2,tutorial:false,
  deckIds:Object.freeze(['sun','wall','pea','gatling-pea','doom','doom-gatling']),
- enemies:Object.freeze(['bucket','dancer','garg']),spawnCount:14,spawnInterval:10,
+ enemies:Object.freeze(['bucket','bobsled','garg']),spawnCount:14,spawnInterval:10,
  source:'https://wiki.biligame.com/pvzrh/旅行冒险_第1关'});
 export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.levelId):s?.mode==='travel'?TRAVEL_ONE:null;}
+// Source: BWIKI travel traits, 2026-10-08. These modifiers are derived
+// from mode and flag progress, so legacy saves require no new schema.
+export const TRAVEL_TRAITS=Object.freeze(['熠熠生辉','至极手速','全息制冷']);
+export function travelTraits(s){return s?.mode!=='travel'?[]:[...TRAVEL_TRAITS,...(s.flags>=1?['枕戈待旦']:[]),...(s.flags>=2?['核能威慑']:[])];}
+export function travelSunValue(s,amount){return s?.mode==='travel'?({5:15,15:25,25:50,50:75,75:75}[amount]??amount):amount;}
+export function travelCardCooldown(s,seconds){return s?.mode==='travel'?seconds/2:seconds;}
+export function travelGloveCooldown(s,mode,seconds){return s?.mode==='travel'?(mode==='plant'?0:Math.max(0,seconds-10)):seconds;}
+export const TRAVEL_PROGRESS_KEY='pvzxc.travel.progress.v1';
+export function readTravelProgress(storage=globalThis.localStorage){
+ try{const p=JSON.parse(storage.getItem(TRAVEL_PROGRESS_KEY)||'null');const old=JSON.parse(storage.getItem('pvzxc.travel.battle.v1')||'null');return {completed:p?.completed===true||(old?.state?.mode==='travel'&&old.state.levelId===TRAVEL_ONE.id&&old.state.phase==='won'),bestKills:Math.max(0,Number(p?.bestKills)||0,old?.state?.phase==='won'?Number(old.state.kills)||0:0)};}catch{return {completed:false,bestKills:0};}
+}
+export function recordTravelVictory(s,storage=globalThis.localStorage){if(s?.mode!=='travel'||s.levelId!==TRAVEL_ONE.id||s.phase!=='won')return false;const old=readTravelProgress(storage);storage.setItem(TRAVEL_PROGRESS_KEY,JSON.stringify({completed:true,bestKills:Math.max(old.bestKills,s.kills||0)}));return true;}
+export const GATLING_SHOT_GAP=.09; // provisional intra-burst spacing; exact 4.2 frame timing not yet measured
 export function travelDoomShot(shot,flags){const large=shot%(flags>=2?4:16)===0;return {large,damage:large?1800:300,splash:large?{damage:1800,radius:2.96}:null};}
 export function travelDoomInterval(shot,flags){return flags<1&&shot%16===0?4.5:1.5;}
 export function rewardLabel(level,getPlant){return !level.reward?'无新卡牌':[level.reward].flat().map(id=>id==='glove'?'手套':id==='fertilizer'?'肥料':getPlant(id)?.name||id).join('、');}

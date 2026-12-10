@@ -59,3 +59,40 @@ export function r19ShotPosition(b){
  const d=offsets[b.artPlantId];if(!d||b.hostile||b.lob||b.reflectedPea||b.speed<=0||!Number.isFinite(b.originX))return {x:b.x,y:b.y};
  const f=clamp(1-Math.abs(b.x-b.originX)/85);return {x:b.x+d[0]*f,y:b.y+d[1]*f};
 }
+
+// R20: original organ layers, guided by visible older gameplay/card silhouettes.
+// The two gun plants deliberately share firing cadence, not identical colouring.
+export const R20_IDS=Object.freeze(['twin-sun','gatling-pea','doom-gatling','pea-nut','solar-nut']);
+export const isR20Art=id=>R20_IDS.includes(id);
+const gunMetal=['#f5e9c7','#a1a9a0','#687775','#354345'];
+const darkMetal=['#b4a1a4','#74646b','#443b43','#29262c'];
+const gunDark=['#a8b0aa','#6f756e','#474e45','#30372d'];
+const solarShell=['#fff59b','#f2cf24','#bb8e0f','#8d6313'];
+export function r20BurstPose(p={},reduced=false){const kick=reduced?0:clamp((p.attackFx||0)/.09);return {kick,barrel:((Math.max(1,p.shotsFired||1)-1)%4)};}
+function twinBloom(c){for(let i=0;i<14;i++){c.save();c.rotate(i*T/14);shape(c,q=>{q.moveTo(-7,-19);q.bezierCurveTo(-15,-31,-7,-42,0,-41);q.bezierCurveTo(11,-39,13,-30,7,-19);},grad(c,-2,-31,17,gold),'#68491c',2);line(c,q=>{q.moveTo(-4,-34);q.quadraticCurveTo(1,-39,5,-33);},'#fff0a4',1.5);c.restore();}
+ oval(c,0,0,28,24,grad(c,-6,-8,34,['#ffc96b','#d58d37','#ad6525','#78451c']),'#67411d',2.5);
+ for(let i=0;i<45;i++){const a=i*2.399,r=Math.sqrt((i+.5)/45);oval(c,Math.cos(a)*23*r,Math.sin(a)*19*r,1.15,.7,i%3?'#9e5b2675':'#ffdc987f',null,0,-.35);}
+ for(const x of [-10,10]){oval(c,x,-4,3.8,6.5,'#452618');oval(c,x-1.1,-6.4,1.35,1.8,'#fff8cf');}line(c,q=>{q.moveTo(-14,8);q.quadraticCurveTo(0,19,15,7);},'#62351c',2.6);line(c,q=>{q.moveTo(-14,6);q.lineTo(-15,10);q.moveTo(15,5);q.lineTo(16,9);},'#62351c',1.4);}
+function revisedNut(c,solar){const pal=solar?solarShell:nutPal;
+ if(solar){for(let i=0;i<15;i++){const a=i*T/15;c.save();c.translate(-5,-54);c.scale(1,.99);c.rotate(a);shape(c,q=>{q.moveTo(-7,-28);q.bezierCurveTo(-16,-46,-9,-64,-2,-65);q.bezierCurveTo(11,-67,16,-48,9,-29);},grad(c,-3,-47,27,solarShell),'#745119',2.5);line(c,q=>{q.moveTo(-3,-34);q.quadraticCurveTo(-7,-47,-3,-57);},'#a97619',1.8);c.restore();}}
+ shape(c,q=>{q.moveTo(-38,-8);q.bezierCurveTo(-51,-26,-49,-60,-32,-88);q.quadraticCurveTo(-22,-109,-7,-108);q.quadraticCurveTo(1,-112,9,-106);q.bezierCurveTo(28,-104,43,-79,44,-55);q.quadraticCurveTo(49,-37,38,-20);q.bezierCurveTo(32,-1,11,7,-7,5);q.quadraticCurveTo(-27,6,-38,-8);},grad(c,-13,-65,75,pal),'#62451e',3);
+ shape(c,q=>{q.moveTo(-27,-94);q.bezierCurveTo(-49,-65,-47,-27,-34,-11);q.quadraticCurveTo(-23,3,-13,2);q.bezierCurveTo(-30,-16,-28,-39,-26,-52);q.quadraticCurveTo(-35,-72,-27,-94);},pal[2]+'ab','#795421',1.3);
+ for(let i=0;i<60;i++){const a=i*2.399,r=Math.sqrt((i+.5)/60),x=Math.cos(a)*33*r,y=-51+Math.sin(a)*43*r,k=1.6+(i%5)*.5;line(c,q=>{q.moveTo(x-k,y);q.quadraticCurveTo(x,y+k*.8,x+k*1.3,y-.7);},pal[3]+'73',1.6);line(c,q=>{q.moveTo(x-k*.7,y-1.5);q.lineTo(x+k*.8,y-2);},pal[0]+'92',1.2);}
+ if(!solar){leaf(c,-34,-75,-2.44,.38);nutEye(c,-1,-81,8.2,10);nutEye(c,16,-85,6.5,8.1);}else{nutEye(c,-13,-68,12.5,15);nutEye(c,15,-70,12,14);line(c,q=>{q.moveTo(-6,-48);q.quadraticCurveTo(0,-44,7,-48);},'#75501f',2.1);line(c,q=>{q.moveTo(-25,-89);q.quadraticCurveTo(-21,-96,-16,-96);},'#9b711d',2);}
+}
+function gunRoot(c,doom){if(!doom){roots(c);stem(c,-3,-57);return;}const p=['#b6b1af','#878386','#5d5961','#37343a'];for(const side of [-1,1]){c.save();c.scale(side,1);shape(c,q=>{q.moveTo(0,-5);q.bezierCurveTo(14,-27,34,-25,44,-8);q.quadraticCurveTo(45,3,37,8);q.lineTo(33,2);q.quadraticCurveTo(13,12,0,-5);},grad(c,15,-12,35,p),'#383239',2.5);line(c,q=>{q.moveTo(3,-5);q.quadraticCurveTo(21,-11,34,-10);},'#62535a',2);c.restore();}line(c,q=>{q.moveTo(0,-4);q.quadraticCurveTo(-4,-28,-5,-57);},'#41363b',10);line(c,q=>{q.moveTo(-2,-6);q.quadraticCurveTo(-6,-28,-7,-57);},'#8c7d81',3);}
+function gunFace(c,doom){const p=doom?darkMetal:green,helmet=doom?darkMetal:gunDark;
+ shape(c,q=>{q.moveTo(-35,2);q.bezierCurveTo(-41,-20,-22,-35,2,-33);q.bezierCurveTo(25,-33,37,-12,30,10);q.quadraticCurveTo(19,33,-4,28);q.bezierCurveTo(-19,33,-34,18,-35,2);},grad(c,-9,-9,46,p),'#313b2e',2.6);
+ shape(c,q=>{q.moveTo(-43,-4);q.bezierCurveTo(-55,-28,-40,-54,-12,-60);q.bezierCurveTo(15,-68,36,-51,39,-30);q.quadraticCurveTo(50,-28,48,-22);q.quadraticCurveTo(37,-19,23,-21);q.quadraticCurveTo(-4,-12,-21,-8);q.quadraticCurveTo(-35,4,-43,-4);},grad(c,-16,-40,61,helmet),'#292e28',3.2);
+ shape(c,q=>{q.moveTo(-43,-6);q.quadraticCurveTo(-36,-28,-18,-28);q.quadraticCurveTo(-9,-15,-21,-8);q.quadraticCurveTo(-35,3,-43,-6);},grad(c,-30,-17,20,helmet),'#373b32',2);
+ line(c,q=>{q.moveTo(-39,-12);q.quadraticCurveTo(-6,-28,38,-30);},doom?'#96818a':'#9da493',2);oval(c,-22,-43,15,6,doom?'#ddc5c22d':'#d9e7bd40',null,0,-.42);
+ if(doom){line(c,q=>{q.moveTo(-14,-59);q.lineTo(-21,-45);q.lineTo(-9,-34);q.lineTo(-12,-25);q.moveTo(-9,-34);q.lineTo(8,-42);q.lineTo(19,-38);q.lineTo(28,-45);},'#382e34',2.5);for(const [x,y] of [[-8,-7],[9,-12]]){oval(c,x,y,5.5,8.5,'#251e24');oval(c,x+1,y,2.8,4.6,'#b83f3b');oval(c,x+1,y-1.4,1.2,1.5,'#ffb4a8');}}
+ else{dotEye(c,-5,-7,4,6.5);dotEye(c,10,-12,3.2,5);for(const [x,y] of [[-18,5],[-9,11],[3,4]])shape(c,q=>{q.moveTo(x-3,y-3);q.lineTo(x+4,y-2);q.lineTo(x+3,y+3);q.lineTo(x-3,y+2);},'#416c2f',null);}
+ line(c,q=>{q.moveTo(-34,-7);q.lineTo(-26,21);q.lineTo(-12,29);},'#303331',7);c.save();c.translate(-23,21);c.rotate(-.38);c.strokeStyle='#d0d0bf';c.lineWidth=2.6;c.strokeRect(-5,-5,10,10);c.restore();}
+function gunMuzzle(c,doom){const p=doom?darkMetal:gunMetal;oval(c,22,1,16,24,grad(c,18,-7,28,doom?darkMetal:green),'#30392b',2.6);for(const [x,y] of [[28,-13],[34,0],[28,13],[40,-2]]){shape(c,q=>{q.moveTo(x-4,y-6);q.lineTo(x+25,y-6);q.quadraticCurveTo(x+30,y,x+25,y+6);q.lineTo(x-4,y+6);},grad(c,x+4,y-5,29,p),'#363b39',1.9);line(c,q=>{q.moveTo(x,y-4);q.lineTo(x+23,y-4);},p[0],1.7);oval(c,x+26,y,5.9,6.8,grad(c,x+26,y,9,p),'#303231',1.8);oval(c,x+27,y,3.3,4.1,doom?'#371e26':'#303a38');}}
+export function drawR20Plant(c,p,time=0,reduced=false){if(!isR20Art(p?.id))return false;const q=r19Pose(p,time,reduced);c.save();
+ if(p.id==='twin-sun'){layer(c,'r20-twin-root',d=>{roots(d);stem(d,-25,-62);stem(d,25,-78);leaf(d,-16,-33,-2.84,.54);leaf(d,18,-39,-.35,.51);});for(const [x,y,a,s] of [[-25,-62,0,.79],[25,-78,.63,.87]]){const bob=reduced?0:Math.sin((p.age??time)*2.3+a);c.save();c.translate(x,y+bob*1.7);c.rotate(bob*.044);c.scale(s,s);layer(c,'r20-twin-bloom',twinBloom);c.restore();}}
+ else if(p.id==='pea-nut'||p.id==='solar-nut'){const solar=p.id==='solar-nut';layer(c,'r20-nut:'+solar+':'+q.damage,d=>{revisedNut(d,solar);splitShell(d,q.damage);});if(!solar){c.save();c.translate(-q.recoil*.6,0);layer(c,'r20-nut-gun',nutMuzzle);c.restore();}}
+ else{const doom=p.id==='doom-gatling',b=r20BurstPose(p,reduced);layer(c,'r20-gun-root:'+doom,d=>gunRoot(d,doom));c.save();c.translate(-7,-58+q.idle*1.2);c.rotate(q.idle*.025);layer(c,'r20-gun-head:'+doom,d=>gunFace(d,doom));c.translate(-b.kick*3,0);layer(c,'r20-gun-muzzle:'+doom,d=>gunMuzzle(d,doom));if(b.kick>.65){const [x,y]=[[54,-13],[60,0],[54,13],[66,-2]][b.barrel];oval(c,x,y,4,4,doom?'#e8786466':'#e1f69b66');}c.restore();}
+ c.restore();return true;}
+export const R20_REFERENCE=Object.freeze(Object.fromEntries(R20_IDS.map((id,i)=>[id,{url:'https://wiki.biligame.com/pvzrh/'+['双子向日葵','机枪射手','毁灭菇机枪射手','坚果射手','阳光坚果'][i],note:'R20 原创器官细化；依据公开参考图与角色图鉴，4.2逐帧与90%相似度未验收'}])));

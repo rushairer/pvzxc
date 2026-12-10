@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE,recordTravelVictory,readTravelProgress} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,newTravel,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
@@ -34,6 +34,8 @@ function worldPlant(p){
    base.platformHp=number(p.platformHp,spec.hp,1,maxHp);
   }
  }
+ base.burstRemaining=['gatling-pea','doom-gatling'].includes(base.id)?integer(p.burstRemaining,0,0,3):0;
+ base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
  base.hp=number(p.hp,base.hp,1,base.maxHp);
  // Advanced fusion shields can exceed the classic pumpkin's 4000 HP.
  // Retain the legitimate maximum while rejecting implausible/corrupt values.
@@ -165,6 +167,7 @@ export function restoreSnapshot(snapshot){
   plant:number(raw.gloveCooldown?.plant,0,0,10),
   zombie:number(raw.gloveCooldown?.zombie,0,0,30)
  };
+ if(travel)s.gloveCooldown.plant=0;
  s.glovePickup=null; // pending click sequences must be restarted after loading
  s.record=integer(raw.record,s.wave,0);s.solved=new Set((Array.isArray(raw.solved)?raw.solved:[]).filter(x=>RECIPES.some(r=>r.id===x)));
  s.phase=raw.phase==='lost'?'lost':(adventure||travel)&&raw.phase==='won'?'won':'playing';s.paused=false;s.hover=null;
@@ -213,7 +216,9 @@ export function loadAdventure(storage=globalThis.localStorage,id=ADVENTURE_ONE.i
 export const TRAVEL_SAVE_KEY='pvzxc.travel.battle.v1';
 export function saveTravel(s,storage=globalThis.localStorage){
  if(s?.mode!=='travel'||s.levelId!==TRAVEL_ONE.id)throw new Error('无效旅行存档');
- const snapshot=makeSnapshot(s);storage.setItem(TRAVEL_SAVE_KEY,JSON.stringify(snapshot));return snapshot;
+ // Preserve a previously completed R19 battle before replacing its active slot.
+ const prior=readTravelProgress(storage);if(prior.completed)recordTravelVictory({mode:'travel',levelId:TRAVEL_ONE.id,phase:'won',kills:prior.bestKills},storage);
+ const snapshot=makeSnapshot(s);storage.setItem(TRAVEL_SAVE_KEY,JSON.stringify(snapshot));if(s.phase==='won')recordTravelVictory(s,storage);return snapshot;
 }
 export function loadTravel(storage=globalThis.localStorage){
  const raw=storage.getItem(TRAVEL_SAVE_KEY);if(!raw)return null;
