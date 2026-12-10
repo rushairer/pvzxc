@@ -3,6 +3,7 @@ import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,newTravel,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
 import {denseTravel,TRAVEL_RECIPE_IDS} from './travel-r21.js';
+import {shellType,magneticShell} from './r26-fields.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed} from './zomboni-motion.js';
 
 export const SAVE_VERSION=1;
@@ -42,8 +43,10 @@ function worldPlant(p){
  base.hp=number(p.hp,base.hp,1,base.maxHp);
  // Advanced fusion shields can exceed the classic pumpkin's 4000 HP.
  // Retain the legitimate maximum while rejecting implausible/corrupt values.
- base.cover=number(p.cover,0,0,Math.max(4000,getPlant(p.id)?.coverOnPlant||0));
- if(base.pumpkinShell&&base.cover>0&&p.shellPlantId==='garlic-pumpkin')base.shellPlantId=p.shellPlantId;
+ base.cover=number(p.cover,0,0,Math.max(4000,getPlant(p.id)?.coverOnPlant||0,shellType(p.shellPlantId)?getPlant(p.shellPlantId)?.hp||0:0));
+ if(base.pumpkinShell&&base.cover>0&&shellType(p.shellPlantId))base.shellPlantId=p.shellPlantId;
+ if(magneticShell(base.id)||magneticShell(base.shellPlantId))base.magneticTimer=number(p.magneticTimer,6,0,6);
+ base.magneticShield=number(p.magneticShield,0,0,1e7);base.ultimateTimer=number(p.ultimateTimer,0,0,7.5);base.umbrellaTimer=number(p.umbrellaTimer,0,0,1);
  return base;
 }
 function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
@@ -92,9 +95,9 @@ export function makeSnapshot(s,now=Date.now()){
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
   ...(s.mode==='adventure'||s.mode==='travel'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
   ...(adventureFertilizerAvailable(s)?{fertilizerCount:s.fertilizerCount,fertilizerTimer:s.fertilizerTimer}:{}),
-  ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks}:{}),
+  ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,magicDrones:s.magicDrones||[]}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
-  t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,
+  t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
@@ -134,6 +137,8 @@ export function restoreSnapshot(snapshot){
   const owner=s.grid[b.hitSun.row]?.[b.hitSun.col];
   b.hitSun=owner?{owner,row:b.hitSun.row,col:b.hitSun.col,each:integer(b.hitSun.each,3,1,50)}:null;
  }
+ for(const b of s.bullets)if(b.magicSource&&(!travel||!Number.isInteger(b.magicSource.row)||!Number.isInteger(b.magicSource.col)||b.magicSource.row<0||b.magicSource.row>=board.rows||b.magicSource.col<0||b.magicSource.col>=board.cols))delete b.magicSource;
+ if(travel)s.magicDrones=(Array.isArray(raw.magicDrones)?raw.magicDrones:[]).slice(0,24).filter(d=>d&&Number.isInteger(d.row)&&d.row>=0&&d.row<board.rows&&Number.isInteger(d.col)&&d.col>=0&&d.col<board.cols).map(d=>({row:d.row,col:d.col,remaining:integer(d.remaining,0,0,60),timer:number(d.timer,.05,0,.05)})).filter(d=>d.remaining>0);
  s.suns=(Array.isArray(raw.suns)?raw.suns:[]).slice(0,200).map(asObject);
  s.mowers=Array.isArray(raw.mowers)&&raw.mowers.length===board.rows?raw.mowers.map(Boolean):Array(board.rows).fill(true);
  s.craters=(Array.isArray(raw.craters)?raw.craters:[]).slice(0,board.rows*board.cols).map(asObject).filter(c=>number(c.life,0)>0);
@@ -154,7 +159,7 @@ export function restoreSnapshot(snapshot){
  const cooldowns=asObject(raw.cooldowns);
  s.cooldowns=Object.fromEntries(Object.entries(cooldowns).filter(([id])=>!!getPlant(id))
    .map(([id,value])=>[id,number(value,0,0,120)]));
- s.sun=number(raw.sun,500,0,1e9);s.t=number(raw.t,0,0,1e9);
+ s.fogClear=number(raw.fogClear,0,0,30);s.sun=number(raw.sun,500,0,1e9);s.t=number(raw.t,0,0,1e9);
  s.kills=integer(raw.kills);s.spawnCount=integer(raw.spawnCount);
  s.spawnTimer=number(raw.spawnTimer,4,-1,50);s.skyTimer=number(raw.skyTimer,8,-1,30);
  s.wave=integer(raw.wave,1,1,1e7);s.waveClock=number(raw.waveClock,0,0,3600);

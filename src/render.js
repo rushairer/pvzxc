@@ -10,6 +10,7 @@ import {finishPlantArt,plantContactShadow,paintZombieSurface,paintWorldAtmospher
 import {drawZombieSprite} from './sprite-atlas.js';
 import {drawPlantSprite,PLANT_ATLAS_IDS,isPlantAtlasReady,drawStarterPlant,STARTER_ART_IDS} from './plant-sprites.js';
 import {gardenBackground} from './garden-art.js';
+import {fogVisible,magneticShell} from './r26-fields.js';
 import {drawFusionPlantSprite} from './fusion-sprites.js';
 import {drawDoomGatling,drawDoomShell} from './doom-art.js';
 import {drawR13Plant,isR13Art,isR13DensePlant} from './plant-art-r13.js';
@@ -573,16 +574,16 @@ export function drawScene(c,s,options){
  c.save();
  if(s?.phase==='playing'&&!s.paused&&!prefersReducedMotion&&s.shake)c.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);
  if(typeof document!=='undefined'&&typeof c.drawImage==='function'){
-  const night=battleLevel(s)?.map==='night';
+  const night=['night','fog'].includes(battleLevel(s)?.map);
   const density=Math.max(1,Math.min(2,(c.canvas?.width||1440)/1440));
-  const key=[B.x,B.y,B.rows,B.cols,B.cw,B.ch,night?'night':'day',density].join(':');
+  const key=[B.x,B.y,B.rows,B.cols,B.cw,B.ch,night?'night':'day',B.terrain||'',density].join(':');
   if(!cachedLawns.has(key)){
    const layer=document.createElement('canvas');layer.width=Math.round(1440*density);layer.height=Math.round(820*density);
    const buffer=layer.getContext('2d');buffer.setTransform(density,0,0,density,0,0);
    gardenBackground(buffer,B,night);if(cachedLawns.size>=6)cachedLawns.delete(cachedLawns.keys().next().value);cachedLawns.set(key,layer);
   }
   c.drawImage(cachedLawns.get(key),0,0,1440,820);
- }else gardenBackground(c,B,battleLevel(s)?.map==='night');
+ }else gardenBackground(c,B,['night','fog'].includes(battleLevel(s)?.map));
  for(let r=0;r<B.rows;r++)if(!s||s.mowers[r])mower(c,B.x-45,B.y+(r+.72)*B.ch);
  if(s){
   for(const grave of s.graves||[]){
@@ -636,7 +637,7 @@ export function drawScene(c,s,options){
    paintPlant(c,{...p,spec},x,y-(support?8:0),plantScale,s.t);c.restore();
    if(p.cover>0){
     c.save();c.globalAlpha=.56;
-    drawPumpkinCover(c,x,y,p.cover);c.restore();
+    drawPumpkinCover(c,x,y,p.cover);if(magneticShell(p.shellPlantId)){c.strokeStyle=p.shellPlantId==='travel-omni-pumpkin'?'#9fb8c4':'#b5a399';c.lineWidth=6;c.beginPath();c.ellipse(x,y-22,47,30,0,0,TAU);c.stroke();}c.restore();
     text(c,p.pumpkinShell&&p.shellPlantId==='garlic-pumpkin'?'蒜':'🛡',x+35,y-30,18,'#fff3ca','900','center');
    }
    if(p.hp<p.maxHp){
@@ -659,7 +660,7 @@ export function drawScene(c,s,options){
     c.save();c.translate(p.x,p.y-52*Math.max(0,1-Math.abs(p.x-(p.originX??p.x))/85));c.rotate(p.x*.075);oval(c,0,0,13,15,'#744c2a');oval(c,-1,-1,11,13,'#d1a16a');oval(c,-4,-5,5,6,'#f4d59b');
     line(c,[[-4,-12],[2,-6],[-2,1],[4,11]],'#926236',2);c.restore();continue;
    }
-   if(p.visualKind==='doom'||p.visualKind==='doom-large'){drawDoomShell(c,p);continue;}
+   if(p.visualKind==='doom'||p.visualKind==='doom-large'){drawDoomShell(c,{...p,...r19ShotPosition(p)});continue;}
    if(p.hostile){
     c.save();c.translate(p.x,p.y);
     if(p.cherry){oval(c,0,0,13,12,'#692c31');oval(c,0,-1,11,10,'#d44342');oval(c,-4,-4,4,3,'#ffb59a');line(c,[[0,-10],[4,-17],[9,-18]],'#52733c',3);}
@@ -728,6 +729,8 @@ export function drawScene(c,s,options){
     c.beginPath();c.ellipse(0,0,nut?10:8.5,nut?12:8,0,0,TAU);c.fillStyle=g;c.fill();c.strokeStyle=ice?'#255f8d':fire?'#b84d20':nut?'#694427':sun?'#9c691c':'#305f21';c.lineWidth=1.1;c.stroke();c.restore();
    }
   }
+  if(battleLevel(s)?.map==='fog'&&!(s.fogClear>0)){c.save();c.beginPath();for(let r=0;r<B.rows;r++)for(let k=5;k<B.cols;k++)if(!fogVisible(s,r,k,options.getPlant))c.rect(B.x+k*B.cw,B.y+r*B.ch,B.cw,B.ch);c.clip();const fog=c.createLinearGradient(B.x+5*B.cw,0,B.x+B.w,0);fog.addColorStop(0,'#bdced150');fog.addColorStop(.5,'#b8cbcfaa');fog.addColorStop(1,'#c3d5daee');c.fillStyle=fog;c.fillRect(B.x,B.y,B.w,B.h);c.restore();}
+  for(const d of s.magicDrones||[]){const x=B.x+(d.col+.5)*B.cw-32,y=B.y+(d.row+.55)*B.ch-34;oval(c,x,y,13,9,'#c2a4ec');oval(c,x+7,y,5,5,'#6f488d');oval(c,x-4,y-3,4,2,'#f6defd');}
   for(const u of s.suns)paintSun(c,u);
   // Day/night lighting is baked into the static garden, no full-field blend each frame.
   for(const p of s.effects){

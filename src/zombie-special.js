@@ -1,4 +1,5 @@
 import {CLASSIC_ZOMBIES} from './classic.js';
+import {omni} from './r26-fields.js';
 const rand=(arr)=>arr[Math.floor(Math.random()*arr.length)];
 function plot(s,z,color,count=8){
  for(let i=0;i<count;i++){
@@ -40,7 +41,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
  }
  // Diggers travel beneath plants until near home, then turn around.
  if(spec.digger){
-  if(!z.returning&&z.x<BOARD.x+60){z.returning=true;z.x+=40;z.y-=8;z.airborne=false;plot(s,z,'#a9ad9d');}
+  if(!z.returning&&(z.x<BOARD.x+60||omni(nearby))){z.returning=true;z.x+=40;z.y-=8;z.airborne=false;plot(s,z,'#a9ad9d');}
   if(!z.returning){z.x-=z.speed*1.3*dt;return true;}
   z.speed=-Math.abs(z.speed);
  }
@@ -58,7 +59,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
  if(spec.jack&&z.specialTimer<=0){
   z.hp=0;const targets=s.grid[z.row];
   for(let c=0;c<BOARD.cols;c++){
-   const p=targets[c];if(p&&Math.abs(BOARD.x+(c+.5)*BOARD.cw-z.x)<BOARD.cw*1.5)damagePlantFromSpecial(s,z.row,c,1800,true);
+   const p=targets[c];if(p&&!omni(p)&&Math.abs(BOARD.x+(c+.5)*BOARD.cw-z.x)<BOARD.cw*1.5)damagePlantFromSpecial(s,z.row,c,1800,true);
   }
   for(const other of s.zombies)if(other.id!==z.id&&Math.hypot(other.x-z.x,(other.row-z.row)*110)<160)other.hp-=500;
   s.shake=11;plot(s,z,'#ff9d50',32);return true;
@@ -98,7 +99,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
      if(nearby.pumpkinShell&&nearby.cover>0){
       nearby.cover=0;nearby.pumpkinShell=false;nearby.hurtFx=.26;
       plot(s,z,'#ffac5d',12);
-     }else if(['spikeweed','spikerock','spikerock-upgrade'].includes(nearby.id)){
+     }else if(['spikeweed','spikerock','spikerock-upgrade','travel-ice-rock','travel-fire-rock','travel-steel-rock'].includes(nearby.id)){
       // Confirmed base spikeweed and spikerock tire-puncture rule.
       // Other spike fusions need individual verification.
       damagePlantFromSpecial(s,z.row,col,50,true);

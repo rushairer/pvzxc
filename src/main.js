@@ -59,7 +59,7 @@ function refreshLevelControls(visible=true){
   try{resume.disabled=!allowed||loadAdventure(undefined,level.id)?.phase!=='playing';}catch{resume.disabled=true;}
  }
 }
-const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive'],['travelSix','travelResumeSix']];
+const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive'],['travelSix','travelResumeSix'],['travelSeven','travelResumeSeven'],['travelEight','travelResumeEight'],['travelNine','travelResumeNine'],['travelTen','travelResumeTen']];
 function refreshTravelControls(visible=true){const p=readTravelProgress();for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_LEVELS[i],allowed=canStartTravel(l.id,p);$(a).hidden=$(b).hidden=!visible;$(a).disabled=!allowed;$(a).textContent=allowed?'▶ 旅行第'+l.number+'关'+(p.completedLevels.includes(l.id)?' · 已通关':' · 选卡'):'旅行第'+l.number+'关 · 未解锁';try{$(b).disabled=!allowed||loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}}
 
 function menu(){
@@ -278,14 +278,14 @@ $('toMenu').addEventListener('click',menu);
 for(const recipe of RECIPES){
  const card=document.createElement('article');card.className='recipe';
  const label=document.createElement('strong');
- label.textContent=recipe.inputs.map(id=>getPlant(id)?.name||id).join(' + ')+' → '+recipe.name;
+ label.textContent=recipe.inputs?recipe.inputs.map(id=>getPlant(id)?.name||id).join(' + ')+' → '+recipe.name:recipe.name+'（关卡专用卡）';
  if(recipe.id==='gatling-pea')label.textContent+=' / 裂荚射手 + 豌豆射手';
  const detail=document.createElement('small');detail.textContent=recipe.desc;
  if(recipe.approximate){const flag=document.createElement('span');flag.className='approx-flag';flag.textContent='近似';label.append(' ',flag);}
  card.dataset.search=[recipe.name,recipe.desc,...recipe.inputs.map(id=>getPlant(id)?.name||id)].join(' ').toLocaleLowerCase('zh-CN');
  card.append(label,detail);recipeGrid.append(card);
 }
-for(const recipe of TRAVEL_VARIANTS){const card=document.createElement('article'),label=document.createElement('strong'),detail=document.createElement('small');card.className='recipe';label.textContent=recipe.inputs.map(id=>getPlant(id)?.name||id).join(' + ')+' → '+recipe.name;detail.textContent=recipe.desc;card.dataset.search=(label.textContent+' '+detail.textContent).toLocaleLowerCase('zh-CN');card.append(label,detail);$('travelRecipeGrid').append(card);}
+for(const recipe of TRAVEL_VARIANTS){const card=document.createElement('article'),label=document.createElement('strong'),detail=document.createElement('small');card.className='recipe';label.textContent=recipe.inputs?recipe.inputs.map(id=>getPlant(id)?.name||id).join(' + ')+' → '+recipe.name:recipe.name+'（关卡专用卡）';detail.textContent=recipe.desc;card.dataset.search=(label.textContent+' '+detail.textContent).toLocaleLowerCase('zh-CN');card.append(label,detail);$('travelRecipeGrid').append(card);}
 $('recipeCount').textContent=RECIPES.length+' 条（另有 '+TRAVEL_VARIANTS.length+' 条旅行专项）';
 $('recipeSearch').addEventListener('input',()=>{
  const term=$('recipeSearch').value.trim().toLocaleLowerCase('zh-CN');
@@ -346,7 +346,7 @@ function canvasAction(x,y,options={}){
  const {row,col}=cell;
  if(game.tool==='fertilizer'){if(applyFertilizer(game,row,col))tone(790);return;}
  if(game.tool==='glove')return;
- if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>p.id==='travel-solar-emperor')||cell;if(activateTravelPlant(game,target.row,target.col))tone(620);}
+ if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>['travel-solar-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activateTravelPlant(game,target.row,target.col))tone(620);}
 }
 // Mouse and pen use Pointer Events; fingers use native non-passive Touch
 // Events. WebKit can begin browser scrolling before pointermove fires,
