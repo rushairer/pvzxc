@@ -41,7 +41,8 @@ test('recipe identity selects the same visual for direct and fused plants',()=>{
 test('shared paint path prioritizes dedicated art before atlas and suppresses overlays',()=>{
  const source=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
  assert.ok(source.includes('const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite'));
- assert.ok(source.includes('if(p.parts?.length>1&&!dedicated&&!drawFusionSpriteParts'));
+ assert.ok(!source.includes('drawFusionSpriteParts(c,p,time)'));
+ assert.ok(source.includes("!dedicated)text(c,'近似'"));
 });
 
 test('base sunflower and peashooter render independent vectors without changing fusion dispatch',()=>{

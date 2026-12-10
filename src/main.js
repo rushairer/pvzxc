@@ -1,11 +1,11 @@
 import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geometry.js';
 import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
-import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove} from './engine.js';
+import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
 import {installTouchScrollGuard} from './touch-scroll.js?v=mobile-r3';
-import {saveGame,loadGame,listSaves,deleteSave,saveAdventure,loadAdventure} from './save.js';
+import {saveGame,loadGame,listSaves,deleteSave,saveAdventure,loadAdventure,saveTravel,loadTravel} from './save.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
@@ -58,14 +58,18 @@ function refreshLevelControls(visible=true){
   try{resume.disabled=!allowed||loadAdventure(undefined,level.id)?.phase!=='playing';}catch{resume.disabled=true;}
  }
 }
+function refreshTravelControls(visible=true){
+ $('travelAction').hidden=$('travelResume').hidden=!visible;
+ try{$('travelResume').disabled=loadTravel()?.phase!=='playing';}catch{$('travelResume').disabled=true;}
+}
 function menu(){
  cancelDrag();
- if(game&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else saveGame(game,'auto');}catch{}
+ if(game&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else if(game.mode==='travel')saveTravel(game);else saveGame(game,'auto');}catch{}
  scene='menu';game=null;
  heading.textContent='植物大战僵尸 新刺版';
  const progress=readAdventureProgress();
  description.textContent='经典冒险 · 已实装 '+ADVENTURE_LEVELS.length+'/'+CLASSIC_LEVEL_COUNT+' 关 · 已通关 '+progress.completedLevels.length+' 关。波次仍为迁移预览，旧存档保留。';
- refreshLevelControls();
+ refreshLevelControls();refreshTravelControls();
  primary.textContent='▶ 冒险模式 第1关';secondary.textContent='✦ 融合图鉴';
  $('legacyAction').hidden=false;$('adventureResume').hidden=false;
  try{$('adventureResume').disabled=loadAdventure()?.phase!=='playing';}catch{$('adventureResume').disabled=true;}
@@ -77,14 +81,22 @@ function start(g=null){
  cancelDrag();game=g||newGame(deckChoice);game.paused=false;game.selected=null;game.dragPreview=null;
  scene='playing';autosaveElapsed=0;
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
- free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);
- notify(game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
+ free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);
+ notify(game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':game.mode==='travel'?'旅行冒险第1关 · 机制预览':g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
  tone(g?740:610);
 }
 function endScreen(){
  cancelDrag();
  if(!game||scene!=='playing')return;
- scene='result';
+ scene='result';refreshTravelControls();
+ if(game.mode==='travel'){
+  try{saveTravel(game);}catch{}
+  const won=game.phase==='won';
+  heading.textContent=won?'旅行机制预览 · 胜利！':'旅行机制预览 · 防线失守';
+  description.textContent='双旗试玩 · 不写入冒险进度，也不授予原版植物解锁。';
+  primary.textContent='▶ 冒险模式 第1关';free.hidden=true;$('legacyAction').hidden=false;$('loadAction').hidden=false;
+  refreshLevelControls();overlay.classList.add('is-visible');tone(won?740:190,.22);return;
+ }
  if(game.mode==='adventure'){
   const won=game.phase==='won';let saved=false;
   if(won)try{saved=recordAdventureVictory(game);saveAdventure(game);}catch{}
@@ -93,7 +105,7 @@ function endScreen(){
   heading.textContent=level.name+(won?' · 胜利！':' · 防线失守');
   description.textContent=won?'获得'+rewardLabel(level,getPlant)+'。'+(saved?'通关进度已保存。':'进度写入失败，请检查本地存储。'):'可以重新挑战本关。';
   primary.textContent='▶ 冒险模式 第1关';free.hidden=true;$('legacyAction').hidden=false;$('adventureResume').hidden=true;$('loadAction').hidden=false;
-  refreshLevelControls();
+  refreshLevelControls();refreshTravelControls();
   overlay.classList.add('is-visible');tone(won?740:190,.22);return;
  }
  heading.textContent='第 '+game.wave+' 波 · 防线失守';
@@ -113,7 +125,7 @@ function closeGuide(){
 function saveMessage(message){$('saveMessage').textContent=message;notify(message);}
 function writeSave(slot){
  if(!game||game.phase!=='playing'){saveMessage('需要先开始一局进行中的游戏');return;}
- try{if(game.mode==='adventure'){saveAdventure(game);tone(810);saveMessage('冒险战场已保存');return;}saveGame(game,slot);tone(810);saveMessage('已保存 '+slotName(slot)+'：第 '+game.wave+' 波');renderSlots();}
+ try{if(game.mode==='adventure'){saveAdventure(game);tone(810);saveMessage('冒险战场已保存');return;}if(game.mode==='travel'){saveTravel(game);tone(810);saveMessage('旅行战场已保存');return;}saveGame(game,slot);tone(810);saveMessage('已保存 '+slotName(slot)+'：第 '+game.wave+' 波');renderSlots();}
  catch(e){saveMessage('保存失败：'+e.message);}
 }
 function readSave(slot){
@@ -219,7 +231,7 @@ function renderSlots(){
   details.append(label,meta);
   const actions=document.createElement('div');actions.className='save-slot-actions';
   function action(text,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.addEventListener('click',fn);actions.append(b);}
-  action('保存',()=>writeSave(slot.slot),!game||game.phase!=='playing'||game.mode==='adventure');
+  action('保存',()=>writeSave(slot.slot),!game||game.phase!=='playing'||game.mode!=='endless');
   action('读取',()=>readSave(slot.slot),!slot.exists);
   action('删除',()=>{if(!window.confirm('确定删除 '+slotName(slot.slot)+' 吗？此操作不可撤销。'))return;
    try{deleteSave(slot.slot);renderSlots();saveMessage('已删除 '+slotName(slot.slot));updateResume();}catch(e){saveMessage(e.message);}},!slot.exists);
@@ -248,6 +260,12 @@ function startLevel(id){
  start(newAdventure(id));
 }
 primary.addEventListener('click',()=>startLevel(ADVENTURE_ONE.id));
+$('travelAction').addEventListener('click',()=>{
+ try{if(loadTravel()?.phase==='playing'&&!window.confirm('旅行已有存档，确定重新开始？'))return;}
+ catch{notify('旅行存档无法读取，请先备份浏览器数据。');return;}
+ start(newTravel());
+});
+$('travelResume').addEventListener('click',()=>{try{const s=loadTravel();if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
 for(const [i,[startId,resumeId]] of levelControls.entries()){
  const id=ADVENTURE_LEVELS[i+1].id;
  $(startId).addEventListener('click',()=>startLevel(id));
@@ -434,7 +452,7 @@ document.addEventListener('keydown',ev=>{
 });
 function autosave(){
  if(!game||scene!=='playing'||game.phase!=='playing')return;
- try{if(game.mode==='adventure'){saveAdventure(game);notify('冒险战场自动存档已更新');}else{saveGame(game,'auto');notify('自动存档已更新 · 第 '+game.wave+' 波');}}catch(e){notify('自动存档失败：'+e.message);}
+ try{if(game.mode==='adventure'){saveAdventure(game);notify('冒险战场自动存档已更新');}else if(game.mode==='travel'){saveTravel(game);notify('旅行战场自动存档已更新');}else{saveGame(game,'auto');notify('自动存档已更新 · 第 '+game.wave+' 波');}}catch(e){notify('自动存档失败：'+e.message);}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){cancelDrag();autosave();}});
 window.addEventListener('pagehide',autosave);

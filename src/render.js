@@ -1,13 +1,12 @@
-import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel} from './levels.js';
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
-import {paintFusionArt} from './fusion-art.js';
 import {drawReferenceFusion,drawArticulatedBase} from './reference-fusion-art.js';
 import {renderZombieAccessories} from './zombie-art.js';
 import {finishPlantArt,plantContactShadow,paintZombieSurface,paintWorldAtmosphere} from './painterly.js';
 import {drawZombieSprite} from './sprite-atlas.js';
-import {drawPlantSprite,drawFusionSpriteParts} from './plant-sprites.js';
+import {drawPlantSprite} from './plant-sprites.js';
 import {drawFusionPlantSprite} from './fusion-sprites.js';
 import {drawFusionV8Sprite} from './fusion-sprites8.js';
 import {drawFusionV9Sprite} from './fusion-sprites9.js';
@@ -289,14 +288,15 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  highlightPlant(c,icon,bob);
  }
  if(p.stacks>1)text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
- if(p.parts?.length>1&&!dedicated&&!drawFusionSpriteParts(c,p,time))paintFusionArt(c,p,time);
+ // Never attach ingredient miniatures or connecting lines. Unfinished bodies are visibly provisional.
+ if((p.parts?.length>1||p.inputs?.length>1||p.spec?.inputs?.length>1)&&!dedicated)text(c,'近似',0,-5,12,'#fff4d6','800','center');
  if(!raster&&!dedicated)finishPlantArt(c,{...p,...(getPlantForArt(p)||{})},time);
  if(hurt>0){
   c.save();c.globalCompositeOperation='screen';
   oval(c,0,-63,43,51,'rgba(255,137,108,'+Math.min(.46,hurt*1.7)+')');
   c.restore();
  }
- if(attack>0&&!['melon-kernel','corn-taco','repeater','split-pea','gatling-pea'].includes(p.id)){
+ if(attack>0&&!dedicated&&!['melon-kernel','corn-taco','repeater','split-pea','gatling-pea'].includes(p.id)){
   c.save();c.globalCompositeOperation='screen';
   oval(c,31,-71,9+attack*15,11+attack*15,'rgba(255,245,168,'+Math.min(.45,attack*1.55)+')');
   c.restore();
@@ -525,14 +525,14 @@ function hud(c,s,options){
  text(c,s?.paused?'▶ 继续':'Ⅱ 暂停',1166,68,21,'#f8ebc8','900','center');
  text(c,'SPACE',1166,105,12,'#e0eac8','800','center');
  box(c,1252,30,157,100,9,'#304d37','#7d9c68',2);
- text(c,s?.mode==='adventure'?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,59,16,'#fff1c5','900','center');
+ text(c,battleLevel(s)?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,59,16,'#fff1c5','900','center');
  text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,95,14,'#cce1bb','750','center');
 }
 function status(c,s){
  box(c,176,754,1076,54,10,'#182d1ee6','#87a666',2);
- const adventure=s?.mode==='adventure',level=adventure?getAdventureLevel(s.levelId):null;
+ const level=battleLevel(s),adventure=!!level;
  const wave=s?.wave||1,duration=34,progress=adventure?Math.min(1,s.spawnCount/level.spawnCount):s?Math.min(1,(s.t%duration)/duration):0;
- text(c,adventure?'冒险 第'+level.number+'关':'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
+ text(c,adventure?(s.mode==='travel'?'旅行 第1关':'冒险 第'+level.number+'关'):'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
  box(c,333,775,547,16,7,'#0f2217');
  box(c,336,778,Math.max(0,541*progress),10,4,'#eebd59');
  for(let k=1;k<=(adventure?level.flags:5);k++){
@@ -558,11 +558,12 @@ export function drawScene(c,s,options){
  c.save();
  if(s?.shake)c.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);
  if(typeof document!=='undefined'&&typeof c.drawImage==='function'){
-  const key=[B.x,B.y,B.rows,B.cols,B.cw,B.ch].join(':');
+  const night=battleLevel(s)?.map==='night';
+  const key=[B.x,B.y,B.rows,B.cols,B.cw,B.ch,night?'night':'day'].join(':');
   if(!cachedLawns.has(key)){
    const layer=document.createElement('canvas');layer.width=2880;layer.height=1640;
    const buffer=layer.getContext('2d');buffer.setTransform(2,0,0,2,0,0);
-   background(buffer,B);cachedLawns.set(key,layer);
+   background(buffer,B);if(night)rect(buffer,0,158,1440,595,'#17375766');cachedLawns.set(key,layer);
   }
   c.drawImage(cachedLawns.get(key),0,0,1440,820);
  }else background(c,B);
@@ -635,6 +636,16 @@ export function drawScene(c,s,options){
   for(const z of s.deadZombies||[])paintZombie(c,z,s.t);
   for(const z of [...s.zombies].sort((a,b)=>a.row-b.row)){c.save();if(s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t);c.restore();}
   for(const p of s.bullets){
+   if(p.delay>0)continue;
+   if(p.visualKind==='rolling-nut'){
+    c.save();c.translate(p.x,p.y);c.rotate(p.x*.075);oval(c,0,0,13,15,'#744c2a');oval(c,-1,-1,11,13,'#d1a16a');oval(c,-4,-5,5,6,'#f4d59b');
+    line(c,[[-4,-12],[2,-6],[-2,1],[4,11]],'#926236',2);c.restore();continue;
+   }
+   if(p.visualKind==='doom'||p.visualKind==='doom-large'){
+    const radius=p.visualKind==='doom-large'?17:10;c.save();c.translate(p.x,p.y);
+    oval(c,0,0,radius+2,radius+1,'#38223e');oval(c,-1,-1,radius,radius-1,'#7e4a93');oval(c,-radius*.28,-radius*.32,radius*.45,radius*.35,'#cf98e2');
+    line(c,[[-radius*.5,radius*.3],[0,radius*.52],[radius*.57,radius*.1]],'#3b2548',2);c.restore();continue;
+   }
    if(p.hostile){
     c.save();c.translate(p.x,p.y);oval(c,0,0,10,9,'#315f2d');oval(c,0,0,8,7,'#7db649');oval(c,-2,-3,3,2,'#d6f79a');c.restore();continue;
    }

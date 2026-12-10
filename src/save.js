@@ -1,7 +1,7 @@
-import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,TRAVEL_ONE} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
-import {BOARD,boardFor,newGame,newAdventure,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
+import {BOARD,boardFor,newGame,newAdventure,newTravel,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed} from './zomboni-motion.js';
 
 export const SAVE_VERSION=1;
@@ -78,10 +78,10 @@ function restoreProjectile(b){
  return copy;
 }
 export function makeSnapshot(s,now=Date.now()){
- if(!s||!['endless','adventure'].includes(s.mode))throw new Error('无效的战场状态');
+ if(!s||!['endless','adventure','travel'].includes(s.mode))throw new Error('无效的战场状态');
  const source={
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
-  ...(s.mode==='adventure'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
+  ...(s.mode==='adventure'||s.mode==='travel'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
   t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
@@ -96,17 +96,18 @@ export function makeSnapshot(s,now=Date.now()){
  return {version:SAVE_VERSION,savedAt:now,state:clonePlain(source)};
 }
 export function restoreSnapshot(snapshot){
- if(!snapshot||snapshot.version!==SAVE_VERSION||!snapshot.state||!['endless','adventure'].includes(snapshot.state.mode))
+ if(!snapshot||snapshot.version!==SAVE_VERSION||!snapshot.state||!['endless','adventure','travel'].includes(snapshot.state.mode))
   throw new Error('存档格式不受支持');
  const raw=asObject(snapshot.state);
  // Old saves from Alpha 0.4 lacked a restricted deck; migrate them to a
  // playable ten-card legacy selection while keeping battlefield progression.
  let deckIds=DEFAULT_DECK;
- const adventure=raw.mode==='adventure';
+ const adventure=raw.mode==='adventure',travel=raw.mode==='travel';
+ if(travel&&raw.levelId!==TRAVEL_ONE.id)throw new Error('未知旅行关卡');
  if(adventure&&!getAdventureLevel(raw.levelId))throw new Error('未知冒险关卡');
- try{if(!adventure&&Array.isArray(raw.deckIds))deckIds=deckFromIds(raw.deckIds).map(p=>p.id);}
+ try{if(!adventure&&!travel&&Array.isArray(raw.deckIds))deckIds=deckFromIds(raw.deckIds).map(p=>p.id);}
  catch{throw new Error('存档携带的十张植物卡无效');}
- const s=adventure?newAdventure(raw.levelId):newGame(deckIds);
+ const s=adventure?newAdventure(raw.levelId):travel?newTravel():newGame(deckIds);
  if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;s.temporaryCards=Object.fromEntries(Object.entries(asObject(raw.temporaryCards)).filter(([id])=>id==='cherry-nut').map(([id,v])=>[id,integer(v,0,0,1)]));syncTutorialDeck(s);}
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
@@ -160,7 +161,7 @@ export function restoreSnapshot(snapshot){
  };
  s.glovePickup=null; // pending click sequences must be restarted after loading
  s.record=integer(raw.record,s.wave,0);s.solved=new Set((Array.isArray(raw.solved)?raw.solved:[]).filter(x=>RECIPES.some(r=>r.id===x)));
- s.phase=raw.phase==='lost'?'lost':adventure&&raw.phase==='won'?'won':'playing';s.paused=false;s.hover=null;
+ s.phase=raw.phase==='lost'?'lost':(adventure||travel)&&raw.phase==='won'?'won':'playing';s.paused=false;s.hover=null;
  s.message='存档已载入 · 第 '+s.wave+' 波';s.messageLeft=4;
  return s;
 }
@@ -201,4 +202,14 @@ export function saveAdventure(s,storage=globalThis.localStorage){
 export function loadAdventure(storage=globalThis.localStorage,id=ADVENTURE_ONE.id){
  const raw=storage.getItem(adventureSaveKey(id));if(!raw)return null;
  const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='adventure'||s.levelId!==id)throw new Error('无效冒险存档');return s;
+}
+
+export const TRAVEL_SAVE_KEY='pvzxc.travel.battle.v1';
+export function saveTravel(s,storage=globalThis.localStorage){
+ if(s?.mode!=='travel'||s.levelId!==TRAVEL_ONE.id)throw new Error('无效旅行存档');
+ const snapshot=makeSnapshot(s);storage.setItem(TRAVEL_SAVE_KEY,JSON.stringify(snapshot));return snapshot;
+}
+export function loadTravel(storage=globalThis.localStorage){
+ const raw=storage.getItem(TRAVEL_SAVE_KEY);if(!raw)return null;
+ const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='travel')throw new Error('非旅行存档');return s;
 }

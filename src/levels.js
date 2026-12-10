@@ -48,6 +48,15 @@ export const ADVENTURE_NINE=levelDef(9,['endoflame','puff'],3,[...withGift,'tall
 export const ADVENTURE_TEN=levelDef(10,'fume',1,[...withGift,'tallnut','puff','endoflame'],['normal','cone'],12,9,{map:'night',initialSun:150,tutorial:true});
 export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN]);
 export const CLASSIC_LEVEL_COUNT=45;
+// Separate playable preview. Remaining original enemies/traits are not yet implemented.
+export const TRAVEL_ONE=Object.freeze({...day,id:'travel-1',number:1,name:'旅行冒险 第1关（机制预览）',
+ initialSun:1000,initialCoins:3000,flags:2,tutorial:false,
+ deckIds:Object.freeze(['sun','wall','pea','gatling-pea','doom','doom-gatling']),
+ enemies:Object.freeze(['bucket','dancer','garg']),spawnCount:14,spawnInterval:10,
+ source:'https://wiki.biligame.com/pvzrh/旅行冒险_第1关'});
+export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.levelId):s?.mode==='travel'?TRAVEL_ONE:null;}
+export function travelDoomShot(shot,flags){const large=shot%(flags>=2?4:16)===0;return {large,damage:large?1800:300,splash:large?{damage:1800,radius:2.96}:null};}
+export function travelDoomInterval(shot,flags){return flags<1&&shot%16===0?4.5:1.5;}
 export function rewardLabel(level,getPlant){return !level.reward?'无新卡牌':[level.reward].flat().map(id=>id==='glove'?'手套':getPlant(id)?.name||id).join('、');}
 export function adventureGloveAvailable(s){return s?.mode!=='adventure'||getAdventureLevel(s.levelId)?.number>=4;}
 export function getAdventureLevel(id){return ADVENTURE_LEVELS.find(l=>l.id===id)||null;}
