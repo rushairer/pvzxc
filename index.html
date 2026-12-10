@@ -12,7 +12,7 @@
  <div class="app-shell">
   <header class="site-head">
    <a class="wordmark" href="./"><span class="mark-icon">✿</span><span>植物大战僵尸 新刺版 <em>PVZXC</em></span></a>
-   <div class="header-right"><span class="version">WEB · 0.1 · R21 开发版</span><button class="plain-button" id="headerHelp" type="button">图鉴与说明 <span aria-hidden="true">?</span></button></div>
+   <div class="header-right"><span class="version">WEB · 0.1 · R22 开发版</span><button class="plain-button" id="headerHelp" type="button">图鉴与说明 <span aria-hidden="true">?</span></button></div>
   </header>
   <main>
    <div class="game-frame">
@@ -22,8 +22,9 @@
       <div class="menu-kicker">XINCI EDITION · FUSION DEFENSE</div>
       <div class="menu-flower" aria-hidden="true">✿</div>
       <h1 id="overlayTitle">植物大战僵尸 新刺版</h1>
-      <p id="overlayDescription">冒险第1关迁移预览：练习融合并抵御有限波次。旧无尽战场仍可进入。</p>
+      <p id="overlayDescription">选择冒险或旅行板块。旧无尽已归档，不再开放游玩。</p>
       <div class="menu-actions">
+       <details open class="mode-section"><summary>普通冒险 · 白天 1–9</summary><div class="mode-grid">
        <button class="action-button primary" id="primaryAction" type="button">▶ 冒险模式 第1关</button>
        <button class="action-button secondary" id="adventureResume" type="button">继续第1关</button>
        <button class="action-button secondary" id="levelTwo" type="button" disabled>第2关 · 未解锁</button>
@@ -42,6 +43,7 @@
        <button class="action-button secondary" id="resume8" type="button" disabled>继续第8关</button>
        <button class="action-button secondary" id="level9" type="button" disabled>第9关 · 未解锁</button>
        <button class="action-button secondary" id="resume9" type="button" disabled>继续第9关</button>
+       </div></details><details class="mode-section"><summary>普通冒险 · 黑夜 10–18</summary><div class="mode-grid">
        <button class="action-button secondary" id="level10" type="button" disabled>第10关 · 未解锁</button>
        <button class="action-button secondary" id="resume10" type="button" disabled>继续第10关</button>
        <button class="action-button secondary" id="level11" type="button" disabled>第11关 · 未解锁</button>
@@ -54,13 +56,19 @@
        <button class="action-button secondary" id="resume14" type="button" disabled>继续第14关</button>
        <button class="action-button secondary" id="level15" type="button" disabled>第15关 · 未解锁</button>
        <button class="action-button secondary" id="resume15" type="button" disabled>继续第15关</button>
+       <button class="action-button secondary" id="level16" type="button" disabled>第16关 · 未解锁</button><button class="action-button secondary" id="resume16" type="button" disabled>继续第16关</button>
+       <button class="action-button secondary" id="level17" type="button" disabled>第17关 · 未解锁</button><button class="action-button secondary" id="resume17" type="button" disabled>继续第17关</button>
+       <button class="action-button secondary" id="level18" type="button" disabled>第18关 · 未解锁</button><button class="action-button secondary" id="resume18" type="button" disabled>继续第18关</button>
+       </div></details><details class="mode-section"><summary>旅行冒险 · 1–5</summary><div class="mode-grid">
        <button class="action-button primary" id="travelAction" type="button">▶ 旅行冒险 第1关（机制预览）</button>
        <button class="action-button secondary" id="travelResume" type="button">继续旅行第1关</button>
        <button class="action-button secondary" id="travelTwo" type="button" disabled>旅行第2关 · 未解锁</button><button class="action-button secondary" id="travelResumeTwo" type="button" disabled>继续旅行第2关</button>
        <button class="action-button secondary" id="travelThree" type="button" disabled>旅行第3关 · 未解锁</button><button class="action-button secondary" id="travelResumeThree" type="button" disabled>继续旅行第3关</button>
-       <button class="action-button secondary" id="legacyAction" type="button">旧无尽战场（兼容）</button>
-       <button class="action-button secondary free-play" id="freeAction" type="button">↻ 继续自动存档</button>
-       <button class="action-button secondary" id="loadAction" type="button">▣ 读取 / 管理存档</button>
+       <button class="action-button secondary" id="travelFour" type="button" disabled>旅行第4关 · 未解锁</button><button class="action-button secondary" id="travelResumeFour" type="button" disabled>继续旅行第4关</button>
+       <button class="action-button secondary" id="travelFive" type="button" disabled>旅行第5关 · 未解锁</button><button class="action-button secondary" id="travelResumeFive" type="button" disabled>继续旅行第5关</button>
+       </div></details><div class="mode-section pending-section">泳池及后续普通冒险：迁移中，不开放假关卡</div>
+       <button id="legacyAction" type="button" hidden disabled>已归档</button><button id="freeAction" type="button" hidden disabled>已归档</button>
+       <button class="action-button secondary" id="loadAction" type="button">▣ 历史存档归档</button>
        <button class="action-button secondary" id="secondaryAction" type="button">✦ 融合图鉴</button>
       </div>
       <div class="menu-tip">冒险进度独立保存 · 旧无尽存档保留</div>
@@ -68,8 +76,8 @@
     </div>
     <div class="overlay deck-overlay" id="deckOverlay" role="dialog" aria-modal="true" aria-labelledby="deckTitle" aria-hidden="true">
      <div class="deck-card">
-      <header class="guide-head"><div><span class="menu-kicker">PICK YOUR PLANTS</span><h2 id="deckTitle">为本次无尽存档选择10张植物</h2></div><button class="close-button" id="closeDeck" type="button" aria-label="取消选卡">×</button></header>
-      <p class="deck-hint" id="deckHint">所有49种基础植物与422种融合植物都可在开局选择。每局携带10张植物，所有已编码配方也可通过对应材料在战场融合。</p>
+      <header class="guide-head"><div><span class="menu-kicker">PICK YOUR PLANTS</span><h2 id="deckTitle">为本关旅行冒险选择植物</h2></div><button class="close-button" id="closeDeck" type="button" aria-label="取消选卡">×</button></header>
+      <p class="deck-hint" id="deckHint">旅行必带卡已锁定，其他可选卡按关卡和通关进度开放。</p>
       <div class="deck-selected" id="deckSelected" aria-live="polite"></div>
       <div class="deck-controls">
        <input id="deckSearch" type="search" placeholder="搜索植物名称、效果或融合配方" autocomplete="off" aria-label="搜索待选植物">
@@ -83,7 +91,7 @@
     <div class="overlay guide-overlay" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="guideTitle" aria-hidden="true">
      <div class="guide-card">
       <header class="guide-head"><div><span class="menu-kicker">FUSION ALMANAC</span><h2 id="guideTitle">全部融合配方</h2></div><button class="close-button" id="closeGuide" type="button" aria-label="关闭图鉴">×</button></header>
-      <div class="guide-intro">冒险按关卡提供植物，旧无尽战场保留10卡与全卡库兼容模式。图鉴仅供查询，不绕过当前关卡或卡槽限制。旧实验性配方与未核实机制为近似。</div>
+      <div class="guide-intro">冒险按关卡提供植物，旅行按关卡及通关进度解锁配方。图鉴仅供查询，不绕过当前关卡或卡槽限制。旧实验性配方与未核实机制为近似。</div>
       <div class="shortcuts"><span>按住植物卡牌，拖到草坪松手</span><span>手套：按住目标拖动 / X：铲子</span><span>V：植物/僵尸手套切换</span><span>Alt：坚果花盆底座融合</span><span>空格：暂停</span><span>Esc / 右键：取消</span><span>Ctrl/Cmd + S：快速保存</span></div>
       <div class="guide-section-title">融合配方检索</div>
       <div class="recipe-searchbar">
@@ -98,10 +106,10 @@
     <div class="overlay save-overlay" id="saveOverlay" role="dialog" aria-modal="true" aria-labelledby="saveTitle" aria-hidden="true">
      <div class="save-card">
       <header class="guide-head">
-       <div><span class="menu-kicker">LOCAL SAVE MANAGER</span><h2 id="saveTitle">无尽模式存档</h2></div>
+       <div><span class="menu-kicker">LOCAL SAVE MANAGER</span><h2 id="saveTitle">历史无尽存档（只读归档）</h2></div>
        <button class="close-button" id="closeSave" type="button" aria-label="关闭存档管理">×</button>
       </header>
-      <p class="save-hint">自动存档每15秒更新，也会在离开游戏页面时保存。手动槽位可以分别保存和载入；存档仅保存在当前浏览器。</p>
+      <p class="save-hint">旧无尽已停止游玩。历史原始存档保留，可导出备份；不会删除、覆盖或重新载入为战场。</p>
       <div id="saveSlots" class="save-slots" aria-live="polite"></div>
       <p id="saveMessage" class="save-message" role="status"></p>
      </div>
@@ -109,18 +117,18 @@
     <div class="rotate-tip">横屏游戏体验更好</div>
    </div>
    <div class="below-game">
-    <div class="play-instruction"><strong>拖拽种植</strong>：按住植物卡牌，移动到目标格松手。冒险第1关为迁移预览，旧无尽战场仍可访问。</div>
+    <div class="play-instruction"><strong>拖拽种植</strong>：按住植物卡牌，移动到目标格松手。冒险与旅行关卡分别保存进度。</div>
     <div class="game-tools">
      <label class="fusion-layer">融合层 <select id="fusionLayer" aria-label="选择融合层"><option value="auto">自动</option><option value="shell">南瓜</option><option value="pot">花盆</option></select></label>
      <button type="button" id="quickSave" class="tool-button">保存游戏</button>
-     <button type="button" id="quickLoad" class="tool-button">读取存档</button>
+     <button type="button" id="quickLoad" class="tool-button">历史存档</button>
      <button type="button" id="toMenu" class="tool-button">主菜单</button>
     </div>
    </div>
    <div class="under-note"><span id="saveIndicator" aria-live="polite">所有游戏数据保存在浏览器本地</span><span>49种透明植物贴图 · 原创美术 · 非官方版本</span></div>
   </main>
-  <footer class="site-footer"><span>植物大战僵尸 新刺版 · 0.1 · R21 开发版</span><a href="./art.html">全植物美术检视</a><a href="./zombies.html">僵尸美术检视</a><a href="https://github.com/rushairer/pvzxc" target="_blank" rel="noopener noreferrer">GitHub 源码 ↗</a></footer>
+  <footer class="site-footer"><span>植物大战僵尸 新刺版 · 0.1 · R22 开发版</span><a href="./art.html">全植物美术检视</a><a href="./zombies.html">僵尸美术检视</a><a href="https://github.com/rushairer/pvzxc" target="_blank" rel="noopener noreferrer">GitHub 源码 ↗</a></footer>
  </div>
- <script type="module" src="./src/main.js?v=art-r21"></script>
+ <script type="module" src="./src/main.js?v=art-r22"></script>
 </body>
 </html>

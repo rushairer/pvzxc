@@ -7,7 +7,7 @@ import {paintPlant} from './render.js';
 import {isR19Art,isR20Art} from './plant-art-r19.js';
 const $=id=>document.getElementById(id),labels={redrawn:'R18 对照重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
 const counts=artCounts(),visible=new Set();
-$('summary').textContent='历史 '+ART_ROSTER.length+' 个条目 + '+TRAVEL_VARIANTS.length+' 个旅行专项｜本轮重绘 '+counts.redrawn+'｜既有专属 '+counts.dedicated+'｜基础图集 '+counts.base+'｜待独立重绘 '+counts.fallback+'。尚无统一90%实机相似度证明。';
+$('summary').textContent='历史 '+ART_ROSTER.length+' 个条目 + '+TRAVEL_VARIANTS.length+' 个旅行专项｜本轮重绘 '+counts.redrawn+'｜既有专属 '+counts.dedicated+'｜基础图集 '+counts.base+'｜待独立重绘 '+counts.fallback+'。尚无统一98%实机相似度证明。';
 function draw(canvas){
  const p=createPlant(canvas.dataset.id),mode=$('pose').value;
  p.age=22;p.fireTimer=1;if(mode==='attack')p.attackFx=.22;if(mode==='hurt'){p.hurtFx=.2;p.hp=p.maxHp*.28;}if(mode==='dense')p.stacks=3;
@@ -19,7 +19,7 @@ const observer=typeof IntersectionObserver==='function'?new IntersectionObserver
 function refresh(){observer?.disconnect();visible.clear();const q=$('q').value.trim().toLowerCase(),f=$('filter').value,items=roster.filter(p=>(f==='all'||statusOf(p.id)===f)&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
  const frag=document.createDocumentFragment();for(const p of items){
  const el=document.createElement('article'),canvas=document.createElement('canvas'),info=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small');
- el.dataset.status=statusOf(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=travelIds.has(p.id)?'R21 旅行专项 · 原版逐帧待验收':isR20Art(p.id)?'R20 重点返工 · 原版逐帧待验收':isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
+ el.dataset.status=statusOf(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=travelIds.has(p.id)?'旅行专项 · 原版逐帧待验收':isR20Art(p.id)?'R20 重点返工 · 原版逐帧待验收':isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
  if(observer)observer.observe(canvas);else{visible.add(canvas);draw(canvas);}
  }$('cards').replaceChildren(frag);$('result').textContent='当前显示 '+items.length+' 个植物。';
 }

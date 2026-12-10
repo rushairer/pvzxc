@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE,getTravelLevel,travelSaveKey,recordTravelVictory,readTravelProgress} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE,TRAVEL_LEVELS,getTravelLevel,travelSaveKey,recordTravelVictory,readTravelProgress} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,newTravel,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
@@ -118,7 +118,7 @@ export function restoreSnapshot(snapshot){
  if(adventure&&!getAdventureLevel(raw.levelId))throw new Error('未知冒险关卡');
  try{if(!adventure&&!travel&&Array.isArray(raw.deckIds))deckIds=deckFromIds(raw.deckIds).map(p=>p.id);}
  catch{throw new Error('存档携带的十张植物卡无效');}
- const s=adventure?newAdventure(raw.levelId):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:['travel-1','travel-2','travel-3'].filter((id,i)=>Array.isArray(raw.travelUnlocks)&&raw.travelUnlocks.includes(TRAVEL_RECIPE_IDS[i]))}):newGame(deckIds);
+ const s=adventure?newAdventure(raw.levelId):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:TRAVEL_LEVELS.filter(l=>Array.isArray(raw.travelUnlocks)&&raw.travelUnlocks.includes(l.reward)).map(l=>l.id)}):newGame(deckIds);
  if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;s.temporaryCards=Object.fromEntries(Object.entries(asObject(raw.temporaryCards)).filter(([id])=>id==='cherry-nut').map(([id,v])=>[id,integer(v,0,0,1)]));syncTutorialDeck(s);}
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
@@ -202,6 +202,10 @@ export function listSaves(storage=globalThis.localStorage){
     wave:snap.state?.wave||1,kills:snap.state?.kills||0,phase:snap.state?.phase||'playing'};
   }catch{return {slot,exists:false,invalid:true};}
  });
+}
+export function exportLegacySave(slot,storage=globalThis.localStorage){
+ if(!safeId(slot))throw new Error('无效存档槽位');
+ return storage.getItem(SAVE_PREFIX+slot);
 }
 export function deleteSave(slot,storage=globalThis.localStorage){
  if(!safeId(slot))throw new Error('无效存档槽位');

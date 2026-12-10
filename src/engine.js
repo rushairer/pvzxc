@@ -68,7 +68,7 @@ export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={}){
  s.grid=Array.from({length:ADVENTURE_BOARD.rows},()=>Array(ADVENTURE_BOARD.cols).fill(null));
  s.decks=travelDeckIds(level,ids||level.deckIds,s.travelUnlocks).map(id=>{const p=getPlant(id);if(!p||!travelAllows(s,id))throw new Error('未注册或未解锁旅行卡牌 '+id);return p;});
  s.sun=level.initialSun;s.coins=level.initialCoins;s.tutorialStep=3;s.bonusPeas=0;
- s.spawnTimer=level.spawnInterval;s.message=level.name+' · 双旗战斗';s.messageLeft=5;return s;
+ s.spawnTimer=level.spawnInterval;s.message=level.name+' · '+level.flags+'旗战斗';s.messageLeft=5;return s;
 }
 export function syncTutorialDeck(s){if(s.mode!=='adventure')return;const ids=getAdventureLevel(s.levelId).deckIds;s.decks=[...ids,...Object.keys(s.temporaryCards||{}).filter(id=>s.temporaryCards[id]>0&&!ids.includes(id))].map(getPlant);}
 export function message(s,t,seconds=2.8){s.message=t;s.messageLeft=seconds;}
@@ -294,7 +294,7 @@ export function plantHere(s,row,col,id,options={}){
  if(bonus){s.bonusPeas--;if(s.bonusPeas>0)s.cooldowns[id]=0;}
  if(s.mode==='adventure')advanceTutorial(s);
  const {x,y}=center(row,col);particles(s,x,y-26,fusion?'#ffe17a':'#d0ef84',fusion?22:8);
- if((fusion||item).onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(4,row+1);rr++)rowFire(s,rr,300);
+ if((fusion||item).onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(4,row+1);rr++)rowFire(s,rr,(fusion||item).id==='travel-phoenix'?600:300);
  
  return true;
 }
@@ -507,7 +507,7 @@ function removePlant(s,r,c,p){
  if(p.id==='endoflame'&&adventureFertilizerAvailable(s))s.fertilizerCount++;
  if(spec.sunOnDeath)addSun(s,x,y-23,spec.sunOnDeath);
  if(spec.onDeathExplosion)boom(s,x,y,spec.onDeathExplosion.damage,spec.onDeathExplosion.radius);
- if(spec.deathRowFire)rowFire(s,r,600);
+ if(spec.deathRowFire){if(p.id==='travel-phoenix')for(let rr=Math.max(0,r-1);rr<=Math.min(4,r+1);rr++)rowFire(s,rr,600);else rowFire(s,r,600);}
  particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);
 }
 // Special damage must use the same death path as ordinary bites.
@@ -585,15 +585,24 @@ function fireStars(s,p,spec,row,col){
  particles(s,x,y-40,'#ffe589',4);
 }
 function createCrater(s,x,y,duration){
+ if(s.mode==='travel'&&s.levelId==='travel-5'&&s.flags>=1)return;
  const col=Math.floor((x-BOARD.x)/BOARD.cw),row=Math.floor((y-BOARD.y)/BOARD.ch);
  if(row<0||row>=BOARD.rows||col<0||col>=boardFor(s).cols)return;
  s.craters=s.craters.filter(k=>k.row!==row||k.col!==col);
  s.craters.push({row,col,life:duration});
 }
-function charmZombie(s,z){
- z.charmed=true;z.airborne=false;z.type=z.type==='bucket'||z.type==='cone'?z.type:'normal';
+function charmZombie(s,z,keepType=false){
+ z.charmed=true;z.airborne=false;if(!keepType)z.type=z.type==='bucket'||z.type==='cone'?z.type:'normal';
  z.frozen=0;z.slow=0;z.biting=0;
  particles(s,z.x,z.y-85,'#f1a0ff',24);
+}
+// Curse chains are resolved once per dead hostile; the queue is bounded by the current roster.
+function calamityBlast(s,x,y,damage,radius){
+ for(const z of s.zombies){if(z.charmed||z.hp<=0||z.dead||Math.hypot(z.x-x,(z.y-y)*1.22)>=radius*BOARD.cw)continue;
+  if(z.hp/z.maxHp<=(z.calamity?.75:.5)){charmZombie(s,z,true);z.calamity=false;}
+  else{z.calamity=true;z.hp-=damage;}
+ }
+ particles(s,x,y,'#c392ee',28);s.shake=12;
 }
 function zombieCanBeEaten(z){return !z.dead&&z.hp>0&&!z.charmed;}
 function updatePlant(s,p,r,c,dt){
@@ -629,7 +638,7 @@ function updatePlant(s,p,r,c,dt){
    const ally=s.zombies[s.zombies.length-1];
    ally.charmed=true;ally.biting=0;ally.frozen=0;if(travelHypno&&type==='cherry-newspaper'){ally.hp-=ally.armor;ally.armor=0;ally.rageLeft=0;}
    particles(s,x,y-60,'#caa0f6',18);
-   p.summonTimer+=spec.summonAlly.interval;
+   p.summonTimer+=travelHypno&&s.levelId==='travel-4'&&s.flags>=1?10:spec.summonAlly.interval;
   }
  }
  // Passive element traits remain functional even on defense-only fusions.
@@ -766,6 +775,13 @@ function updatePlant(s,p,r,c,dt){
        }
        if(spec.instant.crater)createCrater(s,x,y,spec.instant.crater);
        s.screenFlash=1;s.shake=20;
+     }
+     if(spec.instant.kind==='calamity'){
+       calamityBlast(s,x,y,spec.instant.damage,spec.instant.radius);
+       // Registered ordinary giant is a temporary subset of the documented special summon.
+       const n=s.levelId==='travel-5'&&s.flags>=2?3:1;
+       for(let i=0;i<n;i++){spawn(s,Math.max(0,Math.min(4,r+i-((n-1)>>1))), 'garg',x+BOARD.cw);s.zombies.at(-1).charmed=true;}
+       createCrater(s,x,y,spec.instant.crater);s.screenFlash=1;
      }
      if(spec.instant.kind==='wind'){
        for(const z of s.zombies)if(z.airborne){z.hp=0;particles(s,z.x,z.y-108,'#baf1f6',22);}
@@ -975,7 +991,7 @@ function advanceProjectiles(s,dt){
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    b.hit.add(z.id);z.hitFx=.26;
-   const hitDamage=coldImpactDamage(b,z);
+   const hitDamage=coldImpactDamage(b,z)*(b.artPlantId==='travel-phoenix'&&z.burn>0?1.5:1);
    if(b.artPlantId==='travel-frost-gatling'&&b.iceTrait>=1&&!b.iceSplit&&b.hit.size<=5&&s.bullets.length<590){for(const d of [-1,1])s.bullets.push({...b,x:b.x+4,originX:b.x,y:b.y,damage:b.damage*(1+.2*b.hit.size),speed:325*Math.cos(Math.PI/12),vy:d*325*Math.sin(Math.PI/12),iceSplit:true,hit:new Set([z.id]),torchCells:new Set(),life:Math.min(3,b.life)});}
    // A direct hit opens the first armor layer, not every nested form at once.
    const nest=ZOMBIE_TYPES[z.type]?.nextForm;
@@ -1004,7 +1020,7 @@ function advanceProjectiles(s,dt){
    }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
    if(bounceCornRoll(s,b,z))break;
-   if(!b.through||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
+   if(!b.through||(b.artPlantId==='travel-phoenix'&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
   }
   if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
    if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*BOARD.ch);
@@ -1128,6 +1144,13 @@ function advanceZombies(s,dt){
    s.phase='lost';message(s,'僵尸吃掉了你的脑子！');
   }
  }
+ // Resolve all curse deaths, including chain reactions, before collecting survivors.
+ if(s.mode==='travel'){
+  const processed=new Set();let next;
+  while((next=s.zombies.find(z=>z.hp<=0&&!z.charmed&&z.calamity&&!processed.has(z)))){
+   processed.add(next);next.calamity=false;calamityBlast(s,next.x,next.y,3600,3.7);
+  }
+ }
  const alive=[],nested=[];
  for(const z of s.zombies){
   if(z.hp<=0){
@@ -1212,7 +1235,8 @@ export function tick(s,dt){
     const flags=Math.floor((s.spawnCount+1)*level.flags/level.spawnCount);
     if(flags>s.flags){s.flags=flags;
      if(s.mode==='travel'&&s.levelId===TRAVEL_ONE.id&&flags===1)for(const row of s.grid)for(const p of row)if(p?.id==='doom-gatling')p.fireTimer=Math.min(p.fireTimer,1.5);
-     message(s,s.mode==='travel'?('解锁词条：'+level.flagTraits[flags-1]):(flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！'),4);}
+     if(s.mode==='travel'&&s.levelId==='travel-4'&&flags===1)for(const row of s.grid)for(const p of row)if(p?.id==='hypno-emperor')p.summonTimer=Math.min(p.summonTimer,10);
+     message(s,s.mode==='travel'&&level.flagTraits[flags-1]?('解锁词条：'+level.flagTraits[flags-1]):(flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！'),4);}
     spawn(s,s.spawnCount%BOARD.rows,s.mode==='travel'?level.enemies[s.spawnCount%level.enemies.length]:adventureEnemy(level,s.spawnCount));
     s.spawnCount++;s.spawnTimer=level.spawnInterval;
    }

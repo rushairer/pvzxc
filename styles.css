@@ -140,3 +140,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #f7df8b;outline-offset:3p
 
 
 .menu-card .menu-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-actions .primary{grid-column:1/-1}.menu-actions [hidden]{display:none}
+
+/* R22: separate campaign groups without a long flat button stack. */
+.mode-section{grid-column:1/-1;text-align:left;border:1px solid #66854c;border-radius:10px;background:#233d25;padding:9px}.mode-section summary{cursor:pointer;font-weight:900;color:#fce1a1;padding:4px}.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}.pending-section{font-size:12px;color:#bdd1aa}.menu-actions [hidden]{display:none!important}

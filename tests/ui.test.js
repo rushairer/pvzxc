@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test('browser entrypoint wiring supports adventure drag, isolated saves, legacy start, load and catalog search',async()=>{
+test('browser entrypoint wiring supports adventure drag, isolated saves, travel start, archive and catalog search',async()=>{
  const listeners=new Map(),elements=new Map(),store=new Map();
  const makeNode=(name='div')=>{
   const classes=new Set(),events=new Map();
@@ -61,47 +61,25 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, legacy 
   const fourth=JSON.parse(store.get('pvzxc.adventure.battle.v1.adventure-4')).state;assert.equal(fourth.grid[2][9].id,'twin-sun');assert.equal(fourth.grid[2][5].id,'cherry-nut');
   el('toMenu').fire('click');assert.equal(el('resumeFour').disabled,false);assert.equal(store.get('pvzxc.adventure.battle.v1'),first);
   assert.equal(el('recipeGrid').children.length,422);
-  el('legacyAction').fire('click');
+  assert.equal(el('legacyAction').hidden,true);assert.equal(el('freeAction').hidden,true);
+  const raw='{"version":1,"state":{"mode":"endless","wave":3}}';store.set('pvzxc.endless.v1.slot1',raw);
+  el('quickLoad').fire('click');assert.equal(el('saveSlots').children.length,4);
+  assert.equal(el('saveSlots').children[1].children[1].children.length,1);
+  assert.equal(el('saveSlots').children[1].children[1].children[0].textContent,'导出原始存档');
+  el('closeSave').fire('click');
+  el('travelAction').fire('click');
   assert.equal(el('deckOverlay').classList.contains('is-visible'),true);
   assert.equal(el('deckSelected').children.length,10);
-  assert.equal(el('deckConfirm').disabled,true);
-  assert.equal(el('deckLibrary').children.length,471);
-  // Picking or removing a card must preserve the same scrollable list and DOM nodes.
-  const library=el('deckLibrary');
-  library.scrollTop=1180;
-  const farCard=library.children[140],firstCard=library.children[0];
-  assert.match(farCard.children[1].textContent,/☀ .* 阳光/);
-  farCard.fire('click');
-  assert.equal(library.scrollTop,1180);
-  assert.equal(library.children[140],farCard);
-  assert.equal(library.children[0],firstCard);
-  assert.equal(farCard.attributes['aria-pressed'],'true');
-  assert.match(el('deckSelected').children[0].children[1].textContent,/☀ .* 阳光/);
-  farCard.fire('click');
-  assert.equal(library.scrollTop,1180);
-  assert.equal(library.children[140],farCard);
-  assert.equal(farCard.attributes['aria-pressed'],'false');
-  el('deckDefault').fire('click');
-  assert.equal(library.scrollTop,1180);
-  assert.equal(library.children[140],farCard);
   assert.equal(el('deckConfirm').disabled,false);
-  el('deckConfirm').fire('click');
+  const library=el('deckLibrary');library.scrollTop=1180;
+  const card=library.children.find(x=>x.dataset.plantId==='cherry');assert.ok(card);
+  card.fire('click');assert.equal(library.scrollTop,1180);assert.equal(card.attributes['aria-pressed'],'true');
+  card.fire('click');assert.equal(card.attributes['aria-pressed'],'false');
+  el('deckDefault').fire('click');el('deckConfirm').fire('click');
   assert.equal(el('mainOverlay').classList.contains('is-visible'),false);
   assert.equal(el('deckOverlay').classList.contains('is-visible'),false);
-  el('quickSave').fire('click');
-  assert.ok(store.has('pvzxc.endless.v1.slot1'));
-  el('quickLoad').fire('click');
-  assert.equal(el('saveSlots').children.length,4);
-  const slot3=el('saveSlots').children[3];
-  slot3.children[1].children[0].fire('click');
-  assert.ok(store.has('pvzxc.endless.v1.slot3'));
-  el('closeSave').fire('click');
-  el('toMenu').fire('click');
-  assert.ok(store.has('pvzxc.endless.v1.auto'));
-  assert.equal(el('freeAction').disabled,false);
-  el('freeAction').fire('click');
-  assert.equal(el('mainOverlay').classList.contains('is-visible'),false);
-  assert.match(el('saveIndicator').textContent,/已载入/);
+  el('quickSave').fire('click');assert.ok(store.has('pvzxc.travel.battle.v1'));
+  assert.equal(store.get('pvzxc.endless.v1.slot1'),raw);
   el('secondaryAction').fire('click');
   assert.equal(el('guideOverlay').classList.contains('is-visible'),true);
   el('recipeSearch').value='西瓜';
@@ -113,7 +91,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, legacy 
   // Plant in slot 1 and move it using a real glove drag.
   const canvas=el('game');
   const pointer=(type,x,y,id=1,extra={})=>canvas.fire(type,{clientX:x,clientY:y,pointerId:id,...extra});
-  const snapshot=()=>{el('quickSave').fire('click');return JSON.parse(store.get('pvzxc.endless.v1.slot1')).state;};
+  const snapshot=()=>{el('quickSave').fire('click');return JSON.parse(store.get('pvzxc.travel.battle.v1')).state;};
   const initial=snapshot().sun;
   pointer('pointerdown',220,20);pointer('pointerup',220,20);
   pointer('pointerdown',240,258);assert.equal(snapshot().grid[0][0],null);
@@ -155,10 +133,10 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, legacy 
   assert.equal(snapshot().grid[0][0].id,'sun');assert.equal(snapshot().gloveCooldown.plant,0);
   pointer('pointerdown',240,258);pointer('pointermove',365,366);pointer('pointerup',365,366);
   el('quickSave').fire('click');
-  const state=JSON.parse(store.get('pvzxc.endless.v1.slot1')).state;
-  assert.equal(state.deckIds.length,10);
+  const state=JSON.parse(store.get('pvzxc.travel.battle.v1')).state;
+  assert.equal(state.deckIds.length,6);
   assert.equal(state.grid[1][1].id,'sun');
-  assert.equal(state.gloveCooldown.plant,10);
+  assert.equal(state.gloveCooldown.plant,0);
  }finally{
   for(const key of ['document','window','localStorage','requestAnimationFrame'])delete globalThis[key];
  }

@@ -63,7 +63,7 @@ export function r19ShotPosition(b){
 // R20: original organ layers, guided by visible older gameplay/card silhouettes.
 // The two gun plants deliberately share firing cadence, not identical colouring.
 export const R20_IDS=Object.freeze(['twin-sun','gatling-pea','doom-gatling','pea-nut','solar-nut']);
-export const isR20Art=id=>R20_IDS.includes(id)||['travel-solar-emperor','travel-gatling-puff','travel-frost-gatling','twin-base'].includes(id);
+export const isR20Art=id=>R20_IDS.includes(id)||['travel-solar-emperor','travel-gatling-puff','travel-frost-gatling','twin-base','hypno-emperor','travel-calamity','travel-ash-three','travel-phoenix'].includes(id);
 const gunMetal=['#f5e9c7','#a1a9a0','#687775','#354345'];
 const darkMetal=['#b4a1a4','#74646b','#443b43','#29262c'];
 const gunDark=['#a8b0aa','#6f756e','#474e45','#30372d'];
@@ -90,8 +90,28 @@ function gunFace(c,doom){const p=doom?darkMetal:green,helmet=doom?darkMetal:gunD
  else{dotEye(c,-5,-7,4,6.5);dotEye(c,10,-12,3.2,5);for(const [x,y] of [[-18,5],[-9,11],[3,4]])shape(c,q=>{q.moveTo(x-3,y-3);q.lineTo(x+4,y-2);q.lineTo(x+3,y+3);q.lineTo(x-3,y+2);},'#416c2f',null);}
  line(c,q=>{q.moveTo(-34,-7);q.lineTo(-26,21);q.lineTo(-12,29);},'#303331',7);c.save();c.translate(-23,21);c.rotate(-.38);c.strokeStyle='#d0d0bf';c.lineWidth=2.6;c.strokeRect(-5,-5,10,10);c.restore();}
 function gunMuzzle(c,doom){const p=doom?darkMetal:gunMetal;oval(c,22,1,16,24,grad(c,18,-7,28,doom?darkMetal:green),'#30392b',2.6);for(const [x,y] of [[28,-13],[34,0],[28,13],[40,-2]]){shape(c,q=>{q.moveTo(x-4,y-6);q.lineTo(x+25,y-6);q.quadraticCurveTo(x+30,y,x+25,y+6);q.lineTo(x-4,y+6);},grad(c,x+4,y-5,29,p),'#363b39',1.9);line(c,q=>{q.moveTo(x,y-4);q.lineTo(x+23,y-4);},p[0],1.7);oval(c,x+26,y,5.9,6.8,grad(c,x+26,y,9,p),'#303231',1.8);oval(c,x+27,y,3.3,4.1,doom?'#371e26':'#303a38');}}
+// Original cached local organs, provisional silhouettes pending actual 4.2 frame comparison.
+function travelMushroomBody(c,doom){const pal=doom?darkMetal:['#f9d6e7','#d49dbf','#8b568e','#5a386e'];
+ shape(c,q=>{q.moveTo(-30,-5);q.bezierCurveTo(-33,-20,-19,-25,-20,-50);q.lineTo(24,-50);q.bezierCurveTo(23,-22,37,-16,31,-5);q.quadraticCurveTo(2,10,-30,-5);},grad(c,-5,-27,39,pal),'#442a4b',2.6);
+ oval(c,-17,-4,12,5,pal[1],'#52334c');oval(c,18,-4,12,5,pal[1],'#52334c');
+ for(const x of [-10,10]){oval(c,x,-30,6,9,'#fff0dd','#613451');oval(c,x,-30,3,5,doom?'#dc4948':'#6937a4');oval(c,x-1,-33,1,1.5,'#fff');}
+ line(c,q=>{q.moveTo(-5,-17);q.quadraticCurveTo(0,-12,6,-18);},'#59324d',1.8);
+}
+function travelMushroomCap(c,doom){const pal=doom?['#d3b7cd','#90617e','#50364e','#2c2231']:['#eec1fc','#bd71df','#8654bd','#513374'];
+ shape(c,q=>{q.moveTo(-44,11);q.bezierCurveTo(-50,-8,-33,-34,-20,-32);q.lineTo(-26,-54);q.quadraticCurveTo(-8,-53,-4,-34);q.quadraticCurveTo(7,-36,12,-33);q.lineTo(30,-51);q.lineTo(34,-26);q.bezierCurveTo(49,-17,53,2,43,13);q.quadraticCurveTo(0,27,-44,11);},grad(c,-11,-22,60,pal),'#3f2847',3);
+ oval(c,0,10,42,10,grad(c,0,7,43,doom?darkMetal:purple),'#4c2f61',2);
+ for(const [x,y,rx,ry] of [[-23,-11,9,6],[-4,-24,12,7],[22,-9,8,5]]){oval(c,x,y,rx,ry,doom?'#ba7e958f':'#f9d7eea0','#713c86',1);}
+ for(const x of [-20,0,20])line(c,q=>{q.moveTo(x,9);q.lineTo(x*.8,16);},'#6b3d78',1.4);
+}
+function phoenixHead(c,ash){const pal=ash?darkMetal:['#fff4a3','#f5b23d','#c64b2d','#7e2b27'];
+ shape(c,q=>{q.moveTo(-27,17);q.bezierCurveTo(-43,0,-39,-17,-26,-28);q.quadraticCurveTo(-30,-12,-12,-18);q.lineTo(-5,-41);q.quadraticCurveTo(2,-26,15,-25);q.lineTo(31,-34);q.quadraticCurveTo(27,-19,31,-12);q.quadraticCurveTo(46,-2,35,18);q.quadraticCurveTo(8,30,-27,17);},grad(c,-9,-9,43,pal),'#65392f',2.6);
+ dotEye(c,5,-7,4,6);oval(c,32,4,11,15,grad(c,29,0,18,pal),'#65392f',2.2);oval(c,35,4,5,9,'#43262b');
+ line(c,q=>{q.moveTo(-15,-12);q.quadraticCurveTo(-24,0,-15,14);},pal[0]+'a0',2);
+}
 export function drawR20Plant(c,p,time=0,reduced=false){if(!isR20Art(p?.id))return false;const q=r19Pose(p,time,reduced);c.save();
- if(p.id==='travel-solar-emperor'){layer(c,'r21-emperor:'+q.damage,d=>{revisedNut(d,true);splitShell(d,q.damage);});c.save();c.translate(-27,-91+q.idle*1.3);c.scale(.48,.48);layer(c,'r20-twin-bloom',twinBloom);c.restore();c.save();c.translate(24,-101-q.idle*1.3);c.scale(.42,.42);layer(c,'r20-twin-bloom',twinBloom);c.restore();if(p.emperorCharge>0){oval(c,0,-20,22,11,'#fff7b98e');} }
+ if(p.id==='hypno-emperor'||p.id==='travel-calamity'){const doom=p.id==='travel-calamity';layer(c,'r22-mush-body:'+doom,d=>travelMushroomBody(d,doom));c.save();c.translate(q.idle*1.5,-58+q.idle);c.rotate(q.idle*.035);layer(c,'r22-mush-cap:'+doom,d=>travelMushroomCap(d,doom));c.restore();}
+ else if(p.id==='travel-phoenix'||p.id==='travel-ash-three'){const ash=p.id==='travel-ash-three';layer(c,'r22-phoenix-roots',d=>{roots(d);stem(d,-22,-47);stem(d,5,-79);stem(d,21,-41);});for(const [x,y,k] of [[-25,-49,.66],[5,-81,.86],[22,-40,.68]]){c.save();c.translate(x-q.recoil*.65,y+q.idle*1.2);c.scale(k,k);layer(c,'r22-phoenix-head:'+ash,d=>phoenixHead(d,ash));c.restore();}}
+ else if(p.id==='travel-solar-emperor'){layer(c,'r21-emperor:'+q.damage,d=>{revisedNut(d,true);splitShell(d,q.damage);});c.save();c.translate(-27,-91+q.idle*1.3);c.scale(.48,.48);layer(c,'r20-twin-bloom',twinBloom);c.restore();c.save();c.translate(24,-101-q.idle*1.3);c.scale(.42,.42);layer(c,'r20-twin-bloom',twinBloom);c.restore();if(p.emperorCharge>0){oval(c,0,-20,22,11,'#fff7b98e');} }
  else if(p.id==='travel-gatling-puff'||p.id==='travel-frost-gatling'){const icy=p.id==='travel-frost-gatling',n=Math.min(3,p.stacks||1),pos=n===1?[[0,0]]:n===2?[[-23,-7],[23,3]]:[[-22,-15],[22,-15],[0,6]],b=r20BurstPose(p,reduced);for(const [x,y] of pos){c.save();c.translate(x,y);if(n>1)c.scale(.68,.68);layer(c,'r21-puff-base',puffBody);c.translate(-b.kick*2,-28);layer(c,'r21-puff-head:'+icy,d=>{puffCap(d);if(icy)for(let i=0;i<5;i++)crystal(d,-22+i*10,-16,-.5+i*.24,.53);for(const [xx,yy] of [[12,-6],[18,4],[12,14],[23,4]]){oval(d,xx+11,yy,9,5,grad(d,xx+9,yy-2,13,icy?ice:green),'#344f36',1.5);oval(d,xx+18,yy,3,4,icy?'#235573':'#34591b','#344f36',1);}});c.restore();}}
  else if(p.id==='twin-sun'||p.id==='twin-base'){layer(c,'r20-twin-root',d=>{roots(d);stem(d,-25,-62);stem(d,25,-78);leaf(d,-16,-33,-2.84,.54);leaf(d,18,-39,-.35,.51);});for(const [x,y,a,s] of [[-25,-62,0,.79],[25,-78,.63,.87]]){const bob=reduced?0:Math.sin((p.age??time)*2.3+a);c.save();c.translate(x,y+bob*1.7);c.rotate(bob*.044);c.scale(s,s);layer(c,'r20-twin-bloom',twinBloom);c.restore();}}
  else if(p.id==='pea-nut'||p.id==='solar-nut'){const solar=p.id==='solar-nut';layer(c,'r20-nut:'+solar+':'+q.damage,d=>{revisedNut(d,solar);splitShell(d,q.damage);});if(!solar){c.save();c.translate(-q.recoil*.6,0);layer(c,'r20-nut-gun',nutMuzzle);c.restore();}}
