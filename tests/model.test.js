@@ -10,7 +10,7 @@ const memoryStore=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setIt
 function step(s,seconds){for(let i=0;i<Math.ceil(seconds/.05);i++)tick(s,.05);}
 function ten(...ids){return [...new Set([...ids,...DEFAULT_DECK,...SEEDS.map(p=>p.id)])].slice(0,10);}
 function generous(...ids){const s=newGame(ten(...ids));s.sun=100000;return s;}
-const canvasMethods=new Set(['beginPath','closePath','roundRect','fill','stroke','arc','ellipse','moveTo','lineTo','strokeRect','fillRect','clearRect','save','restore','translate','scale','rotate','fillText','drawImage','quadraticCurveTo','bezierCurveTo']);
+const canvasMethods=new Set(['beginPath','closePath','rect','clip','roundRect','fill','stroke','arc','ellipse','moveTo','lineTo','strokeRect','fillRect','clearRect','save','restore','translate','scale','rotate','fillText','drawImage','quadraticCurveTo','bezierCurveTo']);
 function mockCtx(){return new Proxy({},{get(o,k){if(k==='createLinearGradient'||k==='createRadialGradient')return()=>({addColorStop(){}});if(canvasMethods.has(k))return()=>{};return o[k];},set(o,k,v){o[k]=v;return true;}});}
 const renderOptions={BOARD,SEEDS,RECIPES,ENDLESS,ZOMBIE_IDS,getPlant,recipeFor};
 
