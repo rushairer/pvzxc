@@ -5,6 +5,7 @@ import {drawClassicPlant} from './classic-art.js';
 import {drawReferenceFusion,drawArticulatedBase,REFERENCE_FUSION_IDS} from './reference-fusion-art.js';
 import {renderZombieAccessories} from './zombie-art.js';
 import {drawR17Zombie,isR17Zombie,R17_ZOMBIE_HEIGHT} from './zombie-art-r17.js';
+import {drawR18Zombie,isR18Zombie,R18_ZOMBIE_HEIGHT} from './zombie-art-r18.js';
 import {finishPlantArt,plantContactShadow,paintZombieSurface,paintWorldAtmosphere} from './painterly.js';
 import {drawZombieSprite} from './sprite-atlas.js';
 import {drawPlantSprite,PLANT_ATLAS_IDS,isPlantAtlasReady,drawStarterPlant,STARTER_ART_IDS} from './plant-sprites.js';
@@ -312,13 +313,13 @@ export function paintZombie(c,z,t){
  const pose=zombiePose(z,t,prefersReducedMotion);
  if(pose.opacity<=0)return;
  c.save();
- const articulated=isR17Zombie(z.type);
+ const articulated=isR17Zombie(z.type)||isR18Zombie(z.type);
  c.translate(z.x+(articulated?0:pose.x),z.y+(articulated?pose.death*7:pose.y));
  c.rotate(articulated?-pose.death*.85:pose.angle);
  c.scale(articulated?1:pose.scaleX,articulated?1-pose.death*.20:pose.scaleY);
  c.globalAlpha*=pose.opacity;
  const step=pose.walking?Math.sin((z.anim||0)*5.2)*6:0;
- const hasIllustration=drawR17Zombie(c,z,prefersReducedMotion)||drawZombieSprite(c,z,t);
+ const hasIllustration=drawR18Zombie(c,z,prefersReducedMotion)||drawR17Zombie(c,z,prefersReducedMotion)||drawZombieSprite(c,z,t);
  if(!hasIllustration){
  oval(c,0,7,32,9,'#30492aa3');
  line(c,[[-11,-31],[-14+step,0]],'#464955',14);
@@ -424,7 +425,7 @@ export function paintZombie(c,z,t){
   oval(c,0,-111,37,67,'rgba(255,172,137,'+Math.min(.58,pose.hit*.6)+')');
   c.restore();
  }
- const barY=-(R17_ZOMBIE_HEIGHT[z.type]||202)-10;
+ const barY=-(R18_ZOMBIE_HEIGHT[z.type]||R17_ZOMBIE_HEIGHT[z.type]||202)-10;
  if(z.frost>0&&!(z.frozen>0)){box(c,-23,barY-10,46,5,2,'#18364d');box(c,-22,barY-9,44*Math.min(1,z.frost/(z.frostMax||100)),3,1,'#9deaff');}
  if(z.hp>0&&z.hp<z.maxHp){
   box(c,-29,barY,58,7,3,'#3a2b2a');
