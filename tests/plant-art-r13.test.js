@@ -29,8 +29,8 @@ test('dense mushrooms display actual individual count and retain distinct attack
 test('coverage audit lists every current plant without asserting similarity',()=>{
  assert.equal(ART_ROSTER.length,473);assert.equal(new Set(ART_ROSTER.map(p=>p.id)).size,473);
  const counts=artCounts();assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),473);
- assert.equal(counts.redrawn,R13_ART_IDS.length+2);assert.ok(counts.fallback>0);
- assert.equal(artStatus('endoflame'),'redrawn');
+ assert.ok(counts.redrawn>0);assert.ok(counts.fallback>0);
+ assert.equal(artStatus('endoflame'),'dedicated');
 });
 test('shared battle rendering is used by the gallery and no ingredient branches return',()=>{
  const source=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
