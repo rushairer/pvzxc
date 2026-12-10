@@ -64,7 +64,39 @@ export const RECIPES = Object.freeze([
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 const recipes=new Map(RECIPES.filter(recipe=>!recipe.ordered).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
 const orderedRecipes=new Map(RECIPES.filter(recipe=>recipe.ordered).map(recipe=>[recipe.inputs.join('>'),recipe]));
-const plantMap=new Map([...SEEDS,...RECIPES].map(x=>[x.id,x]));
+// Preserve the historical legacy catalog/deck while registering Fusion-specific seeds.
+export const ADVENTURE_SEEDS=Object.freeze([
+ {id:'gift-box',name:'惊喜礼盒',icon:'gift-box',cost:100,cooldown:15,hp:300,desc:'空格开出基础植物；在植物上随机进行合法的基础卡融合，失败返还卡。'},
+ {id:'endoflame',name:'火红莲',icon:'endoflame',cost:125,cooldown:50,hp:1200,absorbsShots:true,desc:'吸收经过的双方子弹，每枚产生25阳光，六次吸收死亡；肥料暂未实现。'}
+]);
+const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...RECIPES].map(x=>[x.id,x]));
+// Conservative classification of known ultimate families and their descendants.
+// Legacy experimental recipes remain available only in the old sandbox or travel.
+const travelRoots=new Set([...FUSIONS_ULTIMATE,...FUSIONS_V8,...FUSIONS_V9].map(p=>p.id));
+const travelCache=new Map();
+function requiresTravel(id,seen=new Set()){
+ const p=getPlant(id);if(!p||seen.has(id))return false;
+ if(travelRoots.has(id)||id==='doom-gatling'||id.startsWith('ultimate-')||p.name.includes('究极'))return true;
+ const next=new Set(seen);next.add(id);
+ return !!p.inputs?.some(part=>requiresTravel(part,next));
+}
+export function canUsePlant(mode,id){
+ const p=getPlant(id);if(!p)return false;
+ if(mode!=='adventure')return true;
+ if(!travelCache.has(id))travelCache.set(id,requiresTravel(id));
+ return !travelCache.get(id);
+}
+export function recipeForMode(mode,a,b){
+ const result=recipeFor(a,b);
+ return result&&canUsePlant(mode,a)&&canUsePlant(mode,b)&&canUsePlant(mode,result.id)?result:null;
+}
+export function giftCandidates(mode,current){
+ if(!current)return SEEDS.filter(p=>canUsePlant(mode,p.id));
+ if(getPlant(current)?.absorbsShots)return [];
+ const unique=new Map();
+ for(const seed of SEEDS){const result=recipeForMode(mode,current,seed.id);if(result)unique.set(result.id,result);}
+ return [...unique.values()];
+}
 // Seed.1032: a second verified formula, not a duplicate species.
 recipes.set(fusionKey('split-pea','pea'),plantMap.get('gatling-pea'));
 export function getPlant(id){return plantMap.get(id)||null;}
@@ -93,6 +125,6 @@ export function createPlant(source,parts){
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?4:Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
     summonTimer:spec.summonAlly?spec.summonAlly.interval:Infinity,
-    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,crackPhase:0};
+    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,crackPhase:0,absorbedShots:0};
 }
 export function unlockedSeeds(){return SEEDS;}

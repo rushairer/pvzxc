@@ -1,7 +1,7 @@
 import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
-import {BOARD,boardFor,newGame,newAdventure,ZOMBIE_TYPES} from './engine.js';
+import {BOARD,boardFor,newGame,newAdventure,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed} from './zomboni-motion.js';
 
 export const SAVE_VERSION=1;
@@ -81,7 +81,7 @@ export function makeSnapshot(s,now=Date.now()){
  if(!s||!['endless','adventure'].includes(s.mode))throw new Error('无效的战场状态');
  const source={
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
-  ...(s.mode==='adventure'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas}:{}),
+  ...(s.mode==='adventure'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
   t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
@@ -107,7 +107,7 @@ export function restoreSnapshot(snapshot){
  try{if(!adventure&&Array.isArray(raw.deckIds))deckIds=deckFromIds(raw.deckIds).map(p=>p.id);}
  catch{throw new Error('存档携带的十张植物卡无效');}
  const s=adventure?newAdventure(raw.levelId):newGame(deckIds);
- if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;}
+ if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;s.temporaryCards=Object.fromEntries(Object.entries(asObject(raw.temporaryCards)).filter(([id])=>id==='cherry-nut').map(([id,v])=>[id,integer(v,0,0,1)]));syncTutorialDeck(s);}
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
   throw new Error('存档草坪结构无效');

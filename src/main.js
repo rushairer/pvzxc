@@ -46,7 +46,7 @@ function updateResume(){
  free.disabled=!autosave?.exists;
  free.textContent=autosave?.exists?'↻ 继续自动存档 · 第 '+autosave.wave+' 波':'↻ 暂无自动存档';
 }
-const levelControls=Array.from({length:9},(_,i)=>['level'+(i+2),'resume'+(i+2)]);
+const levelControls=[['levelTwo','resumeTwo'],['levelThree','resumeThree'],['levelFour','resumeFour'],['levelFive','resumeFive'],['levelSix','resumeSix'],...Array.from({length:4},(_,i)=>['level'+(i+7),'resume'+(i+7)])];
 function refreshLevelControls(visible=true){
  const progress=readAdventureProgress();
  for(const [i,[startId,resumeId]] of levelControls.entries()){
@@ -302,7 +302,7 @@ function cancelDrag(){
 }
 function dragCell(d,x=d.x,y=d.y){
  const B=boardFor(game);
- return d.kind==='glove'?snapBoardCell(B,x,y):seedDropCell(game,B,x,y,(p,row,col)=>!!recipeFor(p.id,d.id)&&canPlantHere(game,row,col,d.id,d.options));
+ return d.kind==='glove'?snapBoardCell(B,x,y):seedDropCell(game,B,x,y,(p,row,col)=>canPlantHere(game,row,col,d.id,d.options));
 }
 function refreshDrag(){
  if(!drag)return;

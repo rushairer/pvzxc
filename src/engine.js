@@ -1,5 +1,5 @@
 import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint} from './levels.js';
-import {SEEDS,RECIPES,getPlant,recipeFor,createPlant,unlockedSeeds,costFor} from './model.js';
+import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
@@ -14,7 +14,11 @@ export const ENDLESS={name:'植物大战僵尸 新刺版',initialSun:500,waveDur
 export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,'pea-zombie':{name:'豌豆射手僵尸',hp:270,speed:.16*BOARD.cw,attack:50,period:.5,peaShot:true},
  'diamond-box':{name:'钻石套娃僵尸',hp:5000,armor:3000,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'gold-box'},
  'gold-box':{name:'黄金套娃僵尸',hp:3350,armor:1350,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'silver-box'},
- 'silver-box':{name:'白银套娃僵尸',hp:2720,armor:720,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'cone'}
+ 'silver-box':{name:'白银套娃僵尸',hp:2720,armor:720,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'cone'},
+ 'cherry-newspaper':{name:'樱桃读报僵尸',hp:1700,armor:200,speed:16,attack:50,period:.5,shootDamage:1000,shootInterval:.75,shootWhenUnarmored:true,cherryShot:true},
+ 'iron-pea-zombie':{name:'铁豌豆射手僵尸',hp:1350,speed:.16*BOARD.cw,attack:50,period:.5,shootDamage:80,shootInterval:1.5},
+ 'iron-nut-zombie':{name:'铁坚果僵尸',hp:2470,armor:2200,speed:.16*BOARD.cw,attack:50,period:.5,approximate:true},
+ 'cherry-nut-zombie':{name:'樱桃坚果僵尸',hp:1370,armor:1100,speed:.16*BOARD.cw,attack:50,period:.5}
 };
 const controlImmune=z=>!!ZOMBIE_TYPES[z.type]?.coldAndButterImmune;
 export const ZOMBIE_IDS=Object.freeze(Object.keys(CLASSIC_ZOMBIES));
@@ -35,13 +39,20 @@ export function newAdventure(id=ADVENTURE_ONE.id){
  const s=newGame();
  s.mode='adventure';s.levelId=level.id;
  s.grid=Array.from({length:ADVENTURE_BOARD.rows},()=>Array(ADVENTURE_BOARD.cols).fill(null));
- s.decks=level.deckIds.map(id=>getPlant(id));
+ s.decks=level.deckIds.map(id=>{const p=getPlant(id);if(!p)throw new Error('未注册卡牌 '+id);return p;});
+ s.temporaryCards={};
  s.sun=level.initialSun;s.coins=level.initialCoins;
  s.tutorialStep=level.tutorial===false?3:0;s.bonusPeas=0;s.spawnTimer=level.spawnInterval;
  s.message=tutorialHint(0,id);s.messageLeft=5;
  if(level===ADVENTURE_FOUR){s.grid[2][5]=createPlant('cherry-nut');s.grid[2][9]=createPlant('twin-sun');}
+ if(level.number===7)s.grid[2][1]=createPlant('repeater');
+ if(level.number===10){s.grid[2][2]=createPlant('puff');s.grid[2][2].stacks=3;
+  const cells=[];for(let row=0;row<5;row++)for(let col=5;col<10;col++)cells.push({row,col});
+  for(let i=0,n=3+Math.floor(Math.random()*2);i<n;i++)s.graves.push(cells.splice(Math.floor(Math.random()*cells.length),1)[0]);
+ }
  return s;
 }
+export function syncTutorialDeck(s){if(s.mode!=='adventure')return;const ids=getAdventureLevel(s.levelId).deckIds;s.decks=[...ids,...Object.keys(s.temporaryCards||{}).filter(id=>s.temporaryCards[id]>0&&!ids.includes(id))].map(getPlant);}
 export function message(s,t,seconds=2.8){s.message=t;s.messageLeft=seconds;}
 function center(r,c){return{x:BOARD.x+(c+.5)*BOARD.cw,y:BOARD.y+(r+.55)*BOARD.ch};}
 export function addSun(s,x,y,amount=25,sky=false){
@@ -121,15 +132,34 @@ export function plantHere(s,row,col,id,options={}){
  }
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
  const selected=getPlant(id);
- if(!selected||!s.decks.some(x=>x.id===id))return false;
+ if(!selected||!canUsePlant(s.mode,id)||!s.decks.some(x=>x.id===id))return false;
  const bonus=s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
  if(s.cooldowns[id]>0&&!bonus){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater')){message(s,'先成功种植一种植物，再使用模仿者');return false;}
- const item=imitation||selected,price=bonus?0:costFor(item.id);
+ const item=imitation||selected,temporary=(s.temporaryCards?.[id]||0)>0,price=bonus||temporary?0:costFor(item.id);
+ if(!canUsePlant(s.mode,item.id))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
  if(s.sun<price){message(s,'阳光不足');return false;}
+ if(temporary){
+  if(cur)return false;if(options.preview)return true;
+  s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;return true;
+ }
+ if(s.mode==='adventure'&&id==='tallnut'){
+  if(cur?.id!=='wall')return false;if(options.preview)return true;
+  const next=createPlant(item);if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);
+  s.grid[row][col]=next;s.sun-=price;s.cooldowns[id]=selected.cooldown;advanceTutorial(s);return true;
+ }
+ if(id==='gift-box'){
+  const candidates=giftCandidates(s.mode,cur?.id);
+  if(!candidates.length)return false;if(options.preview)return true;
+  const result=candidates[Math.floor(Math.random()*candidates.length)],next=createPlant(result);
+  if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);next.stacks=cur.stacks||1;s.solved.add(result.id);}
+  s.grid[row][col]=next;s.sun-=price;s.cooldowns[id]=selected.cooldown;s.lastPlanted=result.id;
+  message(s,'礼盒：'+result.name);return true;
+ }
+ if(cur&&(getPlant(cur.id)?.absorbsShots||item.absorbsShots))return false;
  if(selected.coffee){
   if(!cur){message(s,'咖啡豆需要种在植物上');return false;}
  if(options.preview)return true;
@@ -144,11 +174,13 @@ export function plantHere(s,row,col,id,options={}){
   s.graves=s.graves.filter(g=>g!==grave);s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
   particles(s,center(row,col).x,center(row,col).y,'#bca17c',24);return true;
  }
- const fusion=cur?recipeFor(cur.id,item.id):null;
+ const candidate=cur?recipeFor(cur.id,item.id):null;
+ if(candidate&&!canUsePlant(s.mode,candidate.id))return false;
+ const fusion=cur?recipeForMode(s.mode,cur.id,item.id):null;
  // Body first, then the shell, then the basic pot. Only the verified Nut Pot
  // upgrade is supported in the independent lower layer. Alt selects it explicitly.
- const lowerRecipe=attachedPlatform(cur)==='flowerpot'&&cur.id!=='pumpkin'?recipeFor('flowerpot',item.id):null;
- const shellRecipe=cur?.pumpkinShell&&cur.cover>0?recipeFor(shellId(cur),item.id):null;
+ const lowerRecipe=attachedPlatform(cur)==='flowerpot'&&cur.id!=='pumpkin'?recipeForMode(s.mode,'flowerpot',item.id):null;
+ const shellRecipe=cur?.pumpkinShell&&cur.cover>0?recipeForMode(s.mode,shellId(cur),item.id):null;
  // A real body recipe wins unless the player explicitly selects the shell.
  // The garlic recipe is ordered pumpkin -> garlic; other shell families remain pending.
  if(shellRecipe?.id===GARLIC_SHELL&&!options.forcePotFusion&&(options.forceFusion||!fusion)){
@@ -228,6 +260,7 @@ export function plantHere(s,row,col,id,options={}){
  const created=createPlant(fusion||item,cur?[...cur.parts,item.id]:(item.inputs||[item.id]));
  if(cur?.pumpkinShell&&cur.cover>0)copyShell(created,cur);
  if(attachedPlatform(cur))copyPlatform(created,cur);
+ if(cur?.id==='puff'&&fusion)created.stacks=cur.stacks||1;
  if(fusion){
    // Fusion inherits the surviving existing plant's damage and planting age only where appropriate.
    s.solved.add(fusion.id);
@@ -254,7 +287,7 @@ export function fusionTargets(s,id,options={}){
  const targets=[];
  for(let row=0;row<s.grid.length;row++)for(let col=0;col<s.grid[row].length;col++){
   const p=s.grid[row][col];
-  if(p&&recipeFor(p.id,id)&&canPlantHere(s,row,col,id,options))targets.push({row,col});
+  if(p&&(id==='gift-box'||id==='tallnut'||recipeForMode(s.mode,p.id,id))&&canPlantHere(s,row,col,id,options))targets.push({row,col});
  }
  return targets;
 }
@@ -299,13 +332,13 @@ export function gloveAction(s,row,col,options={}){
   const other=s.grid[row][col];
   const movingSpec=getPlant(plant.id);
   const emptyBody=vacantBody(other,movingSpec);
-  const recipe=other&&!emptyBody?recipeFor(other.id,plant.id):null;
+  const recipe=other&&!emptyBody?recipeForMode(s.mode,other.id,plant.id):null;
   const barePlatform=other&&getPlant(other.id)?.platform;
   const bareShell=emptyBody&&(other.id==='pumpkin'||other.id===GARLIC_SHELL);
   // Mirror the verified 3.2+ layer order for moved materials as well as cards.
   // Only the two already verified independent layer recipes are executable.
-  const shellRecipe=other&&!emptyBody&&other.pumpkinShell&&other.cover>0?recipeFor(shellId(other),plant.id):null;
-  const lowerRecipe=other&&!emptyBody&&attachedPlatform(other)==='flowerpot'?recipeFor('flowerpot',plant.id):null;
+  const shellRecipe=other&&!emptyBody&&other.pumpkinShell&&other.cover>0?recipeForMode(s.mode,shellId(other),plant.id):null;
+  const lowerRecipe=other&&!emptyBody&&attachedPlatform(other)==='flowerpot'?recipeForMode(s.mode,'flowerpot',plant.id):null;
   const fuseShell=shellRecipe?.id===GARLIC_SHELL&&!options.forcePotFusion&&(options.forceFusion||!recipe);
   const fusePot=lowerRecipe?.id===NUT_POT&&(options.forcePotFusion||(!recipe&&!shellRecipe));
   if(other&&!recipe&&!bareShell&&!fuseShell&&!fusePot&&(!barePlatform||movingSpec.platform)){message(s,'目标植物不支持该融合或底座已被占用');return false;}
@@ -452,10 +485,11 @@ function shoot(s,p,spec,row,col){
    .sort((a,b)=>a.x-b.x)[0]:null;
   const distance=target?Math.max(110,target.x-origin):BOARD.cw*4.5;
   const flightDuration=spec.lob?Math.max(.55,Math.min(2.4,distance/290)):0;
-  const launchY=y-24+(targetRow-row)*BOARD.ch+(k-(count-1)/2)*12;
+  const rolling=spec.id==='pea-nut';
+  const launchY=y+(rolling?15:-24)+(targetRow-row)*BOARD.ch+(rolling?0:(k-(count-1)/2)*12);
   const payload=cornPayload(spec,damage);
   s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
-   damage:payload?.damage??damage,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,
+   damage:payload?.damage??damage,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':undefined,
    through:!!(spec.pierce||spec.spray),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
@@ -759,6 +793,7 @@ export function bounceCornRoll(s,b,from){
  b.lobHeight=30+distance*.18;b.speed=distance/b.lobDuration;b.life=Math.max(b.life,b.lobDuration+.1);
  return true;
 }
+function absorbShot(s,row,col,p){const {x,y}=center(row,col);p.absorbedShots=(p.absorbedShots||0)+1;p.hp-=200;addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
 function advanceHostilePea(s,b,dt){
  const oldX=b.x;b.x+=b.speed*dt;b.life-=dt;
  if(b.life<=0)return;
@@ -769,7 +804,13 @@ function advanceHostilePea(s,b,dt){
   if(!p||p.hp<=0||(!p.cover&&(spec?.low||spec?.spike)))continue;
   const x=center(b.row,c).x;
   if(oldX<x-24||b.x>x+24)continue;
-  damagePlantFromSpecial(s,b.row,c,b.damage);b.life=-1;
+  if(spec?.absorbsShots){absorbShot(s,b.row,c,p);b.life=-1;break;}
+  if(b.cherry&&p.id==='cherry-nut')p.hp=Math.min(p.maxHp,p.hp+b.damage);
+  else damagePlantFromSpecial(s,b.row,c,b.damage);
+  if(b.cherry&&p.maxHp<4000&&!p.cover){
+   for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const rr=b.row+dr,cc=c+dc;if(s.grid[rr]?.[cc])damagePlantFromSpecial(s,rr,cc,b.damage);}
+  }
+  b.life=-1;
   particles(s,x,b.y,'#b9e98a',4);break;
  }
 }
@@ -779,6 +820,7 @@ function advanceProjectiles(s,dt){
  for(const z of s.zombies)lanes[z.row]?.push(z);
  for(const b of s.bullets){
   if(b.hostile){advanceHostilePea(s,b,dt);continue;}
+  const prevX=b.x;
   if(b.homing){
    let target=null,best=Infinity;
    for(const z of s.zombies){if(z.hp<=0||z.charmed)continue;const d=(z.x-b.x)**2+(z.y-b.y)**2;if(d<best){best=d;target=z;}}
@@ -800,6 +842,12 @@ function advanceProjectiles(s,dt){
   b.life-=dt;
   if(b.range!==undefined&&Math.abs(b.x-b.originX)>b.range)b.life=-1;
   if(b.y<BOARD.y-60||b.y>BOARD.y+BOARD.h+60)b.life=-1;
+  if(b.life<=0)continue;
+  // Restrict to actually crossed columns. Fire lotus absorbs both allegiances.
+  for(let c=Math.max(0,Math.floor((Math.min(prevX,b.x)-BOARD.x-20)/BOARD.cw));c<Math.min(boardFor(s).cols,Math.floor((Math.max(prevX,b.x)-BOARD.x+20)/BOARD.cw)+1);c++){
+   const p=s.grid[b.row]?.[c],cx=center(b.row,c).x;
+   if(getPlant(p?.id)?.absorbsShots&&Math.min(prevX,b.x)<=cx+20&&Math.max(prevX,b.x)>=cx-20){absorbShot(s,b.row,c,p);b.life=-1;break;}
+  }
   if(b.life<=0)continue;
   for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind;c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
@@ -876,6 +924,11 @@ function advanceZombies(s,dt){
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
   if(!(z.frozen>0||z.butter>0))z.anim+=dt*(z.slow>0?.55:1);
+  const shooter=ZOMBIE_TYPES[z.type];
+  if(shooter?.shootDamage&&!z.charmed&&!(z.frozen>0||z.butter>0)&&(!shooter.shootWhenUnarmored||z.armor<=0)){
+   z.shootTimer=(z.shootTimer??shooter.shootInterval)-dt;
+   if(z.shootTimer<=1e-8){z.shootTimer+=shooter.shootInterval;z.biteFx=.24;s.bullets.push({x:z.x-30,y:z.y-49,row:z.row,hostile:true,cherry:!!shooter.cherryShot,damage:shooter.shootDamage,life:5,speed:-325,icon:shooter.cherryShot?'cherry-pea':'pea',visualKind:shooter.cherryShot?'cherry':'iron-pea',hit:new Set(),torchCells:new Set()});}
+  }
   if(ZOMBIE_TYPES[z.type]?.peaShot&&!z.charmed&&!(z.frozen>0||z.butter>0)){
    z.peaTimer=(z.peaTimer??1.5)-dt;
    if(z.peaTimer<=1e-8){
@@ -993,6 +1046,8 @@ export function tick(s,dt){
  s.waveClock+=dt;
  if(s.mode==='adventure'){
   advanceTutorial(s);
+  if(level.number===7&&s.tutorialStep===0&&s.grid[2][1]?.id!=='repeater'){s.tutorialStep=1;spawn(s,0,'cherry-newspaper',1340);s.temporaryCards['cherry-nut']=1;syncTutorialDeck(s);}
+  else if(level.number===7&&s.tutorialStep===1&&!s.zombies.some(z=>z.type==='cherry-newspaper'&&z.hp>0)){s.tutorialStep=3;s.spawnTimer=level.spawnInterval;}
   if(s.tutorialStep<3){s.message=tutorialHint(s.tutorialStep,s.levelId);s.messageLeft=2;}
  }else{
  const nextWave=1+Math.floor(s.t/ENDLESS.waveDuration);
@@ -1020,7 +1075,7 @@ export function tick(s,dt){
     spawn(s,s.spawnCount%BOARD.rows,adventureEnemy(level,s.spawnCount));
     s.spawnCount++;s.spawnTimer=level.spawnInterval;
     const flags=Math.floor(s.spawnCount*level.flags/level.spawnCount);
-    if(flags>s.flags){s.flags=flags;message(s,flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！',4);}
+    if(flags>s.flags){s.flags=flags;message(s,flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！',4);if(level.map==='night'&&flags===level.flags)for(const grave of s.graves)spawn(s,grave.row,['normal','cone','bucket'][Math.floor(Math.random()*3)],center(grave.row,grave.col).x);}
    }
   }
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
