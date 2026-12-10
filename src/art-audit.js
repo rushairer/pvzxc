@@ -1,0 +1,19 @@
+import {SEEDS,ADVENTURE_SEEDS,RECIPES} from './model.js';
+import {PLANT_ATLAS_IDS} from './plant-sprites.js';
+import {REFERENCE_FUSION_IDS} from './reference-fusion-art.js';
+import {FUSION_SPRITE_IDS} from './fusion-sprites.js';
+import {FUSION_V8_SPRITE_IDS} from './fusion-sprites8.js';
+import {FUSION_V9_SPRITE_IDS} from './fusion-sprites9.js';
+import {FUSION_V10_SPRITE_IDS} from './fusion-sprites10.js';
+import {R13_ART_IDS} from './plant-art-r13.js';
+const current=new Set([...R13_ART_IDS,'solar-pea','pea-nut']);
+const dedicated=new Set([...REFERENCE_FUSION_IDS,...FUSION_SPRITE_IDS,...FUSION_V8_SPRITE_IDS,...FUSION_V9_SPRITE_IDS,...FUSION_V10_SPRITE_IDS]);
+const base=new Set(PLANT_ATLAS_IDS);
+export const ART_ROSTER=Object.freeze([...SEEDS,...ADVENTURE_SEEDS,...RECIPES]);
+export function artStatus(id){
+ if(current.has(id))return 'redrawn';
+ if(dedicated.has(id))return 'dedicated';
+ if(base.has(id))return 'base';
+ return 'fallback';
+}
+export function artCounts(){const counts={redrawn:0,dedicated:0,base:0,fallback:0};for(const p of ART_ROSTER)counts[artStatus(p.id)]++;return counts;}

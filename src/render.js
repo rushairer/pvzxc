@@ -10,6 +10,7 @@ import {drawPlantSprite,PLANT_ATLAS_IDS,isPlantAtlasReady} from './plant-sprites
 import {gardenBackground} from './garden-art.js';
 import {drawFusionPlantSprite} from './fusion-sprites.js';
 import {drawDoomGatling,drawDoomShell} from './doom-art.js';
+import {drawR13Plant,isR13Art,isR13DensePlant} from './plant-art-r13.js';
 import {drawFusionV8Sprite} from './fusion-sprites8.js';
 import {drawFusionV9Sprite} from './fusion-sprites9.js';
 import {drawFusionV10Sprite} from './fusion-sprites10.js';
@@ -208,11 +209,11 @@ export function drawCornPayload(c,kind){
  c.restore();return true;
 }
 function getPlantForArt(p){return p.spec||p;}
-function paintPlant(c,p,x,y,scale=1,time=0){
+export function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
@@ -224,7 +225,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const isChomper=icon.includes('chomper');
  const isCherry=icon.includes('cherry')&&!isChomper;
  let raster=false;
- const dedicated=drawDoomGatling(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
+ const dedicated=drawDoomGatling(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
@@ -289,7 +290,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  else if(icon==='potato-chomper'){circle(c,-13,-65+bob,15,'#8a5ca4');}
  highlightPlant(c,icon,bob);
  }
- if(p.stacks>1)text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
+ if(p.stacks>1&&!isR13DensePlant(p.id))text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
  // Art completion status belongs in the catalog/documentation, never on the character.
  if(!raster&&!dedicated)finishPlantArt(c,{...p,...(getPlantForArt(p)||{})},time);
  if(hurt>0){
@@ -454,7 +455,7 @@ function mower(c,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){

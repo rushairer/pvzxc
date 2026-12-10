@@ -64,9 +64,17 @@ function solarHead(c,x,y,attack){
  muzzle(c,39,0,9,19,'#fff5a0','#e2ad28','#9d721a');c.restore();
 }
 function solarPea(c,p,bob){
- stem(c,-23,-48+bob);stem(c,8,-78+bob);roots(c);
- flower(c,-24,-52+bob,.82);
- solarHead(c,9,-81+bob,Math.max(0,Math.min(1,(p.attackFx||0)/.24)));
+ // The reference chart shows ONE pea-shaped head surrounded by yellow
+ // petals, not a sunflower next to a second separate pea head.
+ const attack=Math.max(0,Math.min(1,(p.attackFx||0)/.24));
+ stem(c,0,-62+bob);roots(c);
+ c.save();c.translate(-5-attack*4,-65+bob);
+ for(let i=0;i<12;i++){const a=i*TAU/12;ellipse(c,Math.cos(a)*29,Math.sin(a)*29,7,12,'#f8d13e','#8d6228',1.7,a-Math.PI/2);}
+ ellipse(c,0,0,30,29,radial(c,-5,-3,35,'#e6f68b','#a5ce3e','#598a2b'),'#416025',2.5);
+ ellipse(c,23,2,18,17,radial(c,20,0,25,'#d9f578','#94c53a','#56842d'),'#416025',2.2);
+ ellipse(c,39,1,9,18,'#769e32','#375721',2.4);ellipse(c,40,1,4.7,12,'#344d23',null);
+ ellipse(c,1,-9,3.4,5.3,'#263e21',null);ellipse(c,14,-8,3,4.8,'#263e21',null);
+ ellipse(c,-12,-13,10,4,'#f2fbc377',null,0,-.4);c.restore();
 }
 function twinSun(c,p,bob){
  const a=sunflowerPartsPose(p),b=sunflowerPartsPose({...p,age:(p.age||0)+.55});
@@ -100,7 +108,7 @@ function nutShooter(c,p,bob){
  ellipse(c,12,-87,2.1,3.5,'#342e24',null);
  c.save();c.translate(45-recoil*4,-75);c.scale(1+recoil*.08,1-recoil*.12);
  muzzle(c,0,0,10,20,'#ffe6a4','#ce9a50','#8b5e32');c.restore();
- leaf(c,-34,-90,-1);
+ // The walnut shooter is a shell with a nozzle, not a leaf-topped pea.
  const ratio=Number.isFinite(p.hp)&&p.maxHp>0?p.hp/p.maxHp:1;
  if(ratio<2/3)line(c,[[-26,-97],[-20,-80],[-28,-68],[-16,-55]],'#78502b',2.5);
  if(ratio<1/3)line(c,[[18,-5],[9,-20],[19,-32],[8,-43],[15,-60]],'#68452a',3);

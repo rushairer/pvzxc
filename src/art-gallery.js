@@ -1,0 +1,24 @@
+import {ART_ROSTER,artStatus,artCounts} from './art-audit.js';
+import {createPlant} from './model.js';
+import {paintPlant} from './render.js';
+const $=id=>document.getElementById(id),labels={redrawn:'R13 重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
+const counts=artCounts(),visible=new Set();
+$('summary').textContent='共 '+ART_ROSTER.length+' 个植物条目｜本轮重绘 '+counts.redrawn+'｜既有专属 '+counts.dedicated+'｜基础图集 '+counts.base+'｜待独立重绘 '+counts.fallback+'。尚无统一70%实机相似度证明。';
+function draw(canvas){
+ const p=createPlant(canvas.dataset.id),mode=$('pose').value;
+ p.age=22;if(mode==='attack')p.attackFx=.22;if(mode==='hurt'){p.hurtFx=.2;p.hp=p.maxHp*.28;}if(mode==='dense')p.stacks=3;
+ const c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,160,158);paintPlant(c,p,80,145,.94,0.75);
+}
+const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const e of entries){if(e.isIntersecting){visible.add(e.target);draw(e.target);}else visible.delete(e.target);}
+},{rootMargin:'160px'}):null;
+function refresh(){observer?.disconnect();visible.clear();const q=$('q').value.trim().toLowerCase(),f=$('filter').value,items=ART_ROSTER.filter(p=>(f==='all'||artStatus(p.id)===f)&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
+ const frag=document.createDocumentFragment();for(const p of items){
+ const el=document.createElement('article'),canvas=document.createElement('canvas'),info=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small');
+ el.dataset.status=artStatus(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=labels[el.dataset.status];info.append(name,status);el.append(canvas,info);frag.append(el);
+ if(observer)observer.observe(canvas);else{visible.add(canvas);draw(canvas);}
+ }$('cards').replaceChildren(frag);$('result').textContent='当前显示 '+items.length+' 个植物。';
+}
+$('q').addEventListener('input',refresh);$('filter').addEventListener('change',refresh);$('pose').addEventListener('change',()=>visible.forEach(draw));refresh();
+// Local atlases decode asynchronously. Repaint only on-screen portraits.
+window.addEventListener('load',()=>visible.forEach(draw),{once:true});setTimeout(()=>visible.forEach(draw),600);setTimeout(()=>visible.forEach(draw),1800);

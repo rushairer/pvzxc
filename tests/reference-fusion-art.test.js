@@ -40,7 +40,7 @@ test('recipe identity selects the same visual for direct and fused plants',()=>{
 });
 test('shared paint path prioritizes dedicated art before atlas and suppresses overlays',()=>{
  const source=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
- assert.ok(source.includes('const dedicated=drawDoomGatling(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawFusionV10Sprite'));
+ assert.ok(source.includes('const dedicated=drawDoomGatling(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant'));
  assert.ok(!source.includes('drawFusionSpriteParts(c,p,time)'));
  assert.ok(!source.includes("text(c,'近似'"));
 });
