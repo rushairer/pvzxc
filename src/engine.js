@@ -541,7 +541,7 @@ function shoot(s,p,spec,row,col){
   const launchY=y+(rolling?15:-24)+(targetRow-row)*BOARD.ch+(rolling?0:travelDoom?(k%2?3:-3):(k-(count-1)/2)*12);
   const payload=cornPayload(spec,damage);
   s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
-   damage:payload?.damage??damage,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):undefined,
+   damage:payload?.damage??damage,artPlantId:spec.id,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):undefined,
    delay:travelDoom?k*.09:0,
    through:!!(spec.pierce||spec.spray),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,

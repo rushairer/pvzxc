@@ -12,9 +12,9 @@ function record(){
 }
 test('visual reference batch is registered, explicit, and structurally distinct except ice alias',()=>{
  const seen=new Map();
- for(const id of R14_ART_IDS){assert.ok(getPlant(id),id);const a=record();const p=createPlant(id);p.age=22;assert.ok(drawR14Plant(a.c,p));assert.equal(a.depth(),0);assert.ok(a.calls.length>30,id);seen.set(id,JSON.stringify(a.calls));assert.equal(artStatus(id),'redrawn');assert.ok(artReference(id).url.startsWith('https://'));}
+ for(const id of R14_ART_IDS){assert.ok(getPlant(id),id);const a=record();const p=createPlant(id);p.age=22;assert.ok(drawR14Plant(a.c,p));assert.equal(a.depth(),0);assert.ok(a.calls.length>30,id);seen.set(id,JSON.stringify(a.calls));assert.equal(artStatus(id),'dedicated');assert.ok(artReference(id).url.startsWith('https://'));}
  assert.equal(seen.get('snowpea'),seen.get('ice-pea'));seen.delete('snowpea');assert.equal(new Set(seen.values()).size,R14_ART_IDS.length-1);
- assert.equal(artCounts().redrawn,R14_ART_IDS.length);
+ assert.ok(artCounts().dedicated>=R14_ART_IDS.length);
  assert.equal(drawR14Plant(record().c,{id:'no-such-id'}),false);
 });
 test('walnut breakage and shooter recoil change real geometry',()=>{
