@@ -46,7 +46,12 @@ export const ADVENTURE_SEVEN=levelDef(7,null,3,withGift,['normal','cone','bucket
 export const ADVENTURE_EIGHT=levelDef(8,'tallnut',3,withGift,['normal','bucket','screen','iron-pea-zombie','iron-nut-zombie'],27);
 export const ADVENTURE_NINE=levelDef(9,['endoflame','puff'],3,[...withGift,'tallnut'],['normal','cone','bucket','pole','diamond-box','iron-nut-zombie','cherry-nut-zombie','cherry-newspaper'],30,8,{tutorial:true});
 export const ADVENTURE_TEN=levelDef(10,'fume',1,[...withGift,'tallnut','puff','endoflame'],['normal','cone'],12,9,{map:'night',initialSun:150,tutorial:true});
-export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN]);
+// BWIKI: map, initial resources, flags, enemy identities and rewards.
+ // Exact enemy schedules and selectable card limits need runtime comparison.
+const nightDeck=['sun','pea','wall','cherry','puff','fume','endoflame','chomper'];
+export const ADVENTURE_ELEVEN=levelDef(11,['hypno','gravebuster'],1,nightDeck,['normal','cone','screen'],15,9,{map:'night',initialSun:150});
+export const ADVENTURE_TWELVE=levelDef(12,'fertilizer',1,[...nightDeck,'hypno','gravebuster'],['normal','cone','newspaper','football'],16,9,{map:'night',initialSun:150});
+export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN,ADVENTURE_ELEVEN,ADVENTURE_TWELVE]);
 export const CLASSIC_LEVEL_COUNT=45;
 // Separate playable preview. Remaining original enemies/traits are not yet implemented.
 export const TRAVEL_ONE=Object.freeze({...day,id:'travel-1',number:1,name:'旅行冒险 第1关（机制预览）',
@@ -57,14 +62,14 @@ export const TRAVEL_ONE=Object.freeze({...day,id:'travel-1',number:1,name:'旅�
 export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.levelId):s?.mode==='travel'?TRAVEL_ONE:null;}
 export function travelDoomShot(shot,flags){const large=shot%(flags>=2?4:16)===0;return {large,damage:large?1800:300,splash:large?{damage:1800,radius:2.96}:null};}
 export function travelDoomInterval(shot,flags){return flags<1&&shot%16===0?4.5:1.5;}
-export function rewardLabel(level,getPlant){return !level.reward?'无新卡牌':[level.reward].flat().map(id=>id==='glove'?'手套':getPlant(id)?.name||id).join('、');}
+export function rewardLabel(level,getPlant){return !level.reward?'无新卡牌':[level.reward].flat().map(id=>id==='glove'?'手套':id==='fertilizer'?'肥料（功能待实现）':getPlant(id)?.name||id).join('、');}
 export function adventureGloveAvailable(s){return s?.mode!=='adventure'||getAdventureLevel(s.levelId)?.number>=4;}
 export function getAdventureLevel(id){return ADVENTURE_LEVELS.find(l=>l.id===id)||null;}
 export function adventureEnemy(level,index){
  // Only documented enemy identities; this is a temporary playtest sequence.
  if(level===ADVENTURE_SIX)return level.enemies[[0,0,1,0,2,3][index%6]];
  if(level===ADVENTURE_SEVEN)return level.enemies[index%level.enemies.length];
- if(level===ADVENTURE_EIGHT||level===ADVENTURE_NINE||level===ADVENTURE_TEN)return level.enemies[index%level.enemies.length];
+ if(level.number>=8)return level.enemies[index%level.enemies.length];
  if(level===ADVENTURE_FIVE)return level.enemies[[0,0,1,0,2,3][index%6]];
  if(level===ADVENTURE_TWO)return index%3===2?'cone':'normal';
  if(level.number>=3)return index%6===5?level.enemies[2]:index%3===2?level.enemies[1]:'normal';
@@ -84,7 +89,7 @@ function normalizeProgress(x){
  for(const level of ADVENTURE_LEVELS){
   if(!done.has(level.id))break;
   completedLevels.push(level.id);
-  for(const id of [level.reward].flat().filter(Boolean)){if(id==='glove')unlockedTools.push('glove');else unlocked.push(id);}
+  for(const id of [level.reward].flat().filter(Boolean)){if(['glove','fertilizer'].includes(id))unlockedTools.push(id);else unlocked.push(id);}
  }
  return {completed:completedLevels.length>0,completedLevels,unlocked,unlockedTools};
 }
@@ -111,7 +116,9 @@ export function tutorialHint(step,levelId=ADVENTURE_ONE.id){
  if(levelId===ADVENTURE_SEVEN.id)return step===0?'将惊喜礼盒拖到第三行第二列的双发射手上':step===1?'用赠送的樱桃坚果抵挡第一行樱桃读报僵尸':'消灭剩余僵尸';
  if(levelId===ADVENTURE_EIGHT.id)return '击败铁桶僵尸并收集装备（机制预览）';
  if(levelId===ADVENTURE_NINE.id)return step<3?'将高坚果拖到坚果上升级':'消灭剩余僵尸';
- if(levelId===ADVENTURE_TEN.id)return step<3?'将向日葵拖到第三行第三列小喷菇聚落上':'黑夜没有天降阳光，最后一旗墓碑出怪';
+ if(levelId===ADVENTURE_TEN.id)return step<3?'将向日葵拖到第三行第三列小喷菇聚落上':'黑夜没有天降阳光，墓碑占用格子';
+ if(levelId===ADVENTURE_ELEVEN.id)return '抵御普通、路障和铁门僵尸';
+ if(levelId===ADVENTURE_TWELVE.id)return '抵御普通、路障、读报和橄榄球僵尸';
  if(levelId===ADVENTURE_FIVE.id)return '抵御普通、路障、铁桶与豌豆射手僵尸';
  if(levelId===ADVENTURE_THREE.id)return step<3?'坚果融合可恢复满血：将豌豆或樱桃拖到坚果上':'抵御普通、路障和铁桶僵尸';
  if(levelId===ADVENTURE_FOUR.id)return step<3?'使用植物手套，将第3行双子向日葵移到第1–5列':'抵御普通、路障和撑杆僵尸';

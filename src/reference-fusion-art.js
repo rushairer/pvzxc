@@ -2,7 +2,7 @@ import {lobberArmPose,sunflowerPartsPose,basePlantPartsPose} from './animation.j
 // Original vector redraws of three documented Fusion silhouettes.
 // Reference images are used for visual comparison only, not embedded or traced.
 const TAU=Math.PI*2;
-export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun','melon-kernel','corn-taco','repeater','split-pea','gatling-pea','cherry-nut','pea-chomper']);
+export const REFERENCE_FUSION_IDS=Object.freeze(['solar-pea','pea-nut','twin-sun','melon-kernel','corn-taco','repeater','split-pea','gatling-pea','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut']);
 const outline='#354325';
 function ellipse(c,x,y,rx,ry,fill,stroke=outline,width=2.4,angle=0){
  c.beginPath();c.ellipse(x,y,rx,ry,angle,0,TAU);c.fillStyle=fill;c.fill();
@@ -76,8 +76,9 @@ function twinSun(c,p,bob){
 }
 function nutShooter(c,p,bob){
  // One shell with an integrated tan nozzle, no extra green pea head.
- c.save();c.translate(0,bob*.28);
- const g=radial(c,-2,-49,67,'#f5db91','#c69b52','#8a5c2d');
+ const recoil=Math.max(0,Math.min(1,(p.attackFx||0)/.24));
+ c.save();
+ const g=radial(c,-2,-49,67,'#f8e29e','#c69b52','#8a5c2d');
  c.beginPath();c.moveTo(-40,-13);c.bezierCurveTo(-47,-44,-37,-89,-15,-104);
  c.bezierCurveTo(10,-120,31,-94,37,-71);c.bezierCurveTo(48,-39,37,-7,18,0);
  c.bezierCurveTo(-4,8,-30,4,-40,-13);c.closePath();
@@ -97,7 +98,9 @@ function nutShooter(c,p,bob){
  ellipse(c,10,-87,6,8,'#fff3cf','#8d653a',1.6,-.2);
  ellipse(c,-3,-80,2.4,4,'#342e24',null);
  ellipse(c,12,-87,2.1,3.5,'#342e24',null);
- muzzle(c,45,-75,10,20,'#ffe6a4','#ce9a50','#8b5e32');
+ c.save();c.translate(45-recoil*4,-75);c.scale(1+recoil*.08,1-recoil*.12);
+ muzzle(c,0,0,10,20,'#ffe6a4','#ce9a50','#8b5e32');c.restore();
+ leaf(c,-34,-90,-1);
  const ratio=Number.isFinite(p.hp)&&p.maxHp>0?p.hp/p.maxHp:1;
  if(ratio<2/3)line(c,[[-26,-97],[-20,-80],[-28,-68],[-16,-55]],'#78502b',2.5);
  if(ratio<1/3)line(c,[[18,-5],[9,-20],[19,-32],[8,-43],[15,-60]],'#68452a',3);
@@ -228,6 +231,36 @@ function peaChomper(c,p,time){
  for(let i=0;i<4;i++){c.beginPath();c.moveTo(8+i*10,7);c.lineTo(12+i*10,-2);c.lineTo(16+i*10,7);c.closePath();c.fillStyle='#fff4c9';c.fill();}c.restore();
  ellipse(c,-20,-18,5,7,'#203b27',null);ellipse(c,-21,-20,1.5,2,'#fff',null);leaf(c,-34,-2,-1);c.restore();
 }
+// Early-adventure originals with integrated organs, not material sprites.
+function earlyFusion(c,p,bob){
+ const recoil=Math.max(0,Math.min(1,(p.attackFx||0)/.24));
+ if(p.id==='solar-nut'||p.id==='potato-nut'){
+  const solar=p.id==='solar-nut';
+  if(solar)for(let i=0;i<14;i++){const a=i*TAU/14;ellipse(c,Math.cos(a)*33,-47+Math.sin(a)*39,8,14,'#f2c540','#92652a',1.6,a-Math.PI/2);}
+  else{ellipse(c,0,-6,46,15,'#8e6640','#5a462b',2);ellipse(c,-25,-12,18,9,'#b38d5c','#715536',1.4);}
+  ellipse(c,0,-48,34,45,radial(c,-6,-53,49,solar?'#fff3a3':'#e8bd7e',solar?'#e4bc42':'#b98e51','#93632b'),'#795022',2.8);
+  for(const x of [-11,11]){ellipse(c,x,-57,7,9,'#fff5dd','#8e6334',1.4);ellipse(c,x+2,-56,2.7,4,'#443727',null);}
+  c.beginPath();c.moveTo(-8,-35);c.quadraticCurveTo(0,-31,8,-37);c.strokeStyle='#78502c';c.lineWidth=2;c.stroke();
+  for(let i=0;i<7;i++)ellipse(c,-23+i*7,-20+(i%3)*3,2,1.5,'#90602d88',null);
+  if(!solar){ellipse(c,0,-95,5,8,'#aab1ab','#6a7167',1.8);ellipse(c,0,-102,8,5,'#dfdfc2','#867451',1.6);}
+ }else if(p.id==='cherry-shooter'){
+  roots(c);stem(c,2,-58+bob);c.save();c.translate(-recoil*5,-63+bob);c.scale(1+recoil*.09,1-recoil*.06);
+  ellipse(c,-11,0,30,30,radial(c,-14,-6,37,'#ffb491','#d9413d','#8d262d'),'#762c32',2.7);
+  ellipse(c,14,1,24,20,radial(c,9,-5,30,'#ef8876','#d84139','#972d32'),'#762c32',2.4);
+  muzzle(c,35,2,10,19,'#f3a288','#ce4c42','#8d2930');
+  ellipse(c,-8,-10,4,6,'#fff6d6','#7f382d',1.2);ellipse(c,-6,-9,2,3,'#392c24',null);
+  line(c,[[-17,-26],[-24,-41],[-9,-39]],'#45702b',3);leaf(c,-24,-39,-1);
+  c.restore();
+ }else{
+  ellipse(c,0,-8,43,17,'#866240','#61482c',2);
+  ellipse(c,0,-20,34,20,radial(c,-9,-20,40,'#efce8f','#c49a5e','#926a3b'),'#76512c',2.5);
+  for(const [x,y] of [[-21,-12],[-6,-11],[15,-21],[22,-11]])ellipse(c,x,y,3,2,'#9b7548',null);
+  stem(c,1,-33);c.save();c.translate(-recoil*4,-39+bob);
+  ellipse(c,-8,0,20,18,radial(c,-10,-4,23,'#dfff95','#8abf41','#48792b'),'#355522',2.3);
+  ellipse(c,15,1,15,12,'#8fbd42','#345724',2);ellipse(c,27,1,6,13,'#4e812c','#294c22',2);ellipse(c,28,1,3,8,'#244522',null);
+  ellipse(c,-10,-6,3,4,'#283d20',null);c.restore();
+ }
+}
 export function drawReferenceFusion(c,p,time=0){
  if(!REFERENCE_FUSION_IDS.includes(p?.id))return false;
  const bob=Math.sin((p.age??time)*2.2)*1.6;
@@ -239,7 +272,8 @@ export function drawReferenceFusion(c,p,time=0){
  else if(p.id==='melon-kernel')cornMelon(c,p,bob);
  else if(p.id==='corn-taco')cornTaco(c,p,bob);
  else if(['repeater','split-pea','gatling-pea'].includes(p.id))peaFamily(c,p,bob);
- else twinSun(c,p,bob);
+ else if(p.id==='twin-sun')twinSun(c,p,bob);
+ else earlyFusion(c,p,bob);
  c.restore();return true;
 }
 

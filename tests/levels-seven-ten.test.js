@@ -3,8 +3,8 @@ import {ADVENTURE_LEVELS,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTUR
 import {newAdventure,tick,spawn} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)};};
-test('classic adventure offers ten distinct sequential levels, not duplicate endless waves',()=>{
- assert.equal(ADVENTURE_LEVELS.length,10);assert.equal(new Set(ADVENTURE_LEVELS.map(x=>x.id)).size,10);
+test('classic adventure offers twelve distinct sequential levels, not duplicate endless waves',()=>{
+ assert.equal(ADVENTURE_LEVELS.length,12);assert.equal(new Set(ADVENTURE_LEVELS.map(x=>x.id)).size,12);
  const s=newAdventure(ADVENTURE_TEN.id);assert.equal(s.mode,'adventure');assert.equal(s.levelId,'adventure-10');
  assert.equal(s.grid[0].length,10);assert.equal(ADVENTURE_TEN.map,'night');
 });

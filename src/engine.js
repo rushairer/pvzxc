@@ -46,7 +46,8 @@ export function newAdventure(id=ADVENTURE_ONE.id){
  s.message=tutorialHint(0,id);s.messageLeft=5;
  if(level===ADVENTURE_FOUR){s.grid[2][5]=createPlant('cherry-nut');s.grid[2][9]=createPlant('twin-sun');}
  if(level.number===7)s.grid[2][1]=createPlant('repeater');
- if(level.number===10){s.grid[2][2]=createPlant('puff');s.grid[2][2].stacks=3;
+ if(level.number===10){s.grid[2][2]=createPlant('puff');s.grid[2][2].stacks=3;}
+ if(level.map==='night'){
   const cells=[];for(let row=0;row<5;row++)for(let col=5;col<10;col++)cells.push({row,col});
   for(let i=0,n=3+Math.floor(Math.random()*2);i<n;i++)s.graves.push(cells.splice(Math.floor(Math.random()*cells.length),1)[0]);
  }
@@ -179,6 +180,7 @@ export function plantHere(s,row,col,id,options={}){
   const grave=s.graves?.find(g=>g.row===row&&g.col===col);
   if(!grave){message(s,'请把墓碑吞噬者种在墓碑上');return false;}
  if(options.preview)return true;
+  if(s.mode==='adventure'){if(cur)return false;s.grid[row][col]=createPlant(selected);s.sun-=price;s.cooldowns[id]=selected.cooldown;s.lastPlanted=id;return true;}
   s.graves=s.graves.filter(g=>g!==grave);s.sun-=price;s.cooldowns[id]=selected.cooldown??14;s.lastPlanted=id;
   particles(s,center(row,col).x,center(row,col).y,'#bca17c',24);return true;
  }
@@ -542,6 +544,10 @@ function updatePlant(s,p,r,c,dt){
  const spec=getPlant(p.id),{x,y}=center(r,c);
  if(!spec)return;
  p.age+=dt;
+ if(s.mode==='adventure'&&p.id==='gravebuster'){
+  if(p.age>=5-1e-8){s.graves=s.graves.filter(g=>g.row!==r||g.col!==c);s.grid[r][c]=null;particles(s,center(r,c).x,center(r,c).y,'#bca17c',16);}
+  return;
+ }
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  p.boostLeft=Math.max(0,(p.boostLeft||0)-dt);
@@ -1119,7 +1125,7 @@ export function tick(s,dt){
     spawn(s,s.spawnCount%BOARD.rows,s.mode==='travel'?level.enemies[s.spawnCount%level.enemies.length]:adventureEnemy(level,s.spawnCount));
     s.spawnCount++;s.spawnTimer=level.spawnInterval;
     const flags=Math.floor(s.spawnCount*level.flags/level.spawnCount);
-    if(flags>s.flags){s.flags=flags;message(s,s.mode==='travel'?(flags===1?'枕戈待旦 · 解除长间隔':'核能威慑 · 每四发一颗大弹'):(flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！'),4);if(level.map==='night'&&flags===level.flags)for(const grave of s.graves)spawn(s,grave.row,['normal','cone','bucket'][Math.floor(Math.random()*3)],center(grave.row,grave.col).x);}
+    if(flags>s.flags){s.flags=flags;message(s,s.mode==='travel'?(flags===1?'枕戈待旦 · 解除长间隔':'核能威慑 · 每四发一颗大弹'):(flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！'),4);}
    }
   }
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}

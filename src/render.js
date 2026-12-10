@@ -2,11 +2,12 @@ import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,bat
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
-import {drawReferenceFusion,drawArticulatedBase} from './reference-fusion-art.js';
+import {drawReferenceFusion,drawArticulatedBase,REFERENCE_FUSION_IDS} from './reference-fusion-art.js';
 import {renderZombieAccessories} from './zombie-art.js';
 import {finishPlantArt,plantContactShadow,paintZombieSurface,paintWorldAtmosphere} from './painterly.js';
 import {drawZombieSprite} from './sprite-atlas.js';
-import {drawPlantSprite} from './plant-sprites.js';
+import {drawPlantSprite,PLANT_ATLAS_IDS,isPlantAtlasReady} from './plant-sprites.js';
+import {gardenBackground} from './garden-art.js';
 import {drawFusionPlantSprite} from './fusion-sprites.js';
 import {drawFusionV8Sprite} from './fusion-sprites8.js';
 import {drawFusionV9Sprite} from './fusion-sprites9.js';
@@ -210,7 +211,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun','cherry-nut','pea-chomper'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
@@ -225,7 +226,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
- }else if((raster=drawPlantSprite(c,p,time))){
+ }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
   // Transparent character illustration replaces the base form when loaded.
  }else if(drawClassicPlant(c,p.id,bob,p.age||time)||drawClassicPlant(c,icon,bob,p.age||time)){
   // Fully distinct portraits for classic seed types.
@@ -288,8 +289,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  highlightPlant(c,icon,bob);
  }
  if(p.stacks>1)text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
- // Never attach ingredient miniatures or connecting lines. Unfinished bodies are visibly provisional.
- if((p.parts?.length>1||p.inputs?.length>1||p.spec?.inputs?.length>1)&&!dedicated)text(c,'近似',0,-5,12,'#fff4d6','800','center');
+ // Art completion status belongs in the catalog/documentation, never on the character.
  if(!raster&&!dedicated)finishPlantArt(c,{...p,...(getPlantForArt(p)||{})},time);
  if(hurt>0){
   c.save();c.globalCompositeOperation='screen';
@@ -432,47 +432,6 @@ function paintSun(c,s){
 }
 // Keep a bounded background cache for the legacy and adventure board geometries.
 const cachedLawns=new Map();
-function background(c,B){
- const sky=c.createLinearGradient(0,0,0,820);
- sky.addColorStop(0,'#354f3e');sky.addColorStop(.23,'#96a967');sky.addColorStop(.48,'#779957');sky.addColorStop(1,'#26472d');
- rect(c,0,0,1440,820,sky);
- const sun=c.createRadialGradient(1240,176,3,1240,176,470);
- sun.addColorStop(0,'#fff7bd72');sun.addColorStop(.35,'#eae99c22');sun.addColorStop(1,'#e8e59c00');
- circle(c,1240,176,470,sun);
- for(let j=0;j<3;j++)for(let k=0;k<18;k++){
-  const x=k*91+(j%2)*50-40,y=146+j*17+Math.sin(k*17+j*11)*14;
-  oval(c,x,y,70-j*7,33-j*4,j%2?'#4f7744':'#547c45');
-  oval(c,x-17,y-13,38-j*2,22,'#739957bb');
- }
- box(c,B.x-39,B.y-35,B.w+84,B.h+67,16,'#8e7f51','#b4a16d',5);
- const soil=c.createLinearGradient(0,B.y-27,0,B.y+B.h+25);
- soil.addColorStop(0,'#6e6040');soil.addColorStop(.5,'#7b6949');soil.addColorStop(1,'#4a4f34');
- box(c,B.x-21,B.y-17,B.w+41,B.h+36,9,soil,'#3c5330',5);
- for(let r=0;r<B.rows;r++)for(let col=0;col<B.cols;col++){
-  const x=B.x+col*B.cw,y=B.y+r*B.ch;
-  const grass=c.createLinearGradient(x,y,x+B.cw,y+B.ch);
-  grass.addColorStop(0,(r+col)%2?'#77a954':'#8cbf60');
-  grass.addColorStop(.54,(r+col)%2?'#73ae4d':'#85ba57');
-  grass.addColorStop(1,(r+col)%2?'#5f9c43':'#72a84d');
-  rect(c,x,y,B.cw,B.ch,grass);
-  for(let j=0;j<40;j++){
-   const px=x+((j*47+r*23+col*31)%B.cw),py=y+((j*29+r*41+col*13)%B.ch);
-   line(c,[[px,py+4],[px-1,py-2],[px+3,py+1]],j%3?'#bddf7949':'#3e8a3754',j%3?.9:1.5);
-  }
-  rect(c,x,y,B.cw,1,'#e0e8a626');
-  rect(c,x,y,1,B.ch,'#d7eca91c');
-  if((r*11+col*7)%9===0){
-   circle(c,x+31,y+38,2.5,'#ffebb6');circle(c,x+35,y+39,2,'#eeeeb6');circle(c,x+33,y+35,2,'#f7eec6');
-  }
- }
- const shadow=c.createLinearGradient(B.x-48,0,B.x+15,0);
- shadow.addColorStop(0,'#264124');shadow.addColorStop(1,'#203d2800');
- rect(c,B.x-49,B.y-21,65,B.h+42,shadow);
- for(let i=0;i<85;i++){
-  const px=B.x-28+(i*17)%31,py=B.y+(i*43)%(B.h+8);
-  line(c,[[px,py+7],[px+2,py-4],[px+4,py+6]],i%2?'#6f9845':'#86b555',1.6);
- }
-}
 function mower(c,x,y){
  c.save();c.translate(x,y);
  oval(c,0,7,37,10,'#283b2b');
@@ -482,17 +441,29 @@ function mower(c,x,y){
  text(c,'★',0,-9,24,'#f2d17e','900','center');
  c.restore();
 }
+const cardPortraits=new Map();
+function cardPortrait(c,item,x,y){
+ const model={...item,parts:item.inputs||[item.id],age:22};
+ const cacheable=typeof document!=='undefined'&&(REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
+ let sprite=cardPortraits.get(item.id);
+ if(!sprite){
+  sprite=document.createElement('canvas');sprite.width=128;sprite.height=128;
+  const g=sprite.getContext('2d');if(!g){paintPlant(c,model,x,y,.34,0);return;}
+  g.scale(2,2);paintPlant(g,model,32,55,.34,0);cardPortraits.set(item.id,sprite);
+ }
+ c.drawImage(sprite,x-32,y-55,64,64);
+}
 function card(c,item,index,x,y,s){
  const bonus=s?.mode==='adventure'&&item.id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
  const W=DECK_LAYOUT.width,H=DECK_LAYOUT.height,cd=bonus?0:s?.cooldowns[item.id]||0;
  const selected=s?.selected===item.id;
  c.save();c.shadowColor='#10231577';c.shadowBlur=5;c.shadowOffsetY=2;
- box(c,x,y,W,H,8,selected?'#f0cf7b':'#4b713e',selected?'#fff3a8':'#9aba82',selected?3:1.5);
- box(c,x+4,y+4,45,H-8,6,'#aecf8f');
- const model={...item,parts:item.inputs||[item.id],age:22};
- paintPlant(c,model,x+28,y+48,.34,s?.t||0);
- text(c,item.name.length>7?item.name.slice(0,7):item.name,x+54,y+16,11,'#fdf1c6','850');
- text(c,bonus?'赠卡 ×'+s.bonusPeas:'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#ffe2a0','800');
+ box(c,x,y,W,H,5,selected?'#ffdf83':'#ede3bc',selected?'#fff2ab':'#876b43',selected?3:1.5);
+ box(c,x+4,y+4,45,H-8,4,'#b9d99c');
+ cardPortrait(c,item,x+28,y+48);
+ text(c,item.name.length>7?item.name.slice(0,7):item.name,x+54,y+16,11,'#443b25','850');
+ text(c,bonus?'赠卡 ×'+s.bonusPeas:'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#79521f','800');
  text(c,String(index+1),x+12,y+11,10,'#294021','900','center');
  if(cd>0){
   box(c,x+1,y+1,W-2,H-2,7,'#102217cc');
@@ -515,9 +486,9 @@ function gloveSymbol(c,x,y,active=false){
 }
 function hud(c,s,options){
  const grad=c.createLinearGradient(0,0,0,158);
- grad.addColorStop(0,'#263e28');grad.addColorStop(.5,'#45643a');grad.addColorStop(1,'#193321');
+ grad.addColorStop(0,'#8e5a35');grad.addColorStop(.5,'#ae7847');grad.addColorStop(1,'#65402d');
  c.save();c.shadowColor='#091a11';c.shadowBlur=19;c.shadowOffsetY=6;
- box(c,10,8,1420,150,17,grad,'#a5a477',3);c.restore();
+ box(c,10,8,1420,150,10,grad,'#d0a36c',3);c.restore();
  box(c,25,20,178,126,13,'#345337','#a2bc73',2);
  circle(c,73,73,29,'#f4cb61');
  text(c,'☀',73,74,34,'#ffefae','900','center');
@@ -527,7 +498,7 @@ function hud(c,s,options){
  for(let i=0;i<10;i++){
   const x=L.x+(i%5)*L.columnStep,y=L.y+Math.floor(i/5)*L.rowStep;
   if(cards[i])card(c,cards[i],i,x,y,s);
-  else box(c,x,y,L.width,L.height,8,'#203c2b','#547b4c',1);
+  else box(c,x,y,L.width,L.height,5,'#744b32','#ba8a55',1);
  }
  const gloveLocked=!adventureGloveAvailable(s),gloveActive=s?.tool==='glove'&&!gloveLocked;
  box(c,847,23,126,115,10,gloveLocked?'#303b33':gloveActive?'#b79a57':'#456443',gloveActive?'#fce3a0':'#98b18a',2);
@@ -574,14 +545,15 @@ export function drawScene(c,s,options){
  if(s?.shake)c.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);
  if(typeof document!=='undefined'&&typeof c.drawImage==='function'){
   const night=battleLevel(s)?.map==='night';
-  const key=[B.x,B.y,B.rows,B.cols,B.cw,B.ch,night?'night':'day'].join(':');
+  const density=Math.max(1,Math.min(2,(c.canvas?.width||1440)/1440));
+  const key=[B.x,B.y,B.rows,B.cols,B.cw,B.ch,night?'night':'day',density].join(':');
   if(!cachedLawns.has(key)){
-   const layer=document.createElement('canvas');layer.width=2880;layer.height=1640;
-   const buffer=layer.getContext('2d');buffer.setTransform(2,0,0,2,0,0);
-   background(buffer,B);if(night)rect(buffer,0,158,1440,595,'#17375766');cachedLawns.set(key,layer);
+   const layer=document.createElement('canvas');layer.width=Math.round(1440*density);layer.height=Math.round(820*density);
+   const buffer=layer.getContext('2d');buffer.setTransform(density,0,0,density,0,0);
+   gardenBackground(buffer,B,night);if(cachedLawns.size>=6)cachedLawns.delete(cachedLawns.keys().next().value);cachedLawns.set(key,layer);
   }
   c.drawImage(cachedLawns.get(key),0,0,1440,820);
- }else background(c,B);
+ }else gardenBackground(c,B,battleLevel(s)?.map==='night');
  for(let r=0;r<5;r++)if(!s||s.mowers[r])mower(c,B.x-45,B.y+(r+.72)*B.ch);
  if(s){
   for(const grave of s.graves||[]){
@@ -622,8 +594,9 @@ export function drawScene(c,s,options){
   for(let row=0;row<B.rows;row++)for(let col=0;col<B.cols;col++){
    const p=s.grid[row][col];if(!p)continue;
    const x=B.x+(col+.5)*B.cw,y=B.y+(row+.78)*B.ch;
-   const plantScale=row===0?.78:.91;
-   plantContactShadow(c,x,y+12,.99,p.parts?.length||1);
+   const plantScale=.90;
+   // One inexpensive contact shadow; avoid allocating a radial gradient per plant per frame.
+   oval(c,x,y+9,32,9,'#233b2850');
    const spec=options.getPlant(p.id);
    const support=!spec?.platform&&options.getPlant(p.platform==='roof'?(p.platformPlantId==='v6-wall-flowerpot'?p.platformPlantId:'flowerpot'):p.platform==='water'?'lilypad':null);
    if(support){
@@ -653,7 +626,7 @@ export function drawScene(c,s,options){
   for(const p of s.bullets){
    if(p.delay>0)continue;
    if(p.visualKind==='rolling-nut'){
-    c.save();c.translate(p.x,p.y);c.rotate(p.x*.075);oval(c,0,0,13,15,'#744c2a');oval(c,-1,-1,11,13,'#d1a16a');oval(c,-4,-5,5,6,'#f4d59b');
+    c.save();c.translate(p.x,p.y-52*Math.max(0,1-Math.abs(p.x-(p.originX??p.x))/85));c.rotate(p.x*.075);oval(c,0,0,13,15,'#744c2a');oval(c,-1,-1,11,13,'#d1a16a');oval(c,-4,-5,5,6,'#f4d59b');
     line(c,[[-4,-12],[2,-6],[-2,1],[4,11]],'#926236',2);c.restore();continue;
    }
    if(p.visualKind==='doom'||p.visualKind==='doom-large'){
@@ -693,6 +666,10 @@ export function drawScene(c,s,options){
     }
     c.restore();continue;
    }
+   if(p.icon==='cherry-pea'||p.icon==='super-cherry'){
+    c.save();c.translate(p.x,p.y);oval(c,0,0,11,10,'#702532');oval(c,0,-1,9,8,'#d63835');oval(c,-3,-4,3.6,2.4,'#ffab90');
+    line(c,[[0,-8],[3,-13],[7,-15]],'#526c30',2);c.restore();continue;
+   }
    let col=p.freezeHit?'#a5efff':p.butterChance?'#f9d477':p.icon.includes('ice')?'#a4eeff':p.icon.includes('blaze')||p.icon.includes('fire')?'#ff9d4e':p.icon.includes('cherry')?'#f39b54':p.icon.includes('sun')?'#f7d75a':p.icon.includes('nut')?'#b79d62':p.icon.includes('puff')||p.icon.includes('fume')?'#bb9dea':'#8bbf4c';
    if(p.star){
     c.save();c.translate(p.x,p.y);c.rotate(s.t*3);c.beginPath();
@@ -716,7 +693,7 @@ export function drawScene(c,s,options){
    }
   }
   for(const u of s.suns)paintSun(c,u);
-  paintWorldAtmosphere(c,s.t,B);
+  // Day/night lighting is baked into the static garden, no full-field blend each frame.
   for(const p of s.effects){
    c.globalAlpha=Math.min(1,p.life/.32);
    circle(c,p.x,p.y,p.size*2,p.color+'33');
