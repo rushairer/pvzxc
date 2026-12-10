@@ -144,9 +144,9 @@ function rootForMouth(c,id,damage,armed){
  if(id==='potato-chomper'){mineBody(c,id,true);stalk(c,0,-57,9);return;}
  stalk(c,0,-57,12);leaf(c,0,-3,-2.9,.9);leaf(c,0,-2,-.2,.9);
 }
-// Static layer cache: ~1.1MB per 10 layers at 2x, bounded LRU. Dynamic motion
+// Static layer cache: ~3.3 MiB per 10 layers at 2x, bounded LRU. Dynamic motion
 // moves organs instead of repainting gradients every frame.
-const cache=new Map(),LIMIT=112;
+const cache=new Map(),LIMIT=80;
 function layer(c,key,draw){
  if(typeof document==='undefined'||typeof c.drawImage!=='function'){draw(c);return;}
  let image=cache.get(key);

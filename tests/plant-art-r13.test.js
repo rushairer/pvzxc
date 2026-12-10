@@ -10,9 +10,12 @@ function record(){
  return {c,calls,depth:()=>depth};
 }
 test('R13 explicit IDs resolve and have separate nonempty drawings',()=>{
- const results=[];
- for(const id of R13_ART_IDS){assert.ok(getPlant(id),id);const r=record();const p=createPlant(id);p.age=22;assert.ok(drawR13Plant(r.c,p));assert.equal(r.depth(),0);assert.ok(r.calls.length>20,id);results.push(JSON.stringify(r.calls));}
- assert.equal(new Set(results).size,R13_ART_IDS.length);
+ const results=new Map();
+ for(const id of R13_ART_IDS){assert.ok(getPlant(id),id);const r=record();const p=createPlant(id);p.age=22;assert.ok(drawR13Plant(r.c,p));assert.equal(r.depth(),0);assert.ok(r.calls.length>20,id);results.set(id,JSON.stringify(r.calls));}
+ // sunshroom-base is the classic compatibility ID for the same visual
+ // species as the Fusion sun-shroom. The alias must match; no other pair may.
+ assert.equal(results.get('sunshroom-base'),results.get('sun-shroom'));
+ results.delete('sunshroom-base');assert.equal(new Set(results.values()).size,R13_ART_IDS.length-1);
  const r=record();assert.equal(drawR13Plant(r.c,{id:'unknown'}),false);assert.equal(r.calls.length,0);
 });
 test('dense mushrooms display actual individual count and retain distinct attack motion',()=>{
