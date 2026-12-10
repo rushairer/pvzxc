@@ -132,10 +132,31 @@ function payload(c,k){c.save();c.scale(.62,.62);
  c.restore();}
 function stem(c,x,y,w=8){curve(c,q=>{q.moveTo(0,-1);q.quadraticCurveTo(x*.2,y*.53,x,y);},'#2f5c2b',w+3);curve(c,q=>{q.moveTo(-2,-1);q.quadraticCurveTo(x*.2-2,y*.53,x-2,y);},'#8ec44c',w*.38);}
 function umbrellaBase(c,k){
- if(k==='garlic'){c.save();c.translate(0,-12);c.scale(1,-1);garlic(c,17,38);c.restore();}
- else {stem(c,0,-68,12);oval(c,0,-16,13,18,grad(c,0,-16,24,k==='melon'?P.melon:P.green),'#43632b',2);eyes(c,1,-18,.72);}
+ if(k==='garlic'){
+  // Keep the inverted clove attached to its canopy. The old pivot at
+  // -12 put the clove below the planting foot, leaving a visible gap.
+  curve(c,q=>{q.moveTo(0,-4);q.quadraticCurveTo(-3,-34,0,-68);},'#827760',12);
+  curve(c,q=>{q.moveTo(-2,-4);q.quadraticCurveTo(-5,-34,-2,-68);},'#f2e7cb',5);
+  c.save();c.translate(0,-49);c.scale(1,-1);garlic(c,17,38);c.restore();
+  eyes(c,1,-25,.68);
+ }else if(k==='melon'){
+  stem(c,0,-65,15);
+  oval(c,0,-17,20,22,grad(c,-5,-18,31,P.melon),'#36592c',2.4);
+  curve(c,q=>{q.moveTo(-11,-34);q.quadraticCurveTo(-17,-17,-10,1);},'#b7dd65',3.8);
+  curve(c,q=>{q.moveTo(10,-34);q.quadraticCurveTo(15,-17,11,0);},'#b7dd65',3.5);
+  eyes(c,3,-18,.84);
+ }else {stem(c,0,-68,12);oval(c,0,-16,13,18,grad(c,0,-16,24,P.green),'#43632b',2);eyes(c,1,-18,.72);}
 }
 function umbrellaCanopy(c,k){
+ if(k==='melon'){
+  // A single curved rind canopy rather than tinted leaf-umbrella pieces.
+  shape(c,q=>{q.moveTo(-57,11);q.bezierCurveTo(-61,-24,-33,-43,-2,-44);q.bezierCurveTo(28,-47,58,-28,58,11);q.quadraticCurveTo(36,22,18,15);q.quadraticCurveTo(0,28,-20,16);q.quadraticCurveTo(-40,23,-57,11);},grad(c,-16,-15,66,P.melon),'#35572b',3);
+  c.save();c.beginPath();c.moveTo(-56,10);c.bezierCurveTo(-59,-22,-32,-42,-2,-43);c.bezierCurveTo(27,-45,57,-27,57,10);c.quadraticCurveTo(0,36,-56,10);c.clip();
+  for(let x=-36;x<=36;x+=18)curve(c,q=>{q.moveTo(x*.25,-43);q.bezierCurveTo(x*.78,-26,x*1.25,-2,x*1.28,20);},'#b7de669e',6);
+  c.restore();
+  curve(c,q=>{q.moveTo(-55,10);q.quadraticCurveTo(0,36,55,10);},'#d7e789',4);
+  leaf(c,0,-42,-2.6,.46);return;
+ }
  for(let i=0;i<7;i++){const a=(i/6)*Math.PI-Math.PI;const x=Math.cos(a)*34,y=Math.sin(a)*14;
   c.save();c.translate(x,y);c.rotate((i-3)*.20);
   shape(c,q=>{q.moveTo(-5,-13);q.bezierCurveTo(-31,-9,-40,10,-29,27);q.quadraticCurveTo(-10,22,-3,37);q.bezierCurveTo(12,24,24,6,-5,-13);},grad(c,-8,3,40,k==='garlic'?P.garlic:k==='melon'?P.melon:P.leaf),k==='garlic'?'#897c60':'#396329',2.2);
@@ -216,10 +237,19 @@ export function drawR15Plant(c,p,time=0,reduced=false){
  }
  return true;
 }
+// The pult spoon releases near y-80; historical collision coordinates start
+// at y-24. Blend the visual offset only during the first .18s of a fresh
+// flight. A bouncing taco retains its actual collision position.
+export function r15PayloadPosition(b){
+ const d=defs[b?.artPlantId||b?.icon],elapsed=Math.max(0,b?.lobElapsed||0);
+ if(!b?.lob||!d||d[0]!=='pult'||(b.artPlantId==='corn-taco'&&b.bouncesLeft<2))return {x:b.x,y:b.y};
+ const t=Math.min(1,elapsed/.18),ease=(1-t)*(1-t);
+ return {x:b.x,y:b.y-54*ease};
+}
 // Exposed only for visual dispatch; no damage or other physics are changed.
 export function drawR15Payload(c,b){
  if(!b?.lob||b.projectileKind)return false;
  const id=b.artPlantId||b.icon,d=defs[id];if(!d||d[0]!=='pult')return false;
  const k=d[1];
- c.save();c.translate(b.x,b.y);c.rotate((b.lobElapsed||0)*4.8);layer(c,'payload:'+k,q=>payload(q,k));c.restore();return true;
+ const pos=r15PayloadPosition(b);c.save();c.translate(pos.x,pos.y);c.rotate((b.lobElapsed||0)*4.8);layer(c,'payload:'+k,q=>payload(q,k));c.restore();return true;
 }

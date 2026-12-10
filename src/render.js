@@ -12,7 +12,7 @@ import {drawFusionPlantSprite} from './fusion-sprites.js';
 import {drawDoomGatling,drawDoomShell} from './doom-art.js';
 import {drawR13Plant,isR13Art,isR13DensePlant} from './plant-art-r13.js';
 import {drawR14Plant,isR14Art} from './plant-art-r14.js';
-import {drawR15Plant,drawR15Payload,isR15Art} from './plant-art-r15.js';
+import {drawR15Plant,drawR15Payload,r15PayloadPosition,isR15Art} from './plant-art-r15.js';
 import {drawFusionV8Sprite} from './fusion-sprites8.js';
 import {drawFusionV9Sprite} from './fusion-sprites9.js';
 import {drawFusionV10Sprite} from './fusion-sprites10.js';
@@ -662,7 +662,7 @@ export function drawScene(c,s,options){
     c.save();c.translate(p.x,p.y);c.rotate(p.x*.075);oval(c,0,0,13,12,'#4e6550');oval(c,-3,-3,10,8,'#9aaa83');line(c,[[-8,3],[0,-5],[7,2]],'#d1d5b7',3);c.restore();continue;
    }
    if(p.projectileKind){
-    c.save();c.translate(p.x,p.y);c.rotate((p.lobElapsed||0)*3.4);
+    const pos=r15PayloadPosition(p);c.save();c.translate(pos.x,pos.y);c.rotate((p.lobElapsed||0)*3.4);
     const drawn=drawCornPayload(c,p.projectileKind);c.restore();
     if(drawn)continue;
    }

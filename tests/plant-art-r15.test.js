@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createPlant,getPlant} from '../src/model.js';
-import {R15_IDS,R15_REFERENCE,drawR15Plant,drawR15Payload,r15Pose} from '../src/plant-art-r15.js';
+import {R15_IDS,R15_REFERENCE,drawR15Plant,drawR15Payload,r15Pose,r15PayloadPosition} from '../src/plant-art-r15.js';
 import {artCounts,artStatus,artReference} from '../src/art-audit.js';
 import {newGame,spawn,tick} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
@@ -33,4 +33,10 @@ test('independent projectile shape follows source plant ID without changing dama
 });
 test('real battle uses R15 body and projectile without ingredient overlays',()=>{
  const src=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');assert.ok(src.includes('drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant'));assert.ok(src.includes('if(drawR15Payload(c,p))continue'));assert.ok(!src.includes('drawFusionSpriteParts(c,p,time)'));
+});
+
+test('new projectile drawing starts at the spoon and converges to unchanged collision coordinates',()=>{
+ const b={x:500,y:350,artPlantId:'melon',lob:true,lobElapsed:0};const original={...b};assert.deepEqual(r15PayloadPosition(b),{x:500,y:296});assert.deepEqual(b,original);
+ assert.deepEqual(r15PayloadPosition({...b,lobElapsed:.18}),{x:500,y:350});assert.deepEqual(r15PayloadPosition({...b,artPlantId:'corn-taco',bouncesLeft:1}),{x:500,y:350});
+ const r=record();drawR15Plant(r.c,createPlant('melon-umbrella'));assert.ok(r.calls.some(x=>x[0]==='clip'));
 });

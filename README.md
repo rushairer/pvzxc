@@ -2,7 +2,7 @@
 
 原生 JavaScript + Canvas 2D + GitHub Pages 的独立融合塔防网页项目，目前正从旧无尽战场向原版关卡与模式迁移。
 
-**植物参考对照 R15**。默认进入有限波次的冒险第1关，教学与通关进度单独保存；旧无尽兼容入口保留原十卡规则。融合植物通过在同一格继续种植而生成。网页采用原创 Canvas 绘图，不包含官方游戏精灵图、音频或二进制文件。
+**植物参考对照 R15B**。默认进入有限波次的冒险第1关，教学与通关进度单独保存；旧无尽兼容入口保留原十卡规则。融合植物通过在同一格继续种植而生成。网页采用原创 Canvas 绘图，不包含官方游戏精灵图、音频或二进制文件。
 
 [在线游戏](https://rushairer.github.io/pvzxc/) · [代码仓库](https://github.com/rushairer/pvzxc) · [自动部署](https://github.com/rushairer/pvzxc/actions)
 
