@@ -40,7 +40,7 @@ export const EXTRA_RECIPES = [
   f('puff-pea','豌豆小喷菇',['puff','pea'],{icon:'puff-pea',gloveClass:'dense',hp:300,damage:20,interval:1.5,range:2.5,spore:true},'小喷菇为底座融合豌豆射手。',true),
   f('sun-shroom','阳光菇',['puff','sun'],{icon:'sun-shroom',hp:300,sun:25,sunInterval:20,low:true},'小喷菇融合向日葵，周期性产光。',true),
   f('puff-nut','坚果小蘑菇',['puff','wall'],{icon:'puff-nut',hp:4000,damage:20,interval:1.5,range:2.5,spore:true},'坚果小蘑菇兼具坚韧与近程输出。',true),
-  f('puff-ice','寒冰小蘑菇',['puff','ice-shroom'],{icon:'puff-ice',hp:300,damage:20,interval:1.5,range:2.5,spore:true,freezeHit:10},'短程喷射寒冰孢子。',true),
+  f('puff-ice','寒冰小蘑菇',['puff','ice-shroom'],{icon:'puff-ice',hp:300,damage:20,interval:2.25,pierce:true,spore:true,freezeHit:5},'冰锥最多命中三名敌人；旧融合入口保留兼容。',true),
   f('puff-squash','小窝瓜',['puff','squash'],{icon:'puff-squash',hp:300,squash:{damage:1800,range:1,radius:.37}},'近程跳压的蘑菇。',true),
   f('puff-fume','大喷菇扩散群',['puff','fume'],{icon:'fume',hp:300,damage:20,interval:1.5,range:4.5,spray:true,pierce:true,spreadPuffs:true},'小喷菇为底座；大喷菇向前扩散小喷菇。',true)
 ];

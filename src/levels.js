@@ -55,7 +55,9 @@ export const ADVENTURE_TWELVE=levelDef(12,'fertilizer',1,[...nightDeck,'hypno','
 // Deck and temporary spawn schedules remain previews.
 export const ADVENTURE_THIRTEEN=levelDef(13,'scaredy',2,[...nightDeck,'hypno','gravebuster'],['normal','cone','pole','newspaper','football'],22,9,{map:'night',initialSun:150,tutorial:true});
 export const ADVENTURE_FOURTEEN=levelDef(14,'ice-shroom',2,['sun','pea','wall','puff','fume','chomper','hypno','gravebuster','scaredy','endoflame'],['normal','cone','bucket','pole','newspaper','football'],24,9,{map:'night',initialSun:150});
-export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN,ADVENTURE_ELEVEN,ADVENTURE_TWELVE,ADVENTURE_THIRTEEN,ADVENTURE_FOURTEEN]);
+export const ADVENTURE_FIFTEEN=levelDef(15,'doom',2,['sun','pea','wall','puff','fume','chomper','hypno','gravebuster','scaredy','ice-shroom'],['normal','cone','bucket','newspaper','football','dancer','pole'],28,9,{map:'night',initialSun:150,tutorial:true});
+export const ICE_TUTORIAL_CELLS=Object.freeze([[1,2,'ice-pea'],[1,3,'ice-pea'],[2,5,'v10-ice-fume'],[2,6,'v10-ice-fume'],[3,2,'puff-ice'],[3,3,'puff-ice']].map(Object.freeze));
+export const ADVENTURE_LEVELS=Object.freeze([ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,ADVENTURE_SIX,ADVENTURE_SEVEN,ADVENTURE_EIGHT,ADVENTURE_NINE,ADVENTURE_TEN,ADVENTURE_ELEVEN,ADVENTURE_TWELVE,ADVENTURE_THIRTEEN,ADVENTURE_FOURTEEN,ADVENTURE_FIFTEEN]);
 export function adventureFertilizerAvailable(s){return s?.mode==='adventure'&&getAdventureLevel(s.levelId)?.number>=13;}
 export const CLASSIC_LEVEL_COUNT=45;
 // Separate playable preview. Remaining original enemies/traits are not yet implemented.
@@ -124,6 +126,7 @@ export function tutorialHint(step,levelId=ADVENTURE_ONE.id){
  if(levelId===ADVENTURE_TEN.id)return step<3?'将向日葵拖到第三行第三列小喷菇聚落上':'黑夜没有天降阳光，墓碑占用格子';
  if(levelId===ADVENTURE_ELEVEN.id)return '抵御普通、路障和铁门僵尸';
  if(levelId===ADVENTURE_THIRTEEN.id)return step===0?'点选肥料，再点第三行第三列坚果，使它升级为高坚果':step===1?'用第二袋肥料给第三行第四列残血大嘴坚果恢复满血':'抵御两旗僵尸，肥料每70秒出现';
+ if(levelId===ADVENTURE_FIFTEEN.id)return step<3?'寒冰教学：冻结值满后冻结，寒冰弹对冻结目标造成4倍伤害':'冻结结束后上限增加，抵御剩余僵尸';
  if(levelId===ADVENTURE_FOURTEEN.id)return '黑夜双旗战斗 · 使用胆小菇与肥料';
  if(levelId===ADVENTURE_TWELVE.id)return '抵御普通、路障、读报和橄榄球僵尸';
  if(levelId===ADVENTURE_FIVE.id)return '抵御普通、路障、铁桶与豌豆射手僵尸';
@@ -135,7 +138,7 @@ export function tutorialHint(step,levelId=ADVENTURE_ONE.id){
 export function advanceTutorial(s){
  if(s.mode!=='adventure'||s.tutorialStep>=3)return;
  const level=getAdventureLevel(s.levelId);
- if(level===ADVENTURE_SEVEN||level===ADVENTURE_THIRTEEN)return; // advanced by their own engine actions
+ if(level===ADVENTURE_SEVEN||level===ADVENTURE_THIRTEEN||level===ADVENTURE_FIFTEEN)return; // advanced by their own engine actions
  if(level===ADVENTURE_NINE){if(s.grid.flat().some(p=>p?.id==='tallnut')){s.tutorialStep=3;s.spawnTimer=level.spawnInterval;}return;}
  if(level===ADVENTURE_TEN){if(s.grid[2][2]?.id==='sun-shroom'){s.tutorialStep=3;s.spawnTimer=level.spawnInterval;}return;}
  if(level===ADVENTURE_THREE){

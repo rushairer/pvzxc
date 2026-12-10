@@ -422,6 +422,7 @@ function paintZombie(c,z,t){
   oval(c,0,-111,37,67,'rgba(255,172,137,'+Math.min(.58,pose.hit*.6)+')');
   c.restore();
  }
+ if(z.frost>0&&!(z.frozen>0)){box(c,-23,-222,46,5,2,'#18364d');box(c,-22,-221,44*Math.min(1,z.frost/(z.frostMax||100)),3,1,'#9deaff');}
  if(z.hp>0&&z.hp<z.maxHp){
   box(c,-29,-212,58,7,3,'#3a2b2a');
   box(c,-28,-211,56*Math.max(0,z.hp/z.maxHp),5,2,'#9bce5b');
@@ -665,6 +666,14 @@ export function drawScene(c,s,options){
     const pos=r15PayloadPosition(p);c.save();c.translate(pos.x,pos.y);c.rotate((p.lobElapsed||0)*3.4);
     const drawn=drawCornPayload(c,p.projectileKind);c.restore();
     if(drawn)continue;
+   }
+   if(p.artPlantId==='puff-ice'){
+    c.save();c.translate(p.x,p.y);c.scale(p.speed<0?-1:1,1);
+    c.beginPath();c.moveTo(-13,-4);c.lineTo(-5,-10);c.lineTo(15,0);c.lineTo(-5,8);c.closePath();c.fillStyle='#9be8f7';c.fill();c.strokeStyle='#417caa';c.lineWidth=1.4;c.stroke();
+    line(c,[[-5,-10],[-1,0],[15,0]],'#effdff',1.6);line(c,[[-1,0],[-5,8]],'#619ec8',1.2);c.restore();continue;
+   }
+   if(p.artPlantId==='v10-ice-fume'){
+    c.save();c.translate(p.x,p.y);for(let i=0;i<4;i++){const a=s.t*5+i;oval(c,-i*9,Math.sin(a)*5,12-i*1.4,9-i*.8,'#b9e9f080');}c.restore();continue;
    }
    if(drawR15Payload(c,p))continue;
    // Legacy payload fallback for old saves and other plants.

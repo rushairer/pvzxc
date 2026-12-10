@@ -1,4 +1,5 @@
-import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval,adventureFertilizerAvailable} from './levels.js';
+import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval,adventureFertilizerAvailable,ICE_TUTORIAL_CELLS} from './levels.js';
+import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
@@ -52,6 +53,10 @@ export function newAdventure(id=ADVENTURE_ONE.id){
  if(level.map==='night'){
   const cells=[];for(let row=0;row<5;row++)for(let col=5;col<10;col++)cells.push({row,col});
   for(let i=0,n=3+Math.floor(Math.random()*2);i<n;i++)s.graves.push(cells.splice(Math.floor(Math.random()*cells.length),1)[0]);
+ }
+ if(level.number===15){
+  for(const [row,col,id] of ICE_TUTORIAL_CELLS)if(!s.graves.some(g=>g.row===row&&g.col===col))s.grid[row][col]=createPlant(id);
+  for(const row of [1,2,3])spawn(s,row,'cone');
  }
  return s;
 }
@@ -940,11 +945,12 @@ function advanceProjectiles(s,dt){
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    b.hit.add(z.id);z.hitFx=.26;
+   const hitDamage=coldImpactDamage(b,z);
    // A direct hit opens the first armor layer, not every nested form at once.
    const nest=ZOMBIE_TYPES[z.type]?.nextForm;
-   if(nest&&z.armor>0){const damage=Math.min(z.armor,b.damage);z.armor-=damage;z.hp-=damage;
+   if(nest&&z.armor>0){const damage=Math.min(z.armor,hitDamage);z.armor-=damage;z.hp-=damage;
     if(z.armor<=0){z.nestOpened=true;z.hp=0;}
-   }else{z.hp-=b.damage;if(z.armor>0)z.armor=Math.max(0,z.armor-b.damage);}
+   }else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
    if(b.charmChance&&Math.random()<b.charmChance)charmZombie(s,z);
    if(b.selectedButterStun&&!controlImmune(z)){
     z.butter=Math.max(z.butter||0,b.selectedButterStun);z.butterSilent=false;
@@ -952,7 +958,7 @@ function advanceProjectiles(s,dt){
    }
    if(b.butterChance&&Math.random()<b.butterChance){z.hp-=b.butterDamage;if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
    if(b.poison)z.poison=Math.max(z.poison||0,b.poison);
-   if(b.freezeHit&&!controlImmune(z)){z.slow=Math.max(z.slow,3.5);z.frost=(z.frost||0)+b.freezeHit;if(z.frost>=100){z.frozen=Math.max(z.frozen||0,2);z.frost=0;}}
+   if(b.freezeHit&&!controlImmune(z))applyFrostHit(z,b);
    if(b.burn)z.burn=Math.max(z.burn,b.burn);
    particles(s,b.x,b.y,b.freezeHit?'#b5f2ff':b.burn?'#ffbb54':'#c3dc7b',4);
    // A direct fire-pea impact on a Zomboni does not create splash.
@@ -967,7 +973,7 @@ function advanceProjectiles(s,dt){
    }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
    if(bounceCornRoll(s,b,z))break;
-   if(!b.through){b.life=-1;break;}
+   if(!b.through||(b.artPlantId==='puff-ice'&&b.hit.size>=3)){b.life=-1;break;}
   }
   if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
    if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*BOARD.ch);
@@ -1029,7 +1035,7 @@ function advanceZombies(s,dt){
   }
   if(!(z.butter>0)&&applySpecialZombie(s,z,dt,{BOARD:boardFor(s),spawn,getPlant,particles,damagePlantFromSpecial}))continue;
   if(z.fleeing&&z.x>1520){z.hp=0;continue;}
-  z.slow=Math.max(0,z.slow-dt);z.frozen=Math.max(0,(z.frozen||0)-dt);
+  z.slow=Math.max(0,z.slow-dt);z.frozen=Math.max(0,(z.frozen||0)-dt);finishFrostCycle(z);
   z.butter=Math.max(0,(z.butter||0)-dt);if(!z.butter)z.butterSilent=false;
   if(z.burn>0){z.hp-=7*dt;z.burn=Math.max(0,z.burn-dt);}
   if(z.poison>0){z.hp-=6*dt;z.poison=Math.max(0,z.poison-dt);}
@@ -1141,6 +1147,10 @@ export function tick(s,dt){
   advanceTutorial(s);
   if(level.number===7&&s.tutorialStep===0&&s.grid[2][1]?.id!=='repeater'){s.tutorialStep=1;spawn(s,0,'cherry-newspaper',1340);s.temporaryCards['cherry-nut']=1;syncTutorialDeck(s);}
   else if(level.number===7&&s.tutorialStep===1&&!s.zombies.some(z=>z.type==='cherry-newspaper'&&z.hp>0)){s.tutorialStep=3;s.spawnTimer=level.spawnInterval;}
+  if(level.number===15&&s.tutorialStep<3&&!s.zombies.some(z=>z.hp>0&&!z.dead)){
+   for(const [row,col] of ICE_TUTORIAL_CELLS)s.grid[row][col]=null;
+   s.tutorialStep=3;s.spawnTimer=level.spawnInterval;message(s,tutorialHint(3,s.levelId),5);
+  }
   if(s.tutorialStep<3){s.message=tutorialHint(s.tutorialStep,s.levelId);s.messageLeft=2;}
   }
  }else{

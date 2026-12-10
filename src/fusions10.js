@@ -64,7 +64,7 @@ const TRAITS={
  iceRepeater:{damage:27,shots:2,interval:1.5,freezeHit:22,range:6},
  iceSplit:{damage:24,shots:2,interval:1.5,backShot:true,freezeHit:25},
  iceGatling:{damage:27,shots:4,interval:1.45,freezeHit:23},
- iceFume:{damage:33,interval:1.55,range:4.5,spray:true,pierce:true,freezeHit:28},
+ iceFume:{damage:40,interval:1.5,range:5.18,spray:true,pierce:true,freezeHit:5},
  iceHypno:{hp:400,hypno:true,freezeAura:3.2,poisonAura:2},
  iceScaredy:{damage:29,interval:1.4,scaredy:1,spore:true,freezeHit:28},
  iceSquash:{squash:{damage:2100,range:1.15,radius:1},freezeAura:4},
