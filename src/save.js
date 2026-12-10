@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,TRAVEL_ONE} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,newTravel,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
@@ -83,6 +83,7 @@ export function makeSnapshot(s,now=Date.now()){
  const source={
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
   ...(s.mode==='adventure'||s.mode==='travel'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
+  ...(adventureFertilizerAvailable(s)?{fertilizerCount:s.fertilizerCount,fertilizerTimer:s.fertilizerTimer}:{}),
   t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
@@ -152,7 +153,9 @@ export function restoreSnapshot(snapshot){
  s.quickRecipe=RECIPES.some(recipe=>recipe.id===raw.quickRecipe)?raw.quickRecipe:null;
  s.selected=s.decks.some(p=>p.id===raw.selected)?raw.selected:null;
  s.quickRecipe=s.decks.some(p=>p.id===raw.quickRecipe)?raw.quickRecipe:null;
- s.tool=['seed','shovel','glove'].includes(raw.tool)?raw.tool:'seed';
+ if(adventureFertilizerAvailable(s)){s.fertilizerCount=integer(raw.fertilizerCount,s.fertilizerCount,0,1e7);s.fertilizerTimer=number(raw.fertilizerTimer,70,0,70);}
+ s.tool=['seed','shovel','glove','fertilizer'].includes(raw.tool)?raw.tool:'seed';
+ if(s.tool==='fertilizer'&&(!adventureFertilizerAvailable(s)||s.fertilizerCount<1))s.tool='seed';
  if(s.tool==='glove'&&!adventureGloveAvailable(s))s.tool='seed';
  s.shovel=s.tool==='shovel';
  s.gloveMode=raw.gloveMode==='zombie'?'zombie':'plant';

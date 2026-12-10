@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel,adventureFertilizerAvailable} from './levels.js';
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
@@ -9,6 +9,7 @@ import {drawZombieSprite} from './sprite-atlas.js';
 import {drawPlantSprite,PLANT_ATLAS_IDS,isPlantAtlasReady} from './plant-sprites.js';
 import {gardenBackground} from './garden-art.js';
 import {drawFusionPlantSprite} from './fusion-sprites.js';
+import {drawDoomGatling,drawDoomShell} from './doom-art.js';
 import {drawFusionV8Sprite} from './fusion-sprites8.js';
 import {drawFusionV9Sprite} from './fusion-sprites9.js';
 import {drawFusionV10Sprite} from './fusion-sprites10.js';
@@ -211,7 +212,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
@@ -223,7 +224,7 @@ function paintPlant(c,p,x,y,scale=1,time=0){
  const isChomper=icon.includes('chomper');
  const isCherry=icon.includes('cherry')&&!isChomper;
  let raster=false;
- const dedicated=drawReferenceFusion(c,p,time)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
+ const dedicated=drawDoomGatling(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
@@ -453,7 +454,7 @@ function mower(c,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){
@@ -520,8 +521,16 @@ function hud(c,s,options){
  text(c,s?.paused?'▶ 继续':'Ⅱ 暂停',1166,68,21,'#f8ebc8','900','center');
  text(c,'SPACE',1166,105,12,'#e0eac8','800','center');
  box(c,1252,30,157,100,9,'#304d37','#7d9c68',2);
- text(c,battleLevel(s)?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,59,16,'#fff1c5','900','center');
- text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,95,14,'#cce1bb','750','center');
+ if(adventureFertilizerAvailable(s)){
+  box(c,1252,30,157,100,9,s.tool==='fertilizer'?'#ad8949':'#46653b','#d6b777',2);
+  box(c,1264,48,40,45,6,'#c8aa6c','#846238',2);
+  text(c,'叶',1284,70,19,'#35572a','900','center');
+  text(c,'肥料 ×'+(s.fertilizerCount||0),1353,60,16,'#fff1c5','900','center');
+  text(c,s.tutorialStep<3?'点击植物':'下袋 '+Math.ceil(s.fertilizerTimer||0)+'s',1353,94,12,'#e6edc9','750','center');
+ }else{
+  text(c,battleLevel(s)?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,59,16,'#fff1c5','900','center');
+  text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,95,14,'#cce1bb','750','center');
+ }
 }
 function status(c,s){
  box(c,176,754,1076,54,10,'#182d1ee6','#87a666',2);
@@ -638,11 +647,7 @@ export function drawScene(c,s,options){
     c.save();c.translate(p.x,p.y-52*Math.max(0,1-Math.abs(p.x-(p.originX??p.x))/85));c.rotate(p.x*.075);oval(c,0,0,13,15,'#744c2a');oval(c,-1,-1,11,13,'#d1a16a');oval(c,-4,-5,5,6,'#f4d59b');
     line(c,[[-4,-12],[2,-6],[-2,1],[4,11]],'#926236',2);c.restore();continue;
    }
-   if(p.visualKind==='doom'||p.visualKind==='doom-large'){
-    const radius=p.visualKind==='doom-large'?17:10;c.save();c.translate(p.x,p.y);
-    oval(c,0,0,radius+2,radius+1,'#38223e');oval(c,-1,-1,radius,radius-1,'#7e4a93');oval(c,-radius*.28,-radius*.32,radius*.45,radius*.35,'#cf98e2');
-    line(c,[[-radius*.5,radius*.3],[0,radius*.52],[radius*.57,radius*.1]],'#3b2548',2);c.restore();continue;
-   }
+   if(p.visualKind==='doom'||p.visualKind==='doom-large'){drawDoomShell(c,p);continue;}
    if(p.hostile){
     c.save();c.translate(p.x,p.y);
     if(p.cherry){oval(c,0,0,13,12,'#692c31');oval(c,0,-1,11,10,'#d44342');oval(c,-4,-4,4,3,'#ffb59a');line(c,[[0,-10],[4,-17],[9,-18]],'#52733c',3);}

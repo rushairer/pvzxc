@@ -1,4 +1,4 @@
-import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval} from './levels.js';
+import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval,adventureFertilizerAvailable} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
@@ -41,6 +41,8 @@ export function newAdventure(id=ADVENTURE_ONE.id){
  s.grid=Array.from({length:ADVENTURE_BOARD.rows},()=>Array(ADVENTURE_BOARD.cols).fill(null));
  s.decks=level.deckIds.map(id=>{const p=getPlant(id);if(!p)throw new Error('未注册卡牌 '+id);return p;});
  s.temporaryCards={};
+ if(adventureFertilizerAvailable(s)){s.fertilizerCount=level.number===13?1:0;s.fertilizerTimer=70;}
+ if(level.number===13)s.grid[2][2]=createPlant('wall');
  s.sun=level.initialSun;s.coins=level.initialCoins;
  s.tutorialStep=level.tutorial===false?3:0;s.bonusPeas=0;s.spawnTimer=level.spawnInterval;
  s.message=tutorialHint(0,id);s.messageLeft=5;
@@ -133,6 +135,8 @@ export function plantHere(s,row,col,id,options={}){
  if(s.phase!=='playing'||s.paused)return false;
  if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>=BOARD.rows||col<0||col>=boardFor(s).cols)return false;
  const cur=s.grid[row][col];
+ // Protect only the two guided cells until the fertilizer lesson is completed.
+ if(s.mode==='adventure'&&s.levelId==='adventure-13'&&s.tutorialStep<3&&row===2&&(col===2||col===3))return false;
  if(s.craters.some(k=>k.row===row&&k.col===col&&k.life>0)){message(s,'弹坑尚未恢复，无法种植！');return false;}
  if(s.shovel){
    if(!cur)return false;
@@ -301,8 +305,42 @@ export function fusionTargets(s,id,options={}){
  }
  return targets;
 }
+const FERTILIZER_UPGRADES=Object.freeze({wall:'tallnut',fume:'gloom',spikeweed:'spikerock',lilypad:'cattail',kernel:'cobcannon'});
+export function applyFertilizer(s,row,col){
+ if(!adventureFertilizerAvailable(s)||s.phase!=='playing'||s.paused||s.fertilizerCount<1||!Number.isInteger(row)||!Number.isInteger(col))return false;
+ const p=s.grid[row]?.[col];if(!p||p.hp<=0)return false;
+ const teaching=s.levelId==='adventure-13'&&s.tutorialStep<3;
+ if(teaching&&!(row===2&&col===(s.tutorialStep===0?2:3)))return false;
+ const spec=getPlant(p.id);if(!spec)return false;
+ const upgrade=FERTILIZER_UPGRADES[p.id],up=upgrade&&getPlant(upgrade);
+ let result=p;
+ if(up&&canUsePlant(s.mode,upgrade)){
+  result=createPlant(up);
+  if(p.pumpkinShell)copyShell(result,p);
+  if(attachedPlatform(p))copyPlatform(result,p);
+  s.grid[row][col]=result;
+ }
+ result.hp=result.maxHp;
+ if(result.pumpkinShell)result.cover=Math.max(result.cover,getPlant(shellId(result))?.hp||4000);
+ else if(getPlant(result.id)?.coverOnPlant)result.cover=Math.max(result.cover,getPlant(result.id).coverOnPlant);
+ if(attachedPlatform(result))result.platformHp=result.platformMaxHp||getPlant(attachedPlatform(result)).hp;
+ const nextSpec=getPlant(result.id);
+ if(nextSpec.growAfter){result.age=Math.max(result.age,nextSpec.growAfter+.01);result.grown=true;}
+ if(result.digestTimer>0)result.digestTimer=0;
+ // No sun, seed cooldown, or legacy save mutation.
+ s.fertilizerCount--;s.tool='seed';s.shovel=false;
+ const {x,y}=center(row,col);particles(s,x,y-30,'#b7e472',16);
+ if(teaching&&s.tutorialStep===0&&result.id==='tallnut'){
+  s.tutorialStep=1;s.grid[2][3]=createPlant('nut-chomper');s.grid[2][3].hp=1;s.fertilizerCount++;
+ }else if(teaching&&s.tutorialStep===1&&result.id==='nut-chomper'&&result.hp===result.maxHp){
+  s.tutorialStep=3;s.spawnTimer=getAdventureLevel(s.levelId).spawnInterval;s.fertilizerTimer=70;
+ }
+ message(s,upgrade&&result!==p?'肥料升级：'+result.name:'肥料：恢复与成长');return true;
+}
 export function setTool(s,tool='seed'){
- if(!['seed','shovel','glove'].includes(tool))return false;
+ if(!['seed','shovel','glove','fertilizer'].includes(tool))return false;
+ if(tool==='fertilizer'&&(!adventureFertilizerAvailable(s)||!(s.fertilizerCount>0))){message(s,'暂无可用肥料');return false;}
+ if(tool==='glove'&&s.levelId==='adventure-13'&&s.tutorialStep<3)return false;
  if(tool==='glove'&&!adventureGloveAvailable(s)){message(s,'通关冒险第3关后解锁手套');return false;}
  s.tool=s.tool===tool&&tool!=='seed'?'seed':tool;
  s.shovel=s.tool==='shovel';s.glovePickup=null;
@@ -310,6 +348,7 @@ export function setTool(s,tool='seed'){
  return true;
 }
 export function switchGloveMode(s){
+ if(s.levelId==='adventure-13'&&s.tutorialStep<3)return s.gloveMode;
  if(!adventureGloveAvailable(s)){message(s,'通关冒险第3关后解锁手套');return s.gloveMode;}
  s.gloveMode=s.gloveMode==='plant'?'zombie':'plant';
  s.glovePickup=null;
@@ -456,6 +495,7 @@ function leavePumpkinShell(s,r,c,p){
 }
 function removePlant(s,r,c,p){
  const {x,y}=center(r,c),spec=getPlant(p.id);
+ if(p.id==='endoflame'&&adventureFertilizerAvailable(s))s.fertilizerCount++;
  if(spec.sunOnDeath)addSun(s,x,y-23,spec.sunOnDeath);
  if(spec.onDeathExplosion)boom(s,x,y,spec.onDeathExplosion.damage,spec.onDeathExplosion.radius);
  if(spec.deathRowFire)rowFire(s,r,600);
@@ -492,13 +532,13 @@ function shoot(s,p,spec,row,col){
  for(const targetRow of rows)for(let k=0;k<count;k++){
   const shot=travelDoom?travelDoomShot(p.shotsFired=(p.shotsFired||0)+1,s.flags):null;
   const damage=shot?.damage??spec.damage*(edge&&targetRow===row&&spec.edgeCompensation==='double-damage'?2:1);
-  const origin=x+35-(count>2?k%2*8:0);
+  const origin=travelDoom?x+50:x+35-(count>2?k%2*8:0);
   const target=spec.lob?s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&z.row===targetRow&&z.x>origin)
    .sort((a,b)=>a.x-b.x)[0]:null;
   const distance=target?Math.max(110,target.x-origin):BOARD.cw*4.5;
   const flightDuration=spec.lob?Math.max(.55,Math.min(2.4,distance/290)):0;
   const rolling=spec.id==='pea-nut';
-  const launchY=y+(rolling?15:-24)+(targetRow-row)*BOARD.ch+(rolling?0:(k-(count-1)/2)*12);
+  const launchY=y+(rolling?15:-24)+(targetRow-row)*BOARD.ch+(rolling?0:travelDoom?(k%2?3:-3):(k-(count-1)/2)*12);
   const payload=cornPayload(spec,damage);
   s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
    damage:payload?.damage??damage,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):undefined,
@@ -777,7 +817,7 @@ function updatePlant(s,p,r,c,dt){
    if(!afraid&&target){
     if(spec.star)fireStars(s,p,spec,r,c);
     else shoot(s,p,spec,r,c);
-    p.attackFx=.24;
+    p.attackFx=s.mode==='travel'&&spec.id==='doom-gatling'?.36:.24;
     p.fireTimer=(s.mode==='travel'&&spec.id==='doom-gatling'?travelDoomInterval(p.shotsFired,s.flags):(spec.interval||1.5))*(spec.accelerateNear?.7:1)*(p.boostLeft>0?.55:1);
    }else p.fireTimer=0;
   }
@@ -919,6 +959,9 @@ function advanceProjectiles(s,dt){
    // Already-created splash from other targets and other projectile families remains valid.
    if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,z.x,z.y,z);
    else if(b.visualKind==='doom-large'){
+    // Large shells deal 1800 direct plus 1800 area to the impact target.
+    // Keep the existing nested armor and control handling on the direct hit.
+    z.hp-=1800;z.armor=Math.max(0,(z.armor||0)-1800);
     for(const other of s.zombies)if(other!==z&&!other.dead&&other.hp>0&&!other.charmed&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<2.96*BOARD.cw)other.hp-=1800;
     particles(s,z.x,z.y,'#ba84dd',28);s.shake=12;
    }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
@@ -1089,6 +1132,7 @@ export function tick(s,dt){
  s.craters=s.craters.filter(crater=>crater.life>0);
  for(const id of Object.keys(s.cooldowns))s.cooldowns[id]=Math.max(0,(s.cooldowns[id]||0)-dt);
  for(const type of ['plant','zombie'])s.gloveCooldown[type]=Math.max(0,(s.gloveCooldown?.[type]||0)-dt);
+ if(adventureFertilizerAvailable(s)&&s.tutorialStep>=3){s.fertilizerTimer-=dt;if(s.fertilizerTimer<=1e-8){s.fertilizerCount++;s.fertilizerTimer+=70;message(s,'新的肥料已出现');}}
  s.skyTimer-=dt;
  if(s.skyTimer<=0&&!(s.mode==='adventure'&&getAdventureLevel(s.levelId)?.map==='night')){addSun(s,rnd(BOARD.x+45,BOARD.x+boardFor(s).w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
  s.waveClock+=dt;
