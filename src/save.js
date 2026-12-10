@@ -4,6 +4,7 @@ import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,newTravel,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
 import {denseTravel,TRAVEL_RECIPE_IDS} from './travel-r21.js';
 import {isClusterGun} from './r25-gun.js';
+import {specialPot} from './travel-r29.js';
 import {shellType,magneticShell} from './r26-fields.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed} from './zomboni-motion.js';
 
@@ -30,8 +31,8 @@ function worldPlant(p){
  if(p.platform==='water'||p.platform==='roof'){
   base.platform=p.platform;
   if(!getPlant(p.id)?.platform){
-   const nut=p.platform==='roof'&&p.platformPlantId==='v6-wall-flowerpot';
-   const spec=getPlant(nut?'v6-wall-flowerpot':p.platform==='water'?'lilypad':'flowerpot');
+   const nut=p.platform==='roof'&&(p.platformPlantId==='v6-wall-flowerpot'||specialPot(p.platformPlantId));
+   const spec=getPlant(nut?p.platformPlantId:p.platform==='water'?'lilypad':'flowerpot');
    const maxHp=nut?number(p.platformMaxHp,spec.hp,spec.hp,1e7):spec.hp;
    if(nut){base.platformPlantId=spec.id;base.platformMaxHp=maxHp;}
    base.platformHp=number(p.platformHp,spec.hp,1,maxHp);
@@ -48,6 +49,8 @@ function worldPlant(p){
  if(base.pumpkinShell&&base.cover>0&&shellType(p.shellPlantId))base.shellPlantId=p.shellPlantId;
  if(magneticShell(base.id)||magneticShell(base.shellPlantId))base.magneticTimer=number(p.magneticTimer,6,0,6);
  base.magneticShield=number(p.magneticShield,0,0,1e7);base.ultimateTimer=number(p.ultimateTimer,0,0,7.5);base.umbrellaTimer=number(p.umbrellaTimer,0,0,1);
+ for(const [k,cap] of [['r29PotTimer',25],['r29Energy',20000],['r29Rest',5],['r29Heal',2],['r29Blast',6],['ironBurst',3],['ironGap',.09],['ironAir',2],['ironSnipe',7.5],['magnetCount',5],['magnetWait',15],['magnetThrow',3]])if(Number.isFinite(p[k]))base[k]=number(p[k],0,0,cap);
+ if(Array.isArray(p.magnetQueue))base.magnetQueue=p.magnetQueue.slice(0,24).filter(q=>q&&Number.isInteger(q.row)&&Number.isFinite(q.x)&&Number.isFinite(q.left)).map(q=>({row:integer(q.row,0,0,5),x:number(q.x,0,0,1700),left:number(q.left,0,0,3)}));
  return base;
 }
 function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
@@ -125,7 +128,7 @@ export function restoreSnapshot(snapshot){
  catch{throw new Error('存档携带的十张植物卡无效');}
  const s=adventure?newAdventure(raw.levelId):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:TRAVEL_LEVELS.filter(l=>Array.isArray(raw.travelUnlocks)&&raw.travelUnlocks.includes(l.reward)).map(l=>l.id)}):newGame(deckIds);
  if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;s.temporaryCards=Object.fromEntries(Object.entries(asObject(raw.temporaryCards)).filter(([id])=>id==='cherry-nut').map(([id,v])=>[id,integer(v,0,0,1)]));syncTutorialDeck(s);}
- if(adventure&&getAdventureLevel(raw.levelId).conveyor){const l=getAdventureLevel(raw.levelId);s.decks=(Array.isArray(raw.deckIds)?raw.deckIds:[]).filter(id=>l.deckIds.includes(id)).slice(0,10).map(getPlant);s.conveyorTimer=number(raw.conveyorTimer,3,0,3);}
+ if(adventure&&getAdventureLevel(raw.levelId).conveyor){const l=getAdventureLevel(raw.levelId);s.decks=(Array.isArray(raw.deckIds)?raw.deckIds:[]).filter(id=>l.deckIds.includes(id)).slice(0,10).map(getPlant);s.conveyorTimer=number(raw.conveyorTimer,l.conveyorInterval||3,0,l.conveyorInterval||3);}
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
   throw new Error('存档草坪结构无效');

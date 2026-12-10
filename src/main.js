@@ -2,6 +2,7 @@ import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geom
 import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable,readTravelProgress,TRAVEL_LEVELS,getTravelLevel,canStartTravel,travelCardPool} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
+import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant,activateCherrySplit} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
@@ -59,7 +60,7 @@ function refreshLevelControls(visible=true){
   try{resume.disabled=!allowed||loadAdventure(undefined,level.id)?.phase!=='playing';}catch{resume.disabled=true;}
  }
 }
-const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive'],['travelSix','travelResumeSix'],['travelSeven','travelResumeSeven'],['travelEight','travelResumeEight'],['travelNine','travelResumeNine'],['travelTen','travelResumeTen']];
+const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive'],['travelSix','travelResumeSix'],['travelSeven','travelResumeSeven'],['travelEight','travelResumeEight'],['travelNine','travelResumeNine'],['travelTen','travelResumeTen'],['travelEleven','travelResumeEleven'],['travelTwelve','travelResumeTwelve'],['travelThirteen','travelResumeThirteen'],['travelFourteen','travelResumeFourteen'],['travelFifteen','travelResumeFifteen']];
 function refreshTravelControls(visible=true){const p=readTravelProgress();for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_LEVELS[i],allowed=canStartTravel(l.id,p);$(a).hidden=$(b).hidden=!visible;$(a).disabled=!allowed;$(a).textContent=allowed?'▶ 旅行第'+l.number+'关'+(p.completedLevels.includes(l.id)?' · 已通关':' · 选卡'):'旅行第'+l.number+'关 · 未解锁';try{$(b).disabled=!allowed||loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}}
 
 function menu(){
@@ -346,7 +347,7 @@ function canvasAction(x,y,options={}){
  const {row,col}=cell;
  if(game.tool==='fertilizer'){if(applyFertilizer(game,row,col))tone(790);return;}
  if(game.tool==='glove')return;
- if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>['cherry-split','travel-solar-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
+ if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>specialPotId(p)==='travel-silver-pot'||['cherry-split','travel-solar-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
 }
 // Mouse and pen use Pointer Events; fingers use native non-passive Touch
 // Events. WebKit can begin browser scrolling before pointermove fires,
