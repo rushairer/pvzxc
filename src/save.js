@@ -3,6 +3,7 @@ import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,newTravel,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
 import {denseTravel,TRAVEL_RECIPE_IDS} from './travel-r21.js';
+import {isClusterGun} from './r25-gun.js';
 import {shellType,magneticShell} from './r26-fields.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed} from './zomboni-motion.js';
 
@@ -36,7 +37,7 @@ function worldPlant(p){
    base.platformHp=number(p.platformHp,spec.hp,1,maxHp);
   }
  }
- base.burstRemaining=(['gatling-pea','doom-gatling'].includes(base.id)||denseTravel(base.id))?integer(p.burstRemaining,0,0,3):0;
+ base.burstRemaining=(isClusterGun(base.id)||denseTravel(base.id))?integer(p.burstRemaining,0,0,3):0;
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
  base.emperorCharge=base.id==='travel-solar-emperor'?integer(p.emperorCharge,0,0,3):0;
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;

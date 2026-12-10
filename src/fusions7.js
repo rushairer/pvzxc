@@ -74,7 +74,7 @@ const presets={
  'defend':{hp:4500,coverOnPlant:1200,magnet:{interval:12,range:3.5}},
  'homing':{damage:37,shots:2,interval:1.5,homing:true,antiAir:true},
  'solar-gun':{damage:32,interval:1.4,sun:25,sunInterval:23},
- 'cherry-gun':{damage:80,shots:4,interval:1.8,splash:{damage:80,radius:.9}},
+ 'cherry-gun':{damage:40,shots:4,interval:1.5,cost:550,cooldown:50,icon:'cherry-pea',source:'wiki-data',approximate:true},
  'ultimate-cherry':{damage:300,shots:4,interval:1.5,splash:{damage:300,radius:1}},
  'fire-torch':{hp:1800,torchBonus:45,burnAura:5},
  'squash-fire':{hp:400,squash:{damage:2100,range:1.1,radius:1.2},onDeathExplosion:{damage:1200,radius:1.2}},
@@ -95,7 +95,7 @@ const presets={
 export const FUSIONS_V7=Object.freeze(rows.map(([id,name,a,b,style])=>({
  id,name,inputs:[a,b],icon:a,source: id==='ultimate-cherry-shooter'||id==='ultimate-flame-torch'?'wiki-formula':'experimental',
  approximate:true,cooldown:16,hp:300,...presets[style],
- desc: id==='ultimate-cherry-shooter'||id==='ultimate-flame-torch'
+ desc: id==='cherry-gatling'?'每1.5秒逐发四颗40伤害樱桃子弹（社区数据表；旧图鉴为60）。':id==='ultimate-cherry-shooter'||id==='ultimate-flame-torch'
    ? '根据融合版图鉴的融合材料配方实现，战斗数值为近似版本。'
    : '原创拓展融合：具备对应攻击、辅助或防御能力，数值并非官方设定。'
 })));

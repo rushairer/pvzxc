@@ -1,4 +1,4 @@
-import {gunLaunchOffset} from './r25-gun.js';
+import {gunLaunchOffset,isClusterGun} from './r25-gun.js';
 import {magneticShell,shellType,omni,roofTerrain,updateMagneticShell,applyMagneticShield,updateTravelUmbrella,umbrellaUltimate,umbrellaTarget,launchUmbrella,bounceUmbrella} from './r26-fields.js';
 import {ADVENTURE_LEVELS,TRAVEL_LEVELS,ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval,travelSunValue,travelCardCooldown,travelGloveCooldown,GATLING_SHOT_GAP,getTravelLevel,travelDeckIds,travelUnlocks,adventureFertilizerAvailable,ICE_TUTORIAL_CELLS} from './levels.js';
 import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
@@ -645,7 +645,7 @@ function updatePlant(s,p,r,c,dt){
  }
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
- const gatling=spec.id==='gatling-pea'||spec.id==='doom-gatling'||denseTravel(spec.id);
+ const gatling=isClusterGun(spec.id)||denseTravel(spec.id);
  if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=0){const n=p.emperorCharge,damage=n===1?600:n===2?1200:1644;const bx=x+BOARD.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;}}
  // Emit actual individual rounds from the plant's current cell, not four
  // simultaneous bullets or a pre-created projectile queue. Save scalar timers.
@@ -894,7 +894,7 @@ function updatePlant(s,p,r,c,dt){
     if(gatling){
      shoot(s,p,spec,r,c,0);if(spec.id!=='doom-gatling'||s.mode!=='travel')p.shotsFired=(p.shotsFired||0)+1;
      p.burstRemaining=3;p.burstTimer=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;
-     p.fireTimer=s.mode==='travel'&&spec.id==='doom-gatling'?travelDoomInterval(p.shotsFired,s.levelId===TRAVEL_ONE.id?s.flags:0):(spec.interval||1.5);
+     p.fireTimer=s.mode==='travel'&&spec.id==='doom-gatling'?travelDoomInterval(p.shotsFired,s.levelId===TRAVEL_ONE.id?s.flags:0):isClusterGun(spec.id)?1.5:(spec.interval||1.5);
     }else{
      if(spec.star)fireStars(s,p,spec,r,c);else shoot(s,p,spec,r,c);
      p.attackFx=.24;p.fireTimer=(spec.interval||1.5)*(spec.accelerateNear?.7:1)*(p.boostLeft>0?.55:1);
