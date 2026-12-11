@@ -307,7 +307,7 @@ function plantHereInternal(s,row,col,id,options={}){
    copyPlatform(newPlant,cur);
    if(cur.pumpkinShell&&cur.cover>0){copyShell(newPlant,cur);newPlant.cover=Math.max(newPlant.cover,item.coverOnPlant||0);}
    s.grid[row][col]=newPlant;
-   s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;return true;
+   s.sun-=price;s.cooldowns[id]=travelCardCooldown(s,s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14);s.lastPlanted=id;if(item.id==='travel-phoenix')phoenixFieldFire(s);return true;
  }
  if(cur&&!fusion){message(s,'这两种植物没有对应融合配方',3);return false;}
  if(options.preview)return true;
@@ -325,7 +325,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(bonus){s.bonusPeas--;if(s.bonusPeas>0)s.cooldowns[id]=0;}
  if(s.mode==='adventure')advanceTutorial(s);
  const {x,y}=center(s,row,col);particles(s,x,y-26,fusion?'#ffe17a':'#d0ef84',fusion?22:8);
- if((fusion||item).onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(boardFor(s).rows-1,row+1);rr++)rowFire(s,rr,(fusion||item).id==='travel-phoenix'?600:300);
+ if((fusion||item).id==='travel-phoenix')phoenixFieldFire(s);else if((fusion||item).onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(boardFor(s).rows-1,row+1);rr++)rowFire(s,rr,300);
  
  return true;
 }
@@ -530,6 +530,11 @@ function rowFire(s,row,damage){
  for(let i=0;i<30;i++)particles(s,BOARD.x+i*boardFor(s).w/30,BOARD.y+(row+.52)*boardFor(s).ch,'#ffad45',2);
  s.shake=6;
 }
+// Reuse the existing jalapeno effect on every lane; red heat is a distinct status.
+function phoenixFieldFire(s){for(let rr=0;rr<boardFor(s).rows;rr++)rowFire(s,rr,getPlant('jalapeno').instant.damage);s.iceTrails=[];}
+function phoenixFlags(s){return s.mode==='travel'&&s.levelId==='travel-6'?s.flags:0;}
+function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;z.garlicLevel=0;z.garlicPoisonLeft=0;}
+function heatBlast(s,z,damage){for(const other of s.zombies){if(other===z||other.charmed||other.dead||other.hp<=0||Math.hypot((other.x-z.x)/BOARD.cw,(other.row-z.row))>1)continue;r29Hit(other,damage*(other.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));applyRedHeat(other);}particles(s,z.x,z.y-25,'#ff9143',8);}
 function boom(s,x,y,damage,radius){
  for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){z.hp-=damage;}
  particles(s,x,y,'#fcb04e',28);s.shake=12;
@@ -544,7 +549,7 @@ function removePlant(s,r,c,p){
  if(p.id==='endoflame'&&adventureFertilizerAvailable(s))s.fertilizerCount++;
  if(spec.sunOnDeath)addSun(s,x,y-23,spec.sunOnDeath);
  if(spec.onDeathExplosion)boom(s,x,y,spec.onDeathExplosion.damage,spec.onDeathExplosion.radius);
- if(spec.deathRowFire){if(p.id==='travel-phoenix')for(let rr=Math.max(0,r-1);rr<=Math.min(boardFor(s).rows-1,r+1);rr++)rowFire(s,rr,600);else rowFire(s,r,600);}
+ if(spec.deathRowFire){if(p.id==='travel-phoenix')phoenixFieldFire(s);else rowFire(s,r,600);}
  particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);
 }
 // Special damage must use the same death path as ordinary bites.
@@ -1049,7 +1054,8 @@ function advanceProjectiles(s,dt){
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    b.hit.add(z.id);z.hitFx=.26;
-   const hitDamage=coldImpactDamage(b,z)*(b.artPlantId==='travel-phoenix'&&z.burn>0?1.5:1);
+   const phoenix=b.artPlantId==='travel-phoenix',heatFlags=phoenixFlags(s);
+   const hitDamage=coldImpactDamage(b,z)*(z.redHeat?(heatFlags>=1?2.5:1.5):1);
    if(b.artPlantId==='travel-frost-gatling'&&b.iceTrait>=1&&!b.iceSplit&&b.hit.size<=5&&s.bullets.length<590){for(const d of [-1,1])s.bullets.push({...b,x:b.x+4,originX:b.x,y:b.y,damage:b.damage*(1+.2*b.hit.size),speed:325*Math.cos(Math.PI/12),vy:d*325*Math.sin(Math.PI/12),iceSplit:true,hit:new Set([z.id]),torchCells:new Set(),life:Math.min(3,b.life)});}
    // A direct hit opens the first armor layer, not every nested form at once.
    const nest=ZOMBIE_TYPES[z.type]?.nextForm;
@@ -1067,8 +1073,10 @@ function advanceProjectiles(s,dt){
    }
    if(b.butterChance&&Math.random()<b.butterChance){z.hp-=b.butterDamage;if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
    if(b.poison)z.poison=Math.max(z.poison||0,b.poison);
-   if(b.freezeHit&&!controlImmune(z))applyFrostHit(z,b);
-   if(b.burn)z.burn=Math.max(z.burn,b.burn);
+   if(b.freezeHit&&!controlImmune(z)){if(z.redHeat)z.redHeat=false;else applyFrostHit(z,b);}
+   if(phoenix||heatFlags>=1&&b.icon==='fire-pea')applyRedHeat(z);
+   if(phoenix&&heatFlags>=2)heatBlast(s,z,b.damage);
+   if(b.burn&&!phoenix)z.burn=Math.max(z.burn,b.burn);
    particles(s,b.x,b.y,b.freezeHit?'#b5f2ff':b.burn?'#ffbb54':'#c3dc7b',4);
    // A direct fire-pea impact on a Zomboni does not create splash.
    // Already-created splash from other targets and other projectile families remains valid.
@@ -1082,7 +1090,7 @@ function advanceProjectiles(s,dt){
    }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
    if(bounceCornRoll(s,b,z))break;
-   if(!b.through||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(b.artPlantId==='travel-phoenix'&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
+   if(!b.through||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(phoenix&&heatFlags<2&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
   }
   if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
    if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*boardFor(s).ch);
@@ -1213,6 +1221,8 @@ function advanceZombies(s,dt){
    processed.add(next);next.calamity=false;calamityBlast(s,next.x,next.y,3600,3.7);
   }
  }
+ // Resolve heat death explosions once, including newly killed heated targets.
+ const heated=new Set();let heatDead;while((heatDead=s.zombies.find(z=>z.hp<=0&&!z.charmed&&z.redHeat&&!heated.has(z)))){heated.add(heatDead);heatBlast(s,heatDead,100);}
  const alive=[],nested=[];
  for(const z of s.zombies){
   if(z.hp<=0){

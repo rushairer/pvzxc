@@ -418,7 +418,7 @@ export function paintZombie(c,z,t){
    line(c,[[x-6,y],[x+6,y]],'#defbff',2);
   }
  }
- if(z.burn>0){
+ if(z.burn>0||z.redHeat){
   for(let k=0;k<4;k++)oval(c,(k-1.5)*17,-95-k%2*19,7,17,k%2?'#ffc64a99':'#f3823688');
  }
  if(!hasIllustration)renderZombieAccessories(c,z,t);
