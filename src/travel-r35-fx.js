@@ -4,7 +4,7 @@ export function r35Anchor(p,B,r,k,kind='beam',barrel=0){
  const scale=B.rows===6?.80:.90,x=B.x+(k+.5)*B.cw,y=B.y+(r+.78)*B.ch-(p.platform?8:0);
  let local=[0,-76];
  if(p.id==='travel-light-cactus')local=[35,-61];
- else if(p.id==='travel-pharos')local=[0,-88];
+ else if(p.id==='travel-pharos')local=[0,-64];
  else if(p.id==='travel-iron-team')local=kind==='air'?[-7,-48]:kind==='sniper'?[61,-30]:[19,-11+([-12,-4,4,12][barrel%4]||0)*.67];
  else if(p.id==='travel-iron-puff'){const n=Math.max(1,Math.min(3,p.stacks||1)),pos=n===1?[[-5,-4]]:n===2?[[-21,-4],[20,5]]:[[-27,-19],[26,-12],[-5,5]],q=pos[barrel%n],s=n===1?1:.67;local=[q[0]+36*s,q[1]-24*s];}
  else if(p.id==='travel-turret')local=[48,-66];
