@@ -1,3 +1,4 @@
+import {HUD_BOTTOM,battleZombieLayout,rowZombieLayers,fitCardName} from './battle-layer.js';
 import {drawR48Plant,isR48Art} from './r48-art.js';
 import {drawR47Plant,isR47Art,drawR47Round} from './r47-art.js';
 import {drawR46Plant,isR46Art,drawR46Round} from './r46-art.js';
@@ -8,7 +9,7 @@ import {drawR42Plant,isR42Art} from './r42-art.js';
 import {drawR41Plant,isR41Art,drawR41Round} from './r41-art.js';
 import {drawR40Plant,isR40Art,drawR40Round} from './r40-art.js';
 import {drawR39Plant,isR39Art,drawR39Round} from './r39-art.js';
-import {drawR38Zombie,R38_ZOMBIE_HEIGHT,r38ZombieScale,drawR38Plant,isR38Art,drawR38Round} from './r38-art.js';
+import {drawR38Zombie,R38_ZOMBIE_HEIGHT,drawR38Plant,isR38Art,drawR38Round} from './r38-art.js';
 import {drawLeader,LEADER_ZOMBIES} from './leader-r33.js';
 import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel,adventureFertilizerAvailable,travelTraits} from './levels.js';
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
@@ -331,15 +332,16 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  }
  c.restore();
 }
-export function paintZombie(c,z,t,topLimit=0){
+export function paintZombie(c,z,t,topLimit=0,rowHeight=108){
  const pose=zombiePose(z,t,prefersReducedMotion);
  if(pose.opacity<=0)return;
  c.save();
  const articulated=!!LEADER_ZOMBIES[z.type]||isR17Zombie(z.type)||isR18Zombie(z.type);
  const flight=z.type==='imp'&&z.impFlight>0?1-z.impFlight/.65:0;
- c.translate(z.x+(articulated?0:pose.x),z.y+(articulated?pose.death*7:pose.y)-Math.sin(Math.PI*flight)*85);
+ const layout=battleZombieLayout(z,topLimit,rowHeight);
+ c.translate(z.x+(articulated?0:pose.x),layout.y+(articulated?pose.death*7:pose.y)-Math.sin(Math.PI*flight)*85);
  if(flight>0){c.translate(0,-47);c.rotate(-flight*Math.PI*2);c.translate(0,47);}else c.rotate(articulated?-pose.death*.85:pose.angle);
- const fit=r38ZombieScale(z,topLimit);
+ const fit=layout.scale;
  c.scale(fit*(articulated?1:pose.scaleX),fit*(articulated?1-pose.death*.20:pose.scaleY));
  c.globalAlpha*=pose.opacity;
  const step=pose.walking?Math.sin((z.anim||0)*5.2)*6:0;
@@ -465,7 +467,7 @@ function paintSun(c,s){
 }
 // Keep a bounded background cache for the legacy and adventure board geometries.
 const cachedLawns=new Map();
-function mower(c,x,y){
+function drawMower(c,x,y){
  c.save();c.translate(x,y);
  oval(c,0,10,39,11,'#23322675');
  // Handle behind the engine, with bent steel rails and rubber grip.
@@ -482,6 +484,19 @@ function mower(c,x,y){
  for(let i=0;i<4;i++)line(c,[[-9+i*6,-25],[-9+i*6,-12]],'#78827a',1.5);
  oval(c,11,-36,6,4,'#323b36');line(c,[[-27,2],[-13,0],[21,0]],'#f6a380',2);
  c.restore();
+}
+let mowerSprite;
+function mower(c,x,y){
+ if(typeof document==='undefined'||typeof c.drawImage!=='function'){drawMower(c,x,y);return;}
+ if(!mowerSprite){const sprite=document.createElement('canvas');sprite.width=224;sprite.height=176;const g=sprite.getContext('2d');g.scale(2,2);drawMower(g,56,66);mowerSprite=sprite;}
+ c.drawImage(mowerSprite,x-56,y-66,112,88);
+}
+const cardNames=new Map();
+function cardName(c,name,x,y){
+ const font='850 11px system-ui,"Microsoft YaHei",sans-serif';c.font=font;
+ let lines=cardNames.get(name);
+ if(!lines){lines=fitCardName(name,t=>typeof c.measureText==='function'?c.measureText(t).width:Array.from(t).length*11);if(cardNames.size>=600)cardNames.clear();cardNames.set(name,lines);}
+ for(let i=0;i<lines.length;i++)text(c,lines[i],x,y+(lines.length===1?0:-4+i*12),11,'#443b25','850');
 }
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
@@ -504,7 +519,7 @@ function card(c,item,index,x,y,s){
  box(c,x,y,W,H,5,selected?'#ffdf83':'#ede3bc',selected?'#fff2ab':'#876b43',selected?3:1.5);
  box(c,x+4,y+4,45,H-8,4,'#b9d99c');
  cardPortrait(c,item,x+28,y+48);
- text(c,item.name.length>7?item.name.slice(0,7):item.name,x+54,y+16,11,'#443b25','850');
+ cardName(c,item.name,x+54,y+16);
  text(c,battleLevel(s)?.conveyor?'传送带':bonus?'赠卡 ×'+s.bonusPeas:s?.finalRefunds?.[item.id]>0?'赠卡 ×'+s.finalRefunds[item.id]:'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#79521f','800');
  text(c,String(index+1),x+12,y+11,10,'#294021','900','center');
  if(cd>0){
@@ -625,7 +640,7 @@ export function drawScene(c,s,options){
     gloveSymbol(c,px,py-16,true);
    }else{
     const z=s.zombies.find(z=>z.id===pick.id);
-    if(z)gloveSymbol(c,z.x,z.y-102,true);
+    if(z){const layout=battleZombieLayout(z,HUD_BOTTOM,B.ch);gloveSymbol(c,z.x,layout.y-102*layout.scale,true);}
    }
   }
   for(const crater of s.craters||[]){
@@ -642,7 +657,9 @@ export function drawScene(c,s,options){
 
    }
   }
-  for(let row=0;row<B.rows;row++)for(let col=0;col<B.cols;col++){
+  const zombieLayers=rowZombieLayers(s,B.rows);
+  for(let row=0;row<B.rows;row++){
+  for(let col=0;col<B.cols;col++){
    const p=s.grid[row][col];if(!p)continue;
    const x=B.x+(col+.5)*B.cw,y=B.y+(row+.78)*B.ch;
    const plantScale=B.rows===6?.80:.90;
@@ -666,6 +683,8 @@ export function drawScene(c,s,options){
     box(c,x-30,y+11,60*Math.max(0,p.hp/p.maxHp),4,2,'#b5db76');
    }
   }
+   for(const {z,dead} of zombieLayers[row]){c.save();if(!dead&&z.r31Soul)c.globalAlpha*=.48;if(!dead&&s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t,HUD_BOTTOM,B.ch);c.restore();}
+  }
   // Attack FX is emitted only by actual battle events (not the last target list).
   drawR35Effects(c,s,prefersReducedMotion);
   if(s.dragPreview){
@@ -673,10 +692,7 @@ export function drawScene(c,s,options){
    const d=s.dragPreview,cell=d.cell;
    if(cell){const {row,col}=cell,x=B.x+col*B.cw,y=B.y+row*B.ch;rect(c,x+2,y+2,B.cw-4,B.ch-4,d.valid?'#c4ff8250':'#ff5c6245');c.save();c.strokeStyle=d.valid?'#eaffb0':'#ff7777';c.lineWidth=3;c.strokeRect(x+2,y+2,B.cw-4,B.ch-4);c.restore();}
   }
-  // Non-interactive death sprites animate independently from living enemies.
-  for(const z of s.deadZombies||[])paintZombie(c,z,s.t,163);
   drawR31Effects(c,s,B,options.getPlant);
-  for(const z of [...s.zombies].sort((a,b)=>a.row-b.row)){c.save();if(z.r31Soul)c.globalAlpha*=.48;if(s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t,163);c.restore();}
   for(const p of s.bullets){
    if(p.delay>0)continue;
    if(drawR47Round(c,p)||drawR46Round(c,p)||drawR45Round(c,p)||drawR44Round(c,p,s.t)||drawR43Round(c,p,s.t)||drawR41Round(c,p,s.t)||drawR40Round(c,p,s.t)||drawR39Round(c,p)||drawR38Round(c,p,s.t)||drawR37Round(c,p,s.t)||drawR36Round(c,p)||drawR35Round(c,p,s.t))continue;

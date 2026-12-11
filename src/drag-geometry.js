@@ -1,3 +1,4 @@
+import {HUD_BOTTOM,battleZombieLayout,zombieArtHeight,rowZombieLayers} from './battle-layer.js';
 export function snapBoardCell(B,x,y,tolerance=22){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<B.x-tolerance||y<B.y-tolerance||x>B.x+B.w+tolerance||y>B.y+B.h+tolerance)return null;
  return {row:Math.max(0,Math.min(B.rows-1,Math.floor((y-B.y)/B.ch))),col:Math.max(0,Math.min(B.cols-1,Math.floor((x-B.x)/B.cw)))};
@@ -19,6 +20,11 @@ export function seedDropCell(s,B,x,y,canFuse){
 }
 export function pickZombie(s,B,x,y){
  if(y<B.y-30||x<B.x-16||x>B.x+B.w+16)return null;
- return s.zombies.filter(z=>!z.dead&&z.hp>0&&!['zomboss','garg'].includes(z.type)&&Math.abs(x-z.x)<=55&&y<=z.y+22&&y>=z.y-160)
- .sort((a,b)=>b.row-a.row||Math.abs(a.x-x)-Math.abs(b.x-x))[0]||null;
+ const layers=rowZombieLayers(s,B.rows);
+ for(let row=layers.length-1;row>=0;row--)for(let i=layers[row].length-1;i>=0;i--){
+  const {z,dead}=layers[row][i];if(dead||z.dead||z.hp<=0||['zomboss','garg'].includes(z.type))continue;
+  const {scale,y:foot}=battleZombieLayout(z,HUD_BOTTOM,B.ch);
+  if(Math.abs(x-z.x)<=55*scale&&y<=foot+22*scale&&y>=foot-zombieArtHeight(z)*scale)return z;
+ }
+ return null;
 }

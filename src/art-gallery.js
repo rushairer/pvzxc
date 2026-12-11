@@ -19,7 +19,7 @@ import {isR36Art} from './travel-r36-art.js';
 import {isR35Art} from './travel-r35-art.js';
 import {isR31Art} from './travel-r31.js';
 import {isR27Art} from './plant-art-r27.js';
-import {paintPlant} from './render.js?v=r48';
+import {paintPlant} from './render.js?v=r49';
 import {isR19Art,isR20Art} from './plant-art-r19.js';
 const $=id=>document.getElementById(id),labels={redrawn:'R18 对照重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
 const counts={redrawn:0,dedicated:0,base:0,fallback:0};for(const p of roster)counts[statusOf(p.id)]++;const visible=new Set();
