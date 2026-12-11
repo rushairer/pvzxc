@@ -1,3 +1,4 @@
+import {drawLeader,LEADER_ZOMBIES} from './leader-r33.js';
 import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel,adventureFertilizerAvailable,travelTraits} from './levels.js';
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
@@ -320,14 +321,14 @@ export function paintZombie(c,z,t){
  const pose=zombiePose(z,t,prefersReducedMotion);
  if(pose.opacity<=0)return;
  c.save();
- const articulated=isR17Zombie(z.type)||isR18Zombie(z.type);
+ const articulated=!!LEADER_ZOMBIES[z.type]||isR17Zombie(z.type)||isR18Zombie(z.type);
  const flight=z.type==='imp'&&z.impFlight>0?1-z.impFlight/.65:0;
  c.translate(z.x+(articulated?0:pose.x),z.y+(articulated?pose.death*7:pose.y)-Math.sin(Math.PI*flight)*85);
  if(flight>0){c.translate(0,-47);c.rotate(-flight*Math.PI*2);c.translate(0,47);}else c.rotate(articulated?-pose.death*.85:pose.angle);
  c.scale(articulated?1:pose.scaleX,articulated?1-pose.death*.20:pose.scaleY);
  c.globalAlpha*=pose.opacity;
  const step=pose.walking?Math.sin((z.anim||0)*5.2)*6:0;
- const hasIllustration=drawR18Zombie(c,z,prefersReducedMotion)||drawR17Zombie(c,z,prefersReducedMotion)||drawZombieSprite(c,z,t);
+ const hasIllustration=drawLeader(c,z,prefersReducedMotion)||drawR18Zombie(c,z,prefersReducedMotion)||drawR17Zombie(c,z,prefersReducedMotion)||drawZombieSprite(c,z,t);
  if(!hasIllustration){
  oval(c,0,7,32,9,'#30492aa3');
  line(c,[[-11,-31],[-14+step,0]],'#464955',14);
@@ -433,7 +434,7 @@ export function paintZombie(c,z,t){
   oval(c,0,-111,37,67,'rgba(255,172,137,'+Math.min(.58,pose.hit*.6)+')');
   c.restore();
  }
- const barY=-(R18_ZOMBIE_HEIGHT[z.type]||R17_ZOMBIE_HEIGHT[z.type]||202)-10;
+ const barY=-(z.type==='obsidian-garg'?245:LEADER_ZOMBIES[z.type]?200:R18_ZOMBIE_HEIGHT[z.type]||R17_ZOMBIE_HEIGHT[z.type]||202)-10;
  if(z.frost>0&&!(z.frozen>0)){box(c,-23,barY-10,46,5,2,'#18364d');box(c,-22,barY-9,44*Math.min(1,z.frost/(z.frostMax||100)),3,1,'#9deaff');}
  if(z.hp>0&&z.hp<z.maxHp){
   box(c,-29,barY,58,7,3,'#3a2b2a');
@@ -552,7 +553,7 @@ function status(c,s){
  box(c,176,754,1076,54,10,'#182d1ee6','#87a666',2);
  const level=battleLevel(s),adventure=!!level;
  const wave=s?.wave||1,duration=34,progress=adventure?Math.min(1,s.spawnCount/level.spawnCount):s?Math.min(1,(s.t%duration)/duration):0;
- text(c,adventure?(s.mode==='travel'?'旅行 第'+level.number+'关':'冒险 第'+level.number+'关'):'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
+ text(c,s?.classic?'生存 '+level.number+'/21':adventure?(s.mode==='travel'?'旅行 第'+level.number+'关':'冒险 第'+level.number+'关'):'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
  box(c,333,775,547,16,7,'#0f2217');
  box(c,336,778,Math.max(0,541*progress),10,4,'#eebd59');
  for(let k=1;k<=(adventure?level.flags:5);k++){
@@ -562,7 +563,7 @@ function status(c,s){
  text(c,adventure?'旗帜 '+s.flags+'/'+level.flags:'第 '+wave+' 波',909,781,18,'#f8ebc8','900');
  text(c,'击败 '+(s?.kills||0),1060,781,15,'#d5e8bd','800');
  if(s?.mode==='travel'){text(c,travelTraits(s).join(' · '),606,744,13,'#fff1ae','800','center');}
- text(c,'金币 '+(s?.coins||0),1164,781,14,'#ffe8a0','800');
+ text(c,s?.classic?'积分 '+Math.floor(s.classic.points):'金币 '+(s?.coins||0),1164,781,14,'#ffe8a0','800');
  if(s?.messageLeft>0){
   box(c,475,161,490,36,13,'#213c25e9','#a8c175',1);
   text(c,s.message,720,178,18,'#fff4c7','850','center');
@@ -579,16 +580,16 @@ export function drawScene(c,s,options){
  c.save();
  if(s?.phase==='playing'&&!s.paused&&!prefersReducedMotion&&s.shake)c.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);
  if(typeof document!=='undefined'&&typeof c.drawImage==='function'){
-  const night=['night','fog'].includes(battleLevel(s)?.map);
+  const night=!!battleLevel(s)?.night||['night','fog'].includes(battleLevel(s)?.map);
   const density=Math.max(1,Math.min(2,(c.canvas?.width||1440)/1440));
-  const key=[B.x,B.y,B.rows,B.cols,B.cw,B.ch,night?'night':'day',B.terrain||'',density].join(':');
+  const dusk=s?.classic&&battleLevel(s)?.stage===5;const key=[B.x,B.y,B.rows,B.cols,B.cw,B.ch,night?'night':dusk?'dusk':'day',B.terrain||'',density].join(':');
   if(!cachedLawns.has(key)){
    const layer=document.createElement('canvas');layer.width=Math.round(1440*density);layer.height=Math.round(820*density);
    const buffer=layer.getContext('2d');buffer.setTransform(density,0,0,density,0,0);
-   gardenBackground(buffer,B,night);if(cachedLawns.size>=6)cachedLawns.delete(cachedLawns.keys().next().value);cachedLawns.set(key,layer);
+   gardenBackground(buffer,B,night);if(dusk){buffer.fillStyle='#c9703622';buffer.fillRect(0,0,1440,820);}if(cachedLawns.size>=6)cachedLawns.delete(cachedLawns.keys().next().value);cachedLawns.set(key,layer);
   }
   c.drawImage(cachedLawns.get(key),0,0,1440,820);
- }else gardenBackground(c,B,['night','fog'].includes(battleLevel(s)?.map));
+ }else gardenBackground(c,B,!!battleLevel(s)?.night||['night','fog'].includes(battleLevel(s)?.map));
  for(let r=0;r<B.rows;r++)if(!s||s.mowers[r])mower(c,B.x-45,B.y+(r+.72)*B.ch);
  if(s){
   for(const grave of s.graves||[]){

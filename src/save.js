@@ -1,3 +1,5 @@
+import {isSurvival,survivalLevel,restoreSurvival} from './classic-travel.js';
+import {LEADER_ZOMBIES} from './leader-r33.js';
 import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE,TRAVEL_LEVELS,getTravelLevel,travelSaveKey,recordTravelVictory,readTravelProgress} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
@@ -60,9 +62,9 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
  const entryLeft=number(z.zomboniEntryLeft,0,0,ZOMBONI_ENTRY_SECONDS);
  return {...asObject(z),id:integer(z.id,index),type:z.type,row:integer(z.row,0,0,board.rows-1),
   x:number(z.x,1400,-100,1700),y:0,hp:number(z.hp,spec.hp,-1e4,1e7),
-  maxHp:number(z.maxHp,spec.hp,1,1e7),speed:number(z.speed,spec.speed,0,200),
-  attack:number(z.attack,spec.attack,0,1e4),period:number(z.period,spec.period,.2,30),
-  armor:number(z.armor,0,0,2e4),biting:number(z.biting,0,-1,30),
+  maxHp:number(z.maxHp,spec.hp,1,1e7),speed:number(z.speed,spec.speed,0,Math.max(200,spec.speed||0)),
+  attack:number(z.attack,spec.attack,0,spec.leader?1e6:1e4),period:number(z.period,spec.period,.2,30),
+  armor:number(z.armor,0,0,Math.max(2e4,spec.armor||0)),biting:number(z.biting,0,-1,30),
   slow:spec.coldAndButterImmune?0:number(z.slow,0,0,100),frozen:spec.coldAndButterImmune?0:number(z.frozen,0,0,30),
   butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,1000),
   frostMax:spec.coldAndButterImmune?100:integer(z.frostMax,100,100,1000),frostCycle:!spec.coldAndButterImmune&&z.frostCycle===true,
@@ -99,6 +101,7 @@ export function makeSnapshot(s,now=Date.now()){
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
   ...(s.mode==='adventure'||s.mode==='travel'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
   ...(adventureFertilizerAvailable(s)?{fertilizerCount:s.fertilizerCount,fertilizerTimer:s.fertilizerTimer}:{}),
+  ...(s.classic?{classic:s.classic}:{}),
   ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
   t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
@@ -129,13 +132,14 @@ export function restoreSnapshot(snapshot){
  const s=adventure?newAdventure(raw.levelId):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:TRAVEL_LEVELS.filter(l=>Array.isArray(raw.travelUnlocks)&&raw.travelUnlocks.includes(l.reward)).map(l=>l.id)}):newGame(deckIds);
  if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;s.temporaryCards=Object.fromEntries(Object.entries(asObject(raw.temporaryCards)).filter(([id])=>id==='cherry-nut').map(([id,v])=>[id,integer(v,0,0,1)]));syncTutorialDeck(s);}
  if(adventure&&getAdventureLevel(raw.levelId).conveyor){const l=getAdventureLevel(raw.levelId);s.decks=(Array.isArray(raw.deckIds)?raw.deckIds:[]).filter(id=>l.deckIds.includes(id)).slice(0,10).map(getPlant);s.conveyorTimer=number(raw.conveyorTimer,l.conveyorInterval||3,0,l.conveyorInterval||3);}
+ if(isSurvival(s.levelId))s.classic=restoreSurvival(raw.classic);
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
   throw new Error('存档草坪结构无效');
  // R1 adventure saves had nine columns. Append only; do not shift entities or clear data.
  s.grid=raw.grid.map(row=>[...row.map(worldPlant),...Array(board.cols-sourceCols).fill(null)]);
  s.zombies=(Array.isArray(raw.zombies)?raw.zombies:[]).slice(0,400).map((z,i)=>worldZombie(z,i,board,sourceCols)).filter(Boolean);
- for(const z of s.zombies)z.y=board.y+(z.row+.55)*board.ch;
+ for(const z of s.zombies)z.y=board.y+(z.row+.55)*board.ch;s.hasLeaders=s.zombies.some(z=>LEADER_ZOMBIES[z.type]?.leader);
  s.bullets=(Array.isArray(raw.bullets)?raw.bullets:[]).slice(0,600).map(restoreProjectile).filter(b=>typeof b.x==='number'&&typeof b.y==='number');
  for(const b of s.bullets)if(b.hitSun){
   const owner=s.grid[b.hitSun.row]?.[b.hitSun.col];
@@ -190,7 +194,7 @@ export function restoreSnapshot(snapshot){
   plant:number(raw.gloveCooldown?.plant,0,0,10),
   zombie:number(raw.gloveCooldown?.zombie,0,0,30)
  };
- if(travel)s.gloveCooldown.plant=0;
+ if(travel&&!s.classic)s.gloveCooldown.plant=0;
  s.glovePickup=null; // pending click sequences must be restarted after loading
  s.record=integer(raw.record,s.wave,0);s.solved=new Set((Array.isArray(raw.solved)?raw.solved:[]).filter(x=>!!getPlant(x)));
  s.phase=raw.phase==='lost'?'lost':(adventure||travel)&&raw.phase==='won'?'won':'playing';s.paused=false;s.hover=null;
@@ -243,11 +247,12 @@ export function loadAdventure(storage=globalThis.localStorage,id=ADVENTURE_ONE.i
 export const TRAVEL_SAVE_KEY='pvzxc.travel.battle.v1';
 export function saveTravel(s,storage=globalThis.localStorage){
  if(s?.mode!=='travel'||!getTravelLevel(s.levelId))throw new Error('无效旅行存档');
+ if(s.classic){const snapshot=makeSnapshot(s);storage.setItem(travelSaveKey(s.levelId),JSON.stringify(snapshot));const key='pvzxc.classic-survival.progress.v1';let old={};try{old=JSON.parse(storage.getItem(key))||{};}catch{}const round=survivalLevel(s.levelId).number-(s.phase==='won'?0:1);storage.setItem(key,JSON.stringify({bestRound:Math.max(Number(old.bestRound)||0,round),bestPoints:Math.max(Number(old.bestPoints)||0,s.classic.points),completed:old.completed===true||round===21}));return snapshot;}
  // Preserve a previously completed R19 battle before replacing its active slot.
  const prior=readTravelProgress(storage);for(const id of prior.completedLevels)recordTravelVictory({mode:'travel',levelId:id,phase:'won',kills:prior.bestByLevel[id]},storage);
  const snapshot=makeSnapshot(s);storage.setItem(travelSaveKey(s.levelId),JSON.stringify(snapshot));if(s.phase==='won')recordTravelVictory(s,storage);return snapshot;
 }
 export function loadTravel(storage=globalThis.localStorage,id=TRAVEL_ONE.id){
  const raw=storage.getItem(travelSaveKey(id));if(!raw)return null;
- const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='travel'||s.levelId!==id)throw new Error('非旅行存档');return s;
+ const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='travel'||(isSurvival(id)?!isSurvival(s.levelId):s.levelId!==id))throw new Error('非旅行存档');return s;
 }

@@ -1,3 +1,5 @@
+import {SURVIVAL_ID,survivalLevel,survivalShop,refreshSurvival,selectSurvivalTrait,SURVIVAL_TRAIT_PRICE} from './classic-travel.js';
+import {nextSurvivalRound} from './engine.js';
 import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geometry.js';
 import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable,readTravelProgress,TRAVEL_LEVELS,getTravelLevel,canStartTravel,travelCardPool} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
@@ -6,7 +8,7 @@ import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant,activateCherrySplit} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
-import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r31';
+import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r33';
 import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure,saveTravel,loadTravel} from './save.js';
 
 const $=id=>document.getElementById(id);
@@ -79,12 +81,12 @@ $('campaignAdventure').addEventListener('click',()=>selectCampaign('adventure'))
 $('campaignTravel').addEventListener('click',()=>selectCampaign('travel'));
 
 function menu(){
- cancelDrag();
+ $('classicReward').hidden=true;cancelDrag();
  if(game&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else if(game.mode==='travel')saveTravel(game);else saveGame(game,'auto');}catch{}
  scene='menu';game=null;
  heading.textContent='植物大战僵尸 新刺版';
  selectCampaign(campaignMode);
- refreshLevelControls();refreshTravelControls();
+ refreshLevelControls();refreshTravelControls();refreshClassicResume();
  primary.textContent='▶ 冒险模式 第1关';secondary.textContent='✦ 融合图鉴';
  $('legacyAction').hidden=true;$('adventureResume').hidden=false;
  try{$('adventureResume').disabled=loadAdventure()?.phase!=='playing';}catch{$('adventureResume').disabled=true;}
@@ -93,7 +95,7 @@ function menu(){
  updateResume();overlay.classList.add('is-visible');
 }
 function start(g=null){
- if(!g||g.mode==='endless')return;
+ $('classicReward').hidden=true;if(!g||g.mode==='endless')return;
  cancelDrag();game=g;campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.dragPreview=null;
  scene='playing';autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
@@ -105,6 +107,7 @@ function endScreen(){
  cancelDrag();
  if(!game||scene!=='playing')return;
  scene='result';game.shake=0;game.screenFlash=0;game.windLeft=0;selectCampaign(game.mode);refreshTravelControls();
+ if(game.classic){try{saveTravel(game);}catch{}showClassicReward();return;}
  if(game.mode==='travel'){
   try{saveTravel(game);}catch{}
   refreshTravelControls();
@@ -132,6 +135,17 @@ function endScreen(){
  free.hidden=true;$('loadAction').hidden=false;
  overlay.classList.add('is-visible');tone(190,.22);
 }
+function refreshClassicResume(){try{const s=loadTravel(undefined,SURVIVAL_ID);$('classicResume').disabled=!s||s.phase==='lost'||s.phase==='won'&&survivalLevel(s.levelId).number===21;}catch{$('classicResume').disabled=true;}}
+function showClassicReward(){
+ const el=$('classicReward'),l=survivalLevel(game.levelId),won=game.phase==='won',shop=survivalShop(game);el.hidden=false;$('classicTitle').textContent=won?(l.number===21?'奖杯 · 生存21轮完成！':'第'+l.number+'轮完成 · '+(shop?'积分商店预览':'选择一个词条')):'防线失守';$('classicInfo').textContent='当前积分 '+Math.floor(game.classic.points)+' · '+l.sceneName+(shop?' · 普通词条5000积分（旧版参考价）；强究配方待迁移':'');
+ const offers=$('classicOffers');offers.replaceChildren();if(won&&l.number<21)for(const t of game.classic.offers){const b=document.createElement('button');b.type='button';b.className='action-button';b.textContent=t+(shop?' · 5000积分':'');b.disabled=shop?game.classic.points<SURVIVAL_TRAIT_PRICE:game.classic.purchased.length>0;b.onclick=()=>{if(selectSurvivalTrait(game,t)){saveTravel(game);showClassicReward();}};offers.append(b);}
+ $('classicReroll').hidden=!won||l.number===21;$('classicReroll').disabled=game.classic[shop?'shopRefreshes':'refreshes']<=0||!shop&&game.classic.purchased.length>0;$('classicReroll').textContent='刷新 · 剩余 '+game.classic[shop?'shopRefreshes':'refreshes'];$('classicNext').hidden=!won||l.number===21;$('classicNext').disabled=!shop&&game.classic.offers.length>0&&!game.classic.purchased.length;
+}
+$('classicStart').addEventListener('click',()=>{try{const old=loadTravel(undefined,SURVIVAL_ID);if(old&&old.phase!=='lost'&&!window.confirm('已有独立生存存档，重新开始？'))return;openDeck(survivalLevel(SURVIVAL_ID));}catch(e){notify(e.message);}});
+$('classicResume').addEventListener('click',()=>{try{const s=loadTravel(undefined,SURVIVAL_ID);if(s&&s.phase!=='lost')start(s);}catch(e){notify(e.message);}});
+$('classicReroll').addEventListener('click',()=>{if(game?.classic&&refreshSurvival(game)){saveTravel(game);showClassicReward();}});
+$('classicNext').addEventListener('click',()=>{const next=game&&nextSurvivalRound(game);if(next){saveTravel(next);start(next);}});
+$('classicBack').addEventListener('click',menu);
 function openGuide(){
  cancelDrag();
  guide.classList.add('is-visible');guide.setAttribute('aria-hidden','false');
@@ -177,7 +191,7 @@ function renderChosen(){
   });
   chosen.append(btn);
  }
- $('deckConfirm').disabled=travelSelection?!travelSelection.required.every(id=>deckChoice.includes(id)):deckChoice.length!==DECK_SIZE;
+ $('deckConfirm').disabled=travelSelection?(!travelSelection.required.every(id=>deckChoice.includes(id))||!!travelSelection.classic&&!deckChoice.length):deckChoice.length!==DECK_SIZE;
  $('deckConfirm').textContent=travelSelection?'▶ 开始旅行 · '+deckChoice.length+' 张':deckChoice.length===DECK_SIZE?'▶ 开始无尽 · 10张已就绪':'选满 '+deckChoice.length+' / 10';
 }
 // Selecting a plant must not recreate the scrolling library: doing so would

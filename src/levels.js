@@ -1,3 +1,4 @@
+import {SURVIVAL_ROUNDS,isSurvival,survivalLevel,survivalHas} from './classic-travel.js';
 // Classic adventure, not the independent 4.2 Parallel Time mode.
 // BWIKI level 1 (2026-06-26) and level 2 (2026-03-29).
 // Exact spawn timing/count/order and level 2 deck/tutorial completion trigger are provisional.
@@ -128,21 +129,21 @@ export const TRAVEL_SEVENTEEN=namedTrial(17,'窝油帝刺',['sun','pea','wall','
 export const TRAVEL_EIGHTEEN=namedTrial(18,'死神大嘴花',['sun','pea','wall','doom-chomper','doom-jalapeno','travel-grim-chomper','gatling-pea','puff'],['doom-chomper','doom-jalapeno','travel-grim-chomper'],['bucket','garg','football'],['罪恶之力','深度定制'],'travel-grim-chomper',{map:'night',initialSun:1000});
 export const TRAVEL_NINETEEN=namedTrial(19,'烈焰竹龙',['sun','pea','wall','flame-cherry','travel-bamboom','travel-dragon','gatling-pea','cherry'],['flame-cherry','travel-bamboom','travel-dragon'],['bucket','garg','balloon','football','zomboni'],['爆裂连珠','烈火锋芒'],'travel-dragon',{spawnCount:32});
 export const TRAVEL_LEVELS=Object.freeze([TRAVEL_ONE,TRAVEL_TWO,TRAVEL_THREE,TRAVEL_FOUR,TRAVEL_FIVE,TRAVEL_SIX,TRAVEL_SEVEN,TRAVEL_EIGHT,TRAVEL_NINE,TRAVEL_TEN,TRAVEL_ELEVEN,TRAVEL_TWELVE,TRAVEL_THIRTEEN,TRAVEL_FOURTEEN,TRAVEL_FIFTEEN,TRAVEL_SIXTEEN,TRAVEL_SEVENTEEN,TRAVEL_EIGHTEEN,TRAVEL_NINETEEN]);
-export const getTravelLevel=id=>TRAVEL_LEVELS.find(l=>l.id===id)||null;
+export const getTravelLevel=id=>TRAVEL_LEVELS.find(l=>l.id===id)||survivalLevel(id);
 export const canStartTravel=(id,p)=>{const i=TRAVEL_LEVELS.findIndex(l=>l.id===id);return i===0||i>0&&!!p.completedLevels?.includes(TRAVEL_LEVELS[i-1].id);};
-export function travelUnlocks(level,progress={}){return [...new Set([...TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.reward).filter(id=>typeof id==='string'&&!id.endsWith('-pending')),...level.required.filter(id=>id.startsWith('travel-')||id==='hypno-emperor'),...(level.number===12?['travel-solar-pot']:[])])];}
+export function travelUnlocks(level,progress={}){if(level.classic)return [...new Set(TRAVEL_LEVELS.map(l=>l.reward).filter(id=>typeof id==='string'&&!id.endsWith('-pending')))];return [...new Set([...TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.reward).filter(id=>typeof id==='string'&&!id.endsWith('-pending')),...level.required.filter(id=>id.startsWith('travel-')||id==='hypno-emperor'),...(level.number===12?['travel-solar-pot']:[])])];}
 export function travelCardPool(level,progress={}){return [...new Set([...level.deckIds,...travelUnlocks(level,progress),'sun','pea','wall','cherry','potato','puff','fume','torch','ice-shroom','doom','gatling-pea','ice-gatling','travel-gatling-puff','solar-nut','twin-sun','gravebuster','hypno','charred-three','jalapeno','travel-ash-three','lilypad'])];}
-export function travelDeckIds(level,ids,unlocks=[]){const allowed=new Set([...travelCardPool(level),...unlocks]);if(!Array.isArray(ids)||ids.length>10||new Set(ids).size!==ids.length||!level.required.every(id=>ids.includes(id))||!ids.every(id=>allowed.has(id)))throw new Error('旅行卡组无效：必带卡不能移除，当前界面最多10张');return ids.slice();}
+export function travelDeckIds(level,ids,unlocks=[]){const allowed=new Set([...travelCardPool(level),...unlocks]);if(!Array.isArray(ids)||level.classic&&!ids.length||ids.length>10||new Set(ids).size!==ids.length||!level.required.every(id=>ids.includes(id))||!ids.every(id=>allowed.has(id)))throw new Error('旅行卡组无效：必带卡不能移除，当前界面最多10张');return ids.slice();}
 export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.levelId):s?.mode==='travel'?getTravelLevel(s.levelId):null;}
 // Source: BWIKI travel traits, 2026-10-08. These modifiers are derived
 // from mode and flag progress, so legacy saves require no new schema.
 export const TRAVEL_TRAITS=Object.freeze(['熠熠生辉','至极手速','全息制冷']);
-export function travelTraits(s){return s?.mode!=='travel'?[]:[...TRAVEL_TRAITS,...(getTravelLevel(s.levelId)?.flagTraits||[]).slice(0,s.flags)];}
-export function travelSunValue(s,amount){return s?.mode==='travel'?({5:15,15:25,25:50,50:75,75:75}[amount]??amount):amount;}
-export function travelCardCooldown(s,seconds){return s?.mode==='travel'?seconds/2:seconds;}
-export function travelGloveCooldown(s,mode,seconds){return s?.mode==='travel'?(mode==='plant'?0:Math.max(0,seconds-10)):seconds;}
+export function travelTraits(s){if(s?.classic)return s.classic.traits.slice();return s?.mode!=='travel'?[]:[...TRAVEL_TRAITS,...(getTravelLevel(s.levelId)?.flagTraits||[]).slice(0,s.flags)];}
+export function travelSunValue(s,amount){return s?.mode==='travel'&&(!s.classic||survivalHas(s,'熠熠生辉'))?({5:15,15:25,25:50,50:75,75:75}[amount]??amount):amount;}
+export function travelCardCooldown(s,seconds){return s?.mode==='travel'&&(!s.classic||survivalHas(s,'全息制冷'))?seconds/2:seconds;}
+export function travelGloveCooldown(s,mode,seconds){if(s?.classic){if(survivalHas(s,'至极手速')&&mode==='plant')return 0;return (survivalHas(s,'至极手速')?Math.max(0,seconds-10):seconds)*(survivalHas(s,'极速战备')?.5:1);}return s?.mode==='travel'?(mode==='plant'?0:Math.max(0,seconds-10)):seconds;}
 export const TRAVEL_PROGRESS_KEY='pvzxc.travel.progress.v1';
-export function travelSaveKey(id=TRAVEL_ONE.id){if(!getTravelLevel(id))throw new Error('未知旅行关卡');return 'pvzxc.travel.battle.v1'+(id===TRAVEL_ONE.id?'':'.'+id);}
+export function travelSaveKey(id=TRAVEL_ONE.id){if(!getTravelLevel(id))throw new Error('未知旅行关卡');if(isSurvival(id))return 'pvzxc.classic-survival.battle.v1';return 'pvzxc.travel.battle.v1'+(id===TRAVEL_ONE.id?'':'.'+id);}
 export function readTravelProgress(storage=globalThis.localStorage){
  const read=k=>{try{return JSON.parse(storage.getItem(k)||'null');}catch{return null;}};
  const p=read(TRAVEL_PROGRESS_KEY),done=new Set(TRAVEL_LEVELS.filter(l=>Array.isArray(p?.completedLevels)&&p.completedLevels.includes(l.id)).map(l=>l.id));
@@ -150,7 +151,7 @@ export function readTravelProgress(storage=globalThis.localStorage){
  if(p?.completed===true)done.add(TRAVEL_ONE.id);
  return {completed:done.has(TRAVEL_ONE.id),bestKills:best[TRAVEL_ONE.id],completedLevels:[...done],bestByLevel:best};
 }
-export function recordTravelVictory(s,storage=globalThis.localStorage){if(s?.mode!=='travel'||!getTravelLevel(s.levelId)||s.phase!=='won')return false;const old=readTravelProgress(storage);const completedLevels=[...new Set([...old.completedLevels,s.levelId])],bestByLevel={...old.bestByLevel,[s.levelId]:Math.max(old.bestByLevel[s.levelId]||0,s.kills||0)};storage.setItem(TRAVEL_PROGRESS_KEY,JSON.stringify({completed:completedLevels.includes(TRAVEL_ONE.id),bestKills:bestByLevel[TRAVEL_ONE.id],completedLevels,bestByLevel}));return true;}
+export function recordTravelVictory(s,storage=globalThis.localStorage){if(s?.mode!=='travel'||!getTravelLevel(s.levelId)||isSurvival(s.levelId)||s.phase!=='won')return false;const old=readTravelProgress(storage);const completedLevels=[...new Set([...old.completedLevels,s.levelId])],bestByLevel={...old.bestByLevel,[s.levelId]:Math.max(old.bestByLevel[s.levelId]||0,s.kills||0)};storage.setItem(TRAVEL_PROGRESS_KEY,JSON.stringify({completed:completedLevels.includes(TRAVEL_ONE.id),bestKills:bestByLevel[TRAVEL_ONE.id],completedLevels,bestByLevel}));return true;}
 export const GATLING_SHOT_GAP=.09; // provisional intra-burst spacing; exact 4.2 frame timing not yet measured
 export function travelDoomShot(shot,flags){const large=shot%(flags>=2?4:16)===0;return {large,damage:large?1800:300,splash:large?{damage:1800,radius:2.96}:null};}
 export function travelDoomInterval(shot,flags){return flags<1&&shot%16===0?4.5:1.5;}

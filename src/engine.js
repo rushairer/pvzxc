@@ -1,3 +1,5 @@
+import {SURVIVAL_ROUNDS,isSurvival,survivalState,survivalScore,settleSurvival,survivalShop} from './classic-travel.js';
+import {LEADER_ZOMBIES,leaderDamage,leaderImmune,leaderActive,initLeader,advanceLeader,generalConversion} from './leader-r33.js';
 import {updateR31Plant,advanceR31,activateGrim,collectFinalCard,r31Chain} from './travel-r31.js';
 import {ironFusionAllowed,ironImpact,updateR30Plant} from './travel-r30.js';
 import {specialPot,specialPotId,upgradeSilver,exchangeOverflow,moneyConvert,moneyFlight,moneyHit,lightDamage,lightBlock,updateR29Plant} from './travel-r29.js';
@@ -13,7 +15,7 @@ export const ADVENTURE_BOARD=Object.freeze({...BOARD,cols:ADVENTURE_ONE.sourceCo
 export const POOL_BOARD=Object.freeze({...ADVENTURE_BOARD,rows:6,ch:90});
 export const ROOF_BOARD=Object.freeze({...POOL_BOARD,terrain:'roof'});
 export const ROOF_FIVE_BOARD=Object.freeze({...ADVENTURE_BOARD,terrain:'roof'});
-const levelBoards=new Map([...ADVENTURE_LEVELS,...TRAVEL_LEVELS].map(l=>[l.id,l.map==='roof'?(l.sourceRows===5?ROOF_FIVE_BOARD:ROOF_BOARD):['pool','fog'].includes(l.map)?POOL_BOARD:ADVENTURE_BOARD]));
+const levelBoards=new Map([...ADVENTURE_LEVELS,...TRAVEL_LEVELS,...SURVIVAL_ROUNDS].map(l=>[l.id,l.map==='roof'?(l.sourceRows===5?ROOF_FIVE_BOARD:ROOF_BOARD):['pool','fog'].includes(l.map)?POOL_BOARD:ADVENTURE_BOARD]));
 export function boardFor(s){return s&&(s.mode==='adventure'||s.mode==='travel')?(levelBoards.get(s.levelId)||BOARD):BOARD;}
 export const waterRow=(s,row)=>boardFor(s)===POOL_BOARD&&(row===2||row===3);
 function poolTerrain(s,row,item,cur){if(boardFor(s).terrain==='roof')return roofTerrain(item,cur);if(boardFor(s)!==POOL_BOARD)return true;if(s.mode==='travel'&&['travel-ice-rock','travel-fire-rock','travel-steel-rock','travel-magic-cattail'].includes(item.id)&&waterRow(s,row))return false;const aquatic=item.platform==='water'||item.waterPreferred;if(!waterRow(s,row))return !aquatic;if(aquatic)return item.platform!=='water'||!cur;return item.platform!=='roof'&&!!cur&&(cur.platform==='water'||getPlant(cur.id)?.waterPreferred);}
@@ -25,7 +27,7 @@ import {ZOMBIE_DEATH_DURATION} from './animation.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed,advanceZomboniMotion} from './zomboni-motion.js';
 export const ENDLESS={name:'植物大战僵尸 新刺版',initialSun:500,waveDuration:34,initialSpawn:9,minimumSpawn:1.25};
 // Keep the 26 classic legacy IDs separate from Fusion-specific enemies.
-export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,'pea-zombie':{name:'豌豆射手僵尸',hp:270,speed:.16*BOARD.cw,attack:50,period:.5,peaShot:true},
+export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,...LEADER_ZOMBIES,'pea-zombie':{name:'豌豆射手僵尸',hp:270,speed:.16*BOARD.cw,attack:50,period:.5,peaShot:true},
  'duck-cone':{...CLASSIC_ZOMBIES.cone,name:'鸭子救生圈路障僵尸',speed:.16*BOARD.cw,attack:50,period:.5,water:true},
  'duck-bucket':{...CLASSIC_ZOMBIES.bucket,name:'鸭子救生圈铁桶僵尸',speed:.16*BOARD.cw,attack:50,period:.5,water:true},
  'diamond-box':{name:'钻石套娃僵尸',hp:5000,armor:3000,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'gold-box'},
@@ -80,7 +82,7 @@ export function newAdventure(id=ADVENTURE_ONE.id){
 export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={}){
  const s=newGame(),level=getTravelLevel(id);if(!level)throw new Error('未知旅行关卡');
  s.travelUnlocks=travelUnlocks(level,progress);s.magicDrones=[];s.finalEffects=[];s.finalDrops=[];s.finalRefunds={};s.radiation=null;
- s.mode='travel';s.levelId=level.id;
+ s.mode='travel';s.levelId=level.id;if(level.classic)s.classic=survivalState();
  s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
  s.decks=travelDeckIds(level,ids||level.deckIds,s.travelUnlocks).map(id=>{const p=getPlant(id);if(!p||!travelAllows(s,id))throw new Error('未注册或未解锁旅行卡牌 '+id);return p;});
  s.sun=level.initialSun;s.coins=level.initialCoins;s.tutorialStep=3;s.bonusPeas=0;
@@ -89,6 +91,13 @@ export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={}){
  if(id==='travel-10'){const p=createPlant('travel-solar-god');copyPlatform(p,createPlant('flowerpot'));s.grid[0][0]=p;}
  if(id==='travel-11')for(let c=0;c<2;c++){const p=createPlant('travel-turret');copyPlatform(p,createPlant('flowerpot'));s.grid[0][c]=p;}
  return s;
+}
+export function nextSurvivalRound(s){
+ const old=getTravelLevel(s.levelId);if(!old?.classic||s.phase!=='won'||old.number>=21||!s.classic?.settled||(!survivalShop(s)&&s.classic.offers.length&&!s.classic.purchased.length))return null;
+ const next=SURVIVAL_ROUNDS[old.number],n=newTravel(next.id,s.decks.map(p=>p.id));n.classic={...s.classic,traits:[...s.classic.traits],offers:[],purchased:[],settled:false};n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
+ // Board transfer is not yet verified; preserve formations within the same terrain, reset between scenes.
+ if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
+ return n;
 }
 export function syncTutorialDeck(s){if(s.mode!=='adventure')return;const ids=getAdventureLevel(s.levelId).deckIds;s.decks=[...ids,...Object.keys(s.temporaryCards||{}).filter(id=>s.temporaryCards[id]>0&&!ids.includes(id))].map(getPlant);}
 export function message(s,t,seconds=2.8){s.message=t;s.messageLeft=seconds;}
@@ -516,17 +525,18 @@ export function spawn(s,row,type='normal',x=1418){
  if(boardFor(s)===POOL_BOARD){if(waterRow(s,actualRow))type=({normal:'ducky',cone:'duck-cone',bucket:'duck-bucket'})[type]||type;if(!zombieTerrain(s,actualRow,type))actualRow=ZOMBIE_TYPES[type]?.water?2+(actualRow%2):[0,1,4,5][actualRow%4];}
  const spec=boardFor(s)===POOL_BOARD&&type==='ducky'?{...ZOMBIE_TYPES.ducky,speed:.16*BOARD.cw,attack:50,period:.5}:ZOMBIE_TYPES[type]||ZOMBIE_TYPES.normal;
  const isZomboni=type==='zomboni';
- s.zombies.push({id:s.uid++,row:actualRow,x,y:BOARD.y+(actualRow+.55)*boardFor(s).ch,type,
+ s.zombies.push(initLeader({id:s.uid++,row:actualRow,x,y:BOARD.y+(actualRow+.55)*boardFor(s).ch,type,
   hp:spec.hp,maxHp:spec.hp,speed:isZomboni?zomboniSpeed(BOARD.cw,ZOMBONI_ENTRY_SECONDS):spec.speed,
   baseSpeed:isZomboni?zomboniSpeed(BOARD.cw):spec.speed,
   ...(isZomboni?{zomboniEntryLeft:ZOMBONI_ENTRY_SECONDS}:{}),
   airborne:!!spec.airborne,charmed:false,armor:spec.armor||0,attack:spec.attack,period:spec.period,
   biting:0,slow:0,burn:0,dead:false,anim:rnd(0,6),eating:false,hitFx:0,biteFx:0,specialTimer:spec.bungee?.5:spec.summon?4:spec.catapult?2.6:3,
   ...(spec.peaShot?{peaTimer:1.5}:{}),
-  jumped:false,returning:false,thrown:false,summoned:0,iceDamage:0,shield:!!spec.shield});
+  jumped:false,returning:false,thrown:false,summoned:0,iceDamage:0,shield:!!spec.shield}));if(spec.leader)s.hasLeaders=true;
 }
+function leaderAwareDamage(s,z,damage){const n=leaderDamage(s,z,damage);z.hp-=n;if(LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-n);}
 function rowFire(s,row,damage){
- for(const z of s.zombies)if(z.row===row&&z.hp>0)z.hp-=damage;
+ for(const z of s.zombies)if(z.row===row&&z.hp>0)leaderAwareDamage(s,z,damage);
  for(let i=0;i<30;i++)particles(s,BOARD.x+i*boardFor(s).w/30,BOARD.y+(row+.52)*boardFor(s).ch,'#ffad45',2);
  s.shake=6;
 }
@@ -534,9 +544,9 @@ function rowFire(s,row,damage){
 function phoenixFieldFire(s){for(let rr=0;rr<boardFor(s).rows;rr++)rowFire(s,rr,getPlant('jalapeno').instant.damage);s.iceTrails=[];}
 function phoenixFlags(s){return s.mode==='travel'&&s.levelId==='travel-6'?s.flags:0;}
 function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;z.garlicLevel=0;z.garlicPoisonLeft=0;}
-function heatBlast(s,z,damage){for(const other of s.zombies){if(other===z||other.charmed||other.dead||other.hp<=0||Math.hypot((other.x-z.x)/BOARD.cw,(other.row-z.row))>1)continue;r29Hit(other,damage*(other.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));applyRedHeat(other);}particles(s,z.x,z.y-25,'#ff9143',8);}
+function heatBlast(s,z,damage){for(const other of s.zombies){if(other===z||other.charmed||other.dead||other.hp<=0||Math.hypot((other.x-z.x)/BOARD.cw,(other.row-z.row))>1)continue;r29Hit(s,other,damage*(other.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));applyRedHeat(other);}particles(s,z.x,z.y-25,'#ff9143',8);}
 function boom(s,x,y,damage,radius){
- for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){z.hp-=damage;}
+ for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){leaderAwareDamage(s,z,damage);}
  particles(s,x,y,'#fcb04e',28);s.shake=12;
 }
 function leavePumpkinShell(s,r,c,p){
@@ -562,13 +572,13 @@ export function activateCherrySplit(s,r,c){
 }
 export function activateTravelPlant(s,r,c){
  const p=s.grid[r]?.[c];if(s.mode!=='travel'||s.phase!=='playing'||s.paused||!p)return false;
- if(p.id==='travel-grim-chomper')return activateGrim(s,p,r,c,boardFor(s),r29Hit,removePlant);
+ if(p.id==='travel-grim-chomper')return activateGrim(s,p,r,c,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant);
  if(specialPotId(p)==='travel-silver-pot')return upgradeSilver(s,p);
  if(['travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))return umbrellaUltimate(s,p,r,c,boardFor(s));
  if(p.id!=='travel-solar-emperor')return false;
  if((p.emperorCharge||0)>=3){message(s,'本轮预览最多蓄力3次');return false;}
  const cost=emperorCost(s);if(s.sun<cost){message(s,'阳光不足，需要 '+cost);return false;}
- s.sun-=cost;p.hp=p.maxHp;p.emperorCharge=Math.min(3,(p.emperorCharge||0)+1);p.emperorTimer=1;p.attackFx=.24;return true;
+ s.sun-=cost;const general=s.hasLeaders?leaderActive(s,'football-general'):null;if(general)general.hp-=Math.min(general.maxHp*.01,(p.maxHp-p.hp)*.1);else p.hp=p.maxHp;p.emperorCharge=Math.min(3,(p.emperorCharge||0)+1);p.emperorTimer=1;p.attackFx=.24;return true;
 }
 function damagePlantFromSpecial(s,r,c,damage,bypassCover=false){
  const p=s.grid[r]?.[c];
@@ -644,7 +654,7 @@ function createCrater(s,x,y,duration){
  s.craters.push({row,col,life:duration});
 }
 function charmZombie(s,z,keepType=false){
- z.charmed=true;z.airborne=false;if(!keepType&&!waterRow(s,z.row))z.type=z.type==='bucket'||z.type==='cone'?z.type:'normal';
+ if(leaderImmune(z))return;z.charmed=true;z.airborne=false;if(!keepType&&!waterRow(s,z.row))z.type=z.type==='bucket'||z.type==='cone'?z.type:'normal';
  z.frozen=0;z.slow=0;z.biting=0;
  particles(s,z.x,z.y-85,'#f1a0ff',24);
 }
@@ -656,7 +666,7 @@ function calamityBlast(s,x,y,damage,radius){
  }
  particles(s,x,y,'#c392ee',28);s.shake=12;
 }
-function zombieCanBeEaten(z){return !z.dead&&z.hp>0&&!z.charmed;}
+function zombieCanBeEaten(z){return !z.dead&&z.hp>0&&!z.charmed&&!leaderImmune(z);}
 function updatePlant(s,p,r,c,dt){
  const spec=getPlant(p.id),{x,y}=center(s,r,c);
  if(!spec)return;
@@ -668,9 +678,9 @@ function updatePlant(s,p,r,c,dt){
  }
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
- if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),r29Hit,removePlant,controlImmune))return;
- if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,r29Hit))return;
- if(s.mode==='travel'&&updateR29Plant(s,p,r,c,dt,boardFor(s),getPlant,(s,x,y,a)=>addSun(s,x,y,a),r29Hit))return;
+ if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant,controlImmune))return;
+ if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,(z,d)=>r29Hit(s,z,d)))return;
+ if(s.mode==='travel'&&updateR29Plant(s,p,r,c,dt,boardFor(s),getPlant,(s,x,y,a)=>addSun(s,x,y,a),(z,d)=>r29Hit(s,z,d)))return;
  const gatling=isClusterGun(spec.id)||denseTravel(spec.id);
  if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=0){const n=p.emperorCharge,damage=n===1?600:n===2?1200:1644;const bx=x+BOARD.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;}}
  // Emit actual individual rounds from the plant's current cell, not four
@@ -736,7 +746,7 @@ function updatePlant(s,p,r,c,dt){
  }
  if(spec.growAfter&&p.age>spec.growAfter)p.grown=true;
  if(spec.tangle){
-  const victim=s.zombies.find(z=>!z.charmed&&z.hp>0&&z.row===r&&Math.abs(z.x-x)<spec.tangle.range*BOARD.cw);
+  const victim=s.zombies.find(z=>!z.charmed&&z.hp>0&&!leaderImmune(z)&&z.row===r&&Math.abs(z.x-x)<spec.tangle.range*BOARD.cw);
   if(victim){victim.hp-=spec.tangle.damage;leavePumpkinShell(s,r,c,p);particles(s,x,y,'#73d9ce',14);return;}
  }
  if(spec.gloom){
@@ -744,7 +754,7 @@ function updatePlant(s,p,r,c,dt){
   if(p.gloomTimer<=0){
    const targets=s.zombies.filter(z=>!z.charmed&&z.hp>0&&(p.id!=='travel-oblivion'||Math.abs(z.row-r)<=1)&&Math.hypot(z.x-x,(z.row-r)*boardFor(s).ch)<spec.gloom.range*BOARD.cw);
    if(targets.length){for(const z of targets){
-    z.hp-=spec.gloom.damage;
+    leaderAwareDamage(s,z,spec.gloom.damage);
     if(spec.freezeAura&&!controlImmune(z)){z.slow=Math.max(z.slow,spec.freezeAura);if(p.id==='travel-oblivion')applyFrostHit(z,{freezeHit:5});}
     if(spec.burnAura)z.burn=Math.max(z.burn,spec.burnAura);
     if(spec.poisonAura)z.poison=Math.max(z.poison,spec.poisonAura);
@@ -796,7 +806,7 @@ function updatePlant(s,p,r,c,dt){
   p.miniTimer-=dt;
   if(p.miniTimer<=0){
    const z=s.zombies.find(z=>!z.charmed&&z.hp>0&&z.row===r&&Math.abs(z.x-x)<spec.miniSquash.range*BOARD.cw);
-   if(z){z.hp-=spec.miniSquash.damage;particles(s,z.x,z.y-30,'#b5ec7b',14);p.miniTimer=spec.miniSquash.interval;}
+   if(z){leaderAwareDamage(s,z,spec.miniSquash.damage);particles(s,z.x,z.y-30,'#b5ec7b',14);p.miniTimer=spec.miniSquash.interval;}
    else p.miniTimer=.3;
   }
  }
@@ -812,7 +822,7 @@ function updatePlant(s,p,r,c,dt){
  if(spec.instant){
    p.instantTimer-=dt;
    if(p.instantTimer<=0){
-     if(spec.instant.kind==='ice')for(const z of s.zombies){z.hp-=spec.instant.damage;if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,spec.instant.freeze);z.slow=Math.max(z.slow,spec.instant.chill);}}
+     if(spec.instant.kind==='ice')for(const z of s.zombies){leaderAwareDamage(s,z,spec.instant.damage);if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,spec.instant.freeze);z.slow=Math.max(z.slow,spec.instant.chill);}}
      if(spec.instant.kind==='row'){
        const targets=s.zombies.filter(z=>z.row===r&&z.hp>0);
        rowFire(s,r,spec.instant.damage);
@@ -857,7 +867,7 @@ function updatePlant(s,p,r,c,dt){
  if(spec.spike){
    p.spikeTimer=(p.spikeTimer??0)-dt;
    if(p.spikeTimer<=0){const hits=s.zombies.filter(z=>z.hp>0&&z.row===r&&Math.abs(z.x-x)<BOARD.cw*.52&&(!travelRock(p.id)||(!z.charmed&&!z.airborne)));
-   for(const z of hits){z.hp-=p.id==='travel-steel-rock'?steelDamage(s,spec.spike.damage):spec.spike.damage;if(p.id==='travel-ice-rock'&&!controlImmune(z))applyFrostHit(z,{freezeHit:5});if(p.id==='travel-fire-rock')z.burn=Math.max(z.burn||0,4);particles(s,z.x,z.y-15,'#c6e36b',2);}
+   for(const z of hits){leaderAwareDamage(s,z,p.id==='travel-steel-rock'?steelDamage(s,spec.spike.damage):spec.spike.damage);if(p.id==='travel-ice-rock'&&!controlImmune(z))applyFrostHit(z,{freezeHit:5});if(p.id==='travel-fire-rock')z.burn=Math.max(z.burn||0,4);particles(s,z.x,z.y-15,'#c6e36b',2);}
    if(hits.length)p.spikeTimer=spec.spike.interval;
    }
  }
@@ -936,7 +946,7 @@ export function cornMelonSplash(s,b,x,y,primary=null){
  const duration=Math.max(.5,4/Math.max(1,victims.length));
  for(const z of victims){
   const damage=b.damage/3/Math.max(1,victims.length);
-  z.hp-=damage;z.hitFx=.26;
+  leaderAwareDamage(s,z,damage);z.hitFx=.26;
   if(b.projectileKind==='butter-cob'&&!controlImmune(z)){
    if(duration>=(z.butter||0)){z.butter=duration;z.butterSilent=duration===.5;}
   }
@@ -967,7 +977,7 @@ function cherryImpact(s,r,c,damage,splash=false){
  if(p.id==='cherry-nut'&&(splash||!(p.cover>0))){p.hp=Math.min(p.maxHp,p.hp+200);return;}
  damagePlantFromSpecial(s,r,c,omni(p)?damage*.5:damage,splash&&!omni(p));
 }
-function r29Hit(z,damage){if(z.hp<=0||z.charmed||z.dead)return;z.hitFx=.26;if(ZOMBIE_TYPES[z.type]?.nextForm&&z.armor>0){const n=Math.min(z.armor,damage);z.armor-=n;z.hp-=n;if(z.armor<=0){z.nestOpened=true;z.hp=0;}}else{z.hp-=damage;z.armor=Math.max(0,(z.armor||0)-damage);}}
+function r29Hit(s,z,damage){if(z.hp<=0||z.charmed||z.dead)return;damage=leaderDamage(s,z,damage);z.hitFx=.26;if(ZOMBIE_TYPES[z.type]?.nextForm&&z.armor>0){const n=Math.min(z.armor,damage);z.armor-=n;z.hp-=n;if(z.armor<=0){z.nestOpened=true;z.hp=0;}}else{z.hp-=damage;z.armor=Math.max(0,(z.armor||0)-damage);}}
 function advanceHostilePea(s,b,dt){
  const oldX=b.x;b.x+=b.speed*dt;b.life-=dt;
  if(b.life<=0)return;
@@ -1025,7 +1035,7 @@ function advanceProjectiles(s,dt){
   }
   b.life-=dt;
   if(Number.isInteger(b.umbrellaCol)){bounceUmbrella(s,b,boardFor(s));continue;}
-  if(b.visualKind==='solar-emperor-roll'){b.rollClock=(b.rollClock||0)+dt;const pulses=Math.floor((b.rollClock+1e-8)/.02);b.rollClock=Math.max(0,b.rollClock-pulses*.02);if(pulses)for(const z of lanes[b.row]||[])if(z.hp>0&&!z.charmed&&!z.airborne&&Math.abs(z.x-b.x)<50){z.hp-=b.damage*pulses;z.hitFx=.26;}continue;}
+  if(b.visualKind==='solar-emperor-roll'){b.rollClock=(b.rollClock||0)+dt;const pulses=Math.floor((b.rollClock+1e-8)/.02);b.rollClock=Math.max(0,b.rollClock-pulses*.02);if(pulses)for(const z of lanes[b.row]||[])if(z.hp>0&&!z.charmed&&!z.airborne&&Math.abs(z.x-b.x)<50){leaderAwareDamage(s,z,b.damage*pulses);z.hitFx=.26;}continue;}
   if(b.range!==undefined&&Math.abs(b.x-b.originX)>b.range)b.life=-1;
   if(b.y<BOARD.y-60||b.y>BOARD.y+BOARD.h+60)b.life=-1;
   if(b.life<=0)continue;
@@ -1044,7 +1054,7 @@ function advanceProjectiles(s,dt){
   }
   if(b.life<=0)continue;
   for(const z of (b.star||b.homing?s.zombies:lanes[b.row]||[])){
-   if(z.dead||z.hp<=0||z.charmed||(!b.star&&!b.homing&&z.row!==b.row)||b.hit.has(z.id))continue;
+   if(z.dead||z.hp<=0||z.charmed||z.type==='obsidian-imp'&&z.chargeLeft>0||(!b.star&&!b.homing&&z.row!==b.row)||b.hit.has(z.id))continue;
    if(b.bounceStartX!==undefined&&(z.x<=b.bounceStartX||z.x>b.bounceStartX+1.11*BOARD.cw))continue;
    if(z.submerged&&!b.lob&&!b.homing&&!b.star)continue;
    if(z.airborne&&!b.antiAir&&!b.star&&!b.homing)continue;
@@ -1055,25 +1065,25 @@ function advanceProjectiles(s,dt){
    if(!hit)continue;
    b.hit.add(z.id);z.hitFx=.26;
    const phoenix=b.artPlantId==='travel-phoenix',heatFlags=phoenixFlags(s);
-   const hitDamage=coldImpactDamage(b,z)*(z.redHeat?(heatFlags>=1?2.5:1.5):1);
+   const hitDamage=leaderDamage(s,z,coldImpactDamage(b,z)*(z.redHeat?(heatFlags>=1?2.5:1.5):1));
    if(b.artPlantId==='travel-frost-gatling'&&b.iceTrait>=1&&!b.iceSplit&&b.hit.size<=5&&s.bullets.length<590){for(const d of [-1,1])s.bullets.push({...b,x:b.x+4,originX:b.x,y:b.y,damage:b.damage*(1+.2*b.hit.size),speed:325*Math.cos(Math.PI/12),vy:d*325*Math.sin(Math.PI/12),iceSplit:true,hit:new Set([z.id]),torchCells:new Set(),life:Math.min(3,b.life)});}
    // A direct hit opens the first armor layer, not every nested form at once.
    const nest=ZOMBIE_TYPES[z.type]?.nextForm;
    if(nest&&z.armor>0){const damage=Math.min(z.armor,hitDamage);z.armor-=damage;z.hp-=damage;
     if(z.armor<=0){z.nestOpened=true;z.hp=0;}
    }else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
-   if(s.mode==='travel')r31Chain(s,b,z,r29Hit,boardFor(s));
-   if(b.moneyCoin)moneyHit(s,b,z,boardFor(s),r29Hit);
+   if(s.mode==='travel')r31Chain(s,b,z,(z,d)=>r29Hit(s,z,d),boardFor(s));
+   if(b.moneyCoin)moneyHit(s,b,z,boardFor(s),(z,d)=>r29Hit(s,z,d));
    if(b.ironRound)ironImpact(s,b,z,boardFor(s));
    if(b.magicSource&&z.hp<=0&&!z.nestOpened&&s.mode==='travel'&&(s.magicDrones?.length||0)<24){const {row,col}=b.magicSource;s.magicDrones??=[];s.magicDrones.push({row,col,remaining:60,timer:.05});}
    if(b.charmChance&&Math.random()<b.charmChance)charmZombie(s,z);
    if(b.selectedButterStun&&!controlImmune(z)){
-    z.butter=Math.max(z.butter||0,b.selectedButterStun);z.butterSilent=false;
+    z.butter=Math.max(z.butter||0,b.selectedButterStun*(z.type==='obsidian-garg'?.5:1));z.butterSilent=false;
     particles(s,z.x,z.y-100,'#ffe883',12);
    }
-   if(b.butterChance&&Math.random()<b.butterChance){z.hp-=b.butterDamage;if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
+   if(b.butterChance&&Math.random()<b.butterChance){leaderAwareDamage(s,z,b.butterDamage);if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
    if(b.poison)z.poison=Math.max(z.poison||0,b.poison);
-   if(b.freezeHit&&!controlImmune(z)){if(z.redHeat)z.redHeat=false;else applyFrostHit(z,b);}
+   if(b.freezeHit&&!controlImmune(z)){if(z.redHeat)z.redHeat=false;else{const before=z.frozen||0;applyFrostHit(z,b);if(z.type==='obsidian-garg'&&z.frozen>before)z.frozen=Math.max(before,z.frozen/2);}}
    if(phoenix||heatFlags>=1&&b.icon==='fire-pea')applyRedHeat(z);
    if(phoenix&&heatFlags>=2)heatBlast(s,z,b.damage);
    if(b.burn&&!phoenix)z.burn=Math.max(z.burn,b.burn);
@@ -1084,8 +1094,8 @@ function advanceProjectiles(s,dt){
    else if(b.visualKind==='doom-large'){
     // Large shells deal 1800 direct plus 1800 area to the impact target.
     // Keep the existing nested armor and control handling on the direct hit.
-    z.hp-=1800;z.armor=Math.max(0,(z.armor||0)-1800);
-    for(const other of s.zombies)if(other!==z&&!other.dead&&other.hp>0&&!other.charmed&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<2.96*BOARD.cw)other.hp-=1800;
+    const before=z.hp;leaderAwareDamage(s,z,1800);if(!LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-(before-z.hp));
+    for(const other of s.zombies)if(other!==z&&!other.dead&&other.hp>0&&!other.charmed&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<2.96*BOARD.cw)leaderAwareDamage(s,other,1800);
     particles(s,z.x,z.y,'#ba84dd',28);s.shake=12;
    }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
@@ -1152,6 +1162,7 @@ function advanceZombies(s,dt){
     s.bullets.push({x:z.x-30,y:z.y-49,row:z.row,hostile:true,damage:20,life:5,speed:-325,icon:'pea',hit:new Set(),torchCells:new Set()});
    }
   }
+  if(advanceLeader(s,z,dt,{B:boardFor(s),spawn,getPlant,damagePlant:damagePlantFromSpecial,particles}))continue;
   if(!(z.butter>0)&&applySpecialZombie(s,z,dt,{BOARD:boardFor(s),spawn,getPlant,particles,damagePlantFromSpecial}))continue;
   if(z.fleeing&&z.x>1520){z.hp=0;continue;}
   z.slow=Math.max(0,z.slow-dt);z.frozen=Math.max(0,(z.frozen||0)-dt);finishFrostCycle(z);
@@ -1173,7 +1184,7 @@ function advanceZombies(s,dt){
   const plant=c>=0&&c<boardFor(s).cols?s.grid[z.row][c]:null;
   const px=BOARD.x+(c+.5)*BOARD.cw;
   if(z.frozen>0||z.butter>0)continue;
-  if(z.type!=='zomboni'&&plant&&(!getPlant(plant.id)?.low||(plant.pumpkinShell&&plant.cover>0))&&!z.airborne&&Math.abs(z.x-px)<49){
+  if(!['zomboni','mecha-nut','ultimate-mecha-nut'].includes(z.type)&&plant&&(!getPlant(plant.id)?.low||(plant.pumpkinShell&&plant.cover>0))&&!z.airborne&&Math.abs(z.x-px)<49){
    z.eating=true;z.biting-=dt;
    if(z.biting<=0){
     const spec=getPlant(plant.id);
@@ -1187,7 +1198,7 @@ function advanceZombies(s,dt){
      particles(s,px,z.y-45,'#ffac5d',4);
     }else{
      const was=plant.hp;
-     plant.hp-=plantHit(s,plant,z.row,c,hit);
+     if(generalConversion(z,plant,spec)){plant.hp=0;spawn(s,z.row,'black-football-nut',z.x-15);}else plant.hp-=plantHit(s,plant,z.row,c,hit);
      if(spec.hypno){charmZombie(s,z);if(s.mode==='travel'&&plant.id==='hypno-emperor'){plant.hp=was;plant.charmCharges=Math.max(0,(plant.charmCharges??5)-1);if(!plant.charmCharges)plant.hp=0;}else plant.hp=0;}
      if(spec.sunOnCrack&&Math.floor(was/(plant.maxHp/4))>Math.floor(Math.max(0,plant.hp)/(plant.maxHp/4)))
       addSun(s,px,z.y-55,spec.sunOnCrack);
@@ -1271,7 +1282,7 @@ export function tick(s,dt){
  if(level?.conveyor){
   if(s.decks.length<10){s.conveyorTimer-=dt;if(s.conveyorTimer<=1e-8){const pool=level.number===36?[...level.deckIds,...level.deckIds.filter(id=>id!=='ice-shroom')]:level.deckIds;const id=pool[Math.floor(Math.random()*pool.length)];s.decks.push(getPlant(id));s.conveyorTimer=level.conveyorInterval||3;}}
  }
- if(s.skyTimer<=0&&!['night','fog'].includes(level?.map)&&!level?.conveyor){addSun(s,rnd(BOARD.x+45,BOARD.x+boardFor(s).w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
+ if(s.skyTimer<=0&&!level?.night&&!['night','fog'].includes(level?.map)&&!level?.conveyor){addSun(s,rnd(BOARD.x+45,BOARD.x+boardFor(s).w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
  s.waveClock+=dt;
  if(level){
   if(s.mode==='adventure'){
@@ -1312,21 +1323,23 @@ export function tick(s,dt){
      if(s.mode==='travel'&&s.levelId===TRAVEL_ONE.id&&flags===1)for(const row of s.grid)for(const p of row)if(p?.id==='doom-gatling')p.fireTimer=Math.min(p.fireTimer,1.5);
      if(s.mode==='travel'&&s.levelId==='travel-4'&&flags===1)for(const row of s.grid)for(const p of row)if(p?.id==='hypno-emperor')p.summonTimer=Math.min(p.summonTimer,10);
      message(s,s.mode==='travel'&&level.flagTraits[flags-1]?(level.flagTraits[flags-1]?'解锁词条：'+level.flagTraits[flags-1]:'第 '+flags+' 旗来袭！'):(flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！'),4);}
-    spawn(s,s.spawnCount%boardFor(s).rows,s.mode==='travel'?level.enemies[s.spawnCount%level.enemies.length]:adventureEnemy(level,s.spawnCount));
+    const type=level.classic&&[15,18,21].includes(level.number)&&s.spawnCount===level.spawnCount-1?'obsidian-garg':s.mode==='travel'?level.enemies[s.spawnCount%level.enemies.length]:adventureEnemy(level,s.spawnCount);
+    spawn(s,s.spawnCount%boardFor(s).rows,type);if(level.classic)survivalScore(s,s.zombies.at(-1));
     s.spawnCount++;s.spawnTimer=level.spawnInterval;
    }
   }
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
- for(let r=0;r<boardFor(s).rows;r++)for(let c=0;c<boardFor(s).cols;c++){const p=s.grid[r][c];if(p)updatePlant(s,p,r,c,dt);}
+ const general=s.hasLeaders?leaderActive(s,'football-general'):null;
+ for(let r=0;r<boardFor(s).rows;r++)for(let c=0;c<boardFor(s).cols;c++){const p=s.grid[r][c];if(p){const before=p.hp;updatePlant(s,p,r,c,dt);if(general&&general.hp>0&&s.grid[r][c]===p&&p.hp>before){general.hp-=Math.min(general.maxHp*.01,(p.hp-before)*.1);p.hp=before;}}}
  if(s.mode==='travel'&&s.magicDrones?.length){for(const d of s.magicDrones){d.timer-=dt;while(d.remaining>0&&d.timer<=1e-8){d.remaining--;d.timer+=.05;if(s.bullets.length>=590)continue;const {x,y}=center(s,d.row,d.col);s.bullets.push({x:x-32,y:y-34,originX:x-32,row:d.row,icon:'pea',artPlantId:'travel-magic-drone',damage:magicDamage(s,true),speed:325,life:4.6,hit:new Set(),torchCells:new Set()});}}s.magicDrones=s.magicDrones.filter(d=>d.remaining>0);}
- advanceProjectiles(s,dt);advanceR31(s,dt,boardFor(s),r29Hit);advanceZombies(s,dt);
+ advanceProjectiles(s,dt);advanceR31(s,dt,boardFor(s),(z,d)=>r29Hit(s,z,d));advanceZombies(s,dt);
  for(const u of s.suns){u.phase+=dt*4;u.y+=Math.min(Math.max(0,u.target-u.y),dt*75);u.life-=dt;}
  s.suns=s.suns.filter(u=>u.life>0);
  for(const p of s.effects){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt;p.life-=dt;}
  s.effects=s.effects.filter(p=>p.life>0).slice(-MAX_EFFECTS);
  if(s.phase==='lost')s.failed=true;
  else if(level&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead&&!z.r31Soul)){
-  s.phase='won';message(s,level.name+'通关！获得'+rewardLabel(level,getPlant),5);
+  s.phase='won';if(level.classic){settleSurvival(s);message(s,level.number===21?'旅行生存 · 21轮完成！':'本轮胜利，获得1000积分',5);}else message(s,level.name+'通关！获得'+rewardLabel(level,getPlant),5);
  }
  if(level){if(s.mode==='travel')exchangeOverflow(s,level.coinCap);s.sun=Math.min(level.sunCap,s.sun);s.coins=Math.min(level.coinCap,s.coins);}
  // A stopped simulation cannot decay transient screen effects.
