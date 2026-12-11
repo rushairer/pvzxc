@@ -1,3 +1,4 @@
+import {isR46Art} from './r46-art.js';
 import {isR45Art} from './r45-art.js';
 import {isR44Art} from './r44-art.js';
 import {isR43Art} from './r43-art.js';
@@ -10,13 +11,13 @@ import {ART_ROSTER,artStatus,artReference} from './art-audit.js';
 import {createPlant} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 const travelIds=new Set(TRAVEL_VARIANTS.map(p=>p.id));
-const roster=[...ART_ROSTER,...TRAVEL_VARIANTS],statusOf=id=>isR45Art(id)||isR44Art(id)||isR43Art(id)||isR42Art(id)||isR41Art(id)||isR40Art(id)||isR39Art(id)||isR38Art(id)||isR37Art(id)||isR36Art(id)||isR35Art(id)||isR31Art(id)||isR27Art(id)||isR20Art(id)||isR19Art(id)||travelIds.has(id)?'dedicated':artStatus(id);
+const roster=[...ART_ROSTER,...TRAVEL_VARIANTS],statusOf=id=>isR46Art(id)||isR45Art(id)||isR44Art(id)||isR43Art(id)||isR42Art(id)||isR41Art(id)||isR40Art(id)||isR39Art(id)||isR38Art(id)||isR37Art(id)||isR36Art(id)||isR35Art(id)||isR31Art(id)||isR27Art(id)||isR20Art(id)||isR19Art(id)||travelIds.has(id)?'dedicated':artStatus(id);
 import {isR37Art} from './travel-r37-art.js';
 import {isR36Art} from './travel-r36-art.js';
 import {isR35Art} from './travel-r35-art.js';
 import {isR31Art} from './travel-r31.js';
 import {isR27Art} from './plant-art-r27.js';
-import {paintPlant} from './render.js?v=r45';
+import {paintPlant} from './render.js?v=r46';
 import {isR19Art,isR20Art} from './plant-art-r19.js';
 const $=id=>document.getElementById(id),labels={redrawn:'R18 对照重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
 const counts={redrawn:0,dedicated:0,base:0,fallback:0};for(const p of roster)counts[statusOf(p.id)]++;const visible=new Set();
@@ -29,14 +30,14 @@ function draw(canvas,clock=0){
 const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
  for(const e of entries){if(e.isIntersecting){visible.add(e.target);draw(e.target);}else visible.delete(e.target);}
 },{rootMargin:'160px'}):null;
-function refresh(){observer?.disconnect();visible.clear();const q=$('q').value.trim().toLowerCase(),f=$('filter').value,items=roster.filter(p=>(f==='all'||(f==='r45'?isR45Art(p.id):f==='r44'?isR44Art(p.id):f==='r43'?(isR43Art(p.id)||isR42Art(p.id)):f==='r42'?isR42Art(p.id):f==='r41'?isR41Art(p.id):f==='r40'?isR40Art(p.id):statusOf(p.id)===f))&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
+function refresh(){observer?.disconnect();visible.clear();const q=$('q').value.trim().toLowerCase(),f=$('filter').value,items=roster.filter(p=>(f==='all'||(f==='r46'?isR46Art(p.id):f==='r45'?isR45Art(p.id):f==='r44'?isR44Art(p.id):f==='r43'?(isR43Art(p.id)||isR42Art(p.id)):f==='r42'?isR42Art(p.id):f==='r41'?isR41Art(p.id):f==='r40'?isR40Art(p.id):statusOf(p.id)===f))&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
  const frag=document.createDocumentFragment();for(const p of items){
  const el=document.createElement('article'),canvas=document.createElement('canvas'),info=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small');
- el.dataset.status=statusOf(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=isR45Art(p.id)?'R45 磁力与投手专项 · 原创近似':isR44Art(p.id)?'R44 毁灭系列 · 已查看卡面，动态未验收':isR43Art(p.id)?'R43 胆小菇/防具/冰火专项 · 原创近似':isR42Art(p.id)?'R42 火爆/阳光/三线专项 · 原创近似':isR41Art(p.id)?(p.id==='travel-turret'?'R41 原版立绘轮廓对照 · 原创重绘':'R41 大喷菇专项 · 部分旧图/图鉴技能对照，近似'):isR40Art(p.id)?'R40 射手与保护伞专项 · 原创近似':isR39Art(p.id)?'R39 点名专项重绘 · 原创近似':isR38Art(p.id)?'R38 火辣系列重绘 · 原创近似':isR37Art(p.id)?'R37 独立器官与炮口弹道 · 原创近似':isR36Art(p.id)?'R36 旅行专项独立重绘 · 原创近似':isR35Art(p.id)?'R35 分层器官与动态效果 · 原创近似，待逐帧验收':isR31Art(p.id)?'R34 独立器官与攻击动作返工 · 近似，待原版逐帧验收':isR27Art(p.id)?'R28 樱桃/机枪/坚果返工 · 原版逐帧待验收':travelIds.has(p.id)?'旅行专项 · 造型及原版逐帧待验收':['gatling-pea','doom-gatling'].includes(p.id)?'R25 机枪四孔结构返工 · 逐帧待验收':isR20Art(p.id)?'R20 重点返工 · 原版逐帧待验收':isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
+ el.dataset.status=statusOf(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=isR46Art(p.id)?'R46 西瓜投手专项 · 原创近似':isR45Art(p.id)?'R45 磁力与投手专项 · 原创近似':isR44Art(p.id)?'R44 毁灭系列 · 已查看卡面，动态未验收':isR43Art(p.id)?'R43 胆小菇/防具/冰火专项 · 原创近似':isR42Art(p.id)?'R42 火爆/阳光/三线专项 · 原创近似':isR41Art(p.id)?(p.id==='travel-turret'?'R41 原版立绘轮廓对照 · 原创重绘':'R41 大喷菇专项 · 部分旧图/图鉴技能对照，近似'):isR40Art(p.id)?'R40 射手与保护伞专项 · 原创近似':isR39Art(p.id)?'R39 点名专项重绘 · 原创近似':isR38Art(p.id)?'R38 火辣系列重绘 · 原创近似':isR37Art(p.id)?'R37 独立器官与炮口弹道 · 原创近似':isR36Art(p.id)?'R36 旅行专项独立重绘 · 原创近似':isR35Art(p.id)?'R35 分层器官与动态效果 · 原创近似，待逐帧验收':isR31Art(p.id)?'R34 独立器官与攻击动作返工 · 近似，待原版逐帧验收':isR27Art(p.id)?'R28 樱桃/机枪/坚果返工 · 原版逐帧待验收':travelIds.has(p.id)?'旅行专项 · 造型及原版逐帧待验收':['gatling-pea','doom-gatling'].includes(p.id)?'R25 机枪四孔结构返工 · 逐帧待验收':isR20Art(p.id)?'R20 重点返工 · 原版逐帧待验收':isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
  if(observer)observer.observe(canvas);else{visible.add(canvas);draw(canvas);}
  }$('cards').replaceChildren(frag);$('result').textContent='当前显示 '+items.length+' 个植物。';
 }
-const requestedFilter=new URLSearchParams(location.search).get('filter');if(['r40','r41','r42','r43','r44','r45'].includes(requestedFilter))$('filter').value=requestedFilter;
+const requestedFilter=new URLSearchParams(location.search).get('filter');if(['r40','r41','r42','r43','r44','r45','r46'].includes(requestedFilter))$('filter').value=requestedFilter;
 $('q').addEventListener('input',refresh);$('filter').addEventListener('change',refresh);$('pose').addEventListener('change',()=>visible.forEach(c=>draw(c)));refresh();
 let last=0;function animate(now){if($('pose')?.value==='loop'&&!document.hidden&&now-last>=50){last=now;for(const canvas of [...visible].slice(0,12))draw(canvas,now/1000);}requestAnimationFrame(animate);}requestAnimationFrame(animate);
 // Local atlases decode asynchronously. Repaint only on-screen portraits.
