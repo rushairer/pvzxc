@@ -4,6 +4,7 @@ import {updateR31Plant,advanceR31,activateGrim,collectFinalCard,r31Chain} from '
 import {ironFusionAllowed,ironImpact,updateR30Plant} from './travel-r30.js';
 import {r35Prune} from './travel-r35-fx.js';
 import {specialPot,specialPotId,upgradeSilver,exchangeOverflow,moneyConvert,moneyFlight,moneyHit,lightDamage,lightBlock,updateR29Plant} from './travel-r29.js';
+import {r37Launch} from './travel-r37-art.js';
 import {gunLaunchOffset,isClusterGun} from './r25-gun.js';
 import {magneticShell,shellType,omni,roofTerrain,updateMagneticShell,applyMagneticShield,updateTravelUmbrella,umbrellaUltimate,umbrellaTarget,launchUmbrella,bounceUmbrella} from './r26-fields.js';
 import {ADVENTURE_LEVELS,TRAVEL_LEVELS,ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval,travelSunValue,travelCardCooldown,travelGloveCooldown,GATLING_SHOT_GAP,getTravelLevel,travelDeckIds,travelUnlocks,adventureFertilizerAvailable,ICE_TUTORIAL_CELLS} from './levels.js';
@@ -620,7 +621,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
   const payload=cornPayload(spec,damage);
   s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
    damage:payload?.damage??damage,artPlantId:spec.id,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
-   delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),
+   delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:shot?shot.splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
@@ -704,7 +705,7 @@ function updatePlant(s,p,r,c,dt){
    spawn(s,r,type,start);
    const ally=s.zombies[s.zombies.length-1];
    ally.charmed=true;ally.biting=0;ally.frozen=0;if(travelHypno&&type==='cherry-newspaper'){ally.hp-=ally.armor;ally.armor=0;ally.rageLeft=0;}
-   particles(s,x,y-60,'#caa0f6',18);
+   particles(s,x,y-60,'#caa0f6',18);if(travelHypno)p.attackFx=.24;
    p.summonTimer+=travelHypno&&s.levelId==='travel-4'&&s.flags>=1?10:spec.summonAlly.interval;
   }
  }
