@@ -7,14 +7,16 @@ function plot(s,z,color,count=8){
   s.effects.push({x:z.x,y:z.y-60,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-30,life:.3+Math.random()*.45,size:2+Math.random()*4,color});
  }
 }
-function protectedByUmbrella(s,row,col,getPlant){
+function coveringUmbrella(s,row,col,getPlant){
  for(let r=Math.max(0,row-1);r<=Math.min(s.grid.length-1,row+1);r++)
   for(let c=Math.max(0,col-1);c<=Math.min(s.grid[row].length-1,col+1);c++){
    const p=s.grid[r][c];
-   if(p&&getPlant(p.id)?.umbrella)return true;
+   if(p&&getPlant(p.id)?.umbrella)return p;
   }
- return false;
+ return null;
 }
+const protectedByUmbrella=(s,row,col,getPlant)=>!!coveringUmbrella(s,row,col,getPlant);
+function showCoveredDefense(s,cells,getPlant){for(const {r,c} of cells){const p=coveringUmbrella(s,r,c,getPlant);if(p){p.attackFx=Math.max(p.attackFx||0,.24);return;}}}
 export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damagePlantFromSpecial}){
  const spec=CLASSIC_ZOMBIES[z.type];
  if(!spec||z.charmed||z.hp<=0)return false;
@@ -73,7 +75,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
    z.catapultStartX=z.x;z.catapultTargetX=BOARD.x+(targetCol+.5)*BOARD.cw;
    damagePlantFromSpecial(s,z.row,targetCol,120);
    particles(s,BOARD.x+(targetCol+.5)*BOARD.cw,BOARD.y+(z.row+.55)*BOARD.ch-35,'#d6bda0',10);
-  }
+  }else showCoveredDefense(s,s.grid[z.row].flatMap((p,c)=>p?[{r:z.row,c}]:[]),getPlant);
   z.specialTimer=4.5;
  }
  if(spec.bungee){
@@ -82,7 +84,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
    if(candidates.length){
     const cell=rand(candidates);s.grid[cell.r][cell.c]=null;
     particles(s,BOARD.x+(cell.c+.5)*BOARD.cw,BOARD.y+(cell.r+.55)*BOARD.ch,'#f6d982',18);
-   }
+   }else showCoveredDefense(s,s.grid.flatMap((row,r)=>row.flatMap((p,c)=>p?[{r,c}]:[])),getPlant);
    z.hp=0;return true;
   }
   return true;
