@@ -869,7 +869,7 @@ function updatePlant(s,p,r,c,dt){
    p.spikeTimer=(p.spikeTimer??0)-dt;
    if(p.spikeTimer<=0){const hits=s.zombies.filter(z=>z.hp>0&&z.row===r&&Math.abs(z.x-x)<BOARD.cw*.52&&(!travelRock(p.id)||(!z.charmed&&!z.airborne)));
    for(const z of hits){leaderAwareDamage(s,z,p.id==='travel-steel-rock'?steelDamage(s,spec.spike.damage):spec.spike.damage);if(p.id==='travel-ice-rock'&&!controlImmune(z))applyFrostHit(z,{freezeHit:5});if(p.id==='travel-fire-rock')z.burn=Math.max(z.burn||0,4);particles(s,z.x,z.y-15,'#c6e36b',2);}
-   if(hits.length)p.spikeTimer=spec.spike.interval;
+   if(hits.length){p.spikeTimer=spec.spike.interval;if(travelRock(p.id))p.attackFx=.24;}
    }
  }
  if(spec.explosion){

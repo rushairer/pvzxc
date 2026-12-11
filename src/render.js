@@ -18,6 +18,7 @@ import {drawR13Plant,isR13Art,isR13DensePlant} from './plant-art-r13.js';
 import {drawR14Plant,isR14Art} from './plant-art-r14.js';
 import {isR31Art} from './travel-r31.js';
 import {drawR31Plant,drawR31Effects} from './travel-r31-art.js';
+import {drawR36Plant,isR36Art,drawR36Shell,drawR36Drone,drawR36Round} from './travel-r36-art.js';
 import {drawR35Plant,drawR35Round,drawR35Effects} from './travel-r35-art.js';
 import {drawR29Plant,isR29Art} from './travel-r29-art.js';
 import {specialPot} from './travel-r29.js';
@@ -226,7 +227,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR31Art(p.id)||isR29Art(p.id)||isR27Art(p.id)||isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR36Art(p.id)||isR31Art(p.id)||isR29Art(p.id)||isR27Art(p.id)||isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
@@ -238,7 +239,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const isChomper=icon.includes('chomper');
  const isCherry=icon.includes('cherry')&&!isChomper;
  let raster=false;
- const dedicated=drawR31Plant(c,p,time,prefersReducedMotion)||drawR35Plant(c,p,time,prefersReducedMotion)||drawR29Plant(c,p,time,prefersReducedMotion)||drawR27Plant(c,p,time,prefersReducedMotion)||drawR20Plant(c,p,time,prefersReducedMotion)||drawR19Plant(c,p,time,prefersReducedMotion)||drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
+ const dedicated=drawR36Plant(c,p,time,prefersReducedMotion)||drawR31Plant(c,p,time,prefersReducedMotion)||drawR35Plant(c,p,time,prefersReducedMotion)||drawR29Plant(c,p,time,prefersReducedMotion)||drawR27Plant(c,p,time,prefersReducedMotion)||drawR20Plant(c,p,time,prefersReducedMotion)||drawR19Plant(c,p,time,prefersReducedMotion)||drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
@@ -472,7 +473,7 @@ function mower(c,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){
@@ -644,7 +645,7 @@ export function drawScene(c,s,options){
    paintPlant(c,{...p,spec},x,y-(support?8:0),plantScale,s.t);c.restore();
    if(p.cover>0){
     c.save();c.globalAlpha=.56;
-    drawPumpkinCover(c,x,y,p.cover);if(magneticShell(p.shellPlantId)){c.strokeStyle=p.shellPlantId==='travel-omni-pumpkin'?'#9fb8c4':'#b5a399';c.lineWidth=6;c.beginPath();c.ellipse(x,y-22,47,30,0,0,TAU);c.stroke();}c.restore();
+    if(magneticShell(p.shellPlantId)){c.globalAlpha=1;drawR36Shell(c,p.shellPlantId,x,y,p.cover,p.shellPlantId==='travel-omni-pumpkin'?8000:4000,s.t,p.attackFx);}else drawPumpkinCover(c,x,y,p.cover);c.restore();
     text(c,p.pumpkinShell&&p.shellPlantId==='garlic-pumpkin'?'蒜':'🛡',x+35,y-30,18,'#fff3ca','900','center');
    }
    if(p.hp<p.maxHp){
@@ -665,7 +666,7 @@ export function drawScene(c,s,options){
   for(const z of [...s.zombies].sort((a,b)=>a.row-b.row)){c.save();if(z.r31Soul)c.globalAlpha*=.48;if(s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t);c.restore();}
   for(const p of s.bullets){
    if(p.delay>0)continue;
-   if(drawR35Round(c,p,s.t))continue;
+   if(drawR36Round(c,p)||drawR35Round(c,p,s.t))continue;
    if(p.moneyCoin){const gold=p.moneyCoin==='gold';c.save();c.translate(p.x,p.y);oval(c,0,0,10,12,gold?'#a77824':'#667780');oval(c,-1,-1,8,10,gold?'#f9d666':'#dce9ef');oval(c,-3,-5,3,3,'#fff6d0');c.restore();continue;}
    if(p.visualKind==='solar-emperor-roll'){c.save();c.translate(p.x,p.y);c.rotate(p.x*.04);const r=25+Math.min(5,p.charge||1)*3;oval(c,0,0,r,r,'#885f23');oval(c,-2,-2,r-3,r-3,'#e7b63c');oval(c,-r*.32,-r*.38,r*.31,r*.22,'#fff2a0');line(c,[[-9,-r+5],[2,-5],[-6,6],[4,r-3]],'#9d742b',3);c.restore();continue;}
    if(p.visualKind==='rolling-nut'){
@@ -742,7 +743,7 @@ export function drawScene(c,s,options){
    }
   }
   if(battleLevel(s)?.map==='fog'&&!(s.fogClear>0)){c.save();c.beginPath();for(let r=0;r<B.rows;r++)for(let k=5;k<B.cols;k++)if(!fogVisible(s,r,k,options.getPlant))c.rect(B.x+k*B.cw,B.y+r*B.ch,B.cw,B.ch);c.clip();const fog=c.createLinearGradient(B.x+5*B.cw,0,B.x+B.w,0);fog.addColorStop(0,'#bdced150');fog.addColorStop(.5,'#b8cbcfaa');fog.addColorStop(1,'#c3d5daee');c.fillStyle=fog;c.fillRect(B.x,B.y,B.w,B.h);c.restore();}
-  for(const d of s.magicDrones||[]){const x=B.x+(d.col+.5)*B.cw-32,y=B.y+(d.row+.55)*B.ch-34;oval(c,x,y,13,9,'#c2a4ec');oval(c,x+7,y,5,5,'#6f488d');oval(c,x-4,y-3,4,2,'#f6defd');}
+  for(const d of s.magicDrones||[]){const x=B.x+(d.col+.5)*B.cw-32,y=B.y+(d.row+.55)*B.ch-34;drawR36Drone(c,x,y,s.t,d.remaining);}
   for(const u of s.suns)paintSun(c,u);
   // Day/night lighting is baked into the static garden, no full-field blend each frame.
   for(const p of s.effects){

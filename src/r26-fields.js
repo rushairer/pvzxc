@@ -19,7 +19,7 @@ export function updateMagneticShell(s,p,row,col,dt,B,getPlant){
  if(!magneticShell(p.id)&&!(p.cover>0&&magneticShell(p.shellPlantId)))return;
  p.magneticTimer=Math.max(0,(p.magneticTimer??6)-dt);if(p.magneticTimer>1e-8)return;p.magneticTimer=6;
  const group=magneticGroup(s,row,col,getPlant),count=group.reduce((n,v)=>n+(s.levelId==='travel-9'&&s.flags>=2&&omni(v)?2:1),0),x=B.x+(col+.5)*B.cw;
- for(const z of s.zombies)if(z.hp>0&&!z.charmed&&!z.airborne&&(z.type!=='digger'||z.returning)&&metal(z)&&Math.hypot(z.x-x,(z.row-row)*B.ch)<1.48*B.cw){const speed=Math.abs(z.speed||0)/B.cw;z.hp-=20*count*speed*(B.rows!==6||B.terrain==='roof'||![2,3].includes(z.row)?1:2);z.hitFx=.26;}
+ for(const z of s.zombies)if(z.hp>0&&!z.charmed&&!z.airborne&&(z.type!=='digger'||z.returning)&&metal(z)&&Math.hypot(z.x-x,(z.row-row)*B.ch)<1.48*B.cw){const speed=Math.abs(z.speed||0)/B.cw;z.hp-=20*count*speed*(B.rows!==6||B.terrain==='roof'||![2,3].includes(z.row)?1:2);z.hitFx=.26;p.attackFx=.24;}
 }
 export function applyMagneticShield(s,row,col,getPlant){if(s.levelId!=='travel-9'||s.flags<1||!omni(s.grid[row]?.[col]))return;const group=magneticGroup(s,row,col,getPlant);const n=group.reduce((n,p)=>n+(s.flags>=2&&omni(p)?2:1),0);for(const p of group)p.magneticShield=(p.magneticShield||0)+30*n;}
 export function umbrellaUltimate(s,p,row,col,B,free=false){

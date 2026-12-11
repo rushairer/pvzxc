@@ -7,8 +7,8 @@ import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant,activateCherrySplit} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
-import {drawScene} from './render.js';
-import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r35';
+import {drawScene} from './render.js?v=r36';
+import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r36';
 import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure,saveTravel,loadTravel} from './save.js';
 
 const $=id=>document.getElementById(id);
@@ -73,8 +73,9 @@ function selectCampaign(mode){
  $('campaignAdventure').setAttribute('aria-pressed',String(!travel));$('campaignTravel').setAttribute('aria-pressed',String(travel));
  $('campaignScroll').scrollTop=0;
  if(scene==='menu'){
-  const a=readAdventureProgress(),t=readTravelProgress();
-  description.textContent=travel?'旅行冒险 · '+TRAVEL_LEVELS.length+'关 · 已通关 '+t.completedLevels.length+'关。第1关直接开放，逐关解锁。':'普通冒险 · '+ADVENTURE_LEVELS.length+'/'+CLASSIC_LEVEL_COUNT+'关 · 已通关 '+a.completedLevels.length+'关。';
+  const a=readAdventureProgress(),t=readTravelProgress(),levels=travel?TRAVEL_LEVELS:ADVENTURE_LEVELS,done=(travel?t:a).completedLevels,canStart=travel?canStartTravel:canStartAdventure,progress=travel?t:a;
+  const next=levels.find(l=>!done.includes(l.id)&&canStart(l.id,progress));
+  description.textContent=(travel?'旅行冒险':'普通冒险')+' · 本机已通关 '+done.length+'/'+levels.length+'关 · '+(next?'下一关：第'+next.number+'关':done.length===levels.length?'全部已通关':'查看已解锁关卡')+'（仅本机记录）';
  }
 }
 $('campaignAdventure').addEventListener('click',()=>selectCampaign('adventure'));
