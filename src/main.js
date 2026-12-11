@@ -81,7 +81,7 @@ function menu(){
 function start(g=null){
  if(!g||g.mode==='endless')return;
  cancelDrag();game=g;game.paused=false;game.selected=null;game.dragPreview=null;
- scene='playing';autosaveElapsed=0;
+ scene='playing';autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);
  notify(game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':game.mode==='travel'?getTravelLevel(game.levelId).name:g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');

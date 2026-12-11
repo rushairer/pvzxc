@@ -69,7 +69,13 @@ const orderedRecipes=new Map(RECIPES.filter(recipe=>recipe.ordered).map(recipe=>
 // Preserve the historical legacy catalog/deck while registering Fusion-specific seeds.
 export const ADVENTURE_SEEDS=Object.freeze([
  {id:'gift-box',name:'惊喜礼盒',icon:'gift-box',cost:100,cooldown:15,hp:300,desc:'空格开出基础植物；在植物上随机进行合法的基础卡融合，失败返还卡。'},
- {id:'endoflame',name:'火红莲',icon:'endoflame',cost:125,cooldown:50,hp:1200,absorbsShots:true,desc:'吸收经过的双方子弹，每枚产生25阳光，六次吸收死亡；肥料暂未实现。'}
+ {id:'endoflame',name:'火红莲',icon:'endoflame',cost:125,cooldown:50,hp:1200,absorbsShots:true,desc:'吸收经过的双方子弹，每枚产生25阳光，六次吸收死亡；肥料暂未实现。'},
+ {id:'lightning-onion',name:'闪电洋葱',icon:'cattail',cost:200,cooldown:50,hp:300,damage:60,interval:2.4,shots:2,homing:true,antiAir:true,approximate:true,desc:'第45关奖励。追踪双发闪电弹的可玩近似，原版连锁范围待核。'},
+ {id:'clear-spring-chrysanthemum',name:'清蕊秋菊',icon:'marigold',cost:75,cooldown:50,hp:300,sun:25,sunInterval:20,coinProduction:{interval:20},approximate:true,desc:'第45关奖励。兼顾阳光与钱币生产，原版花型与产出数值待核。'},
+ {id:'ice-blade-snow-lotus',name:'冰刃雪莲',icon:'ice-pea',cost:175,cooldown:50,hp:300,damage:40,interval:1.5,freezeHit:20,pierce:true,approximate:true,desc:'第45关奖励。冰刃贯穿攻击近似，原版攻击轨迹待核。'},
+ {id:'frozen-pear',name:'冻梨',icon:'wintermelon',cost:200,cooldown:50,hp:300,damage:90,interval:3,lob:true,freezeHit:25,splash:{damage:30,radius:1.25},approximate:true,desc:'第45关奖励。投掷冰冻梨并溅射，原版伤害与冻结时长待核。'},
+ {id:'passion-double-cannon',name:'百香双响炮',icon:'cobcannon',cost:500,cooldown:50,hp:500,damage:100,interval:3,shots:2,lob:true,splash:{damage:35,radius:1.1},approximate:true,desc:'第45关奖励。双发抛射炮弹的可玩近似，原版装填与弹道待核。'},
+ {id:'small-pine-stove',name:'小松炉',icon:'torch',cost:175,cooldown:50,hp:500,torchBonus:40,burn:2,approximate:true,desc:'第45关奖励。强化经过的豌豆并附加灼烧，原版范围与热量机制待核。'}
 ]);
 const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...RECIPES,...TRAVEL_VARIANTS].map(x=>[x.id,x]));
 // Conservative classification of known ultimate families and their descendants.

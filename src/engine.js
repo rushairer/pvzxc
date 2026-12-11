@@ -56,13 +56,13 @@ export function newAdventure(id=ADVENTURE_ONE.id){
  s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
  s.decks=level.deckIds.map(id=>{const p=getPlant(id);if(!p)throw new Error('未注册卡牌 '+id);return p;});
  s.temporaryCards={};
- if(level.conveyor){s.conveyorTimer=level.conveyorInterval||3;s.decks=[];}
+ if(level.conveyor){s.conveyorTimer=level.conveyorInterval||3;s.decks=level.number===45?[getPlant('flowerpot')]:[];}
  if(level.number===37)for(let r=0;r<boardFor(s).rows;r++)for(let c=0;c<3;c++)s.grid[r][c]=createPlant('flowerpot');
  if(adventureFertilizerAvailable(s)){s.fertilizerCount=level.number===13?1:0;s.fertilizerTimer=70;}
  if(level.number===13)s.grid[2][2]=createPlant('wall');
  s.sun=level.initialSun;s.coins=level.initialCoins;
  s.tutorialStep=level.tutorial===false?3:0;s.bonusPeas=0;s.spawnTimer=level.spawnInterval;
- s.message=tutorialHint(0,id);s.messageLeft=5;
+ s.message=level.conveyor?'传送带每3秒发放一张植物卡牌，卡牌免费使用。':tutorialHint(0,id);s.messageLeft=5;
  if(level===ADVENTURE_FOUR){s.grid[2][5]=createPlant('cherry-nut');s.grid[2][9]=createPlant('twin-sun');}
  if(level.number===7)s.grid[2][1]=createPlant('repeater');
  if(level.number===10){s.grid[2][2]=createPlant('puff');s.grid[2][2].stacks=3;}
