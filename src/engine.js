@@ -1,10 +1,11 @@
+import {isR45Art,r45Launch} from './r45-art.js';
 import {r44Launch} from './r44-art.js';
 import {r38Launch} from './r38-art.js';
 import {SURVIVAL_ROUNDS,isSurvival,survivalState,survivalScore,settleSurvival,survivalShop} from './classic-travel.js';
 import {LEADER_ZOMBIES,leaderDamage,leaderImmune,leaderActive,initLeader,advanceLeader,generalConversion} from './leader-r33.js';
 import {updateR31Plant,advanceR31,activateGrim,collectFinalCard,r31Chain} from './travel-r31.js';
 import {ironFusionAllowed,ironImpact,updateR30Plant} from './travel-r30.js';
-import {r35Prune} from './travel-r35-fx.js';
+import {r35Prune,r35Event} from './travel-r35-fx.js';
 import {specialPot,specialPotId,upgradeSilver,exchangeOverflow,moneyConvert,moneyFlight,moneyHit,lightDamage,lightBlock,updateR29Plant} from './travel-r29.js';
 import {r43Launch,r43Afraid,isR43Art} from './r43-art.js';
 import {r42Launch} from './r42-art.js';
@@ -627,7 +628,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
   const payload=cornPayload(spec,damage);
   s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
    damage:payload?.damage??damage,artPlantId:spec.id,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
-   delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),
+   delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),...r45Launch(p,boardFor(s),origin,launchY,x,y),
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:shot?shot.splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
@@ -687,6 +688,7 @@ function updatePlant(s,p,r,c,dt){
  }
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
+ if(p.r45MagnetFx>0)p.r45MagnetFx=Math.max(0,p.r45MagnetFx-dt);
  if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant,controlImmune))return;
  if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,(z,d)=>r29Hit(s,z,d)))return;
  if(s.mode==='travel'&&updateR29Plant(s,p,r,c,dt,boardFor(s),getPlant,(s,x,y,a)=>addSun(s,x,y,a),(z,d)=>r29Hit(s,z,d)))return;
@@ -799,6 +801,7 @@ function updatePlant(s,p,r,c,dt){
    const z=s.zombies.find(z=>!z.charmed&&z.hp>0&&z.armor>0&&
      Math.hypot(z.x-x,(z.row-r)*boardFor(s).ch)<spec.magnet.range*BOARD.cw);
    if(z){
+    if(isR45Art(p.id)){p.r45MagnetFx=.45;const B=boardFor(s),scale=B.rows===6?.8:.9;const top=p.id==='v6-wall-magnet'?-94:p.id==='magnet-cabbage'?-87:-106;r35Event(s,'metal',{x:z.x,y:z.y-129},{x,y:y+.23*B.ch-(p.platform?8:0)+top*scale},.45);}
     z.hp-=z.armor;z.armor=0;z.type='normal';particles(s,z.x,z.y-129,'#c0e0f0',24);
     message(s,'磁力菇吸走了金属防具！',1.5);
     p.magnetTimer=spec.magnet.interval;
@@ -825,7 +828,7 @@ function updatePlant(s,p,r,c,dt){
    const amount=p.grown?25:spec.sun;
    const num=Math.max(1,Math.ceil(amount/25));
    for(let n=0;n<num;n++)addSun(s,x+(n-(num-1)/2)*24,y-45,amount<num*25?amount:25);
-   if(['solar-scared','solar-pumpkin','solar-spike','snow-sun','doom-sun'].includes(p.id))p.attackFx=.24;
+   if(['solar-scared','solar-pumpkin','solar-spike','snow-sun','doom-sun','solar-magnet'].includes(p.id))p.attackFx=.24;
    p.sunTimer+=(spec.sunInterval||25)*(p.boostLeft>0?.7:1);
   }
  }
