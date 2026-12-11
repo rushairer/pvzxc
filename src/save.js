@@ -40,6 +40,7 @@ function worldPlant(p){
    base.platformHp=number(p.platformHp,spec.hp,1,maxHp);
   }
  }
+ if(getPlant(base.id)?.scaredy)base.r43Crouch=number(p.r43Crouch,0,0,1);
  base.burstRemaining=(isClusterGun(base.id)||denseTravel(base.id))?integer(p.burstRemaining,0,0,3):0;
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
  base.emperorCharge=base.id==='travel-solar-emperor'?integer(p.emperorCharge,0,0,3):0;
