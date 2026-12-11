@@ -1,21 +1,22 @@
+import {isR41Art} from './r41-art.js';
 import {isR40Art} from './r40-art.js';
 import {isR39Art} from './r39-art.js';
 import {isR38Art} from './r38-art.js';
-import {ART_ROSTER,artStatus,artCounts,artReference} from './art-audit.js';
+import {ART_ROSTER,artStatus,artReference} from './art-audit.js';
 import {createPlant} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 const travelIds=new Set(TRAVEL_VARIANTS.map(p=>p.id));
-const roster=[...ART_ROSTER,...TRAVEL_VARIANTS],statusOf=id=>isR40Art(id)||travelIds.has(id)?'dedicated':artStatus(id);
+const roster=[...ART_ROSTER,...TRAVEL_VARIANTS],statusOf=id=>isR41Art(id)||isR40Art(id)||isR39Art(id)||isR38Art(id)||isR37Art(id)||isR36Art(id)||isR35Art(id)||isR31Art(id)||isR27Art(id)||isR20Art(id)||isR19Art(id)||travelIds.has(id)?'dedicated':artStatus(id);
 import {isR37Art} from './travel-r37-art.js';
 import {isR36Art} from './travel-r36-art.js';
 import {isR35Art} from './travel-r35-art.js';
 import {isR31Art} from './travel-r31.js';
 import {isR27Art} from './plant-art-r27.js';
-import {paintPlant} from './render.js?v=r40';
+import {paintPlant} from './render.js?v=r41';
 import {isR19Art,isR20Art} from './plant-art-r19.js';
 const $=id=>document.getElementById(id),labels={redrawn:'R18 对照重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
-const counts=artCounts(),visible=new Set();
-$('summary').textContent='历史 '+ART_ROSTER.length+' 个条目 + '+TRAVEL_VARIANTS.length+' 个旅行专项｜本轮重绘 '+counts.redrawn+'｜既有专属 '+counts.dedicated+'｜基础图集 '+counts.base+'｜待独立重绘 '+counts.fallback+'。尚无统一98%实机相似度证明。';
+const counts={redrawn:0,dedicated:0,base:0,fallback:0};for(const p of roster)counts[statusOf(p.id)]++;const visible=new Set();
+$('summary').textContent='历史 '+ART_ROSTER.length+' 个条目 + '+TRAVEL_VARIANTS.length+' 个旅行专项｜历史专项重绘 '+counts.redrawn+'｜当前专属绘制 '+counts.dedicated+'｜基础图集 '+counts.base+'｜待独立重绘 '+counts.fallback+'。尚无统一98%实机相似度证明。';
 function draw(canvas,clock=0){
  const p=createPlant(canvas.dataset.id),mode=$('pose').value;
  p.age=['travel-nuclear-cherry','travel-bamboom','travel-calamity'].includes(p.id)?(mode==='attack'?.8:.12):22;p.fireTimer=1;if(mode==='attack'){p.emperorCharge=2;p.shotsFired=3;p.squashWindup=.45;p.attackFx=p.id==='travel-grim-chomper'?.8:.22;if(p.id==='travel-dragon')p.r31Breath=30;}if(mode==='hurt'){p.hurtFx=.2;p.hp=p.maxHp*.28;}if(mode==='dense')p.stacks=3;if(mode==='loop'){const phase=clock%3;p.age=p.id==='travel-calamity'?Math.min(1,phase):clock;p.emperorCharge=phase>.4&&phase<1.4?2:0;p.shotsFired=Math.min(4,Math.max(1,Math.floor((phase-1)/.09)+1));p.attackFx=phase>1&&phase<1.36?((p.id.includes('gatling')||p.id==='ultimate-cherry-shooter')?.09-(phase-1)%.09:Math.max(0,1.24-phase)):0;p.squashWindup=phase>.55&&phase<1.1?phase-.55:0;if(p.id==='travel-dragon')p.r31Breath=phase>1&&phase<1.86?Math.ceil((1.86-phase)/.02):0;}
@@ -24,14 +25,14 @@ function draw(canvas,clock=0){
 const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
  for(const e of entries){if(e.isIntersecting){visible.add(e.target);draw(e.target);}else visible.delete(e.target);}
 },{rootMargin:'160px'}):null;
-function refresh(){observer?.disconnect();visible.clear();const q=$('q').value.trim().toLowerCase(),f=$('filter').value,items=roster.filter(p=>(f==='all'||(f==='r40'?isR40Art(p.id):statusOf(p.id)===f))&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
+function refresh(){observer?.disconnect();visible.clear();const q=$('q').value.trim().toLowerCase(),f=$('filter').value,items=roster.filter(p=>(f==='all'||(f==='r41'?isR41Art(p.id):f==='r40'?isR40Art(p.id):statusOf(p.id)===f))&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
  const frag=document.createDocumentFragment();for(const p of items){
  const el=document.createElement('article'),canvas=document.createElement('canvas'),info=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small');
- el.dataset.status=statusOf(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=isR40Art(p.id)?'R40 射手与保护伞专项 · 原创近似':isR39Art(p.id)?'R39 点名专项重绘 · 原创近似':isR38Art(p.id)?'R38 火辣系列重绘 · 原创近似':isR37Art(p.id)?'R37 独立器官与炮口弹道 · 原创近似':isR36Art(p.id)?'R36 旅行专项独立重绘 · 原创近似':isR35Art(p.id)?'R35 分层器官与动态效果 · 原创近似，待逐帧验收':isR31Art(p.id)?'R34 独立器官与攻击动作返工 · 近似，待原版逐帧验收':isR27Art(p.id)?'R28 樱桃/机枪/坚果返工 · 原版逐帧待验收':travelIds.has(p.id)?'旅行专项 · 造型及原版逐帧待验收':['gatling-pea','doom-gatling'].includes(p.id)?'R25 机枪四孔结构返工 · 逐帧待验收':isR20Art(p.id)?'R20 重点返工 · 原版逐帧待验收':isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
+ el.dataset.status=statusOf(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=isR41Art(p.id)?(p.id==='travel-turret'?'R41 原版立绘轮廓对照 · 原创重绘':'R41 大喷菇专项 · 部分旧图/图鉴技能对照，近似'):isR40Art(p.id)?'R40 射手与保护伞专项 · 原创近似':isR39Art(p.id)?'R39 点名专项重绘 · 原创近似':isR38Art(p.id)?'R38 火辣系列重绘 · 原创近似':isR37Art(p.id)?'R37 独立器官与炮口弹道 · 原创近似':isR36Art(p.id)?'R36 旅行专项独立重绘 · 原创近似':isR35Art(p.id)?'R35 分层器官与动态效果 · 原创近似，待逐帧验收':isR31Art(p.id)?'R34 独立器官与攻击动作返工 · 近似，待原版逐帧验收':isR27Art(p.id)?'R28 樱桃/机枪/坚果返工 · 原版逐帧待验收':travelIds.has(p.id)?'旅行专项 · 造型及原版逐帧待验收':['gatling-pea','doom-gatling'].includes(p.id)?'R25 机枪四孔结构返工 · 逐帧待验收':isR20Art(p.id)?'R20 重点返工 · 原版逐帧待验收':isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
  if(observer)observer.observe(canvas);else{visible.add(canvas);draw(canvas);}
  }$('cards').replaceChildren(frag);$('result').textContent='当前显示 '+items.length+' 个植物。';
 }
-if(new URLSearchParams(location.search).get('filter')==='r40')$('filter').value='r40';
+const requestedFilter=new URLSearchParams(location.search).get('filter');if(['r40','r41'].includes(requestedFilter))$('filter').value=requestedFilter;
 $('q').addEventListener('input',refresh);$('filter').addEventListener('change',refresh);$('pose').addEventListener('change',()=>visible.forEach(c=>draw(c)));refresh();
 let last=0;function animate(now){if($('pose')?.value==='loop'&&!document.hidden&&now-last>=50){last=now;for(const canvas of [...visible].slice(0,12))draw(canvas,now/1000);}requestAnimationFrame(animate);}requestAnimationFrame(animate);
 // Local atlases decode asynchronously. Repaint only on-screen portraits.
