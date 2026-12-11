@@ -49,7 +49,7 @@ function worldPlant(p){
  if(base.pumpkinShell&&base.cover>0&&shellType(p.shellPlantId))base.shellPlantId=p.shellPlantId;
  if(magneticShell(base.id)||magneticShell(base.shellPlantId))base.magneticTimer=number(p.magneticTimer,6,0,6);
  base.magneticShield=number(p.magneticShield,0,0,1e7);base.ultimateTimer=number(p.ultimateTimer,0,0,7.5);base.umbrellaTimer=number(p.umbrellaTimer,0,0,1);
- for(const [k,cap] of [['r29PotTimer',25],['r29Energy',20000],['r29Rest',5],['r29Heal',2],['r29Blast',6],['ironBurst',3],['ironGap',.09],['ironAir',2],['ironSnipe',7.5],['magnetCount',5],['magnetWait',15],['magnetThrow',3]])if(Number.isFinite(p[k]))base[k]=number(p[k],0,0,cap);
+ for(const [k,cap] of [['r31Rest',30],['r31Count',2],['r31Breath',43],['r31Clock',.02],['r31Pulse',43],['r31Power',400],['r29PotTimer',25],['r29Energy',20000],['r29Rest',5],['r29Heal',2],['r29Blast',6],['ironBurst',3],['ironGap',.09],['ironAir',2],['ironSnipe',7.5],['magnetCount',5],['magnetWait',15],['magnetThrow',3]])if(Number.isFinite(p[k]))base[k]=number(p[k],0,0,cap);
  if(Array.isArray(p.magnetQueue))base.magnetQueue=p.magnetQueue.slice(0,24).filter(q=>q&&Number.isInteger(q.row)&&Number.isFinite(q.x)&&Number.isFinite(q.left)).map(q=>({row:integer(q.row,0,0,5),x:number(q.x,0,0,1700),left:number(q.left,0,0,3)}));
  return base;
 }
@@ -99,7 +99,7 @@ export function makeSnapshot(s,now=Date.now()){
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
   ...(s.mode==='adventure'||s.mode==='travel'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
   ...(adventureFertilizerAvailable(s)?{fertilizerCount:s.fertilizerCount,fertilizerTimer:s.fertilizerTimer}:{}),
-  ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,magicDrones:s.magicDrones||[]}:{}),
+  ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
   t:s.t,sun:s.sun,grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
@@ -143,6 +143,13 @@ export function restoreSnapshot(snapshot){
  }
  for(const b of s.bullets)if(b.magicSource&&(!travel||!Number.isInteger(b.magicSource.row)||!Number.isInteger(b.magicSource.col)||b.magicSource.row<0||b.magicSource.row>=board.rows||b.magicSource.col<0||b.magicSource.col>=board.cols))delete b.magicSource;
  if(travel)s.magicDrones=(Array.isArray(raw.magicDrones)?raw.magicDrones:[]).slice(0,24).filter(d=>d&&Number.isInteger(d.row)&&d.row>=0&&d.row<board.rows&&Number.isInteger(d.col)&&d.col>=0&&d.col<board.cols).map(d=>({row:d.row,col:d.col,remaining:integer(d.remaining,0,0,60),timer:number(d.timer,.05,0,.05)})).filter(d=>d.remaining>0);
+ if(travel){
+  s.finalEffects=(Array.isArray(raw.finalEffects)?raw.finalEffects:[]).slice(0,240).filter(e=>e&&['nuclear','bamboo'].includes(e.kind)&&Number.isFinite(e.x)&&Number.isFinite(e.y)&&Number.isFinite(e.left)&&e.left>0).map(e=>({...e,x:number(e.x,0,-200,1800),y:number(e.y,0,-200,1100),left:number(e.left,1,0,5),damage:number(e.damage,200,0,1e7),...(e.kind==='nuclear'?{vx:number(e.vx,0,-325,325),vy:number(e.vy,0,-325,325),ids:(Array.isArray(e.ids)?e.ids:[]).filter(Number.isInteger).slice(0,3)}:{row:integer(e.row,0,0,board.rows-1),step:e.step===.02?.02:.2,clock:number(e.clock,0,0,.2)})}));
+  const q=raw.radiation;if(q&&[q.x,q.y,q.left,q.clock].every(Number.isFinite)&&q.left>0)s.radiation={x:number(q.x,0,0,1700),y:number(q.y,0,0,900),left:number(q.left,0,0,10),clock:number(q.clock,.5,0,.5)};
+  s.finalDrops=(Array.isArray(raw.finalDrops)?raw.finalDrops:[]).slice(0,20).filter(d=>d&&s.decks.some(p=>p.id===d.id)&&[d.x,d.y,d.left].every(Number.isFinite)&&d.left>0).map(d=>({...d,left:number(d.left,0,0,20)}));
+  s.finalRefunds=Object.fromEntries(Object.entries(asObject(raw.finalRefunds)).filter(([id])=>s.decks.some(p=>p.id===id)).map(([id,n])=>[id,integer(n,0,0,9)]));
+  for(const z of s.zombies)if(z.r31Soul){z.r31SoulLeft=number(z.r31SoulLeft,0,0,10);z.r31SoulHp=number(z.r31SoulHp,z.hp,0,z.maxHp);z.r31SoulFactor=z.r31SoulFactor===2?2:1;}
+ }
  s.suns=(Array.isArray(raw.suns)?raw.suns:[]).slice(0,200).map(asObject);
  s.mowers=Array.isArray(raw.mowers)&&raw.mowers.length===board.rows?raw.mowers.map(Boolean):Array(board.rows).fill(true);
  s.craters=(Array.isArray(raw.craters)?raw.craters:[]).slice(0,board.rows*board.cols).map(asObject).filter(c=>number(c.life,0)>0);

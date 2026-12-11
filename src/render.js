@@ -15,6 +15,8 @@ import {drawFusionPlantSprite} from './fusion-sprites.js';
 import {drawDoomGatling,drawDoomShell} from './doom-art.js';
 import {drawR13Plant,isR13Art,isR13DensePlant} from './plant-art-r13.js';
 import {drawR14Plant,isR14Art} from './plant-art-r14.js';
+import {isR31Art} from './travel-r31.js';
+import {drawR31Plant,drawR31Effects} from './travel-r31-art.js';
 import {drawR29Plant,isR29Art} from './travel-r29-art.js';
 import {specialPot} from './travel-r29.js';
 import {drawR27Plant,isR27Art} from './plant-art-r27.js';
@@ -222,7 +224,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR29Art(p.id)||isR27Art(p.id)||isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR31Art(p.id)||isR29Art(p.id)||isR27Art(p.id)||isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
@@ -234,7 +236,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const isChomper=icon.includes('chomper');
  const isCherry=icon.includes('cherry')&&!isChomper;
  let raster=false;
- const dedicated=drawR29Plant(c,p,time,prefersReducedMotion)||drawR27Plant(c,p,time,prefersReducedMotion)||drawR20Plant(c,p,time,prefersReducedMotion)||drawR19Plant(c,p,time,prefersReducedMotion)||drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
+ const dedicated=drawR31Plant(c,p,time,prefersReducedMotion)||drawR29Plant(c,p,time,prefersReducedMotion)||drawR27Plant(c,p,time,prefersReducedMotion)||drawR20Plant(c,p,time,prefersReducedMotion)||drawR19Plant(c,p,time,prefersReducedMotion)||drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)));
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
@@ -468,7 +470,7 @@ function mower(c,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){
@@ -480,14 +482,14 @@ function cardPortrait(c,item,x,y){
 }
 function card(c,item,index,x,y,s){
  const bonus=s?.mode==='adventure'&&item.id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
- const W=DECK_LAYOUT.width,H=DECK_LAYOUT.height,cd=bonus||battleLevel(s)?.conveyor?0:s?.cooldowns[item.id]||0;
+ const W=DECK_LAYOUT.width,H=DECK_LAYOUT.height,cd=bonus||s?.finalRefunds?.[item.id]>0||battleLevel(s)?.conveyor?0:s?.cooldowns[item.id]||0;
  const selected=s?.selected===item.id;
  c.save();c.shadowColor='#10231577';c.shadowBlur=5;c.shadowOffsetY=2;
  box(c,x,y,W,H,5,selected?'#ffdf83':'#ede3bc',selected?'#fff2ab':'#876b43',selected?3:1.5);
  box(c,x+4,y+4,45,H-8,4,'#b9d99c');
  cardPortrait(c,item,x+28,y+48);
  text(c,item.name.length>7?item.name.slice(0,7):item.name,x+54,y+16,11,'#443b25','850');
- text(c,battleLevel(s)?.conveyor?'传送带':bonus?'赠卡 ×'+s.bonusPeas:'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#79521f','800');
+ text(c,battleLevel(s)?.conveyor?'传送带':bonus?'赠卡 ×'+s.bonusPeas:s?.finalRefunds?.[item.id]>0?'赠卡 ×'+s.finalRefunds[item.id]:'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#79521f','800');
  text(c,String(index+1),x+12,y+11,10,'#294021','900','center');
  if(cd>0){
   box(c,x+1,y+1,W-2,H-2,7,'#102217cc');
@@ -656,7 +658,8 @@ export function drawScene(c,s,options){
   }
   // Non-interactive death sprites animate independently from living enemies.
   for(const z of s.deadZombies||[])paintZombie(c,z,s.t);
-  for(const z of [...s.zombies].sort((a,b)=>a.row-b.row)){c.save();if(s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t);c.restore();}
+  drawR31Effects(c,s,B,options.getPlant);
+  for(const z of [...s.zombies].sort((a,b)=>a.row-b.row)){c.save();if(z.r31Soul)c.globalAlpha*=.48;if(s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t);c.restore();}
   for(const p of s.bullets){
    if(p.delay>0)continue;
    if(p.moneyCoin){const gold=p.moneyCoin==='gold';c.save();c.translate(p.x,p.y);oval(c,0,0,10,12,gold?'#a77824':'#667780');oval(c,-1,-1,8,10,gold?'#f9d666':'#dce9ef');oval(c,-3,-5,3,3,'#fff6d0');c.restore();continue;}

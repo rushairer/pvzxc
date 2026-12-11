@@ -33,6 +33,9 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   await import('../src/main.js?test=ui-endless-1');
   const el=id=>elements.get(id);
   assert.equal(el('primaryAction').textContent,'▶ 冒险模式 第1关');
+  assert.equal(el('travelPanel').hidden,true);assert.equal(el('adventurePanel').hidden,false);
+  el('campaignTravel').fire('click');assert.equal(el('travelPanel').hidden,false);assert.equal(el('adventurePanel').hidden,true);assert.equal(el('travelAction').disabled,false);assert.equal(el('campaignTravel').attributes['aria-pressed'],'true');
+  el('campaignAdventure').fire('click');assert.equal(el('adventurePanel').hidden,false);assert.equal(el('travelPanel').hidden,true);
   assert.equal(el('levelTwo').disabled,true);assert.equal(el('levelThree').disabled,true);assert.equal(el('levelFour').disabled,true);
   el('primaryAction').fire('click');
   const advCanvas=el('game');
@@ -67,7 +70,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(el('saveSlots').children[1].children[1].children.length,1);
   assert.equal(el('saveSlots').children[1].children[1].children[0].textContent,'导出原始存档');
   el('closeSave').fire('click');
-  el('travelAction').fire('click');
+  el('campaignTravel').fire('click');el('travelAction').fire('click');
   assert.equal(el('deckOverlay').classList.contains('is-visible'),true);
   assert.equal(el('deckSelected').children.length,10);
   assert.equal(el('deckConfirm').disabled,false);

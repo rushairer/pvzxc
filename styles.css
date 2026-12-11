@@ -143,3 +143,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #f7df8b;outline-offset:3p
 
 /* R22: separate campaign groups without a long flat button stack. */
 .mode-section{grid-column:1/-1;text-align:left;border:1px solid #66854c;border-radius:10px;background:#233d25;padding:9px}.mode-section summary{cursor:pointer;font-weight:900;color:#fce1a1;padding:4px}.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}.pending-section{font-size:12px;color:#bdd1aa}.menu-actions [hidden]{display:none!important}
+
+/* R31: mode selection stays visible while the level list scrolls. */
+.menu-card{display:flex;flex-direction:column;overflow:hidden;width:min(650px,100%);padding:20px 26px 18px}
+.menu-card .menu-flower{display:none}.menu-card h1{font-size:clamp(23px,3.5vw,38px);margin:5px 0 8px}.menu-card p{margin:0 auto 12px;line-height:1.4}
+.mode-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;flex:none;margin:0 0 10px}
+.mode-picker .campaign-choice{background:#335b3c;color:#f3efce;box-shadow:none;border:2px solid #85a76c;padding:11px 7px;line-height:1.25}
+.mode-picker .campaign-choice[aria-pressed="true"]{background:linear-gradient(#ffe69e,#dbb550);color:#264117;border-color:#f9dd8c}
+.mode-picker small{display:block;font-weight:700;font-size:12px;margin-top:3px}
+.menu-card .menu-actions{overflow-y:auto;min-height:0;flex:1 1 auto;align-content:start;padding:0 3px 5px;overscroll-behavior:contain;touch-action:pan-y;scrollbar-gutter:stable}
+.campaign-panel{grid-column:1/-1;min-width:0}.campaign-panel .mode-section+.mode-section{margin-top:7px}.menu-card .menu-tip{flex:none;margin-top:10px}
+@media(max-width:820px),(max-height:650px){.menu-card{padding:10px 13px}.menu-card h1{font-size:23px}.menu-card p{font-size:12px;margin:0 auto 7px}.mode-picker{gap:6px;margin-bottom:7px}.mode-picker .campaign-choice{font-size:15px;padding:6px 5px}.mode-picker small{font-size:11px;margin-top:1px}.menu-card .menu-tip{display:none}}

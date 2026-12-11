@@ -99,6 +99,8 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
      if(nearby.pumpkinShell&&nearby.cover>0){
       nearby.cover=0;nearby.pumpkinShell=false;nearby.hurtFx=.26;
       plot(s,z,'#ffac5d',12);
+     }else if(['travel-butter-spike','travel-cornveyor','travel-bamboom'].includes(nearby.id)){
+      if(nearby.id==='travel-cornveyor')damagePlantFromSpecial(s,z.row,col,10,true);
      }else if(['spikeweed','spikerock','spikerock-upgrade','travel-ice-rock','travel-fire-rock','travel-steel-rock'].includes(nearby.id)){
       // Confirmed base spikeweed and spikerock tire-puncture rule.
       // Other spike fusions need individual verification.

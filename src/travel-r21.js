@@ -1,7 +1,8 @@
 // Travel adventure migration. Community metadata, not a verified 4.2 wave table.
+import {R31_VARIANTS,R31_REWARDS,r31Recipe} from './travel-r31.js';
 import {R30_VARIANTS,R30_REWARDS,r30Recipe} from './travel-r30.js';
 import {R29_VARIANTS,R29_REWARDS,r29Recipe} from './travel-r29.js';
-export const TRAVEL_VARIANTS=Object.freeze([...R29_VARIANTS,...R30_VARIANTS,
+export const TRAVEL_VARIANTS=Object.freeze([...R29_VARIANTS,...R30_VARIANTS,...R31_VARIANTS,
  {id:'travel-solar-emperor',name:'阳光帝果',icon:'sun-wall',inputs:['solar-nut','wall'],hp:4000,cost:150,cooldown:50,travelOnly:true,desc:'受击固定50韧性并产15阳光；点击消耗500阳光回血并召唤巨型阳光坚果。'},
  {id:'travel-gatling-puff',name:'机枪小喷菇',icon:'puff-pea',inputs:['puff','gatling-pea'],ordered:true,hp:300,cost:100,cooldown:50,damage:20,shots:4,interval:2.25,low:true,spore:true,gloveClass:'dense',desc:'每2.25秒每株四连发；可密植。直卡费用暂用100。'},
  {id:'travel-frost-gatling',name:'寒冰机枪小喷菇',icon:'puff-ice',inputs:['travel-gatling-puff','ice-shroom'],ordered:true,hp:300,cost:125,cooldown:50,damage:20,shots:4,interval:1.5,pierce:true,freezeHit:5,low:true,spore:true,gloveClass:'dense',travelOnly:true,desc:'四连发冰锥，最多命中3名敌人，叠加5冻结值；冻结目标4倍伤害。直卡费用125暂定。'},
@@ -21,10 +22,10 @@ export const TRAVEL_VARIANTS=Object.freeze([...R29_VARIANTS,...R30_VARIANTS,
  {id:'travel-oblivion',name:'究极忧郁菇',icon:'gloom',hp:300,cost:525,cooldown:90,travelOnly:true,gloom:{damage:400,interval:1.9,range:2.96},freezeAura:5,desc:'第9关初始专用；仅实现四次基础烟雾合计伤害，八向扩散与亡语待迁移。'},
  {id:'travel-solar-god',name:'究极太阳神卷心菜',icon:'cabbage',hp:300,cost:0,cooldown:90,travelOnly:true,damage:300,shots:5,interval:2,lob:true,desc:'第10关初始专用；五发投掷，召唤小太阳及连携待迁移。'},
 ]);
-export const TRAVEL_RECIPE_IDS=Object.freeze(['travel-solar-emperor','travel-frost-gatling','hypno-emperor','travel-calamity','travel-phoenix','travel-steel-rock','travel-magic-cattail','travel-omni-pumpkin','travel-emerald-umbrella',...R29_REWARDS,...R30_REWARDS]);
+export const TRAVEL_RECIPE_IDS=Object.freeze(['travel-solar-emperor','travel-frost-gatling','hypno-emperor','travel-calamity','travel-phoenix','travel-steel-rock','travel-magic-cattail','travel-omni-pumpkin','travel-emerald-umbrella',...R29_REWARDS,...R30_REWARDS,...R31_REWARDS]);
 const aliases={'sun-emperor-nut':'travel-solar-emperor','frost-gatling-puff':'travel-frost-gatling','steel-spikerock':'travel-steel-rock','pumpkin-magnet':'travel-magnetic-pumpkin'};
 export function travelRecipeId(a,b){
- const next=r30Recipe(a,b)||r29Recipe(a,b);if(next)return next;
+ const next=r31Recipe(a,b)||r30Recipe(a,b)||r29Recipe(a,b);if(next)return next;
  if(a==='pumpkin'&&b==='magnet')return 'travel-magnetic-pumpkin';
  if(a==='travel-magnetic-pumpkin'&&b==='magnet')return 'travel-omni-pumpkin';
  if((a==='umbrella'&&b==='cabbage')||(b==='umbrella'&&a==='cabbage'))return 'travel-cabbage-umbrella';

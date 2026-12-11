@@ -1,6 +1,6 @@
 // Allow only the game's explicitly scrollable dialogs to consume vertical swipes.
 // This is separate from pointer-based planting, and never calls planting handlers.
-const SCROLLABLE='.deck-library,.guide-card,.save-card,.menu-card';
+const SCROLLABLE='.deck-library,.guide-card,.save-card,.menu-actions,.menu-card';
 export function canScrollVertically(element,deltaY){
  if(!element||!Number.isFinite(deltaY)||deltaY===0)return false;
  const max=Math.max(0,element.scrollHeight-element.clientHeight);

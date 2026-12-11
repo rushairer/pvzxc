@@ -6,7 +6,7 @@ import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant,activateCherrySplit} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js';
-import {installTouchScrollGuard} from './touch-scroll.js?v=mobile-r3';
+import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r31';
 import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure,saveTravel,loadTravel} from './save.js';
 
 const $=id=>document.getElementById(id);
@@ -26,6 +26,7 @@ const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeActi
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
 let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
 let layerMode='auto',travelSelection=null;
+let campaignMode=new URLSearchParams(window.location?.search||'').get('mode')==='travel'?'travel':'adventure';
 function tone(freq=440,duration=.08){
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
@@ -60,16 +61,29 @@ function refreshLevelControls(visible=true){
   try{resume.disabled=!allowed||loadAdventure(undefined,level.id)?.phase!=='playing';}catch{resume.disabled=true;}
  }
 }
-const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive'],['travelSix','travelResumeSix'],['travelSeven','travelResumeSeven'],['travelEight','travelResumeEight'],['travelNine','travelResumeNine'],['travelTen','travelResumeTen'],['travelEleven','travelResumeEleven'],['travelTwelve','travelResumeTwelve'],['travelThirteen','travelResumeThirteen'],['travelFourteen','travelResumeFourteen'],['travelFifteen','travelResumeFifteen']];
-function refreshTravelControls(visible=true){const p=readTravelProgress();for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_LEVELS[i],allowed=canStartTravel(l.id,p);$(a).hidden=$(b).hidden=!visible;$(a).disabled=!allowed;$(a).textContent=allowed?'▶ 旅行第'+l.number+'关'+(p.completedLevels.includes(l.id)?' · 已通关':' · 选卡'):'旅行第'+l.number+'关 · 未解锁';try{$(b).disabled=!allowed||loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}}
+const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive'],['travelSix','travelResumeSix'],['travelSeven','travelResumeSeven'],['travelEight','travelResumeEight'],['travelNine','travelResumeNine'],['travelTen','travelResumeTen'],['travelEleven','travelResumeEleven'],['travelTwelve','travelResumeTwelve'],['travelThirteen','travelResumeThirteen'],['travelFourteen','travelResumeFourteen'],['travelFifteen','travelResumeFifteen'],...Array.from({length:TRAVEL_LEVELS.length-15},(_,i)=>['travel'+(i+16),'travelResume'+(i+16)])];
+function refreshTravelControls(visible=true){const p=readTravelProgress();for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_LEVELS[i],allowed=canStartTravel(l.id,p);$(a).hidden=$(b).hidden=!visible;$(a).disabled=!allowed;$(a).textContent=allowed?'▶ '+(l.trialName||'旅行第'+l.number+'关')+(p.completedLevels.includes(l.id)?' · 已通关':' · 选卡'):(l.trialName||'旅行第'+l.number+'关')+' · 未解锁';try{$(b).disabled=!allowed||loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}}
+
+// A persistent mode switch, independent of the scrollable level list.
+function selectCampaign(mode){
+ campaignMode=mode==='travel'?'travel':'adventure';const travel=campaignMode==='travel';
+ $('adventurePanel').hidden=travel;$('travelPanel').hidden=!travel;
+ $('campaignAdventure').setAttribute('aria-pressed',String(!travel));$('campaignTravel').setAttribute('aria-pressed',String(travel));
+ $('campaignScroll').scrollTop=0;
+ if(scene==='menu'){
+  const a=readAdventureProgress(),t=readTravelProgress();
+  description.textContent=travel?'旅行冒险 · '+TRAVEL_LEVELS.length+'关 · 已通关 '+t.completedLevels.length+'关。第1关直接开放，逐关解锁。':'普通冒险 · '+ADVENTURE_LEVELS.length+'/'+CLASSIC_LEVEL_COUNT+'关 · 已通关 '+a.completedLevels.length+'关。';
+ }
+}
+$('campaignAdventure').addEventListener('click',()=>selectCampaign('adventure'));
+$('campaignTravel').addEventListener('click',()=>selectCampaign('travel'));
 
 function menu(){
  cancelDrag();
  if(game&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else if(game.mode==='travel')saveTravel(game);else saveGame(game,'auto');}catch{}
  scene='menu';game=null;
  heading.textContent='植物大战僵尸 新刺版';
- const progress=readAdventureProgress();
- description.textContent='经典冒险 · 已实装 '+ADVENTURE_LEVELS.length+'/'+CLASSIC_LEVEL_COUNT+' 关 · 已通关 '+progress.completedLevels.length+' 关。波次仍为迁移预览，旧存档保留。';
+ selectCampaign(campaignMode);
  refreshLevelControls();refreshTravelControls();
  primary.textContent='▶ 冒险模式 第1关';secondary.textContent='✦ 融合图鉴';
  $('legacyAction').hidden=true;$('adventureResume').hidden=false;
@@ -80,7 +94,7 @@ function menu(){
 }
 function start(g=null){
  if(!g||g.mode==='endless')return;
- cancelDrag();game=g;game.paused=false;game.selected=null;game.dragPreview=null;
+ cancelDrag();game=g;campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.dragPreview=null;
  scene='playing';autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);
@@ -90,14 +104,14 @@ function start(g=null){
 function endScreen(){
  cancelDrag();
  if(!game||scene!=='playing')return;
- scene='result';game.shake=0;game.screenFlash=0;game.windLeft=0;refreshTravelControls();
+ scene='result';game.shake=0;game.screenFlash=0;game.windLeft=0;selectCampaign(game.mode);refreshTravelControls();
  if(game.mode==='travel'){
   try{saveTravel(game);}catch{}
   refreshTravelControls();
   const won=game.phase==='won';
   const l=getTravelLevel(game.levelId),saved=readTravelProgress().completedLevels.includes(l.id);
   heading.textContent=l.name+(won?' · 胜利！':' · 防线失守');
-  description.textContent=won?'配方奖励：'+rewardLabel(l,getPlant)+'。'+(saved?'通关记录已保存。':'通关纪录写入失败。')+(l.number<TRAVEL_LEVELS.length?' 下一关已开放。':' 后续关卡待迁移。'):'可重新挑战本关，其他关卡存档不受影响。';
+  description.textContent=won?'配方奖励：'+rewardLabel(l,getPlant)+'。'+(saved?'通关记录已保存。':'通关纪录写入失败。')+(l.number<TRAVEL_LEVELS.length?(saved?' 下一关已开放。':' 保存后才能解锁下一关。'):' 当前旅行关卡已结束。'):'可重新挑战本关，其他关卡存档不受影响。';
   primary.textContent='▶ 冒险模式 第1关';free.hidden=true;$('legacyAction').hidden=true;$('loadAction').hidden=false;
   refreshLevelControls();overlay.classList.add('is-visible');tone(won?740:190,.22);return;
  }
@@ -203,6 +217,7 @@ function renderLibrary(){
  syncLibrarySelection();
 }
 function openDeck(level=null){
+ if(level?.id)campaignMode='travel';
  travelSelection=level?.id?level:null;$('deckTitle').textContent=travelSelection?travelSelection.name+' · 选择植物':'为本次无尽存档选择10张植物';
  $('deckHint').textContent=travelSelection?'必带卡已锁定，其余可自由选择。当前战斗界面最多10张（原版选卡上限待核实）。':'旧无尽模式：每局选择10张植物。';
  deckChoice=travelSelection?[...travelSelection.deckIds]:[];scene='selecting';deckOverlay.classList.add('is-visible');
@@ -347,7 +362,7 @@ function canvasAction(x,y,options={}){
  const {row,col}=cell;
  if(game.tool==='fertilizer'){if(applyFertilizer(game,row,col))tone(790);return;}
  if(game.tool==='glove')return;
- if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>specialPotId(p)==='travel-silver-pot'||['cherry-split','travel-solar-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
+ if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>specialPotId(p)==='travel-silver-pot'||['cherry-split','travel-grim-chomper','travel-solar-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
 }
 // Mouse and pen use Pointer Events; fingers use native non-passive Touch
 // Events. WebKit can begin browser scrolling before pointermove fires,

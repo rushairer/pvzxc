@@ -1,3 +1,4 @@
+import {updateR31Plant,advanceR31,activateGrim,collectFinalCard,r31Chain} from './travel-r31.js';
 import {ironFusionAllowed,ironImpact,updateR30Plant} from './travel-r30.js';
 import {specialPot,specialPotId,upgradeSilver,exchangeOverflow,moneyConvert,moneyFlight,moneyHit,lightDamage,lightBlock,updateR29Plant} from './travel-r29.js';
 import {gunLaunchOffset,isClusterGun} from './r25-gun.js';
@@ -78,7 +79,7 @@ export function newAdventure(id=ADVENTURE_ONE.id){
 }
 export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={}){
  const s=newGame(),level=getTravelLevel(id);if(!level)throw new Error('未知旅行关卡');
- s.travelUnlocks=travelUnlocks(level,progress);s.magicDrones=[];
+ s.travelUnlocks=travelUnlocks(level,progress);s.magicDrones=[];s.finalEffects=[];s.finalDrops=[];s.finalRefunds={};s.radiation=null;
  s.mode='travel';s.levelId=level.id;
  s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
  s.decks=travelDeckIds(level,ids||level.deckIds,s.travelUnlocks).map(id=>{const p=getPlant(id);if(!p||!travelAllows(s,id))throw new Error('未注册或未解锁旅行卡牌 '+id);return p;});
@@ -162,7 +163,9 @@ function residualLayers(p){
 // Conveyor cards are inventory, not reusable cooldown cards. Consume only after a committed placement.
 export function plantHere(s,row,col,id,options={}){
  const belt=!!battleLevel(s)?.conveyor&&!s.shovel;
+ const refund=s.mode==='travel'&&!s.shovel&&(s.finalRefunds?.[id]||0)>0;
  const placed=plantHereInternal(s,row,col,id,options);
+ if(refund&&placed&&!options.preview)s.finalRefunds[id]--;
  if(belt&&placed&&!options.preview){const i=s.decks.findIndex(p=>p.id===id);if(i>=0)s.decks.splice(i,1);delete s.cooldowns[id];}
  return placed;
 }
@@ -182,10 +185,10 @@ function plantHereInternal(s,row,col,id,options={}){
  const selected=getPlant(id);
  if(!selected||!battleCanUse(s,id)||!s.decks.some(x=>x.id===id))return false;
  const bonus=s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
- if(s.cooldowns[id]>0&&!bonus&&!battleLevel(s)?.conveyor){message(s,'植物尚在冷却');return false;}
+ if(s.cooldowns[id]>0&&!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater')){message(s,'先成功种植一种植物，再使用模仿者');return false;}
- const item=imitation||selected,temporary=(s.temporaryCards?.[id]||0)>0,price=bonus||temporary||battleLevel(s)?.conveyor?0:costFor(item.id);
+ const item=imitation||selected,temporary=(s.temporaryCards?.[id]||0)>0,price=bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id);
  if(!battleCanUse(s,item.id)||!poolTerrain(s,row,item,cur))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
@@ -499,6 +502,7 @@ export function dropGlove(s,pickup,row,col,options={}){
  try{return gloveAction(s,row,col,options);}finally{s.glovePickup=null;}
 }
 export function collectAt(s,x,y){
+ if(collectFinalCard(s,x,y))return true;
  for(let i=s.suns.length-1;i>=0;i--){
   const u=s.suns[i];
   if(Math.hypot(u.x-x,u.y-y)<44){
@@ -546,13 +550,14 @@ function removePlant(s,r,c,p){
 // Special damage must use the same death path as ordinary bites.
 // A direct hit is intercepted by an existing cover; already-created blast
 // damage is separate. No overflow into the body on the same direct hit.
-function plantHit(s,p,r,c,damage){if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-rock')return bodyDamage(p,steelIncoming(s,damage));if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return emperorDamage(s);}return bodyDamage(p,damage);}
+function plantHit(s,p,r,c,damage){if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-rock')return bodyDamage(p,steelIncoming(s,damage));if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return emperorDamage(s);}return bodyDamage(p,damage);}
 export function activateCherrySplit(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||p?.id!=='cherry-split'||p.age<15)return false;
  const next=getPlant('cherry-gatling');Object.assign(p,{id:next.id,name:next.name,icon:next.icon,parts:[next.id],age:0,fireTimer:.65,attackFx:0,burstRemaining:0,burstTimer:0,shotsFired:0});s.solved.add(next.id);message(s,'增生豆荚：樱桃机枪射手');return true;
 }
 export function activateTravelPlant(s,r,c){
  const p=s.grid[r]?.[c];if(s.mode!=='travel'||s.phase!=='playing'||s.paused||!p)return false;
+ if(p.id==='travel-grim-chomper')return activateGrim(s,p,r,c,boardFor(s),r29Hit,removePlant);
  if(specialPotId(p)==='travel-silver-pot')return upgradeSilver(s,p);
  if(['travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))return umbrellaUltimate(s,p,r,c,boardFor(s));
  if(p.id!=='travel-solar-emperor')return false;
@@ -658,6 +663,7 @@ function updatePlant(s,p,r,c,dt){
  }
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
+ if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),r29Hit,removePlant,controlImmune))return;
  if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,r29Hit))return;
  if(s.mode==='travel'&&updateR29Plant(s,p,r,c,dt,boardFor(s),getPlant,(s,x,y,a)=>addSun(s,x,y,a),r29Hit))return;
  const gatling=isClusterGun(spec.id)||denseTravel(spec.id);
@@ -1050,6 +1056,7 @@ function advanceProjectiles(s,dt){
    if(nest&&z.armor>0){const damage=Math.min(z.armor,hitDamage);z.armor-=damage;z.hp-=damage;
     if(z.armor<=0){z.nestOpened=true;z.hp=0;}
    }else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
+   if(s.mode==='travel')r31Chain(s,b,z,r29Hit,boardFor(s));
    if(b.moneyCoin)moneyHit(s,b,z,boardFor(s),r29Hit);
    if(b.ironRound)ironImpact(s,b,z,boardFor(s));
    if(b.magicSource&&z.hp<=0&&!z.nestOpened&&s.mode==='travel'&&(s.magicDrones?.length||0)<24){const {row,col}=b.magicSource;s.magicDrones??=[];s.magicDrones.push({row,col,remaining:60,timer:.05});}
@@ -1105,7 +1112,7 @@ function advanceZombies(s,dt){
   z.biteFx=Math.max(0,(z.biteFx||0)-dt);
   if(z.catapultFx>0)z.catapultFx=Math.max(0,z.catapultFx-dt);
   z.eating=false;
-  if(z.hp<=0)continue;
+  if(z.r31Soul||z.hp<=0)continue;
   if(z.type==='imp'&&z.impFlight>0){z.impFlight=Math.max(0,z.impFlight-dt);z.x=z.impFlightStart-2.96*BOARD.cw*(1-z.impFlight/.65);if(z.impFlight<=1e-8){z.impFlight=0;z.airborne=false;}continue;}
   // Normalize obsolete control state even when an old snapshot or future attack supplies it.
   if(controlImmune(z)){z.slow=0;z.frozen=0;z.butter=0;z.frost=0;}
@@ -1302,13 +1309,13 @@ export function tick(s,dt){
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
  for(let r=0;r<boardFor(s).rows;r++)for(let c=0;c<boardFor(s).cols;c++){const p=s.grid[r][c];if(p)updatePlant(s,p,r,c,dt);}
  if(s.mode==='travel'&&s.magicDrones?.length){for(const d of s.magicDrones){d.timer-=dt;while(d.remaining>0&&d.timer<=1e-8){d.remaining--;d.timer+=.05;if(s.bullets.length>=590)continue;const {x,y}=center(s,d.row,d.col);s.bullets.push({x:x-32,y:y-34,originX:x-32,row:d.row,icon:'pea',artPlantId:'travel-magic-drone',damage:magicDamage(s,true),speed:325,life:4.6,hit:new Set(),torchCells:new Set()});}}s.magicDrones=s.magicDrones.filter(d=>d.remaining>0);}
- advanceProjectiles(s,dt);advanceZombies(s,dt);
+ advanceProjectiles(s,dt);advanceR31(s,dt,boardFor(s),r29Hit);advanceZombies(s,dt);
  for(const u of s.suns){u.phase+=dt*4;u.y+=Math.min(Math.max(0,u.target-u.y),dt*75);u.life-=dt;}
  s.suns=s.suns.filter(u=>u.life>0);
  for(const p of s.effects){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt;p.life-=dt;}
  s.effects=s.effects.filter(p=>p.life>0).slice(-MAX_EFFECTS);
  if(s.phase==='lost')s.failed=true;
- else if(level&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead)){
+ else if(level&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead&&!z.r31Soul)){
   s.phase='won';message(s,level.name+'通关！获得'+rewardLabel(level,getPlant),5);
  }
  if(level){if(s.mode==='travel')exchangeOverflow(s,level.coinCap);s.sun=Math.min(level.sunCap,s.sun);s.coins=Math.min(level.coinCap,s.coins);}
