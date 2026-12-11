@@ -7,8 +7,8 @@ import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant,activateCherrySplit} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
-import {drawScene} from './render.js?v=r47';
-import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r47';
+import {drawScene} from './render.js?v=r48';
+import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r48';
 import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure,saveTravel,loadTravel} from './save.js';
 
 const $=id=>document.getElementById(id);

@@ -1,3 +1,4 @@
+import {isR48Art,r48MagnetAnchor} from './r48-art.js';
 import {r47Launch} from './r47-art.js';
 import {isR46Art,r46Launch} from './r46-art.js';
 import {isR45Art,r45Launch} from './r45-art.js';
@@ -690,6 +691,7 @@ function updatePlant(s,p,r,c,dt){
  }
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
+ if(p.r48VacuumFx>0)p.r48VacuumFx=Math.max(0,p.r48VacuumFx-dt);
  if(p.r45MagnetFx>0)p.r45MagnetFx=Math.max(0,p.r45MagnetFx-dt);
  if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant,controlImmune))return;
  if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,(z,d)=>r29Hit(s,z,d)))return;
@@ -755,6 +757,7 @@ function updatePlant(s,p,r,c,dt){
   }
  }
  if(spec.coinVacuum){
+  if(isR48Art(p.id)&&s.suns.length)p.r48VacuumFx=.32;
   for(let i=s.suns.length-1;i>=0;i--){const u=s.suns[i];s.sun+=u.amount;s.totalSuns+=u.amount;s.suns.splice(i,1);}
  }
  if(spec.growAfter&&p.age>spec.growAfter)p.grown=true;
@@ -803,7 +806,8 @@ function updatePlant(s,p,r,c,dt){
    const z=s.zombies.find(z=>!z.charmed&&z.hp>0&&z.armor>0&&
      Math.hypot(z.x-x,(z.row-r)*boardFor(s).ch)<spec.magnet.range*BOARD.cw);
    if(z){
-    if(isR45Art(p.id)||isR46Art(p.id)){p.r45MagnetFx=.45;const B=boardFor(s),scale=B.rows===6?.8:.9;const top=p.id==='v6-wall-magnet'?-94:p.id==='magnet-cabbage'?-87:p.id==='melon-magnet'?-84:-106;r35Event(s,'metal',{x:z.x,y:z.y-129},{x,y:y+.23*B.ch-(p.platform?8:0)+top*scale},.45);}
+    if(isR48Art(p.id)){p.r45MagnetFx=.45;r35Event(s,'metal',{x:z.x,y:z.y-129},r48MagnetAnchor(p,boardFor(s),r,c),.45);}
+    else if(isR45Art(p.id)||isR46Art(p.id)){p.r45MagnetFx=.45;const B=boardFor(s),scale=B.rows===6?.8:.9;const top=p.id==='v6-wall-magnet'?-94:p.id==='magnet-cabbage'?-87:p.id==='melon-magnet'?-84:-106;r35Event(s,'metal',{x:z.x,y:z.y-129},{x,y:y+.23*B.ch-(p.platform?8:0)+top*scale},.45);}
     z.hp-=z.armor;z.armor=0;z.type='normal';particles(s,z.x,z.y-129,'#c0e0f0',24);
     message(s,'磁力菇吸走了金属防具！',1.5);
     p.magnetTimer=spec.magnet.interval;
