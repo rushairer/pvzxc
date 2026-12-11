@@ -1,6 +1,6 @@
 import {LEADER_ZOMBIES,LEADER_CATALOG} from './leader-r33.js';
 import {ZOMBIE_TYPES,newTravel,spawn} from './engine.js';
-import {paintZombie} from './render.js?v=r46';
+import {paintZombie} from './render.js?v=r47';
 import {ZOMBIE_ATLAS_IDS} from './sprite-atlas.js';
 import {R17_ZOMBIE_IDS} from './zombie-art-r17.js';
 import {R18_ZOMBIE_IDS} from './zombie-art-r18.js';
