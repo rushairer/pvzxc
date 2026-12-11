@@ -3,6 +3,7 @@ import {createPlant} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 const travelIds=new Set(TRAVEL_VARIANTS.map(p=>p.id));
 const roster=[...ART_ROSTER,...TRAVEL_VARIANTS],statusOf=id=>travelIds.has(id)?'dedicated':artStatus(id);
+import {isR35Art} from './travel-r35-art.js';
 import {isR31Art} from './travel-r31.js';
 import {isR27Art} from './plant-art-r27.js';
 import {paintPlant} from './render.js';
@@ -21,7 +22,7 @@ const observer=typeof IntersectionObserver==='function'?new IntersectionObserver
 function refresh(){observer?.disconnect();visible.clear();const q=$('q').value.trim().toLowerCase(),f=$('filter').value,items=roster.filter(p=>(f==='all'||statusOf(p.id)===f)&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
  const frag=document.createDocumentFragment();for(const p of items){
  const el=document.createElement('article'),canvas=document.createElement('canvas'),info=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small');
- el.dataset.status=statusOf(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=isR31Art(p.id)?'R34 独立器官与攻击动作返工 · 近似，待原版逐帧验收':isR27Art(p.id)?'R28 樱桃/机枪/坚果返工 · 原版逐帧待验收':travelIds.has(p.id)?'旅行专项 · 造型及原版逐帧待验收':['gatling-pea','doom-gatling'].includes(p.id)?'R25 机枪四孔结构返工 · 逐帧待验收':isR20Art(p.id)?'R20 重点返工 · 原版逐帧待验收':isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
+ el.dataset.status=statusOf(p.id);canvas.width=320;canvas.height=316;canvas.dataset.id=p.id;canvas.setAttribute('aria-label',p.name+'游戏立绘');name.textContent=p.name;status.textContent=isR35Art(p.id)?'R35 分层器官与动态效果 · 原创近似，待逐帧验收':isR31Art(p.id)?'R34 独立器官与攻击动作返工 · 近似，待原版逐帧验收':isR27Art(p.id)?'R28 樱桃/机枪/坚果返工 · 原版逐帧待验收':travelIds.has(p.id)?'旅行专项 · 造型及原版逐帧待验收':['gatling-pea','doom-gatling'].includes(p.id)?'R25 机枪四孔结构返工 · 逐帧待验收':isR20Art(p.id)?'R20 重点返工 · 原版逐帧待验收':isR19Art(p.id)?'R19 轮廓重绘 · 原版动作待验收':labels[el.dataset.status];info.append(name,status);const ref=artReference(p.id);if(ref){const link=document.createElement('a'),note=document.createElement('small');link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='原版参考';note.textContent=ref.note;info.append(note,link);}el.append(canvas,info);frag.append(el);
  if(observer)observer.observe(canvas);else{visible.add(canvas);draw(canvas);}
  }$('cards').replaceChildren(frag);$('result').textContent='当前显示 '+items.length+' 个植物。';
 }
