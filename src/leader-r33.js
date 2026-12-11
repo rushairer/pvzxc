@@ -24,9 +24,10 @@ export function leaderDamage(s,z,damage){
 export function initLeader(z){if(z.type==='obsidian-imp')z.chargeLeft=2.7*117;if(z.type==='football-general'){z.leaderClock=0;z.leaderSpeed=1;}return z;}
 export function advanceLeader(s,z,dt,{B,spawn,getPlant,damagePlant,particles}){
  if(!LEADER_ZOMBIES[z.type]||z.charmed||z.hp<=0)return false;
+ for(const key of ['leaderThrowFx','leaderGrowthFx'])z[key]=Math.max(0,(z[key]||0)-dt);
  if(z.type==='obsidian-imp'&&z.chargeLeft>0){const d=Math.min(z.chargeLeft,1.48*B.cw*dt,Math.max(0,z.x-B.x+20));z.x-=d;z.chargeLeft=Math.max(0,z.chargeLeft-d);if(z.x<=B.x-20)z.chargeLeft=0;return true;}
- if(z.type==='football-general'&&!(z.frozen>0||z.butter>0)){z.leaderClock=(z.leaderClock||0)+dt;if(z.leaderClock>=3-1e-8){z.leaderClock-=3;z.attack=Math.min(1000000,z.attack*2);const gain=z.armor>0?Math.min(6000,24000-z.armor):0;z.armor+=gain;z.hp=Math.min(z.maxHp,z.hp+gain);z.leaderSpeed=Math.min(3,(z.leaderSpeed||1)+.3);z.speed=LEADER_ZOMBIES[z.type].speed*z.leaderSpeed;}}
- if(z.type==='obsidian-garg'&&!z.thrown&&z.hp-z.armor<16000&&z.x>=B.x+6*B.cw){z.thrown=true;spawn(s,z.row,'mecha-nut',z.x-2.96*B.cw);}
+ if(z.type==='football-general'&&!(z.frozen>0||z.butter>0)){z.leaderClock=(z.leaderClock||0)+dt;if(z.leaderClock>=3-1e-8){z.leaderClock-=3;z.leaderGrowthFx=.45;z.attack=Math.min(1000000,z.attack*2);const gain=z.armor>0?Math.min(6000,24000-z.armor):0;z.armor+=gain;z.hp=Math.min(z.maxHp,z.hp+gain);z.leaderSpeed=Math.min(3,(z.leaderSpeed||1)+.3);z.speed=LEADER_ZOMBIES[z.type].speed*z.leaderSpeed;}}
+ if(z.type==='obsidian-garg'&&!z.thrown&&z.hp-z.armor<16000&&z.x>=B.x+6*B.cw){z.thrown=true;z.leaderThrowFx=.55;spawn(s,z.row,'mecha-nut',z.x-2.96*B.cw);}
  if(z.frozen>0||z.butter>0)return false;
  if(z.type==='obsidian-garg'){
   const candidates=s.grid[z.row].map((p,c)=>({p,c,x:B.x+(c+.5)*B.cw})).filter(q=>q.p&&q.x<=z.x+12&&z.x-q.x<=1.48*B.cw).sort((a,b)=>b.x-a.x);
