@@ -29,7 +29,7 @@ export const FUSIONS_V9=Object.freeze([
   hp:2200,sun:75,sunInterval:13,gloom:{damage:155,interval:.7,range:2.1},
   poisonAura:8
  },'持续产光并释放大范围虚空孢子'),
- f('cosmic-blast','星河樱桃炮','cosmic-cattail','cherry-emperor',{
+ f('cosmic-blast','星河樱桃炮','cosmic-cattail','ultimate-cherry-shooter',{
   hp:1700,damage:190,shots:5,interval:1.25,homing:true,antiAir:true,
   splash:{damage:130,radius:1.1}
  },'五连发追踪星弹，命中后产生爆裂'),

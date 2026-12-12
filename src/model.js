@@ -1,3 +1,4 @@
+import {r55State} from './r55-subtypes.js';
 import {PVZ2_SEEDS,isPvz2} from './r53-plants.js';
 import {XC_NUT,XC_RECIPES} from './r52-data.js';
 import { EXTRA_SEEDS, EXTRA_RECIPES } from './expansion.js';
@@ -141,6 +142,6 @@ export function createPlant(source,parts){
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?4:Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
     summonTimer:spec.summonAlly?spec.summonAlly.interval:Infinity,
-    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0,emperorCharge:0,emperorTimer:0,charmCharges:spec.charmCharges||0,...(spec.id==='travel-steel-rock'?{steelHeal:0}:{}),...(spec.spike&&spec.id.startsWith('travel-')?{spikeTimer:0}:{})};
+    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0,emperorCharge:0,emperorTimer:0,charmCharges:spec.charmCharges||0,r55MagnetLeft:0,r55MagnetStacks:0,...r55State(spec.id),...(spec.id==='travel-steel-rock'?{steelHeal:0}:{}),...(spec.spike&&spec.id.startsWith('travel-')?{spikeTimer:0}:{})};
 }
 export function unlockedSeeds(){return SEEDS;}

@@ -101,6 +101,8 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
      if(nearby.pumpkinShell&&nearby.cover>0){
       nearby.cover=0;nearby.pumpkinShell=false;nearby.hurtFx=.26;
       plot(s,z,'#ffac5d',12);
+     }else if(nearby.id==='travel-flying-phoenix'){
+     }else if(nearby.id==='travel-steel-nut'){damagePlantFromSpecial(s,z.row,col,500,true);z.hp=0;plot(s,z,'#b9d69e',16);return true;
      }else if(['travel-butter-spike','travel-cornveyor','travel-bamboom'].includes(nearby.id)){
       if(nearby.id==='travel-cornveyor')damagePlantFromSpecial(s,z.row,col,10,true);
      }else if(['spikeweed','spikerock','spikerock-upgrade','travel-ice-rock','travel-fire-rock','travel-steel-rock'].includes(nearby.id)){

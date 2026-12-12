@@ -1,5 +1,6 @@
+import {updateR55Plant,r55DamageScale,r55TickBuff} from './r55-subtypes.js';
 import {updatePvz2Plant,pvz2Impact,tickPvz2Poison,prunePvz2Fx,tickPvz2VisualStatus,isPvz2,pvz2Muzzle} from './r53-plants.js';
-import {XC_NUT,adventureOriginalDeck,r52HasTrait,travelTitle} from './r52-data.js';
+import {XC_NUT,adventureOriginalDeck,r52HasTrait,travelTitle,ALL_TRAVEL_SUBTYPES,r55HasTrait} from './r52-data.js';
 import {r52Launch} from './r52-art.js';
 import {r51CatLaunch,R51_DRONE_OFFSET} from './r51-art.js';
 import {isR48Art,r48MagnetAnchor} from './r48-art.js';
@@ -101,7 +102,8 @@ export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={}){
  s.travelUnlocks=travelUnlocks(level,progress);s.magicDrones=[];s.finalEffects=[];s.finalDrops=[];s.finalRefunds={};s.radiation=null;
  s.mode='travel';s.levelId=level.id;if(level.classic)s.classic=survivalState(level.id);
  s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
- s.decks=travelDeckIds(level,ids||level.deckIds,s.travelUnlocks).map(id=>{const p=getPlant(id);if(!p||!travelAllows(s,id))throw new Error('未注册或未解锁旅行卡牌 '+id);return p;});
+ const chosenIds=travelDeckIds(level,ids||level.deckIds,s.travelUnlocks);s.r55Direct=ALL_TRAVEL_SUBTYPES.filter(p=>chosenIds.includes(p.id)).map(p=>p.id);for(const p of ALL_TRAVEL_SUBTYPES)if(s.r55Direct.includes(p.id)&&!s.travelUnlocks.includes(p.inputs[0]))s.travelUnlocks.push(p.inputs[0]);
+ s.decks=chosenIds.map(id=>{const p=getPlant(id);if(!p||!travelAllows(s,id))throw new Error('未注册或未解锁旅行卡牌 '+id);return p;});
  s.sun=level.initialSun;s.coins=level.initialCoins;s.tutorialStep=3;s.bonusPeas=0;
  s.spawnTimer=level.spawnInterval;s.message=travelTitle(level)+' · '+level.flags+'旗战斗';s.messageLeft=5;
  if(id==='travel-9')s.grid[0][0]=createPlant('travel-oblivion');
@@ -206,6 +208,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(s.shovel){
    if(!cur)return false;
  if(options.preview)return true;
+   if(s.mode==='travel'&&cur.id==='travel-flying-phoenix'){const original=createPlant('travel-phoenix');original.hp=Math.min(original.maxHp,cur.hp);if(attachedPlatform(cur))copyPlatform(original,cur);if(cur.pumpkinShell)copyShell(original,cur);s.grid[row][col]=original;s.shovel=false;s.tool='seed';message(s,'飞火三线射手切回浴火三线射手');return true;}
    leavePumpkinShell(s,row,col,cur);s.shovel=false;s.tool='seed';message(s,'植物已移除');return true;
  }
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
@@ -579,13 +582,15 @@ function removePlant(s,r,c,p){
  if(p.id==='endoflame'&&adventureFertilizerAvailable(s))s.fertilizerCount++;
  if(spec.sunOnDeath)addSun(s,x,y-23,spec.sunOnDeath);
  if(spec.onDeathExplosion)boom(s,x,y,spec.onDeathExplosion.damage,spec.onDeathExplosion.radius);
+ if(p.id==='travel-flying-phoenix'){for(let rr=Math.max(0,r-1);rr<=Math.min(boardFor(s).rows-1,r+1);rr++)rowFire(s,rr,1800);}
+ if(p.id==='hypno-emperor')for(let rr=Math.max(0,r-1);rr<=Math.min(boardFor(s).rows-1,r+1);rr++)for(let cc=Math.max(0,c-1);cc<=Math.min(boardFor(s).cols-1,c+1);cc++){const q=s.grid[rr]?.[cc];if(q?.id==='travel-hypno-queen')q.summonTimer=0;}
  if(spec.deathRowFire){if(p.id==='travel-phoenix')phoenixFieldFire(s);else rowFire(s,r,600);}
  particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);
 }
 // Special damage must use the same death path as ordinary bites.
 // A direct hit is intercepted by an existing cover; already-created blast
 // damage is separate. No overflow into the body on the same direct hit.
-function plantHit(s,p,r,c,damage){if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
+function plantHit(s,p,r,c,damage){if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
 export function activateCherrySplit(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||p?.id!=='cherry-split'||p.age<15)return false;
  const next=getPlant('cherry-gatling');Object.assign(p,{id:next.id,name:next.name,icon:next.icon,parts:[next.id],age:0,fireTimer:.65,attackFx:0,burstRemaining:0,burstTimer:0,shotsFired:0});s.solved.add(next.id);message(s,'增生豆荚：樱桃机枪射手');return true;
@@ -640,7 +645,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
   const payload=cornPayload(spec,damage);
   const r54Muzzle=isPvz2(spec.id)?pvz2Muzzle(p,boardFor(s),row,col):null;
   s.bullets.push({...(r54Muzzle?{r54Dx:r54Muzzle.x-origin,r54Dy:r54Muzzle.y-launchY}:{}),x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
-   damage:payload?.damage??damage,artPlantId:spec.id,...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
+   damage:(payload?.damage??damage)*r55DamageScale(p),artPlantId:spec.id,...(spec.r55SunHit?{r55SunHit:true,r29HitLimit:3}:{}),...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
    delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),...r45Launch(p,boardFor(s),origin,launchY,x,y),...r46Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r47Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r51CatLaunch(p,boardFor(s),row,origin,launchY,x,y),...r52Launch(p,boardFor(s),origin,launchY,x,y),
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
@@ -721,7 +726,7 @@ function updateR52Plant(s,p,r,c,dt){
 function updatePlant(s,p,r,c,dt){
  const spec=getPlant(p.id),{x,y}=center(s,r,c);
  if(!spec)return;
- p.age+=dt;
+ p.age+=dt;r55TickBuff(p,dt);
  if(spec.scaredy&&isR43Art(p.id)){const afraid=r43Afraid(s,r,x,BOARD.cw);p.r43Crouch=Math.max(0,Math.min(1,(p.r43Crouch||0)+(afraid?1:-1)*dt*5));}
  if(s.mode==='travel'){updateMagneticShell(s,p,r,c,dt,boardFor(s),getPlant);updateTravelUmbrella(s,p,r,c,dt,boardFor(s));if(p.hp<=0){removePlant(s,r,c,p);return;}}
  if(s.mode==='adventure'&&p.id==='gravebuster'){
@@ -733,6 +738,7 @@ function updatePlant(s,p,r,c,dt){
  if(p.r48VacuumFx>0)p.r48VacuumFx=Math.max(0,p.r48VacuumFx-dt);
  if(p.r45MagnetFx>0)p.r45MagnetFx=Math.max(0,p.r45MagnetFx-dt);
  if(s.mode==='travel'&&updatePvz2Plant(s,p,spec,r,c,dt,boardFor(s),{hit:(z,d)=>r29Hit(s,z,d),sun:(sx,sy,a)=>addSun(s,sx,sy,a),immune:controlImmune,shoot:next=>shoot(s,p,next,r,c)}))return;
+ if(s.mode==='travel'&&updateR55Plant(s,p,r,c,dt,boardFor(s),{hit:(z,d)=>r29Hit(s,z,d),heal:d=>classicHealing(s,d),immune:z=>controlImmune(z)||leaderImmune(z),terrain:(rr,type)=>zombieTerrain(s,rr,type),sun:(x,y,a)=>addSun(s,x,y,a),trait:n=>r55HasTrait(s,n),light:(rr,cc)=>lightLevel(s,rr,cc,getPlant),fx:(kind,x,y)=>r35Event(s,kind,{x,y},undefined,.35),link:(x,y,X,Y)=>r35Event(s,'metal',{x,y},{x:X,y:Y},.45)}))return;
  if(s.mode==='travel'&&updateR52Plant(s,p,r,c,dt))return;
  if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant,controlImmune))return;
  if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,(z,d)=>r29Hit(s,z,d)))return;
@@ -754,12 +760,12 @@ function updatePlant(s,p,r,c,dt){
  if(spec.summonAlly){
   p.summonTimer-=dt;
   if(p.summonTimer<=0){
-   const travelHypno=s.mode==='travel'&&p.id==='hypno-emperor';const type=travelHypno?(Math.random()<.5?'garg':'cherry-newspaper'):spec.summonAlly.type||'normal';
+   const queen=s.mode==='travel'&&p.id==='travel-hypno-queen';const travelHypno=s.mode==='travel'&&p.id==='hypno-emperor';const type=queen?'cherry-newspaper':travelHypno?(Math.random()<.5?'garg':'cherry-newspaper'):spec.summonAlly.type||'normal';
    const start=Math.min(BOARD.x+boardFor(s).w-10,x+BOARD.cw*1.6);
    spawn(s,r,type,start);
    const ally=s.zombies[s.zombies.length-1];
-   ally.charmed=true;ally.biting=0;ally.frozen=0;if(travelHypno&&type==='cherry-newspaper'){ally.hp-=ally.armor;ally.armor=0;ally.rageLeft=0;}
-   particles(s,x,y-60,'#caa0f6',18);if(travelHypno)p.attackFx=.24;
+   ally.charmed=true;ally.biting=0;ally.frozen=0;if((travelHypno||queen)&&type==='cherry-newspaper'){ally.hp-=ally.armor;ally.armor=0;ally.rageLeft=0;}
+   particles(s,x,y-60,'#caa0f6',18);if(travelHypno||queen)p.attackFx=.24;
    p.summonTimer+=travelHypno&&s.levelId==='travel-4'&&s.flags>=1?10:spec.summonAlly.interval;
   }
  }
@@ -1049,6 +1055,7 @@ function advanceHostilePea(s,b,dt){
   const x=center(s,b.row,c).x;
   if(oldX<x-24||b.x>x+24)continue;
   if(spec?.absorbsShots){absorbShot(s,b.row,c,p);b.life=-1;break;}
+  if(s.mode==='travel'&&p.id==='travel-ruby-umbrella'){const cherry=!!b.cherry;b.hostile=false;b.cherry=false;b.speed=Math.abs(b.speed||325);b.x=x+28;b.originX=b.x;b.hit=new Set();b.torchCells=new Set();b.icon=cherry?'super-cherry':'pea';b.damage=Math.max(1,b.damage);if(cherry){b.splash={damage:b.damage,radius:1};damagePlantFromSpecial(s,b.row,c,200);}p.attackFx=.32;s.coins+=50;r35Event(s,'shield',{x,y:b.y},undefined,.3);return;}
   if(b.cherry){
    // Snapshot the contacted layer BEFORE damage; breaking the shell cannot generate splash.
    // Preview has no difficulty selector; use the documented <=4 nut behavior.
@@ -1125,7 +1132,7 @@ function advanceProjectiles(s,dt){
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    b.hit.add(z.id);z.hitFx=.26;
-   const phoenix=b.artPlantId==='travel-phoenix',heatFlags=phoenixFlags(s);
+   const flying=b.artPlantId==='travel-flying-phoenix',phoenix=b.artPlantId==='travel-phoenix'||flying,heatFlags=phoenixFlags(s);
    const hitDamage=leaderDamage(s,z,coldImpactDamage(b,z)*(b.artPlantId==='travel-ice-pharos'?(z.frozen>0?4:z.slow>0?2:1):1)*(z.redHeat?(heatFlags>=1?2.5:1.5):1));
    if(b.artPlantId==='travel-frost-gatling'&&b.iceTrait>=1&&!b.iceSplit&&b.hit.size<=5&&s.bullets.length<590){for(const d of [-1,1])s.bullets.push({...b,x:b.x+4,originX:b.x,y:b.y,damage:b.damage*(1+.2*b.hit.size),speed:325*Math.cos(Math.PI/12),vy:d*325*Math.sin(Math.PI/12),iceSplit:true,hit:new Set([z.id]),torchCells:new Set(),life:Math.min(3,b.life)});}
    // A direct hit opens the first armor layer, not every nested form at once.
@@ -1160,9 +1167,10 @@ function advanceProjectiles(s,dt){
     for(const other of s.zombies)if(other!==z&&!other.dead&&other.hp>0&&!other.charmed&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<2.96*BOARD.cw)leaderAwareDamage(s,other,1800);
     particles(s,z.x,z.y,'#ba84dd',28);s.shake=12;
    }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
+   if(b.r55SunHit&&b.hit.size<=2)addSun(s,z.x,z.y-38,5);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
    if(bounceCornRoll(s,b,z))break;
-   if(!b.through||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(phoenix&&heatFlags<2&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
+   if(!b.through||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(phoenix&&(flying||heatFlags<2)&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
   }
   if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
    if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*boardFor(s).ch);
@@ -1263,8 +1271,9 @@ function advanceZombies(s,dt){
     }else{
      const was=plant.hp;
      if(generalConversion(z,plant,spec)){plant.hp=0;spawn(s,z.row,'black-football-nut',z.x-15);}else plant.hp-=plantHit(s,plant,z.row,c,hit);
+     if(plant.id==='travel-steel-nut')r29Hit(s,z,100);
      if(plant.id==='travel-fire-emperor'){r29Hit(s,z,20);if(z.hp>0)applyRedHeat(z);}
-     if(spec.hypno){charmZombie(s,z);if(s.mode==='travel'&&plant.id==='hypno-emperor'){plant.hp=was;plant.charmCharges=Math.max(0,(plant.charmCharges??5)-1);if(!plant.charmCharges)plant.hp=0;}else plant.hp=0;}
+     if(spec.hypno){charmZombie(s,z);if(s.mode==='travel'&&['hypno-emperor','travel-hypno-queen'].includes(plant.id)){plant.hp=was;plant.charmCharges=Math.max(0,(plant.charmCharges??5)-1);if(!plant.charmCharges)plant.hp=0;}else plant.hp=0;}
      if(spec.sunOnCrack&&Math.floor(was/(plant.maxHp/4))>Math.floor(Math.max(0,plant.hp)/(plant.maxHp/4)))
       addSun(s,px,z.y-55,spec.sunOnCrack);
      if(plant.hp<=0)removePlant(s,z.row,c,plant);

@@ -1,9 +1,9 @@
-import {R52_SUBTYPES,subtypeRecipe,canUseSubtype} from './r52-data.js';
+import {ALL_TRAVEL_SUBTYPES,subtypeRecipe,canUseSubtype} from './r52-data.js';
 // Travel adventure migration. Community metadata, not a verified 4.2 wave table.
 import {R31_VARIANTS,R31_REWARDS,r31Recipe} from './travel-r31.js';
 import {R30_VARIANTS,R30_REWARDS,r30Recipe} from './travel-r30.js';
 import {R29_VARIANTS,R29_REWARDS,r29Recipe} from './travel-r29.js';
-export const TRAVEL_VARIANTS=Object.freeze([...R29_VARIANTS,...R30_VARIANTS,...R31_VARIANTS,...R52_SUBTYPES,
+export const TRAVEL_VARIANTS=Object.freeze([...R29_VARIANTS,...R30_VARIANTS,...R31_VARIANTS,...ALL_TRAVEL_SUBTYPES,
  {id:'travel-solar-emperor',name:'阳光帝果',icon:'sun-wall',inputs:['solar-nut','wall'],hp:4000,cost:150,cooldown:50,travelOnly:true,desc:'受击固定50韧性并产15阳光；点击消耗500阳光回血并召唤巨型阳光坚果。'},
  {id:'travel-gatling-puff',name:'机枪小喷菇',icon:'puff-pea',inputs:['puff','gatling-pea'],ordered:true,hp:300,cost:100,cooldown:50,damage:20,shots:4,interval:2.25,low:true,spore:true,gloveClass:'dense',desc:'每2.25秒每株四连发；可密植。直卡费用暂用100。'},
  {id:'travel-frost-gatling',name:'寒冰机枪小喷菇',icon:'puff-ice',inputs:['travel-gatling-puff','ice-shroom'],ordered:true,hp:300,cost:125,cooldown:50,damage:20,shots:4,interval:1.5,pierce:true,freezeHit:5,low:true,spore:true,gloveClass:'dense',travelOnly:true,desc:'四连发冰锥，最多命中3名敌人，叠加5冻结值；冻结目标4倍伤害。直卡费用125暂定。'},
@@ -43,7 +43,7 @@ export function travelRecipeId(a,b){
  return null;
 }
 export function travelAllows(s,id){if(s.mode==='travel'&&!canUseSubtype(s,id))return false;if(s.mode!=='travel')return !TRAVEL_VARIANTS.some(p=>p.id===id);if(aliases[id]||['travel-oblivion','travel-solar-god','travel-turret'].includes(id))return false;return !TRAVEL_RECIPE_IDS.includes(id)||s.travelUnlocks?.includes(id);}
-export const denseTravel=id=>id==='travel-gatling-puff'||id==='travel-frost-gatling'||id==='travel-iron-puff';
+export const denseTravel=id=>id==='travel-gatling-puff'||id==='travel-frost-gatling'||id==='travel-iron-puff'||id==='travel-sun-gatling';
 export function emperorCost(s){return s.levelId==='travel-2'&&s.flags>=1?200:500;}
 export function emperorDamage(s){return s.levelId==='travel-2'&&s.flags>=2?10:50;}
 export function frostTravelFlags(s){return s.levelId==='travel-3'?s.flags:0;}

@@ -40,27 +40,6 @@ export const FUSIONS_V8=Object.freeze([
     }
   },
   {
-    "id": "cherry-emperor",
-    "name": "樱桃帝皇射手",
-    "inputs": [
-      "ultimate-cherry-shooter",
-      "cherry"
-    ],
-    "icon": "ultimate-cherry-shooter",
-    "hp": 1000,
-    "cooldown": 18,
-    "approximate": true,
-    "source": "experimental",
-    "desc": "原创实验融合：结合两种材料的战斗能力，效果与数值为近似实现。",
-    "damage": 340,
-    "shots": 5,
-    "interval": 1.5,
-    "splash": {
-      "damage": 290,
-      "radius": 1.3
-    }
-  },
-  {
     "id": "diamond-nut",
     "name": "钻石磁甲坚果",
     "inputs": [

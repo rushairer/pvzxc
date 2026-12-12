@@ -19,7 +19,9 @@ const integer=(value,defaultValue=0,min=0,max=1e7)=>Math.round(number(value,defa
 const clonePlain=(value)=>JSON.parse(JSON.stringify(value));
 const safeId=(slot)=>SAVE_SLOTS.includes(slot)?slot:null;
 function asObject(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}
+const retiredId=id=>id==='cherry-emperor'?'ultimate-cherry-shooter':id;
 function worldPlant(p){
+ if(p?.id==='cherry-emperor'){const spec=getPlant('ultimate-cherry-shooter');p={...p,id:spec.id,name:spec.name,icon:spec.icon,parts:[spec.id],hp:spec.hp*Math.max(0,Math.min(1,(p.hp||0)/(p.maxHp||1000))),maxHp:spec.hp,burstRemaining:0,burstTimer:0};}
  if(!p||!getPlant(p.id))return null;
  const base=createPlant(p.id,Array.isArray(p.parts)?p.parts.filter(id=>typeof id==='string').slice(0,8):[p.id]);
  for(const key of Object.keys(base)){
@@ -94,7 +96,7 @@ function projectile(b,cols=BOARD.cols,rows=BOARD.rows){
  return copy;
 }
 function restoreProjectile(b){
- const copy={...asObject(b)};
+ const copy={...asObject(b)};if(copy.artPlantId==='cherry-emperor')copy.artPlantId='ultimate-cherry-shooter';
  copy.hit=new Set(Array.isArray(b.hit)?b.hit:[]);
  copy.torchCells=new Set(Array.isArray(b.torchCells)?b.torchCells:[]);
  if(!Number.isFinite(copy.range))copy.range=Infinity;
@@ -126,7 +128,9 @@ export function makeSnapshot(s,now=Date.now()){
 export function restoreSnapshot(snapshot){
  if(!snapshot||snapshot.version!==SAVE_VERSION||!snapshot.state||!['endless','adventure','travel'].includes(snapshot.state.mode))
   throw new Error('存档格式不受支持');
- const raw=asObject(snapshot.state);
+ const raw={...asObject(snapshot.state)};
+ if(Array.isArray(raw.deckIds)&&raw.deckIds.includes('cherry-emperor')){const ids=[...new Set(raw.deckIds.map(retiredId))];if(raw.mode==='endless'){for(const id of DEFAULT_DECK)if(ids.length<10&&!ids.includes(id))ids.push(id);}raw.deckIds=ids;}
+ raw.lastPlanted=retiredId(raw.lastPlanted);if(Array.isArray(raw.solved))raw.solved=raw.solved.map(retiredId);
  // Old saves from Alpha 0.4 lacked a restricted deck; migrate them to a
  // playable ten-card legacy selection while keeping battlefield progression.
  let deckIds=DEFAULT_DECK;
