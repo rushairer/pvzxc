@@ -1,3 +1,4 @@
+import {PVZ2_SEEDS,PVZ2_IDS} from './r53-plants.js';
 import {XC_NUT,R52_SUBTYPES} from './r52-data.js';
 import {R51_REFERENCE} from './r51-art.js';
 import {R48_REFERENCE} from './r48-art.js';
@@ -16,11 +17,11 @@ import {R13_ART_IDS} from './plant-art-r13.js';
 import {R14_ART_IDS,R14_REFERENCE} from './plant-art-r14.js';
 import {R15_IDS,R15_REFERENCE} from './plant-art-r15.js';
 import {R19_REFERENCE,R20_REFERENCE} from './plant-art-r19.js';
-const current=new Set(R15_IDS);
+const current=new Set([...R15_IDS,...PVZ2_IDS]);
 const previous=new Set([...STARTER_ART_IDS,...R13_ART_IDS,...R14_ART_IDS,'solar-pea','pea-nut']);
 const dedicated=new Set([XC_NUT,'cherry-split',...REFERENCE_FUSION_IDS,...FUSION_SPRITE_IDS,...FUSION_V8_SPRITE_IDS,...FUSION_V9_SPRITE_IDS,...FUSION_V10_SPRITE_IDS]);
 const base=new Set(PLANT_ATLAS_IDS);
-export const ART_ROSTER=Object.freeze([...SEEDS,...ADVENTURE_SEEDS,...RECIPES]);
+export const ART_ROSTER=Object.freeze([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...RECIPES]);
 export function artStatus(id){
  if(current.has(id))return 'redrawn';
  if(previous.has(id)||dedicated.has(id))return 'dedicated';

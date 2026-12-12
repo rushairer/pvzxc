@@ -1,3 +1,4 @@
+import {updatePvz2Plant,pvz2Impact,tickPvz2Poison,prunePvz2Fx} from './r53-plants.js';
 import {XC_NUT,adventureOriginalDeck,r52HasTrait,travelTitle} from './r52-data.js';
 import {r52Launch} from './r52-art.js';
 import {r51CatLaunch,R51_DRONE_OFFSET} from './r51-art.js';
@@ -562,7 +563,7 @@ function rowFire(s,row,damage){
 // Reuse the existing jalapeno effect on every lane; red heat is a distinct status.
 function phoenixFieldFire(s){for(let rr=0;rr<boardFor(s).rows;rr++)rowFire(s,rr,getPlant('jalapeno').instant.damage);s.iceTrails=[];}
 function phoenixFlags(s){return s.mode==='travel'&&s.levelId==='travel-6'?s.flags:0;}
-function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;z.garlicLevel=0;z.garlicPoisonLeft=0;}
+function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;delete z.r53Poison;z.garlicLevel=0;z.garlicPoisonLeft=0;}
 function heatBlast(s,z,damage){for(const other of s.zombies){if(other===z||other.charmed||other.dead||other.hp<=0||Math.hypot((other.x-z.x)/BOARD.cw,(other.row-z.row))>1)continue;r29Hit(s,other,damage*(other.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));applyRedHeat(other);}particles(s,z.x,z.y-25,'#ff9143',8);}
 function boom(s,x,y,damage,radius){
  for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){leaderAwareDamage(s,z,damage);}
@@ -638,7 +639,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
   const launchY=y+(rolling?15:-24)+(targetRow-row)*boardFor(s).ch+(rolling?0:burstIndex!==null?0:(k-(count-1)/2)*12);
   const payload=cornPayload(spec,damage);
   s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
-   damage:payload?.damage??damage,artPlantId:spec.id,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
+   damage:payload?.damage??damage,artPlantId:spec.id,...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
    delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),...r45Launch(p,boardFor(s),origin,launchY,x,y),...r46Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r47Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r51CatLaunch(p,boardFor(s),row,origin,launchY,x,y),...r52Launch(p,boardFor(s),origin,launchY,x,y),
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
@@ -730,6 +731,7 @@ function updatePlant(s,p,r,c,dt){
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(p.r48VacuumFx>0)p.r48VacuumFx=Math.max(0,p.r48VacuumFx-dt);
  if(p.r45MagnetFx>0)p.r45MagnetFx=Math.max(0,p.r45MagnetFx-dt);
+ if(s.mode==='travel'&&updatePvz2Plant(s,p,spec,r,c,dt,boardFor(s),{hit:(z,d)=>r29Hit(s,z,d),sun:(sx,sy,a)=>addSun(s,sx,sy,a),immune:controlImmune,shoot:next=>shoot(s,p,next,r,c)}))return;
  if(s.mode==='travel'&&updateR52Plant(s,p,r,c,dt))return;
  if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant,controlImmune))return;
  if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,(z,d)=>r29Hit(s,z,d)))return;
@@ -1141,6 +1143,7 @@ function advanceProjectiles(s,dt){
    }
    if(b.butterChance&&Math.random()<b.butterChance){leaderAwareDamage(s,z,b.butterDamage);if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
    if(b.poison)z.poison=Math.max(z.poison||0,b.poison);
+   pvz2Impact(s,b,z,boardFor(s),{hit:(target,d)=>r29Hit(s,target,d),immune:controlImmune,leader:leaderImmune});
    if(b.freezeHit&&!controlImmune(z)){if(z.redHeat)z.redHeat=false;else{const before=z.frozen||0;applyFrostHit(z,b);if(z.type==='obsidian-garg'&&z.frozen>before)z.frozen=Math.max(before,z.frozen/2);}}
    if(phoenix||heatFlags>=1&&b.icon==='fire-pea')applyRedHeat(z);
    if(phoenix&&heatFlags>=2)heatBlast(s,z,b.damage);
@@ -1193,6 +1196,7 @@ function advanceZombies(s,dt){
   // Normalize obsolete control state even when an old snapshot or future attack supplies it.
   if(controlImmune(z)){z.slow=0;z.frozen=0;z.butter=0;z.frost=0;}
   advanceToxicPoison(z,dt);
+  tickPvz2Poison(z,dt,(target,d)=>r29Hit(s,target,d));
   if(z.hp<=0)continue;
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
@@ -1325,7 +1329,7 @@ function spawnWave(s){
 export function tick(s,dt){
  if(!s||s.phase!=='playing'||s.paused)return;
  const level=battleLevel(s);
- dt=Math.min(.05,Math.max(0,dt));s.t+=dt;r35Prune(s);s.messageLeft=Math.max(0,s.messageLeft-dt);
+ dt=Math.min(.05,Math.max(0,dt));s.t+=dt;r35Prune(s);prunePvz2Fx(s,dt);s.messageLeft=Math.max(0,s.messageLeft-dt);
  s.deadZombies??=[];
  for(const z of s.deadZombies)z.deathElapsed+=dt;
  s.deadZombies=s.deadZombies.filter(z=>z.deathElapsed<ZOMBIE_DEATH_DURATION);

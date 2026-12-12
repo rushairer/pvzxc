@@ -1,0 +1,70 @@
+// R53: nine freely selectable PvZ2-inspired travel plants.
+// All tuning other than the agreed sun costs is project-specific, not a claim of PvZ2 parity.
+const plant=(id,name,cost,data,desc)=>Object.freeze({id,name,icon:id,cost,cooldown:7.5,hp:300,...data,desc});
+export const PVZ2_SEEDS=Object.freeze([
+ plant('snapdragon','火龙草',150,{damage:30,interval:1.5,r53Mode:'fire'},'每1.5秒喷火，攻击前方三行两格，解冻并灼烧。'),
+ plant('electric-pea','电能豌豆射手',200,{damage:20,interval:1.5,pierce:true,r53Mode:'electric'},'电能豌豆穿透整行，每颗最多额外电击3个附近目标。'),
+ plant('moonflower','月光花',75,{sun:25,sunInterval:24,r53Mode:'moon'},'每24秒产25阳光；相邻暗影植物每株+25，最多100；强化周围八格暗影豌豆。'),
+ plant('shadow-pea','暗影豌豆射手',125,{damage:30,interval:1.5,r53Mode:'shadow'},'普通30伤害；月光花强化后40伤害、穿透且减速。'),
+ plant('lightning-reed','闪电芦苇',125,{damage:20,interval:1.4,r53Mode:'reed'},'攻击本行或相邻行前方僵尸，并连锁至最多2个其他目标。'),
+ plant('cold-snapdragon','冰龙草',175,{damage:30,interval:1.5,r53Mode:'ice'},'前方三行两格范围30伤害，减速8秒。'),
+ plant('thunder-snapdragon','雷龙草',150,{damage:40,interval:1.8,r53Mode:'thunder'},'发射雷球，命中后对附近僵尸溅射20伤害、短暂麻痹。'),
+ plant('primal-pea','原始豌豆射手',175,{damage:50,interval:1.9,r53Mode:'primal'},'50伤害重型豌豆，30%概率击退普通地面僵尸。'),
+ plant('goo-pea','毒液豌豆射手',125,{damage:20,interval:1.5,r53Mode:'goo'},'命中叠加5秒毒素，每层每秒6伤害，最多5层。')
+]);
+export const PVZ2_IDS=Object.freeze(PVZ2_SEEDS.map(p=>p.id));
+export const isPvz2=id=>PVZ2_IDS.includes(id);
+const live=z=>z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.r31Soul;
+const ground=z=>live(z)&&!z.airborne;
+const near=(a,b,B)=>Math.hypot((a.x-b.x)/B.cw,a.row-b.row);
+function around(s,r,c,id){let n=0;for(let rr=r-1;rr<=r+1;rr++)for(let cc=c-1;cc<=c+1;cc++)if((rr!==r||cc!==c)&&s.grid[rr]?.[cc]?.id===id&&s.grid[rr][cc].hp>0)n++;return n;}
+export function pvz2Fx(s,kind,x,y,tx,ty){s.r53Fx??=[];if(s.r53Fx.length>=96)return;s.r53Fx.push({kind,x,y,tx,ty,left:.32});}
+export function prunePvz2Fx(s,dt){if(s.r53Fx)s.r53Fx=s.r53Fx.filter(f=>(f.left-=dt)>0);}
+function arc(s,from,to){pvz2Fx(s,'electric',from.x,from.y-35,to.x,to.y-35);}
+function chain(s,first,B,damage,max,used,hit){let prev=first;used.add(first.id);for(let i=0;i<max;i++){const target=s.zombies.filter(z=>ground(z)&&!used.has(z.id)&&near(prev,z,B)<=1.65).sort((a,b)=>near(prev,a,B)-near(prev,b,B))[0];if(!target)break;used.add(target.id);hit(target,damage);arc(s,prev,target);prev=target;}}
+export function updatePvz2Plant(s,p,spec,r,c,dt,B,api){
+ if(!isPvz2(p.id))return false;
+ const x=B.x+(c+.5)*B.cw,y=B.y+(r+.55)*B.ch;
+ p.boostLeft=Math.max(0,(p.boostLeft||0)-dt);
+ if(spec.r53Mode==='moon'){
+  const n=around(s,r,c,'shadow-pea');p.sunTimer-=dt;
+  if(p.sunTimer<=0){api.sun(x,y-45,25+25*Math.min(3,n));p.sunTimer=spec.sunInterval*(p.boostLeft>0?.7:1);p.attackFx=.3;}return true;
+ }
+ const powered=spec.r53Mode==='shadow'&&around(s,r,c,'moonflower')>0;
+ if(spec.r53Mode==='shadow')p.r53Powered=powered;
+ p.fireTimer-=dt;if(p.fireTimer>1e-8)return true;
+ const mode=spec.r53Mode,short=mode==='fire'||mode==='ice',reed=mode==='reed';
+ const targets=s.zombies.filter(z=>ground(z)&&z.x>=x+(short?-10:8)&&Math.abs(z.row-r)<=(short||reed?1:0)&&(!short||z.x<=x+2*B.cw)).sort((a,b)=>a.x-b.x);
+ if(!targets.length){p.fireTimer=0;return true;}
+ if(!short&&!reed&&s.bullets.length>=600){p.fireTimer=.05;return true;}
+ if(short){
+  for(const z of targets){api.hit(z,spec.damage);if(mode==='fire'){z.slow=0;z.frost=0;z.frostCycle=false;if(!(z.butter>0))z.frozen=0;z.burn=Math.max(z.burn||0,3);}else if(!api.immune(z)){z.slow=Math.max(z.slow||0,8);}}
+  for(let rr=Math.max(0,r-1);rr<=Math.min(B.rows-1,r+1);rr++)pvz2Fx(s,mode,x+28,y-40,x+2*B.cw,B.y+(rr+.55)*B.ch-30);
+ }else if(reed){
+  const first=targets[0];api.hit(first,spec.damage);arc(s,{x:x+10,y:y-35},first);chain(s,first,B,12,2,new Set(),api.hit);
+ }else{
+  api.shoot(powered?{...spec,damage:40,pierce:true,r53Powered:true}:spec);
+ }
+ p.attackFx=.32;p.fireTimer=spec.interval*(p.boostLeft>0?.55:1);return true;
+}
+// Use the existing projectile direct-hit path; only additional effects live here.
+export function pvz2Impact(s,b,z,B,api){
+ if(!isPvz2(b.artPlantId))return;
+ switch(b.artPlantId){
+ case 'electric-pea':{
+  const used=new Set([...(b.r53ArcIds||[]),...b.hit]);const original=new Set(used);
+  const remaining=3-(b.r53ArcIds?.length||0);
+  if(remaining>0)chain(s,z,B,12,remaining,used,api.hit);
+  b.r53ArcIds=[...(b.r53ArcIds||[]),...[...used].filter(id=>!original.has(id))].slice(0,3);break;
+ }
+ case 'shadow-pea':if(b.r53Powered&&!api.immune(z))z.slow=Math.max(z.slow||0,5);break;
+ case 'thunder-snapdragon':
+  if(!api.immune(z))z.frozen=Math.max(z.frozen||0,.5);
+  for(const other of s.zombies)if(other!==z&&ground(other)&&near(z,other,B)<=1.15){api.hit(other,20);if(!api.immune(other))other.frozen=Math.max(other.frozen||0,.5);arc(s,z,other);}pvz2Fx(s,'electric',z.x-20,z.y-55,z.x+30,z.y-25);break;
+ case 'primal-pea':
+  if(z.hp>0&&ground(z)&&!api.immune(z)&&!api.leader(z)&&(api.random||Math.random)()<.3){z.x=Math.min(B.x+B.w+100,z.x+.65*B.cw);z.biting=0;pvz2Fx(s,'stone',z.x-.65*B.cw,z.y-35,z.x,z.y-35);}break;
+ case 'goo-pea':
+  if(z.hp>0){z.r53Poison=[...(z.r53Poison||[]).filter(v=>v>0).slice(-4),5];pvz2Fx(s,'goo',z.x-10,z.y-45,z.x+18,z.y-50);}break;
+ }
+}
+export function tickPvz2Poison(z,dt,hit){if(!z.r53Poison?.length||z.hp<=0||z.charmed)return;const old=z.r53Poison;const damage=old.reduce((sum,v)=>sum+6*Math.min(dt,v),0);z.r53Poison=old.map(v=>Math.max(0,v-dt)).filter(v=>v>1e-8);if(damage>0)hit(z,damage);}
