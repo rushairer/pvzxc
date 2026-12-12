@@ -180,3 +180,82 @@ button:focus-visible,a:focus-visible{outline:3px solid #f7df8b;outline-offset:3p
 
 /* R61 local save browser: actual saved battles first, legacy archives below. */
 .local-save-summary{font-size:12px;color:#f5dfa6;line-height:1.5;text-align:center;margin:6px 0 0;overflow-wrap:anywhere}.save-section-title{font-size:15px;color:#ffe19a;margin:18px 0 9px}.save-deck{overflow-wrap:anywhere}.save-empty{padding:12px;border:1px dashed #76936c;border-radius:9px;color:#cadcbe;font-size:13px;line-height:1.6}.save-slot[data-save-id] .save-slot-info{flex:1}.save-slot[data-save-id] .save-slot-actions{flex-shrink:0;max-width:43%}@media(max-width:600px){.save-slot[data-save-id]{align-items:flex-start;flex-direction:column}.save-slot[data-save-id] .save-slot-actions{max-width:100%;justify-content:flex-start}}
+
+/* R63: one landscape layout for actual orientation and an explicit rotated
+   portrait fallback. The stage, not a guessed toolbar height, sizes the board. */
+.battle-stage{width:100%;min-width:0}
+.landscape-toggle{min-height:32px;white-space:nowrap;color:#ffefbf;background:#355c40;border:1px solid #91ac76;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:850}
+.landscape-toggle:disabled{opacity:.8;cursor:default}
+.landscape-toggle[hidden]{display:none!important}
+@media (any-pointer:coarse), (pointer:coarse), (max-width:820px), (max-height:650px){
+ .site-head{position:relative;z-index:30;gap:4px}
+ .header-right{gap:5px}
+ .header-right .plain-button{font-size:11px;padding:3px}
+ .wordmark{gap:4px;font-size:clamp(11px,3.7vw,15px);white-space:nowrap}
+ .header-right .plain-button span{display:none}
+ .landscape-toggle{min-height:30px;padding:4px 8px}
+ .overlay.is-visible{top:calc(env(safe-area-inset-top) + 40px)}
+ .classic-reward:not([hidden]){position:fixed;inset:calc(env(safe-area-inset-top) + 40px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);z-index:14}
+ .classic-reward>div{touch-action:pan-y;overscroll-behavior:contain}
+ .battle-stage{flex:0 0 auto}
+}
+html.pvz-landscape,html.pvz-landscape body{margin:0;overflow:hidden;overscroll-behavior:none}
+.app-shell.landscape-layout{
+ --safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);
+ position:fixed;inset:auto;left:0;top:0;width:var(--pvz-layout-width,100vw);height:var(--pvz-layout-height,100dvh);max-width:none;max-height:none;margin:0;
+ padding:max(3px,var(--safe-top)) max(5px,var(--safe-right)) max(3px,var(--safe-bottom)) max(5px,var(--safe-left));
+ display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none
+}
+.app-shell.landscape-rotated{
+ --safe-top:env(safe-area-inset-right,0px);--safe-right:env(safe-area-inset-bottom,0px);--safe-bottom:env(safe-area-inset-left,0px);--safe-left:env(safe-area-inset-top,0px);
+ left:var(--pvz-viewport-width);transform-origin:0 0;transform:rotate(90deg)
+}
+.landscape-layout .site-head{position:relative;z-index:30;height:30px;flex:0 0 30px;margin:0 0 3px;gap:6px}
+.landscape-layout .wordmark{font-size:15px;gap:5px}
+.landscape-layout .mark-icon{width:25px;height:25px;font-size:17px}
+.landscape-layout .wordmark em,.landscape-layout .version,.landscape-layout .site-footer,.landscape-layout .play-instruction,.landscape-layout .rotate-tip{display:none}
+.landscape-layout .header-right{gap:6px}
+.landscape-layout main{display:grid;grid-template-columns:minmax(0,1fr) 88px;grid-template-rows:minmax(0,1fr) 14px;gap:3px 6px;flex:1 1 0;min-height:0;min-width:0;align-items:center;justify-content:stretch;width:100%}
+.landscape-layout .battle-stage{grid-column:1;grid-row:1;display:grid;place-items:center;container-type:size;width:100%;height:100%;min-height:0;min-width:0}
+.landscape-layout .game-frame{width:min(100%,calc((var(--pvz-layout-height) - 60px - var(--safe-top) - var(--safe-bottom))*1.75609756));width:min(100%,calc(100cqh * 1.75609756));max-width:100%;height:auto;aspect-ratio:1440/820;overflow:visible;border:0;border-radius:6px;margin:0;box-shadow:0 0 0 1px #66834b}
+.landscape-layout .game-frame canvas{display:block;width:100%;height:100%;aspect-ratio:1440/820;touch-action:none;border-radius:6px}
+.landscape-layout .below-game{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:stretch;justify-content:center;width:100%;height:100%;margin:0;gap:0;min-height:0}
+.landscape-layout .game-tools{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:center;gap:5px;width:100%;min-width:0;margin:0}
+.landscape-layout .game-tools .tool-button{min-height:33px;padding:4px 2px;font-size:12px}
+.landscape-layout .fusion-layer{display:flex;flex-direction:column;align-items:stretch;gap:3px;font-size:11px}
+.landscape-layout .fusion-layer select{width:100%;min-height:28px;padding:3px;font-size:12px}
+.landscape-layout .under-note{grid-column:1/-1;grid-row:2;display:block;margin:0;width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;line-height:14px;font-size:10px}
+.landscape-layout .under-note>span:not(#saveIndicator){display:none}
+.landscape-layout .overlay.is-visible,.landscape-layout .classic-reward:not([hidden]){
+ position:fixed;inset:calc(max(3px,var(--safe-top)) + 33px) max(5px,var(--safe-right)) max(3px,var(--safe-bottom)) max(5px,var(--safe-left));padding:5px
+}
+.landscape-layout .overlay{z-index:10}.landscape-layout .classic-reward{z-index:10}.landscape-layout .save-overlay{z-index:11}.landscape-layout .guide-overlay{z-index:12}.landscape-layout .deck-overlay{z-index:13}
+.landscape-layout #mainOverlay{flex-direction:row;gap:0;padding:5px}
+.landscape-layout .menu-scene{flex:0 1 29%;width:auto;max-width:32%;max-height:none;height:100%;border:2px solid #9db475;border-right:0;border-radius:12px 0 0 12px}
+.landscape-layout #mainOverlay .menu-card{height:100%;max-height:100%;min-height:0;min-width:0;flex:1 1 71%;width:auto;max-width:760px;border-radius:0 12px 12px 0;padding:6px 10px}
+.landscape-layout #mainOverlay .menu-kicker,.landscape-layout .menu-tip,.landscape-layout .menu-flower{display:none}
+.landscape-layout #mainOverlay h1{font-size:20px;margin:2px 0 4px}
+.landscape-layout #mainOverlay .menu-card p{font-size:11px;line-height:1.25;margin:0 0 5px}
+.landscape-layout #mainOverlay .mode-picker{margin:0 0 5px}
+.landscape-layout #mainOverlay .mode-picker .campaign-choice{min-height:34px;font-size:13px;padding:4px 7px}
+.landscape-layout #mainOverlay .mode-grid .action-button{min-height:33px;padding:4px 5px}
+.landscape-layout .menu-dock{margin-top:4px;padding-top:4px}
+.landscape-layout .menu-dock .action-button{min-height:30px;padding:4px;font-size:12px}
+.landscape-layout .local-save-summary{margin-top:2px;font-size:10px;line-height:1.2}
+.landscape-layout .deck-card,.landscape-layout .guide-card,.landscape-layout .save-card{max-height:100%;min-height:0;padding:8px 12px;max-width:100%}
+.landscape-layout .deck-card{height:100%;width:min(1100px,100%)}
+.landscape-layout .deck-card h2,.landscape-layout .guide-head h2{font-size:16px;margin:0 0 5px}
+.landscape-layout .deck-card .menu-kicker,.landscape-layout .deck-hint{display:none}
+.landscape-layout .close-button{width:30px;height:30px;flex:none;font-size:22px}
+.landscape-layout .deck-selected{gap:3px;margin:3px 0 5px}
+.landscape-layout .chosen-card{min-height:30px;padding:2px 3px;gap:1px}
+.landscape-layout .chosen-name,.landscape-layout .chosen-price{font-size:10px}
+.landscape-layout .deck-controls{gap:4px;margin:2px 0 5px;flex-wrap:nowrap}
+.landscape-layout .deck-controls input,.landscape-layout .deck-controls select{padding:5px;min-width:0;font-size:12px}
+.landscape-layout .deck-controls select{width:110px}
+.landscape-layout .deck-controls button{min-width:0;padding:5px 8px;white-space:nowrap}
+.landscape-layout .deck-library{flex:1 1 0;min-height:0;overflow-y:auto;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.landscape-layout .library-card{min-height:58px;padding:6px;row-gap:3px}
+.landscape-layout .library-card strong,.landscape-layout .library-price{font-size:11px}
+.landscape-layout .classic-reward>div{max-height:100%;overflow:auto;padding:10px 14px}
+.landscape-rotated .menu-card,.landscape-rotated .menu-actions,.landscape-rotated .deck-library,.landscape-rotated .guide-card,.landscape-rotated .save-card,.landscape-rotated .classic-reward>div{touch-action:none}

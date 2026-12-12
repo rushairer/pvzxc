@@ -9,12 +9,14 @@ import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant,activateCherrySplit} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js?v=r57';
-import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r52';
+import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r63';
+import {installLandscapeLayout,canvasPoint} from './landscape.js';
 import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure,saveTravel,loadTravel,listCampaignSaves,exportCampaignSave} from './save.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
-installTouchScrollGuard(document);
+let landscapeLayout=null;
+installTouchScrollGuard(document,()=>landscapeLayout?.rotation||0);
 const LOGICAL_WIDTH=1440,LOGICAL_HEIGHT=820;
 function configureResolution(){
  const dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1));
@@ -377,7 +379,7 @@ $('recipeSearch').addEventListener('input',()=>{
 });
 function point(ev){
  const rect=canvas.getBoundingClientRect();
- return {x:(ev.clientX-rect.left)*LOGICAL_WIDTH/rect.width,y:(ev.clientY-rect.top)*LOGICAL_HEIGHT/rect.height};
+ return canvasPoint(rect,ev.clientX,ev.clientY,landscapeLayout?.rotation||0);
 }
 function boardCell(x,y){
  const B=boardFor(game),col=Math.floor((x-B.x)/B.cw),row=Math.floor((y-B.y)/B.ch);
@@ -515,7 +517,6 @@ canvas.addEventListener('gesturechange',prevent,{passive:false});
 canvas.addEventListener('pointerleave',()=>{if(game&&!drag)game.hover=null;});
 canvas.addEventListener('contextmenu',ev=>{ev.preventDefault();cancelDrag();if(game)cancelTool(game);});
 window.addEventListener('blur',cancelDrag);
-window.addEventListener('orientationchange',cancelDrag);
 document.addEventListener('keydown',ev=>{
  if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){
   ev.preventDefault();if(game)writeSave('slot1');else openSave();return;
@@ -554,6 +555,7 @@ function frame(now){
  }
  requestAnimationFrame(frame);
 }
+landscapeLayout=installLandscapeLayout(window,document,$('appShell'),$('landscapeToggle'),()=>{cancelDrag();configureResolution();});
 menu();
 if(new URLSearchParams(window.location?.search||'').get('saves')==='1')openSave();
 requestAnimationFrame(frame);

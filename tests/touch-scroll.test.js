@@ -56,7 +56,7 @@ test('actual stylesheet locks mobile root and retains independently scrollable d
  assert.ok(css.includes('body{position:fixed;inset:0;min-height:0}'));
  assert.ok(css.includes('.menu-card,.guide-card,.save-card,.deck-library{overscroll-behavior:none;touch-action:pan-y'));
  assert.ok(css.includes('height:100svh'));
- assert.ok(main.includes('installTouchScrollGuard(document);'));
+ assert.ok(main.includes('installTouchScrollGuard(document,()=>landscapeLayout?.rotation||0);'));
 });
 
 test('the actual entrypoint claims native canvas gestures at touchstart, not after pointer cancellation',()=>{
