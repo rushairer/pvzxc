@@ -30,6 +30,8 @@ jobs:
           node-version: '22'
       - name: Test game model
         run: npm test
+      - name: Version all local web modules
+        run: node scripts/version-pages.mjs "$GITHUB_SHA"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site

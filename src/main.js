@@ -28,7 +28,8 @@ const overlay=$('mainOverlay'),guide=$('guideOverlay'),saveOverlay=$('saveOverla
 const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeAction');
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
 let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
-let layerMode='auto',travelSelection=null;
+let layerMode='auto',travelSelection=null,featuredStart=false;
+const FEATURED_CHERRY='xc-final-cherry-gatling';
 let campaignMode=new URLSearchParams(window.location?.search||'').get('mode')==='travel'?'travel':'adventure';
 function tone(freq=440,duration=.08){
  try{
@@ -232,25 +233,32 @@ function renderLibrary(){
  }
  syncLibrarySelection();
 }
-function openDeck(level=null){
+function openDeck(level=null,focusId=null){
  if(level?.id)campaignMode='travel';
- travelSelection=level?.id?level:null;$('deckTitle').textContent=travelSelection?travelTitle(travelSelection)+' · 选择植物':'为本次无尽存档选择10张植物';
+ travelSelection=level?.id?level:null;featuredStart=!!(travelSelection&&focusId);$('deckTitle').textContent=travelSelection?travelTitle(travelSelection)+' · 选择植物':'为本次无尽存档选择10张植物';
  $('deckHint').textContent=travelSelection?'二代植物、九种旅行亚种和新刺原创樱桃系列均可直接选卡。必带卡已锁定，最多10张。':'旧无尽模式：每局选择10张植物。';
- deckChoice=travelSelection?[...travelSelection.deckIds]:[];scene='selecting';deckOverlay.classList.add('is-visible');
+ deckChoice=travelSelection?[...travelSelection.deckIds]:[];
+ if(featuredStart&&travelCardPool(travelSelection,readTravelProgress()).includes(focusId)&&!deckChoice.includes(focusId)){
+  if(deckChoice.length>=DECK_SIZE){const i=deckChoice.findLastIndex(id=>!travelSelection.required.includes(id));if(i>=0)deckChoice.splice(i,1);}
+  if(deckChoice.length<DECK_SIZE)deckChoice.push(focusId);
+ }
+ scene='selecting';deckOverlay.classList.add('is-visible');
  deckOverlay.setAttribute('aria-hidden','false');
- $('deckSearch').value='';$('deckCategory').value='all';
+ $('deckSearch').value=featuredStart?(getPlant(focusId)?.name||''):'';$('deckCategory').value='all';
+ if(featuredStart)$('deckHint').textContent='已为本次新战场预选终极樱桃机枪射手。清空搜索可选其他植物；确认开战前不修改原存档。';
  renderChosen();renderLibrary();overlay.classList.remove('is-visible');
 }
 function closeDeck(){
  deckOverlay.classList.remove('is-visible');deckOverlay.setAttribute('aria-hidden','true');
 }
+$('featuredCherry').addEventListener('click',()=>openDeck(TRAVEL_MENU_LEVELS[0],FEATURED_CHERRY));
 $('closeDeck').addEventListener('click',()=>{closeDeck();if(scene==='selecting')menu();});
 $('deckSearch').addEventListener('input',renderLibrary);
 $('deckCategory').addEventListener('change',renderLibrary);
 $('deckCategory').addEventListener('input',renderLibrary);
 $('deckDefault').addEventListener('click',()=>{deckChoice=travelSelection?[...travelSelection.deckIds]:DEFAULT_DECK.slice();renderChosen();syncLibrarySelection();});
 $('deckConfirm').addEventListener('click',()=>{
- if(travelSelection){try{const s=newTravel(travelSelection.id,deckChoice,readTravelProgress());travelSelection=null;start(s);}catch(e){notify(e.message);}return;}
+ if(travelSelection){try{if(featuredStart&&loadTravel(undefined,travelSelection.id)?.phase==='playing'&&!window.confirm('本关已有存档，确认以新卡组重新开始？'))return;const s=newTravel(travelSelection.id,deckChoice,readTravelProgress());travelSelection=null;featuredStart=false;start(s);}catch(e){notify(e.message);}return;}
  // No legacy endless start path.
 });
 function slotName(slot){return slot==='auto'?'自动存档':'手动存档 '+slot.replace('slot','');}
@@ -506,4 +514,6 @@ function frame(now){
  }
  requestAnimationFrame(frame);
 }
-menu();requestAnimationFrame(frame);
+menu();
+if(new URLSearchParams(window.location?.search||'').get('plant')===FEATURED_CHERRY)openDeck(TRAVEL_MENU_LEVELS[0],FEATURED_CHERRY);
+requestAnimationFrame(frame);

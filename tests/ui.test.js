@@ -140,6 +140,12 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(state.deckIds.length,6);
   assert.equal(state.grid[1][1].id,'sun');
   assert.equal(state.gloveCooldown.plant,0);
+  // R58: existing saves remain untouched until the user confirms a new battle.
+  el('toMenu').fire('click');const previous=store.get('pvzxc.travel.battle.v1');
+  el('featuredCherry').fire('click');assert.equal(el('deckOverlay').classList.contains('is-visible'),true);
+  assert.equal(el('deckSearch').value,'终极樱桃机枪射手');const featured=el('deckLibrary').children.find(x=>x.dataset.plantId==='xc-final-cherry-gatling');assert.ok(featured);assert.equal(featured.attributes['aria-pressed'],'true');assert.equal(store.get('pvzxc.travel.battle.v1'),previous);
+  window.confirm=()=>false;el('deckConfirm').fire('click');assert.equal(store.get('pvzxc.travel.battle.v1'),previous);assert.equal(el('deckOverlay').classList.contains('is-visible'),true);
+  window.confirm=()=>true;el('deckConfirm').fire('click');el('quickSave').fire('click');assert.ok(JSON.parse(store.get('pvzxc.travel.battle.v1')).state.deckIds.includes('xc-final-cherry-gatling'));
  }finally{
   for(const key of ['document','window','localStorage','requestAnimationFrame'])delete globalThis[key];
  }
