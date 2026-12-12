@@ -41,6 +41,18 @@ try{
  assert.equal((await saved())?.state.grid[0][0]?.id,'sun','rotated touch plants in actual target cell');
  await viewport(844,390);await until(()=>evaluate(cls('landscape-layout')+'&&!'+cls('landscape-rotated')),'native landscape');await sleep(100);checkLayout(await bounds());
  await drag(345,20,240,258);await click('quickSave');assert.equal((await saved()).state.grid[0][0].id,'solar-pea','native landscape touch preserves and fuses original plant');
+ // R66: one slot cycles without changing the ordinary card roster; touch drag
+ // on the real canvas buys the selected plant at twice its catalog price.
+ const pre=(await saved()).state;
+ await drag(108,110,108,110);await click('quickSave');assert.equal((await saved()).state.specialSeed,'lilypad','tap changes the special slot');
+ await drag(108,110,108,110);await click('quickSave');assert.equal((await saved()).state.specialSeed,'umbrella');
+ await drag(108,110,360,258);await click('quickSave');const after=(await saved()).state;
+ assert.equal(after.grid[0][1]?.id,'umbrella','special slot touch drag places the chosen seed');
+ assert.equal(after.sun,pre.sun-200,'special slot charges twice the umbrella price');
+ assert.ok(after.specialCooldown>0);assert.deepEqual(after.deckIds,pre.deckIds,'special slot does not occupy the normal deck');
+ await drag(108,110,108,110);await click('quickSave');assert.equal((await saved()).state.specialSeed,'blover');assert.ok((await saved()).state.specialCooldown>0,'switching retains the cooldown');
+ console.log('R66 real Chromium: auxiliary card cycle, paid placement, independent deck and cooldown passed');
+
  await click('toMenu');await click('campaignTravel');await click('travelAction');
  const deck=await evaluate("(()=>{const l=document.getElementById('deckLibrary'),r=l.getBoundingClientRect();return {rect:r.toJSON(),scroll:l.scrollHeight,client:l.clientHeight,visible:document.getElementById('deckOverlay').classList.contains('is-visible')};})()");
  assert.ok(deck.visible&&deck.client>30&&deck.scroll>deck.client,'scrollable landscape deck');contained(deck.rect,844,390,'deck list');
