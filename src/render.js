@@ -1,4 +1,4 @@
-import {getPlant,costFor} from './model.js';
+import {costFor} from './model.js';
 import {drawR55Plant,drawR55Round} from './r55-art.js?v=r55';
 import {isR55Art} from './r55-subtypes.js';
 import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r54';
@@ -610,7 +610,7 @@ function status(c,s){
  }
  if(s?.paused){
   rect(c,0,157,1440,596,'#0716079c');
-  text(c,'游戏暂停',720,427,62,'#fff2c5','900','center');
+  text(c,'游戏暂停',720,429,62,'#fff2c5','900','center');
   text(c,'空格或右上角继续',720,488,22,'#e2efc7','700','center');
  }
 }

@@ -41,7 +41,7 @@ function muzzle(c,z,gun,ultimate,emperor,all=false,mode='pink'){if(!gun){oval(c,
 function redSpike(c,x,y,a,l,w,p=P.red){c.save();c.translate(x,y);c.rotate(a);shape(c,q=>{q.moveTo(0,-w*.62);q.lineTo(l*.3,-w*.52);q.lineTo(l,0);q.lineTo(l*.3,w*.52);q.lineTo(0,w*.62);},grad(c,l*.25,-w*.22,l,p),p[3],2.4);line(c,2,-1,l*.9,0,p[0],1.5);c.restore();}
 // Full outward crown, behind the fruit so face and muzzle remain legible.
 function endCrown(c){for(let i=0;i<14;i++){const a=Math.PI*2*i/14,rx=35,ry=29,x=Math.cos(a)*rx,y=Math.sin(a)*ry-3;redSpike(c,x,y,a,17+(i%3)*5,7+(i%2)*2,P.red);}}
-function finalSpikes(c){redSpike(c,-21,-25,-2.75,36,15,P.red);redSpike(c,-22,-29,-1.95,38,13,P.red);redSpike(c,-12,-30,-1.4,34,14,P.red);}
+function finalSpikes(c){c.save();c.translate(-8,-24);redSpike(c,-21,-25,-2.75,36,15,P.red);redSpike(c,-22,-29,-1.95,38,13,P.red);redSpike(c,-12,-30,-1.4,34,14,P.red);c.restore();}
 function shooterHead(c,z,mode,gun=false,ultimate=false,emperor=false,redLeaves=false,spikes=false,hatLeaves=false,redHelmet=false,detailId=''){const ash=mode==='ash',fire=mode==='fire',pal=ash?['#c2b899','#827569','#4d433a','#302b25']:fire?P.fire:mode==='ripe'?P.red:mode==='green'?P.leaf:P.pink;const back=redLeaves?P.red:ash?P.brown:fire?P.fire:P.deep;
  if(detailId==='xc-end-cherry')endCrown(c);
  if(detailId==='xc-end-cherry-gatling')finalSpikes(c);
