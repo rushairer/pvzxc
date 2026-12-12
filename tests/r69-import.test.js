@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {newAdventure,newTravel} from '../src/engine.js';
 import {makeSnapshot,loadTravel,loadAdventure} from '../src/save.js';
 import {travelSaveKey,adventureSaveKey} from '../src/levels.js';
-import {makeBackupZip,readBackupFile,inspectBackup,applyBackup,verifyBackupRestored} from '../src/save-backup.js';
+import {makeBackupZip,readBackupFile,inspectBackup,planBackupRecovery,applyBackup,verifyBackupRestored} from '../src/save-backup.js';
 function store(items=[]){const m=new Map(items);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k),m};}
 function file(bytes,name){return {name,size:bytes.byteLength,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};}
 const json=(v)=>new TextEncoder().encode(JSON.stringify(v));
@@ -23,3 +23,13 @@ test('R69 supports extracted backup manifest and old per-battle JSON without inv
  const db=store();assert.equal(inspectBackup(manifest.entries,db).battles[0].sun,875);applyBackup(manifest.entries,db,{overwrite:true});assert.equal(loadAdventure(db,s.levelId).sun,875);assert.equal(db.getItem('pvzxc.adventure.progress.v1'),null);
 });
 test('R69 broken known battle, wrong slot and bad progress are detected before writes',()=>{const key=travelSaveKey('classic-survival'),s=newTravel('travel-1'),db=store();const r=inspectBackup([{key,value:JSON.stringify(makeSnapshot(s))},{key:'pvzxc.travel.progress.v1',value:'broken'}],db);assert.equal(r.invalid.length,2);assert.equal(db.m.size,0);assert.throws(()=>verifyBackupRestored([{key,value:'x'}],db,{overwrite:true}));});
+
+test('R70 independent valid entries recover despite malformed legacy or progress records',()=>{
+ const s=newAdventure('adventure-4');s.sun=4321;const key=adventureSaveKey(s.levelId),raw=JSON.stringify(makeSnapshot(s)),legacy='pvzxc.endless.v1.slot1',progress='pvzxc.travel.progress.v1';
+ const db=store([[legacy,'existing'],[progress,'{}']]);const before=[...db.m];
+ const plan=planBackupRecovery([{key,value:raw},{key:legacy,value:'broken'},{key:progress,value:'broken'}],db);
+ assert.deepEqual([...db.m],before);assert.deepEqual(plan.entries,[{key,value:raw}]);assert.equal(plan.excluded.length,2);
+ applyBackup(plan.entries,db,{overwrite:true});
+ assert.equal(loadAdventure(db,s.levelId).sun,4321);assert.equal(db.getItem(legacy),'existing');assert.equal(db.getItem(progress),'{}');
+ assert.throws(()=>planBackupRecovery([{key:legacy,value:'broken'}],db),/没有可恢复/);
+});

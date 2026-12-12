@@ -116,17 +116,24 @@ export function inspectBackup(entries,storage=globalThis.localStorage){
  const map=new Map(entries.map(e=>[e.key,e.value])),staging={getItem:k=>map.get(k)??null};
  const battles=listCampaignSaves(staging),legacy=listSaves(staging).filter(s=>map.has(SAVE_PREFIX+s.slot));
  const conflicts=backupConflicts(entries,storage);
- const invalid=battles.filter(s=>s.invalid).map(s=>s.label+'：'+s.error);
+ const invalid=battles.filter(s=>s.invalid).map(s=>s.label+'：'+s.error),invalidKeys=new Set(battles.filter(s=>s.invalid).map(s=>s.key));
  for(const l of legacy){
   try{if(restoreSnapshot(JSON.parse(map.get(SAVE_PREFIX+l.slot))).mode!=='endless')throw Error('战场模式错误');}
-  catch(e){invalid.push('历史无尽 '+l.slot+'：'+e.message);}
+  catch(e){invalidKeys.add(SAVE_PREFIX+l.slot);invalid.push('历史无尽 '+l.slot+'：'+e.message);}
  }
  for(const [key,value] of map){
   if(!knownKeys.includes(key))continue;
-  if(key.endsWith('.progress.v1')){try{const p=JSON.parse(value);if(!p||typeof p!=='object'||Array.isArray(p))throw Error('进度格式错误');}catch{invalid.push(key+'：进度数据损坏');}}
-  if(key==='pvzxc.settings.autoSun.v1'&&!['on','off'].includes(value))invalid.push('自动收光设置不合法');
+  if(key.endsWith('.progress.v1')){try{const p=JSON.parse(value);if(!p||typeof p!=='object'||Array.isArray(p))throw Error('进度格式错误');}catch{invalidKeys.add(key);invalid.push(key+'：进度数据损坏');}}
+  if(key==='pvzxc.settings.autoSun.v1'&&!['on','off'].includes(value)){invalidKeys.add(key);invalid.push('自动收光设置不合法');}
  }
- return {battles,legacy,conflicts,invalid,entries:entries.length,progressCount:entries.filter(e=>e.key.endsWith('.progress.v1')).length};
+ return {battles,legacy,conflicts,invalid,invalidKeys:[...invalidKeys],entries:entries.length,progressCount:entries.filter(e=>e.key.endsWith('.progress.v1')).length};
+}
+// R70: a damaged historical slot must not prevent recovery of independent valid saves.
+export function planBackupRecovery(entries,storage=globalThis.localStorage){
+ const report=inspectBackup(entries,storage),excluded=new Set(report.invalidKeys);
+ const recoverable=entries.filter(e=>!excluded.has(e.key));
+ if(!recoverable.length)throw Error(report.invalid.length?'备份没有可恢复的有效数据：'+report.invalid.slice(0,3).join('；'):'这个备份没有游戏数据');
+ return {entries:recoverable,report:inspectBackup(recoverable,storage),excluded:report.invalid};
 }
 export function verifyBackupRestored(entries,storage=globalThis.localStorage,{overwrite=false}={}){
  const mismatched=entries.filter(e=>storage.getItem(e.key)!==e.value);

@@ -170,6 +170,34 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(store.get('pvzxc.travel.battle.v1'),savedBeforeNew);
   el('closeDeck').fire('click');assert.equal(store.get('pvzxc.travel.battle.v1'),savedBeforeNew);
 
+  // R70: import a ZIP with a valid high-level battle and corrupt archived slot.
+  const {newAdventure}=await import('../src/engine.js');
+  const {makeSnapshot}=await import('../src/save.js');
+  const {makeBackupZip}=await import('../src/save-backup.js');
+  const {adventureSaveKey}=await import('../src/levels.js');
+  const imported=newAdventure('adventure-4');imported.sun=4321;
+  const importedKey=adventureSaveKey(imported.levelId),importedRaw=JSON.stringify(makeSnapshot(imported,1234567));
+  const archiveKey='pvzxc.endless.v1.slot1',priorArchive=store.get(archiveKey);
+  store.delete('pvzxc.adventure.progress.v1');
+  el('toMenu').fire('click');el('loadAction').fire('click');
+  const zip=makeBackupZip([{key:importedKey,value:importedRaw},{key:archiveKey,value:'broken'}]);
+  el('zipFile').files=[{name:'mixed.zip',size:zip.byteLength,arrayBuffer:async()=>zip.buffer.slice(zip.byteOffset,zip.byteOffset+zip.byteLength)}];
+  const beforeImport=store.get(importedKey);
+  await el('zipFile').fire('change');
+  assert.equal(el('zipPreview').hidden,false);
+  assert.ok(el('confirmZipRestore').textContent.includes('跳过损坏项'));
+  assert.equal(store.get(importedKey),beforeImport);
+  el('confirmZipRestore').fire('click');
+  assert.equal(store.get(importedKey),importedRaw);
+  assert.equal(store.get(archiveKey),priorArchive);
+  assert.ok(el('zipStatus').textContent.includes('已跳过 1 项损坏数据'));
+  assert.equal(el('levelFour').disabled,true);
+  assert.equal(el('resumeFour').disabled,false);
+  assert.equal(store.has('pvzxc.adventure.progress.v1'),false);
+  el('closeSave').fire('click');el('campaignAdventure').fire('click');el('resumeFour').fire('click');
+  assert.equal(el('mainOverlay').classList.contains('is-visible'),false);
+  el('quickSave').fire('click');assert.equal(JSON.parse(store.get(importedKey)).state.sun,4321);
+
  }finally{
   for(const key of ['document','window','localStorage','requestAnimationFrame'])delete globalThis[key];
  }

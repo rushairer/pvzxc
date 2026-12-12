@@ -12,7 +12,7 @@ import {drawScene} from './render.js?v=r57';
 import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r63';
 import {installLandscapeLayout,canvasPoint} from './landscape.js';
 import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure,saveTravel,loadTravel,listCampaignSaves,exportCampaignSave} from './save.js';
-import {collectBackupEntries,makeBackupZip,readBackupFile,inspectBackup,applyBackup,verifyBackupRestored} from './save-backup.js';
+import {collectBackupEntries,makeBackupZip,readBackupFile,inspectBackup,planBackupRecovery,applyBackup,verifyBackupRestored} from './save-backup.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
@@ -80,11 +80,11 @@ function refreshLevelControls(visible=true){
   const allowed=canStartAdventure(level.id,progress);
   button.disabled=!allowed;
   button.textContent=allowed?'▶ '+level.name:'第'+level.number+'关 · 未解锁';
-  try{resume.disabled=!allowed||loadAdventure(undefined,level.id)?.phase!=='playing';}catch{resume.disabled=true;}
+  try{resume.disabled=loadAdventure(undefined,level.id)?.phase!=='playing';}catch{resume.disabled=true;}
  }
 }
 const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive'],['travelSix','travelResumeSix'],['travelSeven','travelResumeSeven'],['travelEight','travelResumeEight'],['travelNine','travelResumeNine'],['travelTen','travelResumeTen'],['travelEleven','travelResumeEleven'],['travelTwelve','travelResumeTwelve'],['travelThirteen','travelResumeThirteen'],['travelFourteen','travelResumeFourteen'],['travelFifteen','travelResumeFifteen'],...Array.from({length:TRAVEL_LEVELS.length-15},(_,i)=>['travel'+(i+16),'travelResume'+(i+16)])];
-function refreshTravelControls(visible=true){const p=readTravelProgress();for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_MENU_LEVELS[i],allowed=canStartTravel(l.id,p);$(a).hidden=$(b).hidden=!visible;$(a).disabled=!allowed;const d=travelDisplay(l.id);$(a).textContent=(p.trophies.includes(l.id)?'🏆 ':'▶ ')+d.number+'. '+d.name;$(b).textContent='继续 '+d.number+'. '+d.name;try{$(b).disabled=!allowed||loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}}
+function refreshTravelControls(visible=true){const p=readTravelProgress();for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_MENU_LEVELS[i],allowed=canStartTravel(l.id,p);$(a).hidden=$(b).hidden=!visible;$(a).disabled=!allowed;const d=travelDisplay(l.id);$(a).textContent=(p.trophies.includes(l.id)?'🏆 ':'▶ ')+d.number+'. '+d.name;$(b).textContent='继续 '+d.number+'. '+d.name;try{$(b).disabled=loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}}
 
 // A persistent mode switch, independent of the scrollable level list.
 function selectCampaign(mode){
@@ -352,10 +352,8 @@ function refreshZipControls(){
 function clearZipPreview(){pendingBackup=null;$('zipPreview').hidden=true;$('zipPreviewRows').replaceChildren();refreshZipControls();}
 function clearZipResult(){restoredRows=[];$('zipResult').hidden=true;$('zipContinueRows').replaceChildren();}
 function showBackupPreview(data,fileName){
- const report=inspectBackup(data.entries);
- if(report.invalid.length)throw Error('备份内有无法读取的数据：'+report.invalid.slice(0,3).join('；')+'。原存档未修改。');
- if(!data.entries.length)throw Error('这个备份没有游戏数据');
- pendingBackup={data,fileName};
+ const plan=planBackupRecovery(data.entries),report=plan.report;
+ pendingBackup={data:{...data,entries:plan.entries},fileName,excluded:plan.excluded};
  const rows=$('zipPreviewRows');rows.replaceChildren();
  $('zipPreviewTitle').textContent=fileName+' · '+new Date(data.exportedAt).toLocaleString('zh-CN');
  $('zipPreviewMeta').textContent=report.battles.length+' 个战场 · '+report.legacy.length+' 个历史槽位 · '+report.progressCount+' 项进度 · '+report.conflicts.length+' 项同名冲突';
@@ -365,8 +363,10 @@ function showBackupPreview(data,fileName){
   rows.append(line);
  }
  if(!report.battles.length){const p=document.createElement('p');p.textContent='此文件没有可见的冒险或旅行战场，可能只包含进度、设置或历史无尽数据。';rows.append(p);}
+ if(plan.excluded.length){const warning=document.createElement('p');warning.textContent='注意：'+plan.excluded.length+' 项无法读取，将跳过且不会覆盖本机对应存档：'+plan.excluded.join('；')+'。请保留原 ZIP。';rows.append(warning);}
+ $('confirmZipRestore').textContent=plan.excluded.length?'恢复有效存档（跳过损坏项）':'恢复此备份';
  $('zipImportPolicy').value='replace';$('zipPreview').hidden=false;refreshZipControls();
- zipStatus('文件已读取，尚未修改存档。请核对备份内容后点击恢复此备份。');
+ zipStatus('文件已读取，尚未修改存档。请核对备份内容后点击恢复。');
 }
 function setUndoZip(entries){
  if(!entries.length)return;
@@ -407,7 +407,7 @@ $('zipFile').addEventListener('change',async()=>{
 $('cancelZipRestore').addEventListener('click',()=>{clearZipPreview();zipStatus('已取消，现有存档未修改。');});
 $('confirmZipRestore').addEventListener('click',()=>{
  if(importingZip||!pendingBackup||!saveOverlay.classList.contains('is-visible'))return;
- const {data}=pendingBackup,overwrite=$('zipImportPolicy').value!=='keep';
+ const {data,excluded=[]}=pendingBackup,overwrite=$('zipImportPolicy').value!=='keep';
  importingZip=true;refreshZipControls();
  try{
   const report=inspectBackup(data.entries);
@@ -431,7 +431,7 @@ $('confirmZipRestore').addEventListener('click',()=>{
   }
   $('zipResult').hidden=false;$('zipResultText').textContent=restoredRows.length?'已恢复的战场：点击下方按钮直接继续，无需重新开始。':'此备份没有可继续的战场；已恢复的数据请在存档列表和关卡进度中查看。';
   clearZipPreview();
-  zipStatus('恢复完成：新增 '+result.added+' 项，覆盖 '+result.replaced+' 项，保留 '+result.skipped+' 项。已核对 '+verified.matched+'/'+data.entries.length+' 项与备份完全一致。'+(result.skipped?'保留的冲突项未恢复。':'')+(previous.length?' 可下载恢复前备份。':''));
+  zipStatus('恢复完成：新增 '+result.added+' 项，覆盖 '+result.replaced+' 项，保留 '+result.skipped+' 项。已核对 '+verified.matched+'/'+data.entries.length+' 项与备份完全一致。'+(result.skipped?'保留的冲突项未恢复。':'')+(excluded.length?' 已跳过 '+excluded.length+' 项损坏数据，原备份文件未修改。':'')+(previous.length?' 可下载恢复前备份。':''));
  }catch(e){zipStatus('恢复失败：'+e.message+'；如已保存当前战场，其内容仍保留在恢复前备份中。');}
  finally{importingZip=false;refreshZipControls();}
 });
@@ -458,11 +458,11 @@ function startLevel(id){
  start(newAdventure(id,$('xcOriginalCard').checked===true));
 }
 primary.addEventListener('click',()=>startLevel(ADVENTURE_ONE.id));
-for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_MENU_LEVELS[i];$(a).addEventListener('click',()=>{if(!canStartTravel(l.id,readTravelProgress()))return;try{if(loadTravel(undefined,l.id)?.phase==='playing'&&!window.confirm('本关已有存档，确定重新开始？'))return;}catch{notify('本关存档无法读取，请先备份。');return;}openDeck(l);});$(b).addEventListener('click',()=>{if(!canStartTravel(l.id,readTravelProgress()))return;try{const s=loadTravel(undefined,l.id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});}
+for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_MENU_LEVELS[i];$(a).addEventListener('click',()=>{if(!canStartTravel(l.id,readTravelProgress()))return;try{if(loadTravel(undefined,l.id)?.phase==='playing'&&!window.confirm('本关已有存档，确定重新开始？'))return;}catch{notify('本关存档无法读取，请先备份。');return;}openDeck(l);});$(b).addEventListener('click',()=>{try{const s=loadTravel(undefined,l.id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});}
 for(const [i,[startId,resumeId]] of levelControls.entries()){
  const id=ADVENTURE_LEVELS[i+1].id;
  $(startId).addEventListener('click',()=>startLevel(id));
- $(resumeId).addEventListener('click',()=>{if(!canStartAdventure(id,readAdventureProgress()))return;try{const s=loadAdventure(undefined,id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
+ $(resumeId).addEventListener('click',()=>{try{const s=loadAdventure(undefined,id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
 }
  $('adventureResume').addEventListener('click',()=>{try{const s=loadAdventure();if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
 secondary.addEventListener('click',openGuide);
