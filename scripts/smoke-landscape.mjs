@@ -2,7 +2,8 @@
 // actual CDP touch events through the production game and its original save path.
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {readFile,mkdtemp,rm,readdir} from 'node:fs/promises';
+import {readBackupZip} from '../src/save-backup.js';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
 import {tmpdir} from 'node:os';
@@ -62,6 +63,27 @@ try{
  const deck=await evaluate("(()=>{const l=document.getElementById('deckLibrary'),r=l.getBoundingClientRect();return {rect:r.toJSON(),scroll:l.scrollHeight,client:l.clientHeight,visible:document.getElementById('deckOverlay').classList.contains('is-visible')};})()");
  assert.ok(deck.visible&&deck.client>30&&deck.scroll>deck.client,'scrollable landscape deck');contained(deck.rect,844,390,'deck list');
  await click('closeDeck');await click('loadAction');const save=await evaluate("document.getElementById('saveCampaignSlots').children.length");assert.ok(save>0,'original save visible in landscape');
+ // R68: download a real ZIP from the browser, then import the same file
+ // through the actual file input. Restore a missing setting, keep a conflict,
+ // then explicitly overwrite the conflict and verify exact raw battle bytes.
+ await send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:profile});
+ await click('exportAllZip');
+ const zipName=await until(async()=>(await readdir(profile)).find(n=>n.endsWith('.zip')),'ZIP download');
+ const zipPath=join(profile,zipName),zipData=readBackupZip(await readFile(zipPath));
+ const key='pvzxc.adventure.battle.v1',original=zipData.entries.find(e=>e.key===key).value;
+ assert.equal(original,await evaluate("localStorage.getItem('"+key+"')"));
+ assert.equal(JSON.parse(original).state.grid[0][1].id,'umbrella');
+ await evaluate("(()=>{const key='"+key+"',s=JSON.parse(localStorage.getItem(key));s.state.sun=987;localStorage.setItem(key,JSON.stringify(s));localStorage.removeItem('pvzxc.settings.autoSun.v1');window.confirm=()=>true;})()");
+ const doc=await send('DOM.getDocument'),input=await send('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#zipFile'});
+ await send('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[zipPath]});
+ await until(()=>evaluate("document.getElementById('zipStatus').textContent.startsWith('恢复完成')"),'import missing entries');
+ assert.equal((await saved()).state.sun,987,'default import keeps existing conflicting battle');
+ assert.equal(await evaluate("localStorage.getItem('pvzxc.settings.autoSun.v1')"),'on');
+ await evaluate("document.getElementById('zipImportPolicy').value='replace';document.getElementById('zipStatus').textContent=''");
+ await send('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[zipPath]});
+ await until(()=>evaluate("document.getElementById('zipStatus').textContent.startsWith('恢复完成')"),'explicit overwrite import');
+ assert.equal(await evaluate("localStorage.getItem('"+key+"')"),original);
+ console.log('R68 real Chromium: downloaded standard ZIP, file input restore, conflict protection and explicit byte-exact overwrite passed');
  await click('closeSave');await click('landscapeToggle');await viewport(390,844);await until(()=>evaluate('!'+cls('landscape-layout')),'return to portrait');
  console.log('R63 real Chromium: locked-portrait rotation, native landscape resize, correct touch planting/fusion, deck scrolling and save visibility passed');
 }finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
