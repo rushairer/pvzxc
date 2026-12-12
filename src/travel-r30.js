@@ -1,3 +1,4 @@
+import {r55DamageScale} from './r55-subtypes.js';
 import {r35Anchor,r35Event} from './travel-r35-fx.js';
 // Travel 14/15: documented base stats and trait effects, registered enemy subset.
 // Iron equipment inventory and rare enemies still require the original engine.
@@ -14,7 +15,7 @@ export function r30Recipe(a,b){return R30_VARIANTS.find(p=>p.inputs&&(p.inputs[0
 export const ironFusionAllowed=(fusion,cur,item)=>fusion?.id!=='travel-iron-team'||(cur?.id==='travel-iron-puff'&&cur.stacks===3&&item?.id==='magnet');
 const trait=(s,n,f)=>s.levelId==='travel-'+n&&s.flags>=f;
 const delay=(p,k,dt)=>p[k]=Math.max(0,(p[k]||0)-dt);
-function shot(s,p,r,c,B,x,y,damage,round='pea',barrel=0){if(s.bullets.length>=600)return;const at=r35Anchor(p,B,r,c,'shot',barrel);s.bullets.push({x:x+32,y:y-24,originX:x+32,r35X:at.x,r35Y:at.y,row:r,icon:round==='cherry'?'super-cherry':'pea',artPlantId:p.id,damage,speed:325,life:4.6,ironRound:round==='pea',hit:new Set(),torchCells:new Set(),...(round==='cherry'?{splash:{damage,radius:1.11}}:{})});p.attackFx=.24;p.r35Shot=.12;}
+function shot(s,p,r,c,B,x,y,damage,round='pea',barrel=0){if(s.bullets.length>=600)return;const at=r35Anchor(p,B,r,c,'shot',barrel);s.bullets.push({x:x+32,y:y-24,originX:x+32,r35X:at.x,r35Y:at.y,row:r,icon:round==='cherry'?'super-cherry':'pea',artPlantId:p.id,damage:damage*r55DamageScale(p),speed:325,life:4.6,ironRound:round==='pea',hit:new Set(),torchCells:new Set(),...(round==='cherry'?{splash:{damage,radius:1.11}}:{})});p.attackFx=.24;p.r35Shot=.12;}
 export function ironImpact(s,b,z,B){r35Event(s,'spark',{x:z.x,y:z.y-30},undefined,.22);if(!z.airborne&&!z.dead&&z.hp>0)z.x+=B.cw*.074;}
 function light(s,r,c,getPlant){let n=0;for(let rr=Math.max(0,r-1);rr<=Math.min(s.grid.length-1,r+1);rr++)for(let cc=Math.max(0,c-1);cc<=Math.min(s.grid[rr].length-1,c+1);cc++)if(getPlant(s.grid[rr][cc]?.id)?.lantern)n++;return Math.min(3,n);}
 const metal=z=>z.hp>0&&!z.dead&&!z.charmed&&z.armor>0&&['bucket','duck-bucket','iron-nut-zombie','football','screen','iron-pea-zombie','ladder'].includes(z.type);
