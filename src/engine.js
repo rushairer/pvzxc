@@ -655,7 +655,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
    butterChance:payload?0:spec.butterChance||0,butterDamage:spec.butterDamage||0,butterStun:spec.butterStun||0,
    poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,
    hitSun:spec.hitSunEvery?{owner:p,row,col,each:spec.hitSunEvery}:null});
-  if(s.mode==='travel')launchUmbrella(s,s.bullets.at(-1),row,col,boardFor(s));
+  if(s.mode==='travel'&&!spec.cherryBombShot)launchUmbrella(s,s.bullets.at(-1),row,col,boardFor(s));
  }
  if(spec.reboundShots){
   for(let k=0;k<spec.reboundShots;k++)s.bullets.push({x:x-32+k*13,y:y-24+k*7,row,damage:spec.damage,life:12,speed:-325,icon:spec.icon,artPlantId:spec.id,reboundLeft:true,hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
@@ -1113,7 +1113,7 @@ function advanceProjectiles(s,dt){
    if(getPlant(p?.id)?.absorbsShots&&Math.min(prevX,b.x)<=cx+20&&Math.max(prevX,b.x)>=cx-20){absorbShot(s,b.row,c,p);b.life=-1;break;}
   }
   if(b.life<=0)continue;
-  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind&&!['rolling-nut','doom','doom-large'].includes(b.visualKind);c++){
+  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind&&b.artPlantId!=='xc-final-cherry'&&!['rolling-nut','doom','doom-large'].includes(b.visualKind);c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(spec?.id==='travel-money-torch'&&moneyConvert(s,b,b.row,c,boardFor(s),prevX))break;
    if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
@@ -1132,6 +1132,10 @@ function advanceProjectiles(s,dt){
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    b.hit.add(z.id);z.hitFx=.26;
+   if(b.artPlantId==='xc-final-cherry'){
+    // Full cherry bomb: exactly one detonation, with no additional direct impact.
+    const bomb=getPlant('cherry').explosion;boom(s,z.x,z.y,bomb.damage,bomb.radius);b.life=-1;break;
+   }
    const flying=b.artPlantId==='travel-flying-phoenix',phoenix=b.artPlantId==='travel-phoenix'||flying,heatFlags=phoenixFlags(s);
    const hitDamage=leaderDamage(s,z,coldImpactDamage(b,z)*(b.artPlantId==='travel-ice-pharos'?(z.frozen>0?4:z.slow>0?2:1):1)*(z.redHeat?(heatFlags>=1?2.5:1.5):1));
    if(b.artPlantId==='travel-frost-gatling'&&b.iceTrait>=1&&!b.iceSplit&&b.hit.size<=5&&s.bullets.length<590){for(const d of [-1,1])s.bullets.push({...b,x:b.x+4,originX:b.x,y:b.y,damage:b.damage*(1+.2*b.hit.size),speed:325*Math.cos(Math.PI/12),vy:d*325*Math.sin(Math.PI/12),iceSplit:true,hit:new Set([z.id]),torchCells:new Set(),life:Math.min(3,b.life)});}

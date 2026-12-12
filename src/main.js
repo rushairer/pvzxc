@@ -235,7 +235,7 @@ function renderLibrary(){
 function openDeck(level=null){
  if(level?.id)campaignMode='travel';
  travelSelection=level?.id?level:null;$('deckTitle').textContent=travelSelection?travelTitle(travelSelection)+' · 选择植物':'为本次无尽存档选择10张植物';
- $('deckHint').textContent=travelSelection?'二代植物、九种旅行亚种和新刺版究极樱桃射手均可直接选卡。必带卡已锁定，最多10张。':'旧无尽模式：每局选择10张植物。';
+ $('deckHint').textContent=travelSelection?'二代植物、九种旅行亚种和新刺原创樱桃系列均可直接选卡。必带卡已锁定，最多10张。':'旧无尽模式：每局选择10张植物。';
  deckChoice=travelSelection?[...travelSelection.deckIds]:[];scene='selecting';deckOverlay.classList.add('is-visible');
  deckOverlay.setAttribute('aria-hidden','false');
  $('deckSearch').value='';$('deckCategory').value='all';
