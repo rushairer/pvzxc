@@ -262,3 +262,22 @@ html.pvz-landscape,html.pvz-landscape body{margin:0;overflow:hidden;overscroll-b
 
 /* R65: persistent automatic sun setting; preserve touch targets and compact landscape tray. */
 .auto-sun-toggle[aria-pressed=true]{background:#526d31;border-color:#d9cf79;color:#fff2b0}.auto-sun-toggle[aria-pressed=false]{background:#34463b;color:#c9d3bd}.landscape-layout .auto-sun-toggle{white-space:normal;line-height:1.15}.landscape-layout .game-tools{gap:4px}.landscape-layout .game-tools .tool-button{min-height:30px}
+
+/* R67: visible native entry for the same auxiliary slot, in both orientations. */
+.aux-entry{min-height:30px;border:1px solid #f4d778;border-radius:7px;background:#ead17c;color:#293d29;font-size:12px;font-weight:900;padding:5px 8px;white-space:nowrap;cursor:pointer}
+.aux-entry[aria-pressed=true]{background:#aee47c;border-color:#e6ffc4}
+.aux-panel[hidden]{display:none!important}
+.aux-panel{position:absolute;right:0;top:calc(100% + 4px);z-index:40;width:min(340px,calc(100% - 4px));box-sizing:border-box;padding:10px;color:#fff3ce;background:#203c2e;border:2px solid #d1bd79;border-radius:10px;box-shadow:0 6px 22px #0008;font-size:12px}
+.aux-panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.aux-panel-head strong{font-size:14px;color:#ffe6a0}
+.aux-panel-head button{border:1px solid #8caa78;border-radius:5px;min-width:28px;height:26px;background:#415e3c;color:white;font-size:20px;line-height:1}
+.aux-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
+.aux-options button{border:1px solid #91ab78;background:#3c6040;color:#fff2d1;border-radius:6px;min-height:32px;padding:5px;font-size:12px;font-weight:800}
+.aux-options button[aria-pressed=true]{background:#d9c67c;color:#283c25;border-color:#fff1b3}
+.aux-options button:disabled{opacity:.55}
+.aux-panel small{font-size:10px;color:#c5d6b1}
+.aux-release{font-size:11px;font-weight:800;color:#ffe2a0;margin:2px 0 5px}
+.site-head{position:relative;z-index:30}
+@media(max-width:520px){.site-head .wordmark{font-size:11px;min-width:0;overflow:hidden}.site-head .wordmark>span:last-child{overflow:hidden;text-overflow:ellipsis}.header-right{flex-shrink:0;gap:4px}.aux-entry{font-size:11px;padding:4px 6px}}
+.landscape-layout .aux-panel{width:min(340px,calc(100% - 4px))}
+.landscape-layout .aux-release{font-size:10px;margin:0 0 3px}

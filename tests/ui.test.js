@@ -53,6 +53,13 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   advCanvas.fire('touchend',{touches:[],changedTouches:[f(240,258)],cancelable:true});
   el('quickSave').fire('click');assert.equal(JSON.parse(store.get('pvzxc.adventure.battle.v1')).state.grid[0][0].id,'solar-pea');
   assert.ok(store.has('pvzxc.adventure.battle.v1'));assert.equal(store.has('pvzxc.endless.v1.slot1'),false);
+  el('specialSlotButton').fire('click');assert.equal(el('specialSlotPanel').hidden,false);
+  el('auxUmbrella').fire('click');assert.equal(el('specialSlotPanel').hidden,true);assert.equal(el('specialSlotButton').attributes['aria-pressed'],'true');
+  const before=JSON.parse(store.get('pvzxc.adventure.battle.v1')).state;
+  mouse('pointerdown',360,258);mouse('pointerup',360,258);el('quickSave').fire('click');const after=JSON.parse(store.get('pvzxc.adventure.battle.v1')).state;
+  assert.equal(after.grid[0][1].id,'umbrella');assert.equal(after.sun,before.sun-200);assert.deepEqual(after.deckIds,before.deckIds);assert.ok(after.specialCooldown>0);
+  assert.equal(el('specialSlotButton').attributes['aria-pressed'],'false');
+
   el('toMenu').fire('click');assert.equal(el('adventureResume').disabled,false);
   assert.equal(el('freeAction').disabled,true);
   store.set('pvzxc.adventure.progress.v1',JSON.stringify({completed:true}));

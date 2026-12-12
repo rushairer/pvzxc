@@ -557,7 +557,7 @@ function specialCard(c,s){
  box(c,x,y,W,H,7,active?'#ffe4a3':afford?'#d7dfb4':'#a4ae91',active?'#fff1b5':'#c9bb70',active?3:1.6);
  box(c,x+5,y+5,48,H-10,5,'#a7c68a');cardPortrait(c,item,x+29,y+53);
  text(c,item.id==='lilypad'?'荷叶（睡莲）':item.name,x+60,y+14,13,'#2d402b','900');
- text(c,'特殊 · ☀'+price+' ×'+(replant?4:2),x+60,y+32,12,'#76521f','850');
+ text(c,'特殊卡槽 ☀'+price,x+60,y+32,12,'#76521f','850');
  text(c,cd>0?(cd.toFixed(1)+'秒'+(replant?' · 可补种':' · 冷却')):'点按切换 · 拖种',x+60,y+51,11,'#304b32','800');
  if(cd>0&&!replant){box(c,x+1,y+1,51,H-2,6,'#122d2466');text(c,cd.toFixed(1),x+27,y+33,15,'#fff4c7','900','center');}
 }

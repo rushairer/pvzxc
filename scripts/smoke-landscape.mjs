@@ -46,12 +46,17 @@ try{
  const pre=(await saved()).state;
  await drag(108,110,108,110);await click('quickSave');assert.equal((await saved()).state.specialSeed,'lilypad','tap changes the special slot');
  await drag(108,110,108,110);await click('quickSave');assert.equal((await saved()).state.specialSeed,'umbrella');
- await drag(108,110,360,258);await click('quickSave');const after=(await saved()).state;
+ // R67 actual visible DOM entry selects the same slot and accepts tap-to-plant.
+ const aux=await evaluate("document.getElementById('specialSlotButton').getBoundingClientRect().toJSON()");contained(aux,844,390,'R67 auxiliary entry');assert.ok(aux.width>40&&aux.height>20);
+ await click('specialSlotButton');assert.equal(await evaluate("document.getElementById('specialSlotPanel').hidden"),false);
+ const panel=await evaluate("document.getElementById('specialSlotPanel').getBoundingClientRect().toJSON()");contained(panel,844,390,'R67 auxiliary picker');
+ await click('auxUmbrella');assert.equal(await evaluate("document.getElementById('specialSlotButton').getAttribute('aria-pressed')"),'true');
+ await drag(360,258,360,258);await click('quickSave');const after=(await saved()).state;
  assert.equal(after.grid[0][1]?.id,'umbrella','special slot touch drag places the chosen seed');
  assert.equal(after.sun,pre.sun-200,'special slot charges twice the umbrella price');
  assert.ok(after.specialCooldown>0);assert.deepEqual(after.deckIds,pre.deckIds,'special slot does not occupy the normal deck');
  await drag(108,110,108,110);await click('quickSave');assert.equal((await saved()).state.specialSeed,'blover');assert.ok((await saved()).state.specialCooldown>0,'switching retains the cooldown');
- console.log('R66 real Chromium: auxiliary card cycle, paid placement, independent deck and cooldown passed');
+ console.log('R67 real Chromium: visible auxiliary entry, five-card selector, tap placement, independent deck and cooldown passed');
 
  await click('toMenu');await click('campaignTravel');await click('travelAction');
  const deck=await evaluate("(()=>{const l=document.getElementById('deckLibrary'),r=l.getBoundingClientRect();return {rect:r.toJSON(),scroll:l.scrollHeight,client:l.clientHeight,visible:document.getElementById('deckOverlay').classList.contains('is-visible')};})()");

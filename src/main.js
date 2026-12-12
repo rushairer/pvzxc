@@ -2,7 +2,7 @@ import {XC_NUT,travelDisplay,travelTitle} from './r52-data.js';
 import {SURVIVAL_ID,CLASSIC_BRANCHES,classicConfig,classicSavePrefix,survivalLevel,survivalShop,refreshSurvival,selectSurvivalTrait,survivalPrice,classicCanContinue,skipSurvivalTrait,ENEMY_CHOICES,selectEnemyTrait} from './classic-travel.js';
 import {nextSurvivalRound,survivalSceneRefund} from './engine.js';
 import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geometry.js';
-import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable,readTravelProgress,TRAVEL_LEVELS,TRAVEL_MENU_LEVELS,getTravelLevel,canStartTravel,travelCardPool} from './levels.js';
+import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable,readTravelProgress,TRAVEL_LEVELS,TRAVEL_MENU_LEVELS,getTravelLevel,canStartTravel,travelCardPool,temporaryReplant} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
@@ -30,7 +30,17 @@ const overlay=$('mainOverlay'),guide=$('guideOverlay'),saveOverlay=$('saveOverla
 const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeAction');
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
 let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
-let layerMode='auto',travelSelection=null;
+let layerMode='auto',travelSelection=null,specialArmed=false;
+const AUX_BUTTONS=[['flowerpot','auxFlowerpot','花盆'],['lilypad','auxLily','荷叶'],['umbrella','auxUmbrella','叶子保护伞'],['blover','auxBlover','三叶草'],['plantern','auxPlantern','路灯花']];
+const specialButton=$('specialSlotButton'),specialPanel=$('specialSlotPanel');
+function syncSpecialAim(){specialButton.setAttribute('aria-pressed',String(specialArmed));specialButton.textContent=specialArmed?'特殊卡槽 · 选地':'特殊卡槽';}
+function closeSpecialPanel(){specialPanel.hidden=true;specialButton.setAttribute('aria-expanded','false');}
+function clearSpecialAim(){specialArmed=false;syncSpecialAim();if(game&&!drag){game.specialSelected=false;game.selected=null;}closeSpecialPanel();}
+function updateSpecialPanel(){const ready=playable(),current=specialSeedId(game?.specialSeed),cd=game?.specialCooldown||0;const info=ready?(cd>0?'共用冷却 '+Math.ceil(cd)+' 秒 · 切换不刷新':'选卡后点地块种植 · 双倍阳光'):'进入或继续一局游戏，即可使用这一个额外卡槽。';if($('specialSlotInfo').textContent!==info)$('specialSlotInfo').textContent=info;for(const [id,nodeId,name] of AUX_BUTTONS){const b=$(nodeId),price=costFor(id)*2*(game&&temporaryReplant(game,id,true)?2:1),label=name+' ☀'+price;if(b.textContent!==label)b.textContent=label;b.disabled=!ready;b.setAttribute('aria-pressed',String(id===current));}}
+specialButton.addEventListener('click',()=>{if(!specialPanel.hidden){closeSpecialPanel();return;}cancelDrag();specialPanel.hidden=false;specialButton.setAttribute('aria-expanded','true');updateSpecialPanel();});
+$('specialSlotClose').addEventListener('click',closeSpecialPanel);
+for(const [id,nodeId] of AUX_BUTTONS)$(nodeId).addEventListener('click',()=>{if(!playable())return;cancelDrag();game.specialSeed=id;game.selected=id;game.specialSelected=true;game.shovel=false;game.tool='seed';game.glovePickup=null;specialArmed=true;syncSpecialAim();notify('已选 '+getPlant(id).name+'，点击地块种植');});
+closeSpecialPanel();syncSpecialAim();
 const AUTO_SUN_SETTING='pvzxc.settings.autoSun.v1';
 let autoSunEnabled=true;
 try{autoSunEnabled=localStorage.getItem(AUTO_SUN_SETTING)!=='off';}catch{}
@@ -399,7 +409,7 @@ function layerOptions(ev={}){
 }
 $('fusionLayer').addEventListener('change',()=>{layerMode=$('fusionLayer').value;if(drag)refreshDrag();});
 function cancelDrag(){
- activeTouch=null;
+ activeTouch=null;clearSpecialAim();
  if(!drag)return;
  const pointer=drag.pointerId,source=drag.source;drag=null;
  if(game){game.dragPreview=null;game.selected=null;game.specialSelected=false;game.hover=null;game.glovePickup=null;}
@@ -419,10 +429,11 @@ function refreshDrag(){
 }
 function canvasAction(x,y,options={}){
  if(!game||scene!=='playing'||guide.classList.contains('is-visible')||saveOverlay.classList.contains('is-visible')||deckOverlay.classList.contains('is-visible'))return;
- if(y>=10&&y<=155&&x>=1096&&x<=1238){game.paused=!game.paused;tone(390);return;}
+ if(y>=10&&y<=155&&x>=1096&&x<=1238){clearSpecialAim();game.paused=!game.paused;tone(390);return;}
  if(!playable())return;
  if(collectAt(game,x,y)){tone(740);return;}
  if(y>=10&&y<=155){
+  if(x>=847)clearSpecialAim();
   if(x>=847&&x<=973){
    if(x>913&&y>80)switchGloveMode(game);
    else setTool(game,'glove');
@@ -433,6 +444,7 @@ function canvasAction(x,y,options={}){
  }
  const cell=game.tool==='fertilizer'?(visualPlantCell(game,boardFor(game),x,y)||boardCell(x,y)):boardCell(x,y);if(!cell)return;
  const {row,col}=cell;
+ if(specialArmed){const id=specialSeedId(game.specialSeed);const target=seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,id,{...options,special:true}))||cell;if(plantHere(game,target.row,target.col,id,{...options,special:true})){tone(540);clearSpecialAim();}return;}
  if(game.tool==='fertilizer'){if(applyFertilizer(game,row,col))tone(790);return;}
  if(game.tool==='glove')return;
  if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>specialPotId(p)==='travel-silver-pot'||['cherry-split','travel-grim-chomper','travel-solar-emperor','travel-fire-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
@@ -446,7 +458,7 @@ function beginSeedDrag(ev,source,id){
  if(!playable())return false;
  const options={...layerOptions(ev),special};
  if(seed){
-  game.selected=seed.id;game.specialSelected=special;game.shovel=false;game.tool='seed';game.glovePickup=null;
+  clearSpecialAim();game.selected=seed.id;game.specialSelected=special;game.shovel=false;game.tool='seed';game.glovePickup=null;
   drag={kind:'seed',source,pointerId:id,id:seed.id,x,y,startX:x,startY:y,special,moved:false,options};
  }else if(game.tool==='glove'&&(game.gloveCooldown[game.gloveMode]||0)<=0){
   const B=boardFor(game);let pickup;
@@ -529,6 +541,7 @@ document.addEventListener('keydown',ev=>{
  if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){
   ev.preventDefault();if(game)writeSave('slot1');else openSave();return;
  }
+ if(ev.key==='Escape'&&!specialPanel.hidden){closeSpecialPanel();return;}
  if(ev.key==='Escape'&&deckOverlay.classList.contains('is-visible')){closeDeck();menu();return;}
  if(ev.key==='Escape'&&guide.classList.contains('is-visible')){closeGuide();return;}
  if(ev.key==='Escape'&&saveOverlay.classList.contains('is-visible')){closeSave();return;}
@@ -557,6 +570,7 @@ function frame(now){
   }
   if(game.phase==='lost'||game.phase==='won')endScreen();
  }
+ if(!specialPanel.hidden)updateSpecialPanel();
  refreshDrag();
  // Menus/results do not need 60 redraws per second; preserve full-rate active battle and drag preview.
  if(scene==='playing'||scene!==lastPaintScene||canvas.width!==lastPaintWidth||now-lastPaint>=250){
