@@ -1,3 +1,4 @@
+import {PVZ2_IDS} from '../src/r53-plants.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -27,8 +28,8 @@ test('dense mushrooms display actual individual count and retain distinct attack
  assert.ok(r13Pose({attackFx:.24}).kick>r13Pose({attackFx:0}).kick);
 });
 test('coverage audit lists every current plant without asserting similarity',()=>{
- assert.equal(ART_ROSTER.length,481);assert.equal(new Set(ART_ROSTER.map(p=>p.id)).size,481);
- const counts=artCounts();assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),481);
+ assert.equal(ART_ROSTER.length,481+PVZ2_IDS.length);assert.equal(new Set(ART_ROSTER.map(p=>p.id)).size,481+PVZ2_IDS.length);
+ const counts=artCounts();assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),481+PVZ2_IDS.length);
  assert.ok(counts.redrawn>0);assert.ok(counts.fallback>0);
  assert.equal(artStatus('endoflame'),'dedicated');
 });
