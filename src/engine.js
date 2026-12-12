@@ -1,3 +1,4 @@
+import {r51CatLaunch,R51_DRONE_OFFSET} from './r51-art.js';
 import {isR48Art,r48MagnetAnchor} from './r48-art.js';
 import {r47Launch} from './r47-art.js';
 import {isR46Art,r46Launch} from './r46-art.js';
@@ -631,7 +632,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
   const payload=cornPayload(spec,damage);
   s.bullets.push({x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
    damage:payload?.damage??damage,artPlantId:spec.id,projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
-   delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),...r45Launch(p,boardFor(s),origin,launchY,x,y),...r46Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r47Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),
+   delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),...r45Launch(p,boardFor(s),origin,launchY,x,y),...r46Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r47Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r51CatLaunch(p,boardFor(s),row,origin,launchY,x,y),
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:shot?shot.splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
@@ -1036,8 +1037,10 @@ function advanceProjectiles(s,dt){
    for(const z of s.zombies){if(z.hp<=0||z.charmed)continue;const d=(z.x-b.x)**2+(z.y-b.y)**2;if(d<best){best=d;target=z;}}
    if(target){
     const d=Math.hypot(target.x-b.x,target.y-40-b.y)||1;
-    b.x+=(target.x-b.x)/d*370*dt;
-    b.y+=(target.y-40-b.y)/d*370*dt;
+    const vx=(target.x-b.x)/d*370,vy=(target.y-40-b.y)/d*370;
+    if(b.artPlantId==='travel-magic-cattail'){b.visualVX=vx;b.visualVY=vy;}
+    b.x+=vx*dt;
+    b.y+=vy*dt;
    }else b.x+=b.speed*dt;
   }else b.x+=b.speed*dt;
   // Screen-edge reflection: preserve remaining motion in the same tick.
@@ -1349,7 +1352,7 @@ export function tick(s,dt){
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
  const general=s.hasLeaders?leaderActive(s,'football-general'):null;
  for(let r=0;r<boardFor(s).rows;r++)for(let c=0;c<boardFor(s).cols;c++){const p=s.grid[r][c];if(p){const before=p.hp;updatePlant(s,p,r,c,dt);if(general&&general.hp>0&&s.grid[r][c]===p&&p.hp>before){general.hp-=Math.min(general.maxHp*.01,(p.hp-before)*.1);p.hp=before;}}}
- if(s.mode==='travel'&&s.magicDrones?.length){for(const d of s.magicDrones){d.timer-=dt;while(d.remaining>0&&d.timer<=1e-8){d.remaining--;d.timer+=.05;if(s.bullets.length>=590)continue;const {x,y}=center(s,d.row,d.col);s.bullets.push({x:x-32,y:y-34,originX:x-32,row:d.row,icon:'pea',artPlantId:'travel-magic-drone',damage:magicDamage(s,true),speed:325,life:4.6,hit:new Set(),torchCells:new Set()});}}s.magicDrones=s.magicDrones.filter(d=>d.remaining>0);}
+ if(s.mode==='travel'&&s.magicDrones?.length){for(const d of s.magicDrones){d.timer-=dt;while(d.remaining>0&&d.timer<=1e-8){d.remaining--;d.timer+=.05;if(s.bullets.length>=590)continue;const {x,y}=center(s,d.row,d.col);s.bullets.push({x:x-32,y:y-34,originX:x-32,originY:y-34,visualLaunchX:25+R51_DRONE_OFFSET[0],visualLaunchY:-2+R51_DRONE_OFFSET[1],row:d.row,icon:'pea',artPlantId:'travel-magic-drone',damage:magicDamage(s,true),speed:325,life:4.6,hit:new Set(),torchCells:new Set()});}}s.magicDrones=s.magicDrones.filter(d=>d.remaining>0);}
  advanceProjectiles(s,dt);advanceR31(s,dt,boardFor(s),(z,d)=>r29Hit(s,z,d));advanceZombies(s,dt);
  for(const u of s.suns){u.phase+=dt*4;u.y+=Math.min(Math.max(0,u.target-u.y),dt*75);u.life-=dt;}
  s.suns=s.suns.filter(u=>u.life>0);
