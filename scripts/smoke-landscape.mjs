@@ -1,0 +1,50 @@
+// Real headless Chromium, no npm dependencies. Exercise viewport geometry and
+// actual CDP touch events through the production game and its original save path.
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join,resolve,extname,sep} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
+const chrome=[process.env.CHROME_PATH,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/opt/google/chrome/chrome'].find(p=>p&&existsSync(p));
+if(!chrome){console.log('R63 browser smoke skipped: Chromium/Chrome unavailable on runner');process.exit(0);}
+const root=process.cwd(),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'};
+const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname==='/'?'/index.html':new URL(req.url,'http://localhost').pathname));if(!p.startsWith(root+sep))throw Error('outside');res.writeHead(200,{'Content-Type':types[extname(p)]||'application/octet-stream'});res.end(await readFile(p));}catch{if(!res.headersSent)res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const profile=await mkdtemp(join(tmpdir(),'pvzxc-r63-')),browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+let ws,seq=0;const pending=new Map();
+async function until(fn,label,ms=16000){const deadline=Date.now()+ms;let error;while(Date.now()<deadline){try{const value=await fn();if(value)return value;}catch(e){error=e;}await sleep(100);}throw Error(label+(error?': '+error.message:''));}
+try{
+ const port=await until(async()=>Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]),'Chrome debug port');
+ const target=await until(async()=>{const r=await fetch('http://127.0.0.1:'+port+'/json/list');return (await r.json()).find(t=>t.type==='page'&&t.webSocketDebuggerUrl);},'Chrome page target');
+ ws=new WebSocket(target.webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
+ ws.addEventListener('message',ev=>{const m=JSON.parse(ev.data),p=pending.get(m.id);if(p){pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
+ function send(method,params={}){return new Promise((resolve,reject)=>{const id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(Error(method+' timeout'));},10000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});}
+ async function evaluate(expression){const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
+ async function viewport(width,height){await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:2,mobile:true,screenOrientation:{type:width>height?'landscapePrimary':'portraitPrimary',angle:width>height?90:0}});await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});}
+ const cls=name=>"document.getElementById('appShell').classList.contains("+JSON.stringify(name)+")";
+ const click=id=>evaluate("document.getElementById("+JSON.stringify(id)+").click()");
+ const bounds=()=>evaluate("(()=>{const c=document.getElementById('game').getBoundingClientRect(),s=document.getElementById('appShell').getBoundingClientRect(),b=document.getElementById('landscapeToggle').getBoundingClientRect();return {c:c.toJSON(),s:s.toJSON(),b:b.toJSON(),w:innerWidth,h:innerHeight,rotated:document.getElementById('appShell').classList.contains('landscape-rotated')};})()");
+ function contained(r,w,h,label){assert.ok(r.left>=-2&&r.top>=-2&&r.right<=w+2&&r.bottom<=h+2,label+' '+JSON.stringify(r)+' viewport '+w+'x'+h);}
+ function checkLayout(v){contained(v.c,v.w,v.h,'canvas');contained(v.b,v.w,v.h,'toggle');const ratio=v.rotated?v.c.height/v.c.width:v.c.width/v.c.height;assert.ok(Math.abs(ratio-1440/820)<.025,'canvas aspect '+ratio);assert.ok((v.rotated?v.c.width:v.c.height)>v.h*.40||v.rotated,'board usable height');}
+ async function drag(x1,y1,x2,y2){const v=await bounds(),p=(x,y)=>v.rotated?{x:v.c.left+v.c.width*(1-y/820),y:v.c.top+v.c.height*x/1440}:{x:v.c.left+v.c.width*x/1440,y:v.c.top+v.c.height*y/820};await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p(x1,y1)]});await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[p(x2,y2)]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+ await viewport(390,844);await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
+ await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'game initializes');
+ await click('landscapeToggle');await until(()=>evaluate(cls('landscape-rotated')),'forced landscape');
+ await sleep(100);checkLayout(await bounds());
+ const menu=await evaluate("document.getElementById('mainOverlay').getBoundingClientRect().toJSON()");contained(menu,390,844,'rotated menu');
+ await click('primaryAction');await drag(220,20,240,258);await click('quickSave');
+ const saved=()=>evaluate("JSON.parse(localStorage.getItem('pvzxc.adventure.battle.v1')||'null')");
+ assert.equal((await saved())?.state.grid[0][0]?.id,'sun','rotated touch plants in actual target cell');
+ await viewport(844,390);await until(()=>evaluate(cls('landscape-layout')+'&&!'+cls('landscape-rotated')),'native landscape');await sleep(100);checkLayout(await bounds());
+ await drag(345,20,240,258);await click('quickSave');assert.equal((await saved()).state.grid[0][0].id,'solar-pea','native landscape touch preserves and fuses original plant');
+ await click('toMenu');await click('campaignTravel');await click('travelAction');
+ const deck=await evaluate("(()=>{const l=document.getElementById('deckLibrary'),r=l.getBoundingClientRect();return {rect:r.toJSON(),scroll:l.scrollHeight,client:l.clientHeight,visible:document.getElementById('deckOverlay').classList.contains('is-visible')};})()");
+ assert.ok(deck.visible&&deck.client>30&&deck.scroll>deck.client,'scrollable landscape deck');contained(deck.rect,844,390,'deck list');
+ await click('closeDeck');await click('loadAction');const save=await evaluate("document.getElementById('saveCampaignSlots').children.length");assert.ok(save>0,'original save visible in landscape');
+ await click('closeSave');await click('landscapeToggle');await viewport(390,844);await until(()=>evaluate('!'+cls('landscape-layout')),'return to portrait');
+ console.log('R63 real Chromium: locked-portrait rotation, native landscape resize, correct touch planting/fusion, deck scrolling and save visibility passed');
+}finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

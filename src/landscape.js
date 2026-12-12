@@ -11,8 +11,11 @@ export function canvasPoint(rect,clientX,clientY,rotation=0){
  return rotation===90?{x:y*GAME_WIDTH/h,y:(w-x)*GAME_HEIGHT/w}:{x:x*GAME_WIDTH/w,y:y*GAME_HEIGHT/h};
 }
 export function layoutDelta(dx,dy,rotation=0){return rotation===90?{dx:dy,dy:-dx}:{dx,dy};}
-export function installLandscapeLayout(win,doc,shell,button,onChange=()=>{}){
- let force=false,state=null;
+export function installLandscapeLayout(win,doc,shell,button,onChange=()=>{},stage=null){
+ let force=false,state=null,measuredHeight=0;
+ const setLength=(key,value)=>{if(shell.style.setProperty)shell.style.setProperty(key,value+'px');else shell.style[key]=value+'px';};
+ function measureStage(){if(!state?.active||!stage)return;const h=positive(stage.clientHeight,0);if(h&&h!==measuredHeight){measuredHeight=h;setLength('--pvz-stage-height',h);}}
+
  function refresh(){
   const vw=win.visualViewport,iw=positive(win.innerWidth,positive(doc.documentElement?.clientWidth,GAME_WIDTH)),ih=positive(win.innerHeight,positive(doc.documentElement?.clientHeight,GAME_HEIGHT));
   const scaled=vw&&Math.abs((vw.scale??1)-1)<.02;
@@ -26,12 +29,13 @@ export function installLandscapeLayout(win,doc,shell,button,onChange=()=>{}){
   const toggle=(el,name,value)=>{if(el)value?el.classList?.add(name):el.classList?.remove(name);};
   toggle(shell,'landscape-layout',active);toggle(shell,'landscape-rotated',rotation===90);toggle(doc.documentElement,'pvz-landscape',active);
   for(const [k,v] of Object.entries({'--pvz-viewport-width':w,'--pvz-viewport-height':h,'--pvz-layout-width':next.layoutWidth,'--pvz-layout-height':next.layoutHeight})){
-   if(shell.style.setProperty)shell.style.setProperty(k,v+'px');else shell.style[k]=v+'px';
+   setLength(k,v);
   }
   button.hidden=geometry.native&&!active&&!force;button.disabled=geometry.native&&!force;
   button.textContent=force?'退出横屏':geometry.native?'横屏中':'横屏';
   button.setAttribute('aria-pressed',String(force||geometry.native));
   button.setAttribute('aria-label',force?'退出网页横屏布局':geometry.native?'设备已处于横屏':'切换网页横屏布局');
+  measureStage();
   if(changed)onChange(next);
   return next;
  }
@@ -41,5 +45,8 @@ export function installLandscapeLayout(win,doc,shell,button,onChange=()=>{}){
  win.visualViewport?.addEventListener('resize',refresh);
  win.screen?.orientation?.addEventListener?.('change',refresh);
  refresh();
+ // Measuring the grid cell avoids layout containment changing the containing
+ // block of fixed-position dialogs (notably Safari/WebKit).
+ if(stage&&typeof win.ResizeObserver==='function')new win.ResizeObserver(measureStage).observe(stage);
  return {get rotation(){return state?.rotation||0;},get state(){return state;},refresh};
 }

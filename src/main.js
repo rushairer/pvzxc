@@ -555,7 +555,7 @@ function frame(now){
  }
  requestAnimationFrame(frame);
 }
-landscapeLayout=installLandscapeLayout(window,document,$('appShell'),$('landscapeToggle'),()=>{cancelDrag();configureResolution();});
+landscapeLayout=installLandscapeLayout(window,document,$('appShell'),$('landscapeToggle'),()=>{cancelDrag();configureResolution();},$('battleStage'));
 menu();
 if(new URLSearchParams(window.location?.search||'').get('saves')==='1')openSave();
 requestAnimationFrame(frame);
