@@ -281,3 +281,6 @@ html.pvz-landscape,html.pvz-landscape body{margin:0;overflow:hidden;overscroll-b
 @media(max-width:520px){.site-head .wordmark{font-size:11px;min-width:0;overflow:hidden}.site-head .wordmark>span:last-child{overflow:hidden;text-overflow:ellipsis}.header-right{flex-shrink:0;gap:4px}.aux-entry{font-size:11px;padding:4px 6px}}
 .landscape-layout .aux-panel{width:min(340px,calc(100% - 4px))}
 .landscape-layout .aux-release{font-size:10px;margin:0 0 3px}
+
+/* R68 backup controls are native accessible HTML, not canvas-only. */
+.zip-backup{margin:8px 0 12px;padding:10px 12px;border:1px solid #a9be7e;border-radius:9px;background:#294b35;color:#e6efd4;font-size:12px}.zip-backup strong{color:#ffdf8b;font-size:15px}.zip-backup p{margin:4px 0;line-height:1.45}.zip-actions,.zip-ready{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.zip-ready[hidden],.zip-backup input[hidden]{display:none!important}.zip-policy{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.zip-policy select{max-width:100%;font-size:12px;padding:5px;border-radius:5px;color:#fff5d9;background:#355c40;border:1px solid #9fb37a}.zip-ready a{color:#ffe399;text-decoration:underline;padding:5px}.zip-backup button:disabled{opacity:.5}.landscape-layout .zip-backup{padding:7px 9px;margin:5px 0 8px}.landscape-layout .zip-actions .tool-button{padding:5px 8px;min-height:30px}

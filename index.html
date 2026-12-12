@@ -6,13 +6,13 @@
  <meta name="theme-color" content="#172b20">
  <meta name="description" content="植物大战僵尸 新刺版：支持鼠标与触屏拖拽种植的独立融合游戏网页。">
  <title>植物大战僵尸 新刺版</title>
- <link rel="stylesheet" href="./styles.css?v=menu-r67">
+ <link rel="stylesheet" href="./styles.css?v=menu-r68">
 </head>
 <body>
  <div class="app-shell" id="appShell">
   <header class="site-head">
    <a class="wordmark" href="./"><span class="mark-icon">✿</span><span>植物大战僵尸 新刺版 <em>PVZXC</em></span></a>
-   <div class="header-right"><span class="version">WEB · 0.3 正式版 · R67</span><button class="landscape-toggle" id="landscapeToggle" type="button" aria-pressed="false" aria-label="切换横屏布局">横屏</button><button class="aux-entry" id="specialSlotButton" type="button" aria-expanded="false" aria-controls="specialSlotPanel" aria-pressed="false">特殊卡槽</button><button class="plain-button" id="headerHelp" type="button">图鉴与说明 <span aria-hidden="true">?</span></button></div>
+   <div class="header-right"><span class="version">WEB · 0.3 正式版 · R68</span><button class="landscape-toggle" id="landscapeToggle" type="button" aria-pressed="false" aria-label="切换横屏布局">横屏</button><button class="aux-entry" id="specialSlotButton" type="button" aria-expanded="false" aria-controls="specialSlotPanel" aria-pressed="false">特殊卡槽</button><button class="plain-button" id="headerHelp" type="button">图鉴与说明 <span aria-hidden="true">?</span></button></div>
    <section class="aux-panel" id="specialSlotPanel" hidden aria-label="特殊卡槽选择">
     <div class="aux-panel-head"><strong>特殊卡槽 · 仅1张</strong><button type="button" id="specialSlotClose" aria-label="关闭特殊卡槽">×</button></div>
     <div id="specialSlotInfo">选择植物后，点战场空格种植（原价×2）。</div>
@@ -45,7 +45,7 @@
      <div class="menu-card">
       <div class="menu-kicker">XINCI EDITION · FUSION DEFENSE</div>
       <div class="menu-flower" aria-hidden="true">✿</div>
-      <h1 id="overlayTitle">植物大战僵尸 新刺版</h1><div class="aux-release">0.3 · R67　新增特殊卡槽（右上角）</div>
+      <h1 id="overlayTitle">植物大战僵尸 新刺版</h1><div class="aux-release">0.3 · R68　我的存档支持 ZIP 备份</div>
       <p id="overlayDescription">选择冒险或旅行板块。旧无尽已归档，不再开放游玩。</p>
       <div class="mode-picker" role="group" aria-label="选择游戏模式"><button class="action-button campaign-choice" id="campaignAdventure" type="button" aria-pressed="true" aria-controls="adventurePanel">普通冒险 <small>45关</small></button><button class="action-button campaign-choice" id="campaignTravel" type="button" aria-pressed="false" aria-controls="travelPanel">旅行模式 <small>19个试炼预览</small></button></div>
       <div class="menu-actions" id="campaignScroll">
@@ -139,6 +139,14 @@
        <button class="close-button" id="closeSave" type="button" aria-label="关闭存档管理">×</button>
       </header>
       <p class="save-hint">自动读取此浏览器原有存档，按最近保存时间排列。可继续进行中的战场或导出原始备份；打开此列表不会修改任何存档。</p>
+      <section class="zip-backup" aria-label="ZIP存档备份">
+       <strong>全部存档 ZIP 备份</strong>
+       <p>包括当前战场、全部关卡与旅行进度、历史存档及设置。下载后可跨设备恢复。</p>
+       <div class="zip-actions"><button type="button" id="exportAllZip" class="tool-button">导出全部存档 ZIP</button><button type="button" id="importAllZip" class="tool-button">导入 ZIP</button><input id="zipFile" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></div>
+       <label class="zip-policy">导入时同名存档 <select id="zipImportPolicy"><option value="keep">保留当前存档（默认）</option><option value="replace">覆盖同名存档</option></select></label>
+       <div id="zipReady" class="zip-ready" hidden><a id="zipDownload" download>再次下载 ZIP</a><button id="zipShare" type="button" class="tool-button" hidden>分享 ZIP / 存入文件</button></div>
+       <p id="zipStatus" role="status" aria-live="polite">导入请先返回主菜单，避免当前战场覆盖恢复的数据。</p>
+      </section>
       <h3 class="save-section-title">普通冒险与旅行存档</h3><div id="saveCampaignSlots" class="save-slots" aria-live="polite"></div>
       <h3 class="save-section-title">历史无尽存档（只读归档）</h3><div id="saveSlots" class="save-slots" aria-live="polite"></div>
       <p id="saveMessage" class="save-message" role="status"></p>
@@ -158,8 +166,8 @@
    </div>
    <div class="under-note"><span id="saveIndicator" aria-live="polite">所有游戏数据保存在浏览器本地</span><span>49种透明植物贴图 · 原创美术 · 非官方版本</span></div>
   </main>
-  <footer class="site-footer"><span>植物大战僵尸 新刺版 · 0.3 正式版 · R67</span><a href="./art.html">全植物美术检视</a> · <a href="./audit.html">全量验收清单</a><a href="./zombies.html">僵尸美术检视</a><a href="https://github.com/rushairer/pvzxc" target="_blank" rel="noopener noreferrer">GitHub 源码 ↗</a></footer>
+  <footer class="site-footer"><span>植物大战僵尸 新刺版 · 0.3 正式版 · R68</span><a href="./art.html">全植物美术检视</a> · <a href="./audit.html">全量验收清单</a><a href="./zombies.html">僵尸美术检视</a><a href="https://github.com/rushairer/pvzxc" target="_blank" rel="noopener noreferrer">GitHub 源码 ↗</a></footer>
  </div>
- <script type="module" src="./src/main.js?v=menu-r67"></script>
+ <script type="module" src="./src/main.js?v=menu-r68"></script>
 </body>
 </html>
