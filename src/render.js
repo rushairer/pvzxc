@@ -1,5 +1,5 @@
-import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects} from './r53-art.js';
-import {isPvz2} from './r53-plants.js';
+import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r54';
+import {isPvz2,shadowPowered} from './r53-plants.js?v=r54';
 import {drawR52Plant,isR52Art,drawR52Round} from './r52-art.js';
 import {travelDisplay} from './r52-data.js';
 import {drawR51Plant,isR51Art,drawR51Round,drawR51Drone} from './r51-art.js';
@@ -430,7 +430,7 @@ export function paintZombie(c,z,t,topLimit=0,rowHeight=108){
  if(z.butter>0&&!z.butterSilent){
   c.save();c.translate(0,-150);c.scale(1.5,1.05);drawCornPayload(c,'butter');c.restore();
  }
- if(z.poison>0||z.garlicPoisonLeft>0||z.r53Poison?.length){
+ if(z.poison>0||z.garlicPoisonLeft>0){
   for(let k=0;k<5;k++)circle(c,Math.sin(t*2+k)*24,-115-k*12,3,'#baff73aa');
  }
  if(z.frozen>0){
@@ -444,6 +444,7 @@ export function paintZombie(c,z,t,topLimit=0,rowHeight=108){
  if(z.burn>0||z.redHeat){
   for(let k=0;k<4;k++)oval(c,(k-1.5)*17,-95-k%2*19,7,17,k%2?'#ffc64a99':'#f3823688');
  }
+ drawPvz2ZombieStatus(c,z,t);
  if(!hasIllustration)renderZombieAccessories(c,z,t);
  if(!hasIllustration)paintZombieSurface(c,z,t);
  if(pose.bite>0&&!articulated){
@@ -627,6 +628,7 @@ export function drawScene(c,s,options){
  }else gardenBackground(c,B,!!battleLevel(s)?.night||['night','fog'].includes(battleLevel(s)?.map));
  for(let r=0;r<B.rows;r++)if(!s||s.mowers[r])mower(c,B.x-45,B.y+(r+.72)*B.ch);
  if(s){
+  drawPvz2Aura(c,s,B);
   for(const grave of s.graves||[]){
    const x=B.x+(grave.col+.5)*B.cw,y=B.y+(grave.row+.5)*B.ch;
    box(c,x-25,y-33,50,68,14,'#8b9184','#4c5a51',3);
@@ -677,7 +679,7 @@ export function drawScene(c,s,options){
     paintPlant(c,{...support,parts:[support.id],age:p.age},x,y+12,.91,s.t);
    }
    c.save();if(s.dragPreview?.pickup?.kind==='plant'&&s.dragPreview.pickup.entity===p)c.globalAlpha*=.42;
-   paintPlant(c,{...p,spec},x,y-(support?8:0),plantScale,s.t);c.restore();
+   paintPlant(c,{...p,spec,...(p.id==='shadow-pea'?{r53Powered:shadowPowered(s,row,col)}:{})},x,y-(support?8:0),plantScale,s.t);c.restore();
    if(p.cover>0){
     c.save();c.globalAlpha=.56;
     if(magneticShell(p.shellPlantId)){c.globalAlpha=1;drawR36Shell(c,p.shellPlantId,x,y,p.cover,p.shellPlantId==='travel-omni-pumpkin'?8000:4000,s.t,p.attackFx);}else if(p.shellPlantId==='garlic-pumpkin'){c.globalAlpha=1;drawR43GarlicShell(c,x,y,p.cover,4000,plantScale);}else drawPumpkinCover(c,x,y,p.cover);c.restore();
@@ -780,7 +782,7 @@ export function drawScene(c,s,options){
   for(const d of s.magicDrones||[]){const x=B.x+(d.col+.5)*B.cw-32,y=B.y+(d.row+.55)*B.ch-34;drawR51Drone(c,x,y,s.t,d.remaining,prefersReducedMotion);}
   for(const u of s.suns)paintSun(c,u);
   // Day/night lighting is baked into the static garden, no full-field blend each frame.
-  drawPvz2Effects(c,s);
+  drawPvz2Effects(c,s,prefersReducedMotion);
   for(const p of s.effects){
    c.globalAlpha=Math.min(1,p.life/.32);
    circle(c,p.x,p.y,p.size*2,p.color+'33');

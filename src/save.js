@@ -72,6 +72,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,1000),
   frostMax:spec.coldAndButterImmune?100:integer(z.frostMax,100,100,1000),frostCycle:!spec.coldAndButterImmune&&z.frostCycle===true,
   redHeat:z.redHeat===true,burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
+  ...(Number.isFinite(z.r54Frost)?{r54Frost:spec.coldAndButterImmune?0:number(z.r54Frost,0,0,8)}:{}),...(Number.isFinite(z.r54Shadow)?{r54Shadow:spec.coldAndButterImmune?0:number(z.r54Shadow,0,0,5)}:{}),
   ...(Array.isArray(z.r53Poison)?{r53Poison:z.r53Poison.filter(Number.isFinite).map(v=>number(v,0,0,5)).filter(v=>v>0).slice(-5)}:{}),
   garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
   ...(spec.peaShot?{peaTimer:number(z.peaTimer,1.5,0,1.5)}:{}),
