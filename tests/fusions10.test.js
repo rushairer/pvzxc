@@ -9,11 +9,11 @@ import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 test('48 new experimental formulas are unique, resolvable and correctly registered',()=>{
  assert.equal(SEEDS.length,49);
  assert.equal(FUSIONS_V10.length,48);
- assert.equal(RECIPES.length,423);
+ assert.equal(RECIPES.length,424);
  const keys=RECIPES.map(r=>r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
- assert.equal(new Set(keys).size,423);
+ assert.equal(new Set(keys).size,424);
  const ids=new Set(RECIPES.map(r=>r.id));
- assert.equal(ids.size,423);
+ assert.equal(ids.size,424);
  for(const recipe of FUSIONS_V10){
   assert.equal(recipe.inputs.length,2);
   assert.ok(recipe.inputs.every(id=>getPlant(id)),recipe.id);

@@ -1,4 +1,5 @@
-import {isSurvival,survivalLevel,restoreSurvival} from './classic-travel.js';
+import {XC_NUT,adventureOriginalDeck,travelTarget} from './r52-data.js';
+import {isSurvival,survivalLevel,restoreSurvival,classicSavePrefix} from './classic-travel.js';
 import {LEADER_ZOMBIES} from './leader-r33.js';
 import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE,TRAVEL_LEVELS,getTravelLevel,travelSaveKey,recordTravelVictory,readTravelProgress} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
@@ -43,9 +44,10 @@ function worldPlant(p){
  if(getPlant(base.id)?.scaredy)base.r43Crouch=number(p.r43Crouch,0,0,1);
  base.burstRemaining=(isClusterGun(base.id)||denseTravel(base.id))?integer(p.burstRemaining,0,0,3):0;
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
- base.emperorCharge=base.id==='travel-solar-emperor'?integer(p.emperorCharge,0,0,3):0;
+ base.emperorCharge=base.id==='travel-solar-emperor'?integer(p.emperorCharge,0,0,3):base.id==='travel-fire-emperor'?integer(p.emperorCharge,0,0,30):0;
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
- base.hp=number(p.hp,base.hp,1,base.maxHp);
+ base.hp=number(p.hp,base.hp,1,base.id==='travel-fire-emperor'?1e8:base.maxHp);
+ if(base.id==='travel-ice-pharos'){base.r52Energy=number(p.r52Energy,0,0,40);base.r52Focus=p.r52Focus===true; base.r52Aim=number(p.r52Aim,0,0,6);}
  // Advanced fusion shields can exceed the classic pumpkin's 4000 HP.
  // Retain the legitimate maximum while rejecting implausible/corrupt values.
  base.cover=number(p.cover,0,0,Math.max(4000,getPlant(p.id)?.coverOnPlant||0,shellType(p.shellPlantId)?getPlant(p.shellPlantId)?.hp||0:0));
@@ -65,7 +67,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   x:number(z.x,1400,-100,1700),y:0,hp:number(z.hp,spec.hp,-1e4,1e7),
   maxHp:number(z.maxHp,spec.hp,1,1e7),speed:number(z.speed,spec.speed,0,Math.max(200,spec.speed||0)),
   attack:number(z.attack,spec.attack,0,spec.leader?1e6:1e4),period:number(z.period,spec.period,.2,30),
-  armor:number(z.armor,0,0,Math.max(2e4,spec.armor||0)),biting:number(z.biting,0,-1,30),
+  armor:number(z.armor,0,0,Math.max(2e4,spec.armor||0,Number(z.maxHp)||0)),biting:number(z.biting,0,-1,30),
   slow:spec.coldAndButterImmune?0:number(z.slow,0,0,100),frozen:spec.coldAndButterImmune?0:number(z.frozen,0,0,30),
   butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,1000),
   frostMax:spec.coldAndButterImmune?100:integer(z.frostMax,100,100,1000),frostCycle:!spec.coldAndButterImmune&&z.frostCycle===true,
@@ -99,6 +101,7 @@ function restoreProjectile(b){
 export function makeSnapshot(s,now=Date.now()){
  if(!s||!['endless','adventure','travel'].includes(s.mode))throw new Error('无效的战场状态');
  const source={
+  ...(s.mode==='adventure'?{xcOriginal:!!s.xcOriginal}:{}),
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
   ...(s.mode==='adventure'||s.mode==='travel'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
   ...(adventureFertilizerAvailable(s)?{fertilizerCount:s.fertilizerCount,fertilizerTimer:s.fertilizerTimer}:{}),
@@ -130,10 +133,10 @@ export function restoreSnapshot(snapshot){
  if(adventure&&!getAdventureLevel(raw.levelId))throw new Error('未知冒险关卡');
  try{if(!adventure&&!travel&&Array.isArray(raw.deckIds))deckIds=deckFromIds(raw.deckIds).map(p=>p.id);}
  catch{throw new Error('存档携带的十张植物卡无效');}
- const s=adventure?newAdventure(raw.levelId):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:TRAVEL_LEVELS.filter(l=>Array.isArray(raw.travelUnlocks)&&raw.travelUnlocks.includes(l.reward)).map(l=>l.id)}):newGame(deckIds);
+ const s=adventure?newAdventure(raw.levelId,raw.xcOriginal===true):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:TRAVEL_LEVELS.filter(l=>Array.isArray(raw.travelUnlocks)&&(raw.travelUnlocks.includes(l.reward)||raw.travelUnlocks.includes(travelTarget(l.id)))).map(l=>l.id)}):newGame(deckIds);
  if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;s.temporaryCards=Object.fromEntries(Object.entries(asObject(raw.temporaryCards)).filter(([id])=>id==='cherry-nut').map(([id,v])=>[id,integer(v,0,0,1)]));syncTutorialDeck(s);}
- if(adventure&&getAdventureLevel(raw.levelId).conveyor){const l=getAdventureLevel(raw.levelId);s.decks=(Array.isArray(raw.deckIds)?raw.deckIds:[]).filter(id=>l.deckIds.includes(id)).slice(0,10).map(getPlant);s.conveyorTimer=number(raw.conveyorTimer,l.conveyorInterval||3,0,l.conveyorInterval||3);}
- if(isSurvival(s.levelId))s.classic=restoreSurvival(raw.classic);
+ if(adventure&&getAdventureLevel(raw.levelId).conveyor){const l=getAdventureLevel(raw.levelId);s.decks=(Array.isArray(raw.deckIds)?raw.deckIds:[]).filter(id=>adventureOriginalDeck(l,s.xcOriginal).includes(id)).slice(0,10).map(getPlant);s.conveyorTimer=number(raw.conveyorTimer,l.conveyorInterval||3,0,l.conveyorInterval||3);}
+ if(isSurvival(s.levelId))s.classic=restoreSurvival(raw.classic,s.levelId);
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
   throw new Error('存档草坪结构无效');
@@ -248,12 +251,12 @@ export function loadAdventure(storage=globalThis.localStorage,id=ADVENTURE_ONE.i
 export const TRAVEL_SAVE_KEY='pvzxc.travel.battle.v1';
 export function saveTravel(s,storage=globalThis.localStorage){
  if(s?.mode!=='travel'||!getTravelLevel(s.levelId))throw new Error('无效旅行存档');
- if(s.classic){const snapshot=makeSnapshot(s);storage.setItem(travelSaveKey(s.levelId),JSON.stringify(snapshot));const key='pvzxc.classic-survival.progress.v1';let old={};try{old=JSON.parse(storage.getItem(key))||{};}catch{}const round=survivalLevel(s.levelId).number-(s.phase==='won'?0:1);storage.setItem(key,JSON.stringify({bestRound:Math.max(Number(old.bestRound)||0,round),bestPoints:Math.max(Number(old.bestPoints)||0,s.classic.points),completed:old.completed===true||round===21}));return snapshot;}
+ if(s.classic){const snapshot=makeSnapshot(s);storage.setItem(travelSaveKey(s.levelId),JSON.stringify(snapshot));const key=classicSavePrefix(s.levelId)+'.progress.v1';let old={};try{old=JSON.parse(storage.getItem(key))||{};}catch{}const round=survivalLevel(s.levelId).number-(s.phase==='won'?0:1);storage.setItem(key,JSON.stringify({bestRound:Math.max(Number(old.bestRound)||0,round),bestPoints:Math.max(Number(old.bestPoints)||0,s.classic.points),completed:old.completed===true||round===survivalLevel(s.levelId).totalRounds}));return snapshot;}
  // Preserve a previously completed R19 battle before replacing its active slot.
  const prior=readTravelProgress(storage);for(const id of prior.completedLevels)recordTravelVictory({mode:'travel',levelId:id,phase:'won',kills:prior.bestByLevel[id]},storage);
  const snapshot=makeSnapshot(s);storage.setItem(travelSaveKey(s.levelId),JSON.stringify(snapshot));if(s.phase==='won')recordTravelVictory(s,storage);return snapshot;
 }
 export function loadTravel(storage=globalThis.localStorage,id=TRAVEL_ONE.id){
  const raw=storage.getItem(travelSaveKey(id));if(!raw)return null;
- const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='travel'||(isSurvival(id)?!isSurvival(s.levelId):s.levelId!==id))throw new Error('非旅行存档');return s;
+ const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='travel'||(isSurvival(id)?survivalLevel(s.levelId)?.branch!==survivalLevel(id).branch:s.levelId!==id))throw new Error('非旅行存档');return s;
 }

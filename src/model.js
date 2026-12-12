@@ -1,3 +1,4 @@
+import {XC_NUT,XC_RECIPES} from './r52-data.js';
 import { EXTRA_SEEDS, EXTRA_RECIPES } from './expansion.js';
 import { THIRD_WAVE_SEEDS, THIRD_WAVE_RECIPES } from './expansion3.js';
 import { CLASSIC_SEEDS, WATERMELON_RECIPES, CLASSIC_FUSION_RECIPES } from './classic.js';
@@ -50,6 +51,7 @@ export const RECIPES = Object.freeze([
   f('cherry-split','樱桃裂荚射手',['split-pea','cherry'],{icon:'cherry-pea',hp:300,cost:450,cooldown:50,damage:40,interval:1.5,shots:1,backShot:true,reboundShots:2,source:'wiki-data',approximate:true},'前射一发粉樱桃，后射两发碰到左屏边缘反弹；15秒后点击升级为樱桃机枪。'),
   f('split-pea','裂荚射手',['repeater','pea'],{icon:'pea',hp:300,cost:300,cooldown:7.5,damage:20,interval:1.5,shots:1,backShot:true,reboundShots:2},'前射1颗，后射2颗触及左屏边缘反弹，20×3/1.5秒。'),
   f('gatling-pea','机枪射手',['repeater','repeater'],{icon:'pea',hp:300,cost:400,cooldown:7.5,damage:20,interval:1.5,shots:4},'每轮连发4颗豌豆；裂荚射手+豌豆也可融合。'),
+  f(XC_NUT,'樱桃坚果射手',XC_RECIPES[0],{icon:'cherry-nut-shooter',hp:4000,cost:300,cooldown:30,damage:60,interval:1.5,pierce:true,xcOriginal:true,alternateInputs:XC_RECIPES.slice(1)},'新刺版原创：伤害为坚果射手3倍；同一弹丸最多命中3个不同目标，第3次命中触发超级樱桃射手同威力爆炸并消失。'),
   ...EXTRA_RECIPES,
   ...THIRD_WAVE_RECIPES,
   f('corn-taco','玉米卷投手',['cabbage','kernel'],{hp:300,cost:200,cooldown:7.5,damage:40,interval:3,lob:true,butterChance:.25,butterDamage:60,butterStun:4,descSource:'Fusion BWIKI Seed.1113 / No.056-057'},'玉米卷40伤害，25%黄油卷60伤害并定身4秒；向右弹射两次，最多命中三只。'),
@@ -106,6 +108,7 @@ export function giftCandidates(mode,current){
  for(const seed of SEEDS){const result=recipeForMode(mode,current,seed.id);if(result)unique.set(result.id,result);}
  return [...unique.values()];
 }
+for(const pair of XC_RECIPES)recipes.set(fusionKey(...pair),plantMap.get(XC_NUT));
 // Seed.1032: a second verified formula, not a duplicate species.
 recipes.set(fusionKey('split-pea','pea'),plantMap.get('gatling-pea'));
 recipes.set(fusionKey('cherry-repeater','pea'),plantMap.get('cherry-split'));
@@ -131,7 +134,7 @@ export function createPlant(source,parts){
   const spec=typeof source==='string'?getPlant(source):source;
   if(!spec)throw new TypeError('Unknown plant');
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
-    hp:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:.65,sunTimer:spec.sun?6:Infinity,
+    hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:.65,sunTimer:spec.sun?6:Infinity,
     fuseTimer:spec.explosion?.trigger==='fuse' ? 0.7 : Infinity,
     instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,

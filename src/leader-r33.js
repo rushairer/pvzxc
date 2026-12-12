@@ -1,3 +1,4 @@
+import {classicOutgoing} from './classic-travel.js';
 // Original vector drawings and verified entity identities, provisional frame timings.
 // HP includes destructible equipment, matching the existing engine convention.
 export const LEADER_ZOMBIES=Object.freeze({
@@ -16,7 +17,7 @@ export const leaderImmune=z=>!!LEADER_ZOMBIES[z.type]?.leader;
 export function leaderDamage(s,z,damage){
  if(!(damage>0)||(!s.classic&&!s.hasLeaders))return damage;if(z.type==='obsidian-imp'&&z.chargeLeft>0)return 0;
  const protection=leaderActive(s,'obsidian-garg');const armor=(leaderImmune(z)?100:0)+(protection&&!z.charmed?500:0);
- let n=damage*100/(100+armor);if(s.classic?.traits.includes('精准打击'))n*=1.2;
+ let n=classicOutgoing(s,damage)*100/(100+armor);if(s.classic?.traits.includes('精准打击'))n*=1.2;
  const ball=leaderActive(s,'ultimate-mecha-nut');if(ball&&ball!==z&&z.type!=='ultimate-mecha-nut'&&!z.charmed&&!z.type.endsWith('-box')){const amount=Math.min(300,n*100/200);ball.hp-=amount;ball.hitFx=.26;n=1;}
  if(s.classic?.traits.includes('致命一击')&&n>1800)n+=1800;
  return z.type==='ultimate-mecha-nut'?Math.min(300,n):leaderImmune(z)&&n>=z.hp?Math.min(5000,n):n;

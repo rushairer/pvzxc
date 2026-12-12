@@ -1,3 +1,4 @@
+import {r52HasTrait} from './r52-data.js';
 import {LEADER_ZOMBIES} from './leader-r33.js';
 // The four missing named trials from the newer Travel Adventure roster.
 // Their stage layouts/waves are migration previews, not extracted 4.2 tables.
@@ -17,8 +18,8 @@ const trait=(s,n,f)=>s.levelId==='travel-'+n&&s.flags>=f;
 const center=(B,r,c)=>({x:B.x+(c+.5)*B.cw,y:B.y+(r+.55)*B.ch});
 const area=(s,x,y,radius,damage,hit)=>{for(const z of s.zombies)if(active(z)&&Math.hypot(z.x-x,z.y-y)<radius)hit(z,damage);};
 function effect(s,e){s.finalEffects??=[];if(s.finalEffects.length<240)s.finalEffects.push(e);}
-function nuclear(s,x,y,B,hit){area(s,x,y,2.96*B.cw,3600,hit);s.radiation={x,y,left:trait(s,16,1)?10:7,clock:.5};for(let i=0;i<36;i++){const a=i*Math.PI/18;effect(s,{kind:'nuclear',x,y:y-35,vx:325*Math.cos(a),vy:325*Math.sin(a),left:4,damage:3600,ids:[]});}s.screenFlash=.6;}
-export function r31Chain(s,b,z,hit,B){if(!trait(s,16,2)||b.r31Chain||b.hostile)return;const doom=['doom','doom-large'].includes(b.visualKind),cherry=['super-cherry','cherry-pea'].includes(b.icon);if(!(doom||cherry)||Math.random()>=(doom?.02:.01))return;b.r31Chain=true;area(s,z.x,z.y,2.96*B.cw,b.damage*12,hit);effect(s,{kind:'nuclear',x:z.x,y:z.y-35,vx:325,vy:0,left:3,damage:b.damage*12,ids:[z.id]});}
+export function nuclear(s,x,y,B,hit,duration=r52HasTrait(s,'核能射线')?10:7){area(s,x,y,2.96*B.cw,3600,hit);s.radiation=duration>0?{x,y,left:duration,clock:.5}:null;for(let i=0;i<36;i++){const a=i*Math.PI/18;effect(s,{kind:'nuclear',x,y:y-35,vx:325*Math.cos(a),vy:325*Math.sin(a),left:4,damage:3600,ids:[]});}s.screenFlash=.6;}
+export function r31Chain(s,b,z,hit,B){if(!r52HasTrait(s,'链式反应')||b.r31Chain||b.hostile)return;const doom=['doom','doom-large'].includes(b.visualKind),cherry=['super-cherry','cherry-pea'].includes(b.icon);if(!(doom||cherry)||Math.random()>=(doom?.02:.01))return;b.r31Chain=true;area(s,z.x,z.y,2.96*B.cw,b.damage*12,hit);effect(s,{kind:'nuclear',x:z.x,y:z.y-35,vx:325,vy:0,left:3,damage:b.damage*12,ids:[z.id]});}
 export function activateGrim(s,p,r,c,B,hit,remove){if(p.id!=='travel-grim-chomper'||p.age<15||(p.r31Rest||0)>0||c+1>=B.cols)return false;const x=center(B,r,c+1),victim=s.grid[r][c+1];const source=s.zombies.filter(z=>active(z)&&z.row===r&&z.x>=x.x-1.5*B.cw&&z.x<x.x+.5*B.cw).sort((a,b)=>b.hp-a.hp)[0];
  if(source){const ghost={...source,id:s.uid++,x:center(B,r,c).x,armor:0,hp:source.maxHp,maxHp:source.maxHp,r31Soul:true,r31SoulSource:source.id,r31SoulLeft:10,r31SoulHp:source.maxHp,r31SoulFactor:trait(s,18,2)?2:1,airborne:false,submerged:false};s.zombies.push(ghost);}
  area(s,x.x,x.y,2.96*B.cw,1800,hit);for(const z of s.zombies)if(active(z)&&z.row===r)hit(z,1800);
