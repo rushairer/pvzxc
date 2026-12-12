@@ -93,7 +93,7 @@ const presets={
  'cannon':{hp:750,cannon:{damage:1900,radius:2.25,interval:18}},
 };
 export const FUSIONS_V7=Object.freeze(rows.map(([id,name,a,b,style])=>({
- id,name,inputs:[a,b],icon:a,source: id==='ultimate-cherry-shooter'||id==='ultimate-flame-torch'?'wiki-formula':'experimental',
+ id,name,inputs:[a,b],...(id==='ultimate-cherry-shooter'?{alternateInputs:[['gatling-pea','xc-ultimate-cherry']]}:{}),icon:a,source: id==='ultimate-cherry-shooter'||id==='ultimate-flame-torch'?'wiki-formula':'experimental',
  approximate:true,cooldown:16,hp:300,...presets[style],
  desc: id==='cherry-gatling'?'每1.5秒逐发四颗40伤害樱桃子弹（社区数据表；旧图鉴为60）。':id==='ultimate-cherry-shooter'||id==='ultimate-flame-torch'
    ? '根据融合版图鉴的融合材料配方实现，战斗数值为近似版本。'
