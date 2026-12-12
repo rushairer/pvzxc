@@ -63,3 +63,6 @@ export function drawR74Plant(c,p,time=0,reduced=false){if(!isR74Art(p?.id))retur
  else if(id==='chomper'){layer(c,'chomper:root',mouthRoot);c.translate(0,-46+z.bob);const open=z.digest?.035+z.chew:.14+z.attack*.12;c.save();c.translate(-33,0);c.rotate(-open);c.translate(33,0);layer(c,'jaw:upper',g=>jaw(g,true));c.restore();c.save();c.translate(-33,0);c.rotate(open*.7);c.translate(33,0);layer(c,'jaw:lower',g=>jaw(g,false));c.restore();}
  else{const n=id==='puff'||id==='sun-shroom'?Math.max(1,Math.min(3,Math.trunc(p.stacks)||1)):1;const pos=n===1?[[0,0]]:n===2?[[-22,-13],[22,2]]:[[-22,-19],[23,-18],[0,9]];pos.forEach(([x,y],i)=>{c.save();c.translate(x,y);if(n>1)c.scale(.76,.76);mush(c,p,z,i*.7);c.restore();});}
  c.restore();return true;}
+
+// Reuse the same bounded 2x organ cache and drawing primitives for R75.
+export const r74ArtKit=Object.freeze({P,shade,shape,oval,stroke,leaf,root,eye,smile,nozzle,layer,clamp,sunHead});

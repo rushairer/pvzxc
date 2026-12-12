@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createPlant,getPlant} from '../src/model.js';
 import {drawR14Plant,R14_ART_IDS,R14_REFERENCE,r14Pose} from '../src/plant-art-r14.js';
+import {R74_IDS} from '../src/r74-base-art.js';
+import {R75_IDS} from '../src/r75-fusion-art.js';
+import {R15_IDS} from '../src/plant-art-r15.js';
+import {PVZ2_IDS} from '../src/r53-plants.js';
 import {artCounts,artStatus,artReference} from '../src/art-audit.js';
 function record(){
  let depth=0;const calls=[];
@@ -12,9 +16,9 @@ function record(){
 }
 test('visual reference batch is registered, explicit, and structurally distinct except ice alias',()=>{
  const seen=new Map();
- for(const id of R14_ART_IDS){assert.ok(getPlant(id),id);const a=record();const p=createPlant(id);p.age=22;assert.ok(drawR14Plant(a.c,p));assert.equal(a.depth(),0);assert.ok(a.calls.length>30,id);seen.set(id,JSON.stringify(a.calls));assert.equal(artStatus(id),'dedicated');assert.ok(artReference(id).url.startsWith('https://'));}
+ for(const id of R14_ART_IDS){assert.ok(getPlant(id),id);const a=record();const p=createPlant(id);p.age=22;assert.ok(drawR14Plant(a.c,p));assert.equal(a.depth(),0);assert.ok(a.calls.length>30,id);seen.set(id,JSON.stringify(a.calls));assert.equal(artStatus(id),[...R74_IDS,...R75_IDS,...R15_IDS,...PVZ2_IDS].includes(id)?'redrawn':'dedicated');assert.ok(artReference(id).url.startsWith('https://'));}
  assert.equal(seen.get('snowpea'),seen.get('ice-pea'));seen.delete('snowpea');assert.equal(new Set(seen.values()).size,R14_ART_IDS.length-1);
- assert.ok(artCounts().dedicated>=R14_ART_IDS.length);
+ assert.ok(artCounts().dedicated+artCounts().redrawn>=R14_ART_IDS.length);
  assert.equal(drawR14Plant(record().c,{id:'no-such-id'}),false);
 });
 test('walnut breakage and shooter recoil change real geometry',()=>{

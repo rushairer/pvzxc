@@ -1,5 +1,6 @@
 // Original R40 vector redraws; no downloaded sprite bytes. Each silhouette is
 // assembled from separately posed organs. Timing is driven by simulation state.
+import {r74ArtKit} from './r74-base-art.js';
 const TAU=Math.PI*2,I='#29291d';
 const P={leaf:['#d8ee80','#8cce35','#3e9924','#215421'],deep:['#b7dc66','#55a52c','#286a23','#1c4321'],pink:['#ffe0bd','#f79d8e','#dc5260','#8c3542'],red:['#ffad76','#ed5144','#ad1b22','#631d26'],fire:['#fff9b2','#ffcd42','#f27722','#b63a20'],gold:['#fff9c2','#ffd95b','#c99128','#79501c'],brown:['#d7aa62','#9b6439','#694121','#38271c'],cream:['#fffce8','#e5dbc5','#b9a78e','#7a6d55'],metal:['#a9b3a3','#646e60','#393f38','#202623'],purple:['#dfc8ef','#b296ca','#79618e','#423750'],greenblue:['#e7ffbc','#94c789','#4c9560','#2c6244'],emerald:['#e8ffc0','#a5e66c','#39a753','#1a6236']};
 const clamp=x=>Math.max(0,Math.min(1,Number.isFinite(x)?x:0));
@@ -27,7 +28,8 @@ const triple=[[-25,-52,.75],[1,-89,.86],[28,-34,.69]];
 const single=[[0,-65,1]],double=[[-25,-50,.72],[9,-79,.88]],split=[[-27,-61,.77],[12,-68,.91]];
 const ports=[[51,-13],[43,0],[61,0],[51,13],[58,-26]];
 function heads(id){if(id==='travel-phoenix'||id==='travel-ash-three'||id==='cherry-three')return triple;if(id==='cherry-repeater')return double;if(id==='cherry-split')return split;return single;}
-function helmet(c,ultimate,redHelmet=false){const metal=redHelmet?['#ffd6bd','#ee5549','#a51f2f','#4b1421']:P.metal;shape(c,q=>{q.moveTo(-45,-8);q.bezierCurveTo(-58,-21,-49,-50,-31,-57);q.bezierCurveTo(-4,-73,20,-49,31,-30);q.lineTo(42,-29);q.quadraticCurveTo(36,-19,15,-16);q.quadraticCurveTo(-5,-10,-16,5);q.quadraticCurveTo(-34,18,-45,-8);},grad(c,-28,-39,66,metal),redHelmet?'#531925':'#22251f',3.5);oval(c,-35,-11,12,17,grad(c,-38,-18,24,metal),redHelmet?'#531925':'#25251f',2.6);curve(c,q=>{q.moveTo(-40,-45);q.quadraticCurveTo(-24,-61,-9,-56);},redHelmet?'#ffddceac':'#bcc4b178',2.8);
+function helmet(c,ultimate,redHelmet=false){r74ArtKit.layer(c,'r75:helmet:'+ultimate+':'+redHelmet,g=>helmetBody(g,ultimate,redHelmet));}
+function helmetBody(c,ultimate,redHelmet=false){const metal=redHelmet?['#ffd6bd','#ee5549','#a51f2f','#4b1421']:P.metal;shape(c,q=>{q.moveTo(-45,-8);q.bezierCurveTo(-58,-21,-49,-50,-31,-57);q.bezierCurveTo(-4,-73,20,-49,31,-30);q.lineTo(42,-29);q.quadraticCurveTo(36,-19,15,-16);q.quadraticCurveTo(-5,-10,-16,5);q.quadraticCurveTo(-34,18,-45,-8);},grad(c,-28,-39,66,metal),redHelmet?'#531925':'#22251f',3.5);oval(c,-35,-11,12,17,grad(c,-38,-18,24,metal),redHelmet?'#531925':'#25251f',2.6);curve(c,q=>{q.moveTo(-40,-45);q.quadraticCurveTo(-24,-61,-9,-56);},redHelmet?'#ffddceac':'#bcc4b178',2.8);
  // R59: separate curved crown plates, rolled brim and metal rivets.
  const trim=redHelmet?'#661b2a':'#303830',shine=redHelmet?'#ffb5a0':'#cbd4be';
  curve(c,q=>{q.moveTo(-46,-19);q.bezierCurveTo(-34,-32,-4,-35,24,-29);},trim,3.4);
@@ -38,7 +40,7 @@ function helmet(c,ultimate,redHelmet=false){const metal=redHelmet?['#ffd6bd','#e
 function muzzle(c,z,gun,ultimate,emperor,all=false,mode='pink'){if(!gun){oval(c,42,0,10,20,grad(c,37,-7,22,mode==='green'?P.leaf:mode==='fire'?P.fire:mode==='ash'?P.brown:ultimate?P.red:P.pink),mode==='green'?'#345820':'#662b29',3);oval(c,45,0,5.7,12,'#602524','#b84a3b',1.4);return;}
  oval(c,39,0,11,29,grad(c,34,-8,33,P.red),'#51251f',3);
  const n=emperor?5:4;for(const i of [0,3,1,2,4].filter(i=>i<n)){const [x,y]=ports[i],kick=(all||i===z.barrel)?z.attack*4:0;c.save();c.translate(x-kick,y);shape(c,q=>{q.moveTo(31-x,-6);q.lineTo(0,-6);q.lineTo(0,6);q.lineTo(31-x,6);},grad(c,-10,-4,20,P.metal),'#2c2724',1.9);line(c,33-x,-4,-1,-4,'#c04736',2);line(c,33-x,3,-2,3,'#121c19',1.5);for(const band of [-8,-4]){if(band>31-x+2)line(c,band,-5,band,5,'#7c8474',1.3);}oval(c,0,0,5.6,7.1,grad(c,-2,-3,10,P.red),'#44221f',2);oval(c,1,0,3.2,4.7,'#241d1b');curve(c,q=>{q.moveTo(-3,-4);q.quadraticCurveTo(-5,0,-3,3);},'#f7ac83',1.1);if(kick>1.5){c.save();c.translate(8,0);flame(c,0,0,9+z.attack*10,5,Math.PI/2);c.restore();}c.restore();}}
-function redSpike(c,x,y,a,l,w,p=P.red){c.save();c.translate(x,y);c.rotate(a);shape(c,q=>{q.moveTo(0,-w*.62);q.lineTo(l*.3,-w*.52);q.lineTo(l,0);q.lineTo(l*.3,w*.52);q.lineTo(0,w*.62);},grad(c,l*.25,-w*.22,l,p),p[3],2.4);line(c,2,-1,l*.9,0,p[0],1.5);c.restore();}
+function redSpike(c,x,y,a,l,w,p=P.red){c.save();c.translate(x,y);c.rotate(a);shape(c,q=>{q.moveTo(0,-w*.62);q.quadraticCurveTo(l*.22,-w*.72,l*.47,-w*.34);q.lineTo(l,0);q.lineTo(l*.42,w*.49);q.quadraticCurveTo(l*.2,w*.64,0,w*.62);},grad(c,l*.25,-w*.22,l,p),p[3],2.4);shape(c,q=>{q.moveTo(0,-w*.48);q.lineTo(l*.44,-w*.28);q.lineTo(l*.92,0);q.lineTo(l*.34,w*.09);},p[1],null);line(c,2,-1,l*.9,0,p[0],1.5);c.restore();}
 // Full outward crown, behind the fruit so face and muzzle remain legible.
 function endCrown(c){for(let i=0;i<14;i++){const a=Math.PI*2*i/14,rx=35,ry=29,x=Math.cos(a)*rx,y=Math.sin(a)*ry-3;redSpike(c,x,y,a,17+(i%3)*5,7+(i%2)*2,P.red);}}
 function finalSpikes(c){c.save();c.translate(-8,-24);redSpike(c,-21,-25,-2.75,36,15,P.red);redSpike(c,-22,-29,-1.95,38,13,P.red);redSpike(c,-12,-30,-1.4,34,14,P.red);c.restore();}
@@ -50,6 +52,11 @@ function shooterHead(c,z,mode,gun=false,ultimate=false,emperor=false,redLeaves=f
  if(mode==='pink'){shape(c,q=>{q.moveTo(-38,4);q.bezierCurveTo(-25,-3,-18,15,-6,22);q.quadraticCurveTo(7,30,24,24);q.quadraticCurveTo(-18,45,-38,4);},grad(c,-21,14,38,P.deep),'#346226',1.9);}
  curve(c,q=>{q.moveTo(-29,-18);q.quadraticCurveTo(-19,-29,-7,-27);},pal[0]+'bb',3.2);
  if(CH.has(detailId)){
+  // R75 independent fruit lobes, folded skin seam and inset muzzle collar.
+  shape(c,q=>{q.moveTo(-39,-3);q.bezierCurveTo(-44,-18,-28,-34,-15,-29);q.bezierCurveTo(-24,-19,-22,-4,-13,13);q.quadraticCurveTo(-31,12,-39,-3);},grad(c,-30,-13,31,[pal[0],pal[1],pal[2]]),null);
+  curve(c,q=>{q.moveTo(-36,-8);q.bezierCurveTo(-35,-19,-29,-24,-21,-25);},pal[0]+'cc',2);
+  shape(c,q=>{q.moveTo(19,-18);q.quadraticCurveTo(28,-24,36,-17);q.lineTo(38,17);q.quadraticCurveTo(26,24,19,16);q.quadraticCurveTo(26,0,19,-18);},grad(c,26,-7,32,pal),pal[3],1.8);
+  if(!gun){curve(c,q=>{q.moveTo(36,-15);q.quadraticCurveTo(28,0,36,14);},pal[0]+'aa',1.5);}
   // Fruit flesh is a separate lobe and jaw, not just a flat recolor.
   shape(c,q=>{q.moveTo(-34,13);q.bezierCurveTo(-21,29,9,32,28,19);q.quadraticCurveTo(9,22,-5,16);q.quadraticCurveTo(-19,10,-34,13);},grad(c,-11,20,35,[pal[1],pal[2],pal[3]]),null);
   curve(c,q=>{q.moveTo(-26,9);q.quadraticCurveTo(-34,1,-32,-9);},pal[0]+'a0',2);
@@ -60,7 +67,7 @@ function shooterHead(c,z,mode,gun=false,ultimate=false,emperor=false,redLeaves=f
  if(gun){helmet(c,ultimate,redHelmet);if(hatLeaves){leaf(c,-23,-53,-2.55,31,12,P.red);leaf(c,-19,-55,-1.7,33,12,P.red);leaf(c,-13,-54,-.82,29,11,P.red);}}eye(c,-9,-6,8,11,z,fire||mode==='ripe'||gun,gun&&ultimate);eye(c,13,-12,7,9,z,fire||mode==='ripe'||gun,gun&&ultimate);if(ultimate)for(const [x,y] of [[-16,9],[-3,15],[9,10]])line(c,x,y,x+4,y+7,'#ffd77a',2.5);
  muzzle(c,z,gun,mode==='ripe'||fire,emperor,emperor,mode);
 }
-function shooter(c,p,z){const id=p.id,gun=G.has(id),ultimate=id==='ultimate-cherry-shooter'||id==='xc-ultimate-cherry-gatling'||id==='xc-final-cherry-gatling'||id==='xc-end-cherry-gatling'||id==='cherry-emperor',redHelmet=id==='xc-final-cherry-gatling'||id==='xc-end-cherry-gatling',hatLeaves=id==='xc-ultimate-cherry-gatling',spikes=id==='xc-final-cherry'||id==='xc-end-cherry',redLeaves=id==='xc-ultimate-cherry'||spikes,superCherry=id==='super-cherry'||redLeaves,mode=id==='travel-phoenix'?'fire':id==='travel-ash-three'?'ash':superCherry||ultimate?'ripe':'pink';const H=heads(id);roots(c);for(const [x,y,k] of H)stem(c,0,-3,x,y+18,11*k,mode==='ash'?P.brown:P.deep);
+function shooter(c,p,z){const id=p.id,gun=G.has(id),ultimate=id==='ultimate-cherry-shooter'||id==='xc-ultimate-cherry-gatling'||id==='xc-final-cherry-gatling'||id==='xc-end-cherry-gatling'||id==='cherry-emperor',redHelmet=id==='xc-final-cherry-gatling'||id==='xc-end-cherry-gatling',hatLeaves=id==='xc-ultimate-cherry-gatling',spikes=id==='xc-final-cherry'||id==='xc-end-cherry',redLeaves=id==='xc-ultimate-cherry'||spikes,superCherry=id==='super-cherry'||redLeaves,mode=id==='travel-phoenix'?'fire':id==='travel-ash-three'?'ash':superCherry||ultimate?'ripe':'pink';const H=heads(id);if(CH.has(id))r74ArtKit.layer(c,'r75:shooter-roots',roots);else roots(c);for(const [x,y,k] of H)stem(c,0,-3,x,y+18,11*k,mode==='ash'?P.brown:P.deep);
  if(CH.has(id)){
   // Separate support leaves follow each stalk's own attack pose. Keep the roots green.
   leaf(c,-5,-10,2.85+z.wave*.04,34,10,P.deep);leaf(c,4,-11,-.35-z.wave*.035,34,10,P.leaf);
@@ -119,7 +126,7 @@ function umbrella(c,p,z){const id=p.id,a=z.attack,light=id==='travel-light-umbre
  const pal=ph?P.brown:light?P.deep:nut?P.brown:doom?P.metal:fume?P.purple:gold?P.gold:em?P.emerald:garlic?P.cream:P.leaf;
  umbrellaCanopy(c,0,cy,pal,z,ph?'pharos':light?'light':gold?'super':em?'emerald':cab?'cabbage':nut?'nut':'leaf');
  if(z.hurt>.15&&z.energy>0&&(light||ph)){c.save();c.globalAlpha=z.hurt*.7;curve(c,q=>{q.ellipse(0,cy,53+z.hurt*6,24+z.hurt*7,0,Math.PI,TAU);},'#fff1ad',3);c.restore();}}
-export function drawR40Plant(c,p,t=0,reduced=false){if(!isR40Art(p?.id))return false;const z=r40Pose(p,t,reduced);c.save();if(U.has(p.id))umbrella(c,p,z);else if(p.id==='travel-light-cactus')cactus(c,p,z);else shooter(c,p,z);c.restore();return true;}
+export function drawR40Plant(c,p,t=0,reduced=false){if(!isR40Art(p?.id))return false;const z=r40Pose(p,t,reduced||!!p.sleeping);if(p.sleeping){z.attack=0;z.blink=false;}c.save();if(U.has(p.id))umbrella(c,p,z);else if(p.id==='travel-light-cactus')cactus(c,p,z);else shooter(c,p,z);c.restore();return true;}
 // Cactus beam coordinates also serve the real projectile-to-muzzle transition.
 export const R40_CACTUS_MUZZLE=Object.freeze([49,-61]);
 export function r40Launch(p,B,row,targetRow,index,stack,origin,y,cx,cy){const id=p.id;if(!CH.has(id)&&id!=='travel-phoenix')return {};const H=heads(id),n=H.length,j=H===triple?Math.max(0,Math.min(2,targetRow-row+1)):id==='cherry-repeater'?Math.min(n-1,stack):n-1;const [x,Y,k]=H[j],gun=G.has(id),port=ports[(index??stack??0)%ports.length];const localX=x+(gun?port[0]-4:45-4)*k,localY=Y+(gun?port[1]:0)*k;const scale=B.rows===6?.8:.9;return {visualLaunchX:cx+localX*scale-origin,visualLaunchY:cy+.23*B.ch-(p.platform?8:0)+localY*scale-y};}
