@@ -25,7 +25,7 @@ import {magneticShell,shellType,omni,roofTerrain,updateMagneticShell,applyMagnet
 import {ADVENTURE_LEVELS,TRAVEL_LEVELS,ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval,travelSunValue,travelCardCooldown,temporaryReplant,travelGloveCooldown,GATLING_SHOT_GAP,getTravelLevel,travelDeckIds,travelUnlocks,adventureFertilizerAvailable,ICE_TUTORIAL_CELLS} from './levels.js';
 import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
-import {deckFromIds,DEFAULT_DECK} from './deck.js';
+import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
 export const ADVENTURE_BOARD=Object.freeze({...BOARD,cols:ADVENTURE_ONE.sourceCols,w:BOARD.cw*ADVENTURE_ONE.sourceCols});
@@ -63,7 +63,7 @@ function rnd(a,b){return a+Math.random()*(b-a);}
 export function newGame(deckIds=DEFAULT_DECK){
  const chosen=deckFromIds(deckIds);
  return {mode:'endless',phase:'playing',paused:false,t:0,sun:ENDLESS.initialSun,
-  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,
+  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,
   mowers:Array(5).fill(true),craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
   decks:chosen,cooldowns:{},selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
   tool:'seed',gloveMode:'plant',gloveCooldown:{plant:0,zombie:0},glovePickup:null,
@@ -132,7 +132,7 @@ export function survivalSceneRefund(s){
 }
 export function nextSurvivalRound(s){
  const old=getTravelLevel(s.levelId);if(!classicCanContinue(s))return null;
- const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id));n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
+ const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id));n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
  // The formation is preserved within a stage. On scene change, convert the
  // old living formation into spendable sun once, in the new round only.
  if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
@@ -217,8 +217,8 @@ function residualLayers(p){
 }
 // Conveyor cards are inventory, not reusable cooldown cards. Consume only after a committed placement.
 export function plantHere(s,row,col,id,options={}){
- const belt=!!battleLevel(s)?.conveyor&&!s.shovel;
- const refund=s.mode==='travel'&&!s.shovel&&(s.finalRefunds?.[id]||0)>0;
+ const belt=!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special;
+ const refund=s.mode==='travel'&&!s.shovel&&!options.special&&(s.finalRefunds?.[id]||0)>0;
  const placed=plantHereInternal(s,row,col,id,options);
  if(refund&&placed&&!options.preview)s.finalRefunds[id]--;
  if(belt&&placed&&!options.preview){const i=s.decks.findIndex(p=>p.id===id);if(i>=0)s.decks.splice(i,1);delete s.cooldowns[id];}
@@ -238,16 +238,16 @@ function plantHereInternal(s,row,col,id,options={}){
    leavePumpkinShell(s,row,col,cur);s.shovel=false;s.tool='seed';message(s,'植物已移除');return true;
  }
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
- const selected=getPlant(id);
- if(!selected||!battleCanUse(s,id)||!s.decks.some(x=>x.id===id))return false;
- const bonus=s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
- const replant=temporaryReplant(s,id);
- if(s.cooldowns[id]>0&&!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor&&!replant){message(s,'植物尚在冷却');return false;}
+ const selected=getPlant(id),special=options.special===true;
+ if(!selected||!battleCanUse(s,id)||(special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!s.decks.some(x=>x.id===id)))return false;
+ const bonus=!special&&s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
+ const replant=temporaryReplant(s,id,special),cd=special?s.specialCooldown||0:s.cooldowns[id]||0;
+ if(cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater')){message(s,'先成功种植一种植物，再使用模仿者');return false;}
- const item=imitation||selected,temporary=(s.temporaryCards?.[id]||0)>0,price=bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
+ const item=imitation||selected,temporary=!special&&(s.temporaryCards?.[id]||0)>0,price=special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
  // Every successful placement branch uses the same policy. Early use never changes the existing timer.
- const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant)s.cooldowns[id]=travelCardCooldown(s,seconds);};
+ const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant){const value=travelCardCooldown(s,seconds);if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
  if(!battleCanUse(s,item.id)||!poolTerrain(s,row,item,cur))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
@@ -1397,13 +1397,14 @@ export function tick(s,dt){
  for(const crater of s.craters)crater.life-=dt;
  s.craters=s.craters.filter(crater=>crater.life>0);
  for(const id of Object.keys(s.cooldowns))s.cooldowns[id]=Math.max(0,(s.cooldowns[id]||0)-dt);
+ s.specialCooldown=Math.max(0,(s.specialCooldown||0)-dt);
  for(const type of ['plant','zombie'])s.gloveCooldown[type]=Math.max(0,(s.gloveCooldown?.[type]||0)-dt);
  if(adventureFertilizerAvailable(s)&&s.tutorialStep>=3){s.fertilizerTimer-=dt;if(s.fertilizerTimer<=1e-8){s.fertilizerCount++;s.fertilizerTimer+=70;message(s,'新的肥料已出现');}}
  s.skyTimer-=dt;
  if(level?.conveyor){
   if(s.decks.length<10){s.conveyorTimer-=dt;if(s.conveyorTimer<=1e-8){const base=adventureOriginalDeck(level,s.xcOriginal),pool=level.number===36?[...base,...base.filter(id=>id!=='ice-shroom')]:base;const id=pool[Math.floor(Math.random()*pool.length)];s.decks.push(getPlant(id));s.conveyorTimer=level.conveyorInterval||3;}}
  }
- if(s.skyTimer<=0&&!level?.night&&!['night','fog'].includes(level?.map)&&!level?.conveyor){addSun(s,rnd(BOARD.x+45,BOARD.x+boardFor(s).w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
+ if(s.skyTimer<=0&&(level?.conveyor||!level?.night&&!['night','fog'].includes(level?.map))){addSun(s,rnd(BOARD.x+45,BOARD.x+boardFor(s).w-45),rnd(BOARD.y+70,BOARD.y+BOARD.h-30),25,true);s.skyTimer=rnd(7,11);}
  s.waveClock+=dt;
  if(level){
   if(s.mode==='adventure'){

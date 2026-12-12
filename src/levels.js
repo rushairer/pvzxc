@@ -143,7 +143,7 @@ export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.
 export const TRAVEL_TRAITS=Object.freeze(['熠熠生辉','至极手速','全息制冷','临时补种']);
 export function travelTraits(s){if(s?.classic)return s.classic.traits.slice();return s?.mode!=='travel'?[]:[...TRAVEL_TRAITS,...(getTravelLevel(s.levelId)?.flagTraits||[]).slice(0,s.flags)];}
 // A cooling paid card can be used early only with the travel trait. Existing free-card rules take priority.
-export function temporaryReplant(s,id){return s?.mode==='travel'&&(s.cooldowns?.[id]||0)>0&&!s.finalRefunds?.[id]&&!s.temporaryCards?.[id]&&!battleLevel(s)?.conveyor&&(!s.classic||survivalHas(s,'临时补种'));}
+export function temporaryReplant(s,id,special=false){return s?.mode==='travel'&&(special?(s.specialCooldown||0)>0:(s.cooldowns?.[id]||0)>0&&!s.finalRefunds?.[id]&&!s.temporaryCards?.[id]&&!battleLevel(s)?.conveyor)&&(!s.classic||survivalHas(s,'临时补种'));}
 export function travelSunValue(s,amount){const value=s?.mode==='travel'&&(!s.classic||survivalHas(s,'熠熠生辉'))?({5:15,15:25,25:50,50:75,75:75}[amount]??amount):amount;return survivalLevel(s?.levelId)?.branch==='classic-curse'?value*4:value;}
 export function travelCardCooldown(s,seconds){return s?.mode==='travel'&&(!s.classic||survivalHas(s,'全息制冷'))?seconds/2:seconds;}
 export function travelGloveCooldown(s,mode,seconds){if(s?.classic){if(survivalHas(s,'至极手速')&&mode==='plant')return 0;return (survivalHas(s,'至极手速')?Math.max(0,seconds-10):seconds)*(survivalHas(s,'极速战备')?.5:1);}return s?.mode==='travel'?(mode==='plant'?0:Math.max(0,seconds-10)):seconds;}

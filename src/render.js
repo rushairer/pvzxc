@@ -1,4 +1,4 @@
-import {costFor} from './model.js';
+import {costFor,getPlant} from './model.js';
 import {drawR55Plant,drawR55Round} from './r55-art.js?v=r55';
 import {isR55Art} from './r55-subtypes.js';
 import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r54';
@@ -20,7 +20,7 @@ import {drawR39Plant,isR39Art,drawR39Round} from './r39-art.js';
 import {drawR38Zombie,R38_ZOMBIE_HEIGHT,drawR38Plant,isR38Art,drawR38Round} from './r38-art.js';
 import {drawLeader,LEADER_ZOMBIES} from './leader-r33.js';
 import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel,adventureFertilizerAvailable,travelTraits,temporaryReplant} from './levels.js';
-import {DECK_LAYOUT,seedAtPoint} from './deck.js';
+import {DECK_LAYOUT,seedAtPoint,SPECIAL_SLOT,specialSeedId,specialSeedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
 import {drawReferenceFusion,drawArticulatedBase,REFERENCE_FUSION_IDS} from './reference-fusion-art.js';
@@ -524,7 +524,7 @@ function card(c,item,index,x,y,s){
  const bonus=s?.mode==='adventure'&&item.id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
  const W=DECK_LAYOUT.width,H=DECK_LAYOUT.height,cd=bonus||s?.finalRefunds?.[item.id]>0||battleLevel(s)?.conveyor?0:s?.cooldowns[item.id]||0;
  const replant=temporaryReplant(s,item.id),baseCost=costFor(item.id==='imitater'?(s?.lastPlanted||item.id):item.id),price=baseCost*(replant?2:1);
- const selected=s?.selected===item.id;
+ const selected=s?.selected===item.id&&!s?.specialSelected;
  c.save();c.shadowColor='#10231577';c.shadowBlur=5;c.shadowOffsetY=2;
  box(c,x,y,W,H,5,selected?'#ffdf83':'#ede3bc',selected?'#fff2ab':'#876b43',selected?3:1.5);
  box(c,x+4,y+4,45,H-8,4,'#b9d99c');
@@ -551,16 +551,26 @@ function gloveSymbol(c,x,y,active=false){
  box(c,-20,17,38,14,3,active?'#58a9a0':'#6cba7e','#315f49',1);
  c.restore();
 }
+function specialCard(c,s){
+ const {x,y,width:W,height:H}=SPECIAL_SLOT,item=getPlant(specialSeedId(s?.specialSeed));
+ const cd=s?.specialCooldown||0,replant=temporaryReplant(s,item.id,true),price=costFor(item.id)*2*(replant?2:1),active=!!s?.specialSelected,afford=(s?.sun??500)>=price;
+ box(c,x,y,W,H,7,active?'#ffe4a3':afford?'#d7dfb4':'#a4ae91',active?'#fff1b5':'#c9bb70',active?3:1.6);
+ box(c,x+5,y+5,48,H-10,5,'#a7c68a');cardPortrait(c,item,x+29,y+53);
+ text(c,item.id==='lilypad'?'荷叶（睡莲）':item.name,x+60,y+14,13,'#2d402b','900');
+ text(c,'特殊 · ☀'+price+' ×'+(replant?4:2),x+60,y+32,12,'#76521f','850');
+ text(c,cd>0?(cd.toFixed(1)+'秒'+(replant?' · 可补种':' · 冷却')):'点按切换 · 拖种',x+60,y+51,11,'#304b32','800');
+ if(cd>0&&!replant){box(c,x+1,y+1,51,H-2,6,'#122d2466');text(c,cd.toFixed(1),x+27,y+33,15,'#fff4c7','900','center');}
+}
 function hud(c,s,options){
  const grad=c.createLinearGradient(0,0,0,158);
  grad.addColorStop(0,'#8e5a35');grad.addColorStop(.5,'#ae7847');grad.addColorStop(1,'#65402d');
  c.save();c.shadowColor='#091a11';c.shadowBlur=19;c.shadowOffsetY=6;
  box(c,10,8,1420,150,10,grad,'#d0a36c',3);c.restore();
- box(c,25,20,178,126,13,'#345337','#a2bc73',2);
- circle(c,73,73,29,'#f4cb61');
- text(c,'☀',73,74,34,'#ffefae','900','center');
- text(c,battleLevel(s)?.conveyor?'—':String(s?.sun??500),137,73,30,'#f9e29d','900','center');
- text(c,battleLevel(s)?.conveyor?'免费卡牌':s?.autoCollectSun?'阳光 · 自动':'阳光',113,119,15,'#d9e6c7','800','center');
+ box(c,25,18,178,55,9,'#345337','#a2bc73',2);
+ circle(c,49,43,17,'#f4cb61');text(c,'☀',49,44,21,'#ffefae','900','center');
+ text(c,String(s?.sun??500),128,37,25,'#f9e29d','900','center');
+ text(c,battleLevel(s)?.conveyor?'传送带免费 · 特殊付费':s?.autoCollectSun?'阳光 · 自动':'阳光',128,59,10,'#d9e6c7','800','center');
+ specialCard(c,s);
  const cards=s?.decks??options.SEEDS.slice(0,10),L=DECK_LAYOUT;
  for(let i=0;i<10;i++){
   const x=L.x+(i%5)*L.columnStep,y=L.y+Math.floor(i/5)*L.rowStep;
@@ -813,13 +823,13 @@ export function drawScene(c,s,options){
  }
  if(s?.hover&&!s.dragPreview){
   const index=seedAtPoint(s.hover.x,s.hover.y);
-  const seed=index>=0?s.decks[index]:null;
+  const special=specialSeedAtPoint(s.hover.x,s.hover.y),seed=special?getPlant(specialSeedId(s.specialSeed)):index>=0?s.decks[index]:null;
   if(seed){
-   const x=Math.max(220,Math.min(1030,L_DECK_X(index)));
+   const x=special?25:Math.max(220,Math.min(1030,L_DECK_X(index)));
    box(c,x,162,386,79,12,'#233b2df5','#c9bd76',2);
    text(c,seed.name,x+15,182,16,'#ffe5a5','900');
    text(c,'冷却 '+(seed.cooldown||14)+'秒',x+364,182,13,'#f1e1bc','750','right');
-   const desc=seed.desc||'按住卡牌拖至草坪种植';
+   const desc=special?'特殊卡槽：点按切换，拖种双倍阳光。':seed.desc||'按住卡牌拖至草坪种植';
    text(c,desc.length>28?desc.slice(0,27)+'…':desc,x+15,219,13,'#e5f1d3','650');
   }
  }

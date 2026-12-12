@@ -7,7 +7,7 @@ import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant,activateCherrySplit} from './engine.js';
-import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
+import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection,specialSeedId,specialSeedAtPoint,cycleSpecialSeed} from './deck.js';
 import {drawScene} from './render.js?v=r57';
 import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r63';
 import {installLandscapeLayout,canvasPoint} from './landscape.js';
@@ -106,7 +106,7 @@ function menu(){
 }
 function start(g=null){
  $('classicReward').hidden=true;if(!g||g.mode==='endless')return;
- cancelDrag();game=g;refreshAutoSun();campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.dragPreview=null;
+ cancelDrag();game=g;refreshAutoSun();campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.specialSelected=false;game.dragPreview=null;
  scene='playing';autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);
@@ -402,7 +402,7 @@ function cancelDrag(){
  activeTouch=null;
  if(!drag)return;
  const pointer=drag.pointerId,source=drag.source;drag=null;
- if(game){game.dragPreview=null;game.selected=null;game.hover=null;game.glovePickup=null;}
+ if(game){game.dragPreview=null;game.selected=null;game.specialSelected=false;game.hover=null;game.glovePickup=null;}
  if(source==='pointer'&&canvas.hasPointerCapture?.(pointer))canvas.releasePointerCapture?.(pointer);
 }
 function dragCell(d,x=d.x,y=d.y){
@@ -442,12 +442,12 @@ function canvasAction(x,y,options={}){
 // so a touch must be claimed at touchstart, not only during its motion.
 function beginSeedDrag(ev,source,id){
  if(drag)return false;
- const {x,y}=point(ev),index=seedAtPoint(x,y),seed=index>=0&&game?.decks[index];
+ const {x,y}=point(ev),special=specialSeedAtPoint(x,y),index=seedAtPoint(x,y),seed=special?getPlant(specialSeedId(game?.specialSeed)):index>=0&&game?.decks[index];
  if(!playable())return false;
- const options=layerOptions(ev);
+ const options={...layerOptions(ev),special};
  if(seed){
-  game.selected=seed.id;game.shovel=false;game.tool='seed';game.glovePickup=null;
-  drag={kind:'seed',source,pointerId:id,id:seed.id,x,y,startX:x,startY:y,options};
+  game.selected=seed.id;game.specialSelected=special;game.shovel=false;game.tool='seed';game.glovePickup=null;
+  drag={kind:'seed',source,pointerId:id,id:seed.id,x,y,startX:x,startY:y,special,moved:false,options};
  }else if(game.tool==='glove'&&(game.gloveCooldown[game.gloveMode]||0)<=0){
   const B=boardFor(game);let pickup;
   if(game.gloveMode==='plant'){
@@ -464,11 +464,13 @@ function beginSeedDrag(ev,source,id){
 }
 function moveSeedDrag(ev,source,id){
  if(!drag||drag.source!==source||drag.pointerId!==id)return false;
- Object.assign(drag,point(ev),{options:layerOptions(ev)});refreshDrag();return true;
+ const pos=point(ev);if(Math.hypot(pos.x-drag.startX,pos.y-drag.startY)>=12)drag.moved=true;
+ Object.assign(drag,pos,{options:{...layerOptions(ev),special:!!drag.special}});refreshDrag();return true;
 }
 function finishSeedDrag(ev,source,pointerId){
  if(!drag||drag.source!==source||drag.pointerId!==pointerId)return false;
- const {x,y}=point(ev),id=drag.id,options=layerOptions(ev);
+ const {x,y}=point(ev),id=drag.id,options={...layerOptions(ev),special:!!drag.special};
+ if(drag.special&&!drag.moved&&Math.hypot(x-drag.startX,y-drag.startY)<12&&specialSeedAtPoint(x,y)&&playable()){const next=getPlant(cycleSpecialSeed(game));notify('特殊卡槽：'+next.name+' · '+costFor(next.id)*2+' 阳光');cancelDrag();return true;}
  const cell=playable()?dragCell({...drag,options},x,y):null;
  if(cell&&Math.hypot(x-drag.startX,y-drag.startY)>=12){
   const {row,col}=cell;
@@ -531,6 +533,7 @@ document.addEventListener('keydown',ev=>{
  if(ev.key==='Escape'&&guide.classList.contains('is-visible')){closeGuide();return;}
  if(ev.key==='Escape'&&saveOverlay.classList.contains('is-visible')){closeSave();return;}
  if(!game||scene!=='playing'||saveOverlay.classList.contains('is-visible')||guide.classList.contains('is-visible')||deckOverlay.classList.contains('is-visible'))return;
+ if(ev.key.toLowerCase()==='c'&&playable()){cancelDrag();const next=getPlant(cycleSpecialSeed(game));notify('特殊卡槽：'+next.name+' · '+costFor(next.id)*2+' 阳光');}
  if(ev.key.toLowerCase()==='x'){cancelDrag();setTool(game,'shovel');}
  if(ev.key.toLowerCase()==='g'){cancelDrag();setTool(game,'glove');}
  if(ev.key.toLowerCase()==='v'){cancelDrag();switchGloveMode(game);}
