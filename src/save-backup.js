@@ -3,7 +3,7 @@
 // Strictly accept our own single-entry ZIP layout and verify CRC32.
 import {ADVENTURE_LEVELS,TRAVEL_LEVELS,adventureSaveKey,travelSaveKey,ADVENTURE_PROGRESS_KEY,TRAVEL_PROGRESS_KEY} from './levels.js';
 import {CLASSIC_BRANCHES,classicSavePrefix} from './classic-travel.js';
-import {SAVE_PREFIX,SAVE_SLOTS,saveAdventure,saveTravel,saveGame} from './save.js';
+import {SAVE_PREFIX,SAVE_SLOTS,saveAdventure,saveTravel,saveGame,restoreSnapshot,listCampaignSaves,listSaves} from './save.js';
 export const BACKUP_FORMAT='PVZXC-SAVE-BACKUP',BACKUP_VERSION=1,MAX_BACKUP_BYTES=32*1024*1024;
 const filename='pvzxc-save.json',enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const allowedKey=k=>typeof k==='string'&&/^pvzxc\.[A-Za-z0-9_.-]{1,155}$/.test(k);
@@ -84,4 +84,52 @@ export function applyBackup(entries,storage=globalThis.localStorage,{overwrite=f
   throw Error('导入未完成，已回滚本次修改：'+(error?.message||error));
  }
  return result;
+}
+
+
+// R69: also accept the extracted manifest and the old per-battle JSON files.
+// Inspect and validate using the real save loader without touching storage.
+function manifest(data){
+ if(data?.format!==BACKUP_FORMAT||data.version!==BACKUP_VERSION||typeof data.exportedAt!=='string'||!Number.isFinite(Date.parse(data.exportedAt)))throw Error('不是新刺版存档备份');
+ return {...data,entries:validateEntries(data.entries)};
+}
+export async function readBackupFile(file){
+ if(!file||file.size>MAX_BACKUP_BYTES)throw Error('存档文件超过32MB限制');
+ let buffer;
+ if(typeof file.arrayBuffer==='function')buffer=await file.arrayBuffer();
+ else if(typeof FileReader==='function')buffer=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error('无法读取文件'));r.readAsArrayBuffer(file);});
+ else throw Error('浏览器不支持读取文件，请使用 Chrome 或 Safari');
+ const bytes=new Uint8Array(buffer);
+ if(bytes.length>MAX_BACKUP_BYTES)throw Error('存档文件超过32MB限制');
+ if(bytes.length>=4&&new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(0,true)===0x04034b50)return readBackupZip(bytes);
+ let raw,data;try{raw=dec.decode(bytes);data=JSON.parse(raw);}catch{throw Error('文件无法读取，请选择导出的 ZIP 或 JSON 存档（不要选择文件夹）');}
+ if(data?.format===BACKUP_FORMAT)return manifest(data);
+ const state=restoreSnapshot(data);
+ let key;
+ if(state.mode==='adventure')key=adventureSaveKey(state.levelId);
+ else if(state.mode==='travel')key=travelSaveKey(state.levelId);
+ else {const slot=String(file.name||'').match(/pvzxc-legacy-(auto|slot[123])\.json$/i)?.[1]||'auto';key=SAVE_PREFIX+slot.toLowerCase();}
+ return {format:BACKUP_FORMAT,version:BACKUP_VERSION,exportedAt:Number.isFinite(data.savedAt)&&Number.isFinite(new Date(data.savedAt).getTime())?new Date(data.savedAt).toISOString():new Date().toISOString(),entries:[{key,value:raw}]};
+}
+export function inspectBackup(entries,storage=globalThis.localStorage){
+ validateEntries(entries);
+ const map=new Map(entries.map(e=>[e.key,e.value])),staging={getItem:k=>map.get(k)??null};
+ const battles=listCampaignSaves(staging),legacy=listSaves(staging).filter(s=>map.has(SAVE_PREFIX+s.slot));
+ const conflicts=backupConflicts(entries,storage);
+ const invalid=battles.filter(s=>s.invalid).map(s=>s.label+'：'+s.error);
+ for(const l of legacy){
+  try{if(restoreSnapshot(JSON.parse(map.get(SAVE_PREFIX+l.slot))).mode!=='endless')throw Error('战场模式错误');}
+  catch(e){invalid.push('历史无尽 '+l.slot+'：'+e.message);}
+ }
+ for(const [key,value] of map){
+  if(!knownKeys.includes(key))continue;
+  if(key.endsWith('.progress.v1')){try{const p=JSON.parse(value);if(!p||typeof p!=='object'||Array.isArray(p))throw Error('进度格式错误');}catch{invalid.push(key+'：进度数据损坏');}}
+  if(key==='pvzxc.settings.autoSun.v1'&&!['on','off'].includes(value))invalid.push('自动收光设置不合法');
+ }
+ return {battles,legacy,conflicts,invalid,entries:entries.length,progressCount:entries.filter(e=>e.key.endsWith('.progress.v1')).length};
+}
+export function verifyBackupRestored(entries,storage=globalThis.localStorage,{overwrite=false}={}){
+ const mismatched=entries.filter(e=>storage.getItem(e.key)!==e.value);
+ if(overwrite&&mismatched.length)throw Error('浏览器未完整写入存档：'+mismatched[0].key);
+ return {matched:entries.length-mismatched.length,mismatched:mismatched.map(e=>e.key)};
 }

@@ -12,7 +12,7 @@ import {drawScene} from './render.js?v=r57';
 import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r63';
 import {installLandscapeLayout,canvasPoint} from './landscape.js';
 import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure,saveTravel,loadTravel,listCampaignSaves,exportCampaignSave} from './save.js';
-import {collectBackupEntries,makeBackupZip,readBackupZip,backupConflicts,applyBackup,MAX_BACKUP_BYTES} from './save-backup.js';
+import {collectBackupEntries,makeBackupZip,readBackupFile,inspectBackup,applyBackup,verifyBackupRestored} from './save-backup.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
@@ -340,13 +340,40 @@ function renderSlots(){
   item.append(details,actions);wrapper.append(item);
  }
 }
-let backupUrl=null,backupFile=null,importingZip=false;
+let backupUrl=null,backupFile=null,importingZip=false,pendingBackup=null,undoZipUrl=null,restoredRows=[];
 const zipStatus=text=>{$('zipStatus').textContent=text;};
 function refreshZipControls(){
- const playing=game&&scene==='playing';
- $('importAllZip').disabled=!!playing||importingZip;
- $('zipImportPolicy').disabled=!!playing||importingZip;
+ $('zipFile').disabled=importingZip;
+ $('zipImportPolicy').disabled=importingZip;
  $('exportAllZip').disabled=importingZip;
+ $('confirmZipRestore').disabled=importingZip||!pendingBackup;
+ $('cancelZipRestore').disabled=importingZip;
+}
+function clearZipPreview(){pendingBackup=null;$('zipPreview').hidden=true;$('zipPreviewRows').replaceChildren();refreshZipControls();}
+function clearZipResult(){restoredRows=[];$('zipResult').hidden=true;$('zipContinueRows').replaceChildren();}
+function showBackupPreview(data,fileName){
+ const report=inspectBackup(data.entries);
+ if(report.invalid.length)throw Error('备份内有无法读取的数据：'+report.invalid.slice(0,3).join('；')+'。原存档未修改。');
+ if(!data.entries.length)throw Error('这个备份没有游戏数据');
+ pendingBackup={data,fileName};
+ const rows=$('zipPreviewRows');rows.replaceChildren();
+ $('zipPreviewTitle').textContent=fileName+' · '+new Date(data.exportedAt).toLocaleString('zh-CN');
+ $('zipPreviewMeta').textContent=report.battles.length+' 个战场 · '+report.legacy.length+' 个历史槽位 · '+report.progressCount+' 项进度 · '+report.conflicts.length+' 项同名冲突';
+ for(const row of report.battles){
+  const line=document.createElement('div');line.className='zip-battle-preview';
+  line.textContent=row.label+(row.round?' · 第 '+row.round+'/'+row.totalRounds+' 轮':' · 第 '+row.wave+' 波')+' · 阳光 '+row.sun+' · 金币 '+row.coins+' · '+row.plants+' 株植物'+(report.conflicts.includes(row.key)?' · 同名存档':'');
+  rows.append(line);
+ }
+ if(!report.battles.length){const p=document.createElement('p');p.textContent='此文件没有可见的冒险或旅行战场，可能只包含进度、设置或历史无尽数据。';rows.append(p);}
+ $('zipImportPolicy').value='replace';$('zipPreview').hidden=false;refreshZipControls();
+ zipStatus('文件已读取，尚未修改存档。请核对备份内容后点击恢复此备份。');
+}
+function setUndoZip(entries){
+ if(!entries.length)return;
+ const now=new Date(),bytes=makeBackupZip(entries,now),name='PVZXC-恢复前备份-'+now.toISOString().replace(/[:.]/g,'-')+'.zip';
+ if(undoZipUrl)URL.revokeObjectURL(undoZipUrl);
+ undoZipUrl=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
+ const link=$('undoZipDownload');link.href=undoZipUrl;link.download=name;$('undoZipReady').hidden=false;
 }
 $('exportAllZip').addEventListener('click',()=>{
  try{
@@ -366,27 +393,46 @@ $('zipShare').addEventListener('click',async()=>{
  try{if(backupFile&&globalThis.navigator?.share)await navigator.share({files:[backupFile],title:'新刺版存档 ZIP'});}
  catch(e){if(e.name!=='AbortError')zipStatus('分享失败：'+e.message+'，可使用再次下载。');}
 });
-$('importAllZip').addEventListener('click',()=>{if(game&&scene==='playing'){zipStatus('请先返回主菜单（自动保存当前战场），再导入ZIP。');return;}if(!importingZip)$('zipFile').click();});
 $('zipFile').addEventListener('change',async()=>{
- const input=$('zipFile'),file=input.files?.[0];if(!file)return;
- input.value='';
- if(importingZip||game&&scene==='playing')return;
+ const input=$('zipFile'),file=input.files?.[0];if(!file||importingZip)return;
+ clearZipPreview();clearZipResult();importingZip=true;refreshZipControls();zipStatus('正在读取 '+file.name+'…');
+ try{
+  // Some mobile WebViews invalidate their File when the input is cleared.
+  const data=await readBackupFile(file);
+  if(!saveOverlay.classList.contains('is-visible'))return;
+  showBackupPreview(data,file.name);
+ }catch(e){zipStatus('读取失败：'+e.message);}
+ finally{input.value='';importingZip=false;refreshZipControls();}
+});
+$('cancelZipRestore').addEventListener('click',()=>{clearZipPreview();zipStatus('已取消，现有存档未修改。');});
+$('confirmZipRestore').addEventListener('click',()=>{
+ if(importingZip||!pendingBackup||!saveOverlay.classList.contains('is-visible'))return;
+ const {data}=pendingBackup,overwrite=$('zipImportPolicy').value!=='keep';
  importingZip=true;refreshZipControls();
  try{
-  if(file.size>MAX_BACKUP_BYTES)throw Error('ZIP超过32MB限制');
-  const data=readBackupZip(await file.arrayBuffer());
-  // Do not let an asynchronously selected file replace an active battle.
-  if(game&&scene==='playing')throw Error('请先返回主菜单再导入');
-  const conflicts=backupConflicts(data.entries),overwrite=$('zipImportPolicy').value==='replace';
-  if(!data.entries.length){zipStatus('这个备份没有游戏数据');return;}
-  const prompt='ZIP包含 '+data.entries.length+' 项游戏数据，'+conflicts.length+' 项与当前数据不同。'+(overwrite?'将覆盖同名数据（其他存档保留）。建议先导出当前ZIP。':'默认保留当前同名数据，只恢复缺失的内容。')+' 确认导入？';
-  if(!window.confirm(prompt)){zipStatus('已取消导入，现有存档未修改。');return;}
+  const report=inspectBackup(data.entries);
+  if(report.invalid.length)throw Error(report.invalid.join('；'));
+  // Keep a separate downloadable rollback snapshot, including a live battle.
+  const current=game&&scene==='playing'?game:null;
+  const previous=collectBackupEntries(localStorage,current);
+  setUndoZip(previous);
+  // Save an active battle before replacing it. Do not let its stale in-memory
+  // state overwrite the imported archive on menu(), pagehide or autosave.
+  if(current){if(current.mode==='adventure')saveAdventure(current);else if(current.mode==='travel')saveTravel(current);else saveGame(current,'auto');}
   const result=applyBackup(data.entries,localStorage,{overwrite});
-  // No in-memory game may later autosave over a restored battle.
+  const verified=verifyBackupRestored(data.entries,localStorage,{overwrite});
   game=null;scene='menu';try{autoSunEnabled=localStorage.getItem(AUTO_SUN_SETTING)!=='off';}catch{}
   refreshAutoSun();menu();renderSlots();
-  zipStatus('恢复完成：新增 '+result.added+' 项，覆盖 '+result.replaced+' 项，保留 '+result.skipped+' 项，已有相同 '+result.identical+' 项。现在可直接继续存档。');
- }catch(e){zipStatus('导入失败：'+e.message);}
+  const matching=new Set(data.entries.filter(e=>localStorage.getItem(e.key)===e.value).map(e=>e.key));
+  restoredRows=listCampaignSaves().filter(row=>matching.has(row.key)&&row.resumable);
+  const list=$('zipContinueRows');list.replaceChildren();
+  for(const row of restoredRows){
+   const button=document.createElement('button');button.type='button';button.className='tool-button';button.textContent='继续 '+row.label+(row.round?' · 第 '+row.round+' 轮':' · 第 '+row.wave+' 波')+' · 阳光 '+row.sun;button.addEventListener('click',()=>resumeCampaignSlot(row));list.append(button);
+  }
+  $('zipResult').hidden=false;$('zipResultText').textContent=restoredRows.length?'已恢复的战场：点击下方按钮直接继续，无需重新开始。':'此备份没有可继续的战场；已恢复的数据请在存档列表和关卡进度中查看。';
+  clearZipPreview();
+  zipStatus('恢复完成：新增 '+result.added+' 项，覆盖 '+result.replaced+' 项，保留 '+result.skipped+' 项。已核对 '+verified.matched+'/'+data.entries.length+' 项与备份完全一致。'+(result.skipped?'保留的冲突项未恢复。':'')+(previous.length?' 可下载恢复前备份。':''));
+ }catch(e){zipStatus('恢复失败：'+e.message+'；如已保存当前战场，其内容仍保留在恢复前备份中。');}
  finally{importingZip=false;refreshZipControls();}
 });
 function openSave(){
@@ -394,9 +440,10 @@ function openSave(){
  saveReturnPause=game?.paused||false;
  if(game)game.paused=true;
  saveOverlay.classList.add('is-visible');saveOverlay.setAttribute('aria-hidden','false');
- $('saveMessage').textContent='';renderSlots();refreshZipControls();zipStatus(game&&scene==='playing'?'可导出当前战场；导入前请先返回主菜单。':'可下载ZIP，或选择之前导出的ZIP恢复。');
+ $('saveMessage').textContent='';renderSlots();refreshZipControls();if(!pendingBackup)zipStatus('可下载 ZIP，也可直接选择 ZIP 或 JSON 预览并恢复。');
 }
 function closeSave(restorePause=true){
+ clearZipPreview();
  saveOverlay.classList.remove('is-visible');saveOverlay.setAttribute('aria-hidden','true');
  if(restorePause&&game&&scene==='playing')game.paused=saveReturnPause;
 }
