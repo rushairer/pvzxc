@@ -66,7 +66,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(el('recipeGrid').children.length,427);
   assert.equal(el('legacyAction').hidden,true);assert.equal(el('freeAction').hidden,true);
   const raw='{"version":1,"state":{"mode":"endless","wave":3}}';store.set('pvzxc.endless.v1.slot1',raw);
-  el('quickLoad').fire('click');assert.equal(el('saveSlots').children.length,4);
+  el('quickLoad').fire('click');assert.equal(el('saveSlots').children.length,4);assert.equal(el('saveCampaignSlots').children.length,3);assert.ok(el('saveCampaignSlots').children.some(x=>x.dataset.saveId==='adventure-1'));assert.ok(el('saveCampaignSlots').children.every(x=>x.children[0].children[1].textContent.includes('阳光')));
   assert.equal(el('saveSlots').children[1].children[1].children.length,1);
   assert.equal(el('saveSlots').children[1].children[1].children[0].textContent,'导出原始存档');
   el('closeSave').fire('click');
@@ -140,12 +140,26 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(state.deckIds.length,6);
   assert.equal(state.grid[1][1].id,'sun');
   assert.equal(state.gloveCooldown.plant,0);
-  // R58: existing saves remain untouched until the user confirms a new battle.
-  el('toMenu').fire('click');const previous=store.get('pvzxc.travel.battle.v1');
-  el('featuredCherry').fire('click');assert.equal(el('deckOverlay').classList.contains('is-visible'),true);
-  assert.equal(el('deckSearch').value,'终极樱桃机枪射手');const featured=el('deckLibrary').children.find(x=>x.dataset.plantId==='xc-final-cherry-gatling');assert.ok(featured);assert.equal(featured.attributes['aria-pressed'],'true');assert.equal(store.get('pvzxc.travel.battle.v1'),previous);
-  window.confirm=()=>false;el('deckConfirm').fire('click');assert.equal(store.get('pvzxc.travel.battle.v1'),previous);assert.equal(el('deckOverlay').classList.contains('is-visible'),true);
-  window.confirm=()=>true;el('deckConfirm').fire('click');el('quickSave').fire('click');assert.ok(JSON.parse(store.get('pvzxc.travel.battle.v1')).state.deckIds.includes('xc-final-cherry-gatling'));
+  // R61: show actual campaign saves and continue without writing or starting a new field.
+  el('toMenu').fire('click');const previous=store.get('pvzxc.travel.battle.v1'),before=Array.from(store.entries());
+  assert.equal(elements.has('featuredCherry'),false);
+  assert.ok(el('loadAction').textContent.includes('我的存档'));
+  el('loadAction').fire('click');
+  const saved=el('saveCampaignSlots').children.find(x=>x.dataset.saveId==='travel-1');assert.ok(saved);
+  assert.ok(saved.children[0].children[1].textContent.includes('阳光'));
+  assert.ok(saved.children[0].children[2].textContent.startsWith('卡组：'));
+  assert.deepEqual(Array.from(store.entries()),before);
+  saved.children[1].children[0].fire('click');
+  assert.equal(el('mainOverlay').classList.contains('is-visible'),false);
+  assert.equal(store.get('pvzxc.travel.battle.v1'),previous);
+  el('toMenu').fire('click');const savedBeforeNew=store.get('pvzxc.travel.battle.v1');
+  // The original standard card selection remains available; declining restart protects the save.
+  window.confirm=()=>false;el('travelAction').fire('click');assert.equal(el('deckOverlay').classList.contains('is-visible'),false);assert.equal(store.get('pvzxc.travel.battle.v1'),savedBeforeNew);
+  window.confirm=()=>true;el('travelAction').fire('click');assert.equal(el('deckSearch').value,'');
+  el('deckSearch').value='终极樱桃机枪射手';el('deckSearch').fire('input');const normalCard=el('deckLibrary').children.find(x=>x.dataset.plantId==='xc-final-cherry-gatling');assert.ok(normalCard);normalCard.fire('click');assert.equal(normalCard.attributes['aria-pressed'],'true');
+  assert.equal(store.get('pvzxc.travel.battle.v1'),savedBeforeNew);
+  el('closeDeck').fire('click');assert.equal(store.get('pvzxc.travel.battle.v1'),savedBeforeNew);
+
  }finally{
   for(const key of ['document','window','localStorage','requestAnimationFrame'])delete globalThis[key];
  }

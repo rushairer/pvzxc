@@ -10,7 +10,7 @@ import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHe
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection} from './deck.js';
 import {drawScene} from './render.js?v=r57';
 import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r52';
-import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure,saveTravel,loadTravel} from './save.js';
+import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure,saveTravel,loadTravel,listCampaignSaves,exportCampaignSave} from './save.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
@@ -28,8 +28,7 @@ const overlay=$('mainOverlay'),guide=$('guideOverlay'),saveOverlay=$('saveOverla
 const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeAction');
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
 let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
-let layerMode='auto',travelSelection=null,featuredStart=false;
-const FEATURED_CHERRY='xc-final-cherry-gatling';
+let layerMode='auto',travelSelection=null;
 let campaignMode=new URLSearchParams(window.location?.search||'').get('mode')==='travel'?'travel':'adventure';
 function tone(freq=440,duration=.08){
  try{
@@ -95,7 +94,7 @@ function menu(){
  try{$('adventureResume').disabled=loadAdventure()?.phase!=='playing';}catch{$('adventureResume').disabled=true;}
 
  free.hidden=true;$('loadAction').hidden=false;
- updateResume();overlay.classList.add('is-visible');
+ updateResume();refreshSaveSummary();overlay.classList.add('is-visible');
 }
 function start(g=null){
  $('classicReward').hidden=true;if(!g||g.mode==='endless')return;
@@ -233,36 +232,77 @@ function renderLibrary(){
  }
  syncLibrarySelection();
 }
-function openDeck(level=null,focusId=null){
+function openDeck(level=null){
  if(level?.id)campaignMode='travel';
- travelSelection=level?.id?level:null;featuredStart=!!(travelSelection&&focusId);$('deckTitle').textContent=travelSelection?travelTitle(travelSelection)+' · 选择植物':'为本次无尽存档选择10张植物';
+ travelSelection=level?.id?level:null;$('deckTitle').textContent=travelSelection?travelTitle(travelSelection)+' · 选择植物':'为本次无尽存档选择10张植物';
  $('deckHint').textContent=travelSelection?'二代植物、九种旅行亚种和新刺原创樱桃系列均可直接选卡。必带卡已锁定，最多10张。':'旧无尽模式：每局选择10张植物。';
  deckChoice=travelSelection?[...travelSelection.deckIds]:[];
- if(featuredStart&&travelCardPool(travelSelection,readTravelProgress()).includes(focusId)&&!deckChoice.includes(focusId)){
-  if(deckChoice.length>=DECK_SIZE){const i=deckChoice.findLastIndex(id=>!travelSelection.required.includes(id));if(i>=0)deckChoice.splice(i,1);}
-  if(deckChoice.length<DECK_SIZE)deckChoice.push(focusId);
- }
  scene='selecting';deckOverlay.classList.add('is-visible');
  deckOverlay.setAttribute('aria-hidden','false');
- $('deckSearch').value=featuredStart?(getPlant(focusId)?.name||''):'';$('deckCategory').value='all';
- if(featuredStart)$('deckHint').textContent='已为本次新战场预选终极樱桃机枪射手。清空搜索可选其他植物；确认开战前不修改原存档。';
+ $('deckSearch').value='';$('deckCategory').value='all';
  renderChosen();renderLibrary();overlay.classList.remove('is-visible');
 }
 function closeDeck(){
  deckOverlay.classList.remove('is-visible');deckOverlay.setAttribute('aria-hidden','true');
 }
-$('featuredCherry').addEventListener('click',()=>openDeck(TRAVEL_MENU_LEVELS[0],FEATURED_CHERRY));
 $('closeDeck').addEventListener('click',()=>{closeDeck();if(scene==='selecting')menu();});
 $('deckSearch').addEventListener('input',renderLibrary);
 $('deckCategory').addEventListener('change',renderLibrary);
 $('deckCategory').addEventListener('input',renderLibrary);
 $('deckDefault').addEventListener('click',()=>{deckChoice=travelSelection?[...travelSelection.deckIds]:DEFAULT_DECK.slice();renderChosen();syncLibrarySelection();});
 $('deckConfirm').addEventListener('click',()=>{
- if(travelSelection){try{if(featuredStart&&loadTravel(undefined,travelSelection.id)?.phase==='playing'&&!window.confirm('本关已有存档，确认以新卡组重新开始？'))return;const s=newTravel(travelSelection.id,deckChoice,readTravelProgress());travelSelection=null;featuredStart=false;start(s);}catch(e){notify(e.message);}return;}
+ if(travelSelection){try{const s=newTravel(travelSelection.id,deckChoice,readTravelProgress());travelSelection=null;start(s);}catch(e){notify(e.message);}return;}
  // No legacy endless start path.
 });
+
+function refreshSaveSummary(rows=null){
+ try{
+  const saves=rows??listCampaignSaves(),active=saves.filter(s=>s.resumable),legacy=listSaves().filter(s=>s.exists||s.invalid);
+  $('loadAction').textContent='▣ 我的存档（'+(saves.length+legacy.length)+'）';
+  $('localSaveSummary').textContent=active.length?'可继续 '+active.length+' 个战场 · 最近：'+active[0].label:(saves.length+legacy.length?'已找到 '+(saves.length+legacy.length)+' 个存档 · 无进行中战场':'此浏览器暂无战场存档');
+ }catch{$('loadAction').textContent='▣ 我的存档';$('localSaveSummary').textContent='本地存储无法访问';}
+}
+function resumeCampaignSlot(slot){
+ try{
+  if(!slot.resumable)return;
+  if(game&&scene==='playing'){
+   const same=slot.mode==='adventure'?game.mode==='adventure'&&game.levelId===slot.id:slot.mode==='classic'?game.mode==='travel'&&game.classic&&survivalLevel(game.levelId)?.branch===slot.id:game.mode==='travel'&&game.levelId===slot.id;
+   if(same){closeSave();return;}
+   if(!window.confirm('先保存当前战场，再继续所选存档？'))return;
+   if(game.mode==='adventure')saveAdventure(game);else if(game.mode==='travel')saveTravel(game);
+  }
+  const s=slot.mode==='adventure'?loadAdventure(undefined,slot.id):loadTravel(undefined,slot.id);
+  if(!s){saveMessage('该存档已不存在，请刷新列表');renderSlots();return;}
+  if(s.phase!=='playing'&&!(slot.mode==='classic'&&s.phase==='won'&&survivalLevel(s.levelId).number<survivalLevel(s.levelId).totalRounds)){saveMessage('该战场已结束，不能继续');return;}
+  start(s);if(s.phase==='won')endScreen();
+ }catch(e){saveMessage(e.message);}
+}
+function renderCampaignSlots(){
+ const wrapper=$('saveCampaignSlots');wrapper.replaceChildren();
+ let rows;
+ try{rows=listCampaignSaves();refreshSaveSummary(rows);}catch(e){saveMessage('浏览器禁止了本地存储：'+e.message);return;}
+ if(!rows.length){const empty=document.createElement('p');empty.className='save-empty';empty.textContent='此浏览器未找到普通冒险或旅行战场存档。请在原来游玩的浏览器打开游戏；本页不会创建或重置存档。';wrapper.append(empty);return;}
+ for(const slot of rows){
+  const item=document.createElement('div');item.className='save-slot';item.dataset.saveId=slot.id;item.dataset.saveMode=slot.mode;
+  const info=document.createElement('div');info.className='save-slot-info';
+  const label=document.createElement('strong');
+  const l=slot.mode==='travel'?travelDisplay(slot.id):null;
+  label.textContent=slot.mode==='classic'?slot.label+(slot.round?' · 第'+slot.round+'/'+slot.totalRounds+'轮':''):slot.mode==='travel'?'旅行冒险 '+l.number+'. '+l.name:slot.label;
+  const meta=document.createElement('small');
+  const status=slot.invalid?'无法读取':slot.phase==='playing'?'进行中':slot.resumable?'待进入下一轮':slot.phase==='won'?'已通关':'已结束';
+  meta.textContent=slot.invalid?slot.error:status+' · 第 '+slot.wave+' 波 · ☀ '+slot.sun+' 阳光 · '+slot.coins+' 金币 · '+slot.kills+' 击败 · '+slot.plants+' 株植物'+(slot.savedAt!==null?' · '+new Date(slot.savedAt).toLocaleString('zh-CN'):' · 时间未知');
+  info.append(label,meta);
+  if(!slot.invalid){const deck=document.createElement('small');deck.className='save-deck';deck.textContent='卡组：'+(slot.deckIds.map(id=>getPlant(id)?.name||id).join('、')||'暂无卡牌');info.append(deck);}
+  const actions=document.createElement('div');actions.className='save-slot-actions';
+  const resume=document.createElement('button');resume.type='button';resume.textContent='继续游戏';resume.disabled=!slot.resumable;resume.addEventListener('click',()=>resumeCampaignSlot(slot));actions.append(resume);
+  const backup=document.createElement('button');backup.type='button';backup.textContent='导出原始存档';backup.addEventListener('click',()=>{try{const raw=exportCampaignSave(slot.mode,slot.id);if(raw===null){saveMessage('未找到该存档');return;}const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='pvzxc-'+slot.id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);saveMessage('已导出 '+slot.label);}catch(e){saveMessage(e.message);}});actions.append(backup);
+  item.append(info,actions);wrapper.append(item);
+ }
+}
+
 function slotName(slot){return slot==='auto'?'自动存档':'手动存档 '+slot.replace('slot','');}
 function renderSlots(){
+ renderCampaignSlots();
  const wrapper=$('saveSlots');wrapper.replaceChildren();
  let slots;
  try{slots=listSaves();}
@@ -515,5 +555,5 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 menu();
-if(new URLSearchParams(window.location?.search||'').get('plant')===FEATURED_CHERRY)openDeck(TRAVEL_MENU_LEVELS[0],FEATURED_CHERRY);
+if(new URLSearchParams(window.location?.search||'').get('saves')==='1')openSave();
 requestAnimationFrame(frame);

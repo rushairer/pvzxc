@@ -1,7 +1,7 @@
 import {XC_NUT,adventureOriginalDeck,travelTarget} from './r52-data.js';
-import {isSurvival,survivalLevel,restoreSurvival,classicSavePrefix} from './classic-travel.js';
+import {isSurvival,survivalLevel,restoreSurvival,classicSavePrefix,CLASSIC_BRANCHES} from './classic-travel.js';
 import {LEADER_ZOMBIES} from './leader-r33.js';
-import {ADVENTURE_ONE,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE,TRAVEL_LEVELS,getTravelLevel,travelSaveKey,recordTravelVictory,readTravelProgress} from './levels.js';
+import {ADVENTURE_ONE,ADVENTURE_LEVELS,getAdventureLevel,adventureSaveKey,adventureGloveAvailable,adventureFertilizerAvailable,TRAVEL_ONE,TRAVEL_LEVELS,getTravelLevel,travelSaveKey,recordTravelVictory,readTravelProgress} from './levels.js';
 import {SEEDS,RECIPES,getPlant,createPlant} from './model.js';
 import {DEFAULT_DECK,deckFromIds} from './deck.js';
 import {BOARD,boardFor,newGame,newAdventure,newTravel,syncTutorialDeck,ZOMBIE_TYPES} from './engine.js';
@@ -265,4 +265,34 @@ export function saveTravel(s,storage=globalThis.localStorage){
 export function loadTravel(storage=globalThis.localStorage,id=TRAVEL_ONE.id){
  const raw=storage.getItem(travelSaveKey(id));if(!raw)return null;
  const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='travel'||(isSurvival(id)?survivalLevel(s.levelId)?.branch!==survivalLevel(id).branch:s.levelId!==id))throw new Error('非旅行存档');return s;
+}
+
+
+// R61: enumerate the existing per-level and per-branch keys without writing,
+// migrating, deleting or creating any browser save. Empty slots are not results.
+export function listCampaignSaves(storage=globalThis.localStorage){
+ const candidates=[
+  ...ADVENTURE_LEVELS.map(l=>({mode:'adventure',id:l.id,key:adventureSaveKey(l.id),label:l.name})),
+  ...TRAVEL_LEVELS.map(l=>({mode:'travel',id:l.id,key:travelSaveKey(l.id),label:travelTarget(l.id)?(getPlant(travelTarget(l.id))?.name||l.name):l.name})),
+  ...CLASSIC_BRANCHES.map(b=>({mode:'classic',id:b.id,key:travelSaveKey(b.id),label:b.name}))
+ ];
+ const results=[];
+ for(const slot of candidates){
+  const raw=storage.getItem(slot.key);
+  if(raw===null||raw===undefined)continue;
+  try{
+   const snap=JSON.parse(raw),s=restoreSnapshot(snap);
+   if(slot.mode==='adventure'?(s.mode!=='adventure'||s.levelId!==slot.id):s.mode!=='travel'||(slot.mode==='classic'?survivalLevel(s.levelId)?.branch!==survivalLevel(slot.id)?.branch:s.levelId!==slot.id))throw Error('存档关卡不匹配');
+   const round=slot.mode==='classic'?survivalLevel(s.levelId):null;
+   const plants=s.grid.flat().filter(p=>p&&p.hp>0).length;
+   results.push({...slot,levelId:s.levelId,savedAt:Number.isFinite(snap.savedAt)?snap.savedAt:null,phase:s.phase,wave:s.wave,flags:s.flags,kills:s.kills,sun:s.sun,coins:s.coins,plants,round:round?.number??null,totalRounds:round?.totalRounds??null,deckIds:s.decks.map(p=>p.id),resumable:s.phase==='playing'||(slot.mode==='classic'&&s.phase==='won'&&round.number<round.totalRounds)});
+  }catch(e){results.push({...slot,invalid:true,resumable:false,error:'存档无法读取：'+e.message});}
+ }
+ return results.sort((a,b)=>(b.savedAt??-1)-(a.savedAt??-1)||a.key.localeCompare(b.key));
+}
+export function exportCampaignSave(mode,id,storage=globalThis.localStorage){
+ if(mode==='adventure'&&getAdventureLevel(id))return storage.getItem(adventureSaveKey(id));
+ if(mode==='travel'&&TRAVEL_LEVELS.some(l=>l.id===id))return storage.getItem(travelSaveKey(id));
+ if(mode==='classic'&&CLASSIC_BRANCHES.some(b=>b.id===id))return storage.getItem(travelSaveKey(id));
+ throw Error('未知战场存档槽位');
 }
