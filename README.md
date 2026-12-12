@@ -1,3 +1,7 @@
+## R74 · 七轮画质专项 1/7（0.3）
+
+基础植物 17 种及阳光菇兼容别名：原创独立矢量形体与器官动作，游戏战场、卡面、图鉴使用同一 paintPlant 路径。详见 [画质专项交接](docs/visual-upgrade-7-rounds.md)。
+
 # 植物大战僵尸 新刺版（PVZXC）
 
 原生 JavaScript + Canvas 2D + GitHub Pages 的独立融合塔防网页项目，目前正从旧无尽战场向原版关卡与模式迁移。

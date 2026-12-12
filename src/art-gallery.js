@@ -1,3 +1,4 @@
+import {isR74Art} from './r74-base-art.js';
 import {R59_CHERRY_IDS} from './r40-art.js';
 import {isR55Art} from './r55-subtypes.js';
 import {TRAVEL_SUBTYPE_IDS} from './r52-data.js';
@@ -20,7 +21,7 @@ import {ART_ROSTER,artStatus,artReference} from './art-audit.js';
 import {createPlant} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 const travelIds=new Set(TRAVEL_VARIANTS.map(p=>p.id));
-const roster=[...ART_ROSTER,...TRAVEL_VARIANTS],statusOf=id=>isR55Art(id)||isR52Art(id)||isR51Art(id)||isR48Art(id)||isR47Art(id)||isR46Art(id)||isR45Art(id)||isR44Art(id)||isR43Art(id)||isR42Art(id)||isR41Art(id)||isR40Art(id)||isR39Art(id)||isR38Art(id)||isR37Art(id)||isR36Art(id)||isR35Art(id)||isR31Art(id)||isR27Art(id)||isR20Art(id)||isR19Art(id)||travelIds.has(id)?'dedicated':artStatus(id);
+const roster=[...ART_ROSTER,...TRAVEL_VARIANTS],statusOf=id=>isR74Art(id)?'redrawn':isR55Art(id)||isR52Art(id)||isR51Art(id)||isR48Art(id)||isR47Art(id)||isR46Art(id)||isR45Art(id)||isR44Art(id)||isR43Art(id)||isR42Art(id)||isR41Art(id)||isR40Art(id)||isR39Art(id)||isR38Art(id)||isR37Art(id)||isR36Art(id)||isR35Art(id)||isR31Art(id)||isR27Art(id)||isR20Art(id)||isR19Art(id)||travelIds.has(id)?'dedicated':artStatus(id);
 import {isR37Art} from './travel-r37-art.js';
 import {isR36Art} from './travel-r36-art.js';
 import {isR35Art} from './travel-r35-art.js';
@@ -28,7 +29,7 @@ import {isR31Art} from './travel-r31.js';
 import {isR27Art} from './plant-art-r27.js';
 import {paintPlant} from './render.js?v=r57';
 import {isR19Art,isR20Art} from './plant-art-r19.js';
-const $=id=>document.getElementById(id),labels={redrawn:'R18 对照重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
+const $=id=>document.getElementById(id),labels={redrawn:'专项原创重绘 · 待原版验收',dedicated:'既有专属图 · 待原版验收',base:'基础图集 · 待原版验收',fallback:'通用绘制 · 待独立重绘'};
 const counts={redrawn:0,dedicated:0,base:0,fallback:0};for(const p of roster)counts[statusOf(p.id)]++;const visible=new Set();
 $('summary').textContent='历史 '+ART_ROSTER.length+' 个条目 + '+TRAVEL_VARIANTS.length+' 个旅行专项｜历史专项重绘 '+counts.redrawn+'｜当前专属绘制 '+counts.dedicated+'｜基础图集 '+counts.base+'｜待独立重绘 '+counts.fallback+'。尚无统一98%实机相似度证明。';
 function draw(canvas,clock=0){

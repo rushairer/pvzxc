@@ -1,3 +1,4 @@
+import {isR74Art} from './r74-base-art.js';
 import {isR55Art} from './r55-subtypes.js';
 import {isPvz2} from './r53-plants.js';
 import {isR52Art} from './r52-art.js';
@@ -17,7 +18,7 @@ import {R44_REFERENCE,isR44Art} from './r44-art.js';
 import {isR43Art} from './r43-art.js';import {isR42Art} from './r42-art.js';import {isR41Art} from './r41-art.js';import {isR40Art} from './r40-art.js';import {isR39Art} from './r39-art.js';import {isR38Art,R38_ZOMBIE_HEIGHT} from './r38-art.js';
 import {isR37Art} from './travel-r37-art.js';import {isR36Art} from './travel-r36-art.js';import {isR35Art} from './travel-r35-art.js';import {isR31Art} from './travel-r31.js';import {isR29Art} from './travel-r29-art.js';import {isR27Art} from './plant-art-r27.js';import {isR20Art,isR19Art} from './plant-art-r19.js';
 import {R17_ZOMBIE_IDS} from './zombie-art-r17.js';import {R18_ZOMBIE_IDS} from './zombie-art-r18.js';import {ZOMBIE_ATLAS_IDS} from './sprite-atlas.js';
-const routeChecks=[[73,id=>['second-cherry','third-cherry','blastlight-chomper'].includes(id)],[72,id=>id==='solar-pea-trio'],[71,id=>['solar-cherry-nut','blastlight-nut-shooter'].includes(id)],[62,id=>['xc-end-cherry','xc-end-cherry-gatling'].includes(id)],[57,id=>id==='xc-final-cherry-gatling'],[56,id=>['xc-ultimate-cherry','xc-ultimate-cherry-gatling','xc-final-cherry'].includes(id)],[55,isR55Art],[54,isPvz2],[52,isR52Art],[51,isR51Art],[48,isR48Art],[47,isR47Art],[46,isR46Art],[45,isR45Art],[44,isR44Art],[43,isR43Art],[42,isR42Art],[41,isR41Art],[40,isR40Art],[39,isR39Art],[38,isR38Art],[37,isR37Art],[36,isR36Art],[31,isR31Art],[35,isR35Art],[29,isR29Art],[27,isR27Art],[20,isR20Art],[19,isR19Art]];
+const routeChecks=[[74,isR74Art],[73,id=>['second-cherry','third-cherry','blastlight-chomper'].includes(id)],[72,id=>id==='solar-pea-trio'],[71,id=>['solar-cherry-nut','blastlight-nut-shooter'].includes(id)],[62,id=>['xc-end-cherry','xc-end-cherry-gatling'].includes(id)],[57,id=>id==='xc-final-cherry-gatling'],[56,id=>['xc-ultimate-cherry','xc-ultimate-cherry-gatling','xc-final-cherry'].includes(id)],[55,isR55Art],[54,isPvz2],[52,isR52Art],[51,isR51Art],[48,isR48Art],[47,isR47Art],[46,isR46Art],[45,isR45Art],[44,isR44Art],[43,isR43Art],[42,isR42Art],[41,isR41Art],[40,isR40Art],[39,isR39Art],[38,isR38Art],[37,isR37Art],[36,isR36Art],[31,isR31Art],[35,isR35Art],[29,isR29Art],[27,isR27Art],[20,isR20Art],[19,isR19Art]];
 export function plantRoute(id){const hit=routeChecks.find(([,fn])=>fn(id));if(hit)return `R${hit[0]}专项`;return {redrawn:'R15专项',dedicated:'早期专属',base:'基础图集',fallback:'旧通用/组合'}[artStatus(id)];}
 const defaultGap='原版同尺度轮廓、五官、器官、配色及逐帧动作尚未逐项验收';
 const defaultMotion='待机/攻击或技能/受击/死亡/融合：原版帧序列、时长与对齐待核';
