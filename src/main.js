@@ -1,6 +1,6 @@
 import {XC_NUT,travelDisplay,travelTitle} from './r52-data.js';
 import {SURVIVAL_ID,CLASSIC_BRANCHES,classicConfig,classicSavePrefix,survivalLevel,survivalShop,refreshSurvival,selectSurvivalTrait,survivalPrice,classicCanContinue,skipSurvivalTrait,ENEMY_CHOICES,selectEnemyTrait} from './classic-travel.js';
-import {nextSurvivalRound} from './engine.js';
+import {nextSurvivalRound,survivalSceneRefund} from './engine.js';
 import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geometry.js';
 import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable,readTravelProgress,TRAVEL_LEVELS,TRAVEL_MENU_LEVELS,getTravelLevel,canStartTravel,travelCardPool} from './levels.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
@@ -144,11 +144,11 @@ function refreshClassicResume(){for(const c of classicButtons){try{const s=loadT
 function showClassicReward(){
  const el=$('classicReward'),l=survivalLevel(game.levelId),cfg=classicConfig(l.id),won=game.phase==='won',shop=survivalShop(game),final=l.number===l.totalRounds,c=game.classic,picks=cfg.id==='classic-curse'?2:1;el.hidden=false;$('classicTitle').textContent=won?(final?'🏆 '+cfg.name+' · '+l.totalRounds+'轮完成！':'第'+l.number+'轮完成 · '+(c.enemyPending?'选择敌方领袖':shop?'积分商店':'选择词条 '+c.purchased.length+'/'+picks)):'防线失守';$('classicInfo').textContent='当前积分 '+Math.floor(c.points)+' · '+l.sceneName+(shop?' · 词条商店（迁移预览）':'');
  const offers=$('classicOffers');offers.replaceChildren();const add=(label,disabled,fn)=>{const b=document.createElement('button');b.type='button';b.className='action-button';b.textContent=label;b.disabled=disabled;b.addEventListener('click',()=>{if(fn()){saveTravel(game);showClassicReward();}});offers.append(b);};if(won&&!final){if(c.enemyPending){for(const id of c.enemyOffer)add(ENEMY_CHOICES.find(e=>e.id===id)?.label||id,false,()=>selectEnemyTrait(game,id));}else{for(const t of c.offers)add(t+(t==='临时补种'?' · 冷却中双倍阳光种植，冷却不变':'')+(shop?' · '+survivalPrice(game,t)+'积分':''),shop?c.points<survivalPrice(game,t):c.skipped||c.purchased.length>=picks,()=>selectSurvivalTrait(game,t));if(!shop&&!c.skipped&&c.purchased.length<picks)add('放弃剩余词条',false,()=>skipSurvivalTrait(game));}}
- $('classicReroll').hidden=!won||final||!!c.enemyPending;$('classicReroll').disabled=c[shop?'shopRefreshes':'refreshes']<=0||!shop&&(c.skipped||c.purchased.length>=picks);$('classicReroll').textContent='刷新 · 剩余 '+c[shop?'shopRefreshes':'refreshes'];$('classicNext').hidden=!won||final;$('classicNext').disabled=!classicCanContinue(game);
+ $('classicReroll').hidden=!won||final||!!c.enemyPending;$('classicReroll').disabled=c[shop?'shopRefreshes':'refreshes']<=0||!shop&&(c.skipped||c.purchased.length>=picks);$('classicReroll').textContent='刷新 · 剩余 '+c[shop?'shopRefreshes':'refreshes'];$('classicNext').hidden=!won||final;$('classicNext').disabled=!classicCanContinue(game);const refund=survivalSceneRefund(game);$('classicNext').textContent=refund?'进入'+refund.scene+' · 返还 '+refund.sun+' 阳光':'进入下一轮';if(refund)$('classicInfo').textContent+=' · 换场植物全额返还 '+refund.sun+' 阳光';
 }
 for(const c of classicButtons){$(c.start).addEventListener('click',()=>{try{const old=loadTravel(undefined,c.id);if(old&&old.phase!=='lost'&&!window.confirm('已有本模式独立存档，重新开始？'))return;openDeck(survivalLevel(c.id));}catch(e){notify(e.message);}});$(c.resume).addEventListener('click',()=>{try{const s=loadTravel(undefined,c.id);if(s&&s.phase!=='lost'){start(s);if(s.phase==='won')endScreen();}}catch(e){notify(e.message);}});}
 $('classicReroll').addEventListener('click',()=>{if(game?.classic&&refreshSurvival(game)){saveTravel(game);showClassicReward();}});
-$('classicNext').addEventListener('click',()=>{const next=game&&nextSurvivalRound(game);if(next){saveTravel(next);start(next);}});
+$('classicNext').addEventListener('click',()=>{const next=game&&nextSurvivalRound(game);if(next){const refund=survivalSceneRefund(game);saveTravel(next);start(next);if(refund)notify('进入'+refund.scene+' · 已返还 '+refund.sun+' 阳光');}});
 $('classicBack').addEventListener('click',menu);
 function openGuide(){
  cancelDrag();

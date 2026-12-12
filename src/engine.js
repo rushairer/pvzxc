@@ -111,11 +111,37 @@ export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={}){
  if(id==='travel-11')for(let c=0;c<2;c++){const p=createPlant('travel-turret');copyPlatform(p,createPlant('flowerpot'));s.grid[0][c]=p;}
  return s;
 }
+// R64: quote the surviving formation at normal catalog prices, including
+// separately purchased layers. The quote is read-only and never credits sun.
+export function survivalSceneRefund(s){
+ const old=survivalLevel(s?.levelId);
+ if(!old||!s.classic||s.phase!=='won'||old.number>=old.totalRounds)return null;
+ const next=classicRoundList(old.id)[old.number];
+ if(!next||old.stage===next.stage)return null;
+ let sun=0;
+ for(const row of s.grid)for(const p of row){
+  if(!p)continue;
+  if(p.hp>0&&getPlant(p.id)){
+   sun+=costFor(p.id)*(denseTravel(p.id)?Math.max(1,Math.min(3,Math.floor(p.stacks||1))):1);
+  }
+  const platform=attachedPlatform(p);
+  if(platform&&(p.platformHp??getPlant(platform)?.hp??0)>0)sun+=costFor(platform);
+  if(p.pumpkinShell&&p.cover>0)sun+=costFor(shellId(p));
+ }
+ return {sun,scene:next.sceneName,levelId:next.id};
+}
 export function nextSurvivalRound(s){
  const old=getTravelLevel(s.levelId);if(!classicCanContinue(s))return null;
  const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id));n.classic=classicNextState(s);n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
- // Board transfer is not yet verified; preserve formations within the same terrain, reset between scenes.
+ // The formation is preserved within a stage. On scene change, convert the
+ // old living formation into spendable sun once, in the new round only.
  if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
+ else{
+  const refund=survivalSceneRefund(s);
+  n.sun+=refund.sun;
+  n.classic.refundCeiling=n.sun>next.sunCap?n.sun:0;
+  message(n,'进入'+refund.scene+' · 场上植物返还 '+refund.sun+' 阳光',6);
+ }
  return n;
 }
 export function syncTutorialDeck(s){if(s.mode!=='adventure')return;const ids=adventureOriginalDeck(getAdventureLevel(s.levelId),s.xcOriginal);s.decks=[...ids,...Object.keys(s.temporaryCards||{}).filter(id=>s.temporaryCards[id]>0&&!ids.includes(id))].map(getPlant);}
@@ -1347,6 +1373,8 @@ function spawnWave(s){
 export function tick(s,dt){
  if(!s||s.phase!=='playing'||s.paused)return;
  const level=battleLevel(s);
+ // Retain above-cap scene refunds until spent, but never raise the temporary ceiling through ordinary income.
+ if(s.classic&&s.classic.refundCeiling>0)s.classic.refundCeiling=s.sun>(level?.sunCap??50000)?Math.min(s.classic.refundCeiling,s.sun):0;
  dt=Math.min(.05,Math.max(0,dt));s.t+=dt;r35Prune(s);prunePvz2Fx(s,dt);s.messageLeft=Math.max(0,s.messageLeft-dt);
  s.deadZombies??=[];
  for(const z of s.deadZombies)z.deathElapsed+=dt;
@@ -1423,7 +1451,7 @@ export function tick(s,dt){
  else if(level&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead&&!z.r31Soul)){
   s.phase='won';if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
  }
- if(level){if(s.mode==='travel')exchangeOverflow(s,level.coinCap);s.sun=Math.min(level.sunCap,s.sun);s.coins=Math.min(level.coinCap,s.coins);}
+ if(level){if(s.mode==='travel')exchangeOverflow(s,level.coinCap);s.sun=Math.min(Math.max(level.sunCap,s.classic?.refundCeiling||0),s.sun);s.coins=Math.min(level.coinCap,s.coins);if(s.classic&&s.classic.refundCeiling>0)s.classic.refundCeiling=s.sun>level.sunCap?Math.min(s.classic.refundCeiling,s.sun):0;}
  // A stopped simulation cannot decay transient screen effects.
  if(s.phase!=='playing'){s.shake=0;s.screenFlash=0;s.windLeft=0;}
 }
