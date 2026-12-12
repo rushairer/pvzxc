@@ -326,6 +326,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  highlightPlant(c,icon,bob);
  }
  if(p.stacks>1&&p.id!=='travel-iron-puff'&&!isR13DensePlant(p.id)&&p.id!=='puff-pea'&&!['travel-gatling-puff','travel-frost-gatling'].includes(p.id))text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
+ if(p.sleeping){text(c,'Z',29,-92,20,'#dcf5ff','900','center');text(c,'z',43,-113,14,'#dcf5ff','900','center');}
  // Art completion status belongs in the catalog/documentation, never on the character.
  if(!raster&&!dedicated)finishPlantArt(c,{...p,...(getPlantForArt(p)||{})},time);
  if(hurt>0){

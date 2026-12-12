@@ -6,7 +6,7 @@ import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,can
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
-import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activateTravelPlant,activateCherrySplit} from './engine.js';
+import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection,specialSeedId,specialSeedAtPoint,cycleSpecialSeed} from './deck.js';
 import {drawScene} from './render.js?v=r57';
 import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r63';
@@ -48,6 +48,9 @@ try{autoSunEnabled=localStorage.getItem(AUTO_SUN_SETTING)!=='off';}catch{}
 function refreshAutoSun(){const b=$('autoSunToggle');b.textContent='自动收光：'+(autoSunEnabled?'开':'关');b.setAttribute('aria-pressed',String(autoSunEnabled));if(game)game.autoCollectSun=autoSunEnabled;}
 $('autoSunToggle').addEventListener('click',()=>{autoSunEnabled=!autoSunEnabled;try{localStorage.setItem(AUTO_SUN_SETTING,autoSunEnabled?'on':'off');}catch{}refreshAutoSun();notify(autoSunEnabled?'已开启自动阳光收取':'已关闭自动收光，可手动收取阳光');});
 refreshAutoSun();
+function refreshSleepPlanting(){const b=$('sleepPlantingToggle');b.textContent='沉睡种植：'+(game?.sleepPlanting?'开':'关');b.setAttribute('aria-pressed',String(game?.sleepPlanting===true));b.disabled=!game||scene!=='playing';}
+$('sleepPlantingToggle').addEventListener('click',()=>{if(!playable())return;game.sleepPlanting=!game.sleepPlanting;refreshSleepPlanting();notify(game.sleepPlanting?'沉睡种植已开启，点击植物唤醒':'沉睡种植已关闭，已沉睡植物仍需点击唤醒');});
+refreshSleepPlanting();
 let campaignMode=new URLSearchParams(window.location?.search||'').get('mode')==='travel'?'travel':'adventure';
 function tone(freq=440,duration=.08){
  try{
@@ -104,7 +107,7 @@ $('campaignTravel').addEventListener('click',()=>selectCampaign('travel'));
 function menu(){
  $('classicReward').hidden=true;cancelDrag();
  if(game&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else if(game.mode==='travel')saveTravel(game);else saveGame(game,'auto');}catch{}
- scene='menu';game=null;
+ scene='menu';game=null;refreshSleepPlanting();
  heading.textContent='植物大战僵尸 新刺版';
  selectCampaign(campaignMode);
  refreshLevelControls();refreshTravelControls();refreshClassicResume();
@@ -118,7 +121,7 @@ function menu(){
 function start(g=null){
  $('classicReward').hidden=true;if(!g||g.mode==='endless')return;
  cancelDrag();game=g;refreshAutoSun();campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.specialSelected=false;game.dragPreview=null;
- scene='playing';autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
+ scene='playing';refreshSleepPlanting();autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);
  notify(game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':game.mode==='travel'?travelTitle(getTravelLevel(game.levelId)):g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
@@ -544,7 +547,7 @@ function canvasAction(x,y,options={}){
  if(specialArmed){const id=specialSeedId(game.specialSeed);const target=seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,id,{...options,special:true}))||cell;if(plantHere(game,target.row,target.col,id,{...options,special:true})){tone(540);clearSpecialAim();}return;}
  if(game.tool==='fertilizer'){if(applyFertilizer(game,row,col))tone(790);return;}
  if(game.tool==='glove')return;
- if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>specialPotId(p)==='travel-silver-pot'||['cherry-split','travel-grim-chomper','travel-solar-emperor','blastlight-nut-shooter','travel-fire-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
+ if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>p.sleeping||specialPotId(p)==='travel-silver-pot'||['third-cherry','blastlight-chomper','cherry-split','travel-grim-chomper','travel-solar-emperor','blastlight-nut-shooter','travel-fire-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activatePlant(game,target.row,target.col)||activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
 }
 // Mouse and pen use Pointer Events; fingers use native non-passive Touch
 // Events. WebKit can begin browser scrolling before pointermove fires,

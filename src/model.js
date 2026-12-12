@@ -44,6 +44,9 @@ export const RECIPES = Object.freeze([
   f('solar-chomper','阳光大嘴花',['sun','chomper'],{icon:'sun-chomper',hp:300,chomp:{range:1.22,digest:30},sunOnChomp:50},'吞噬僵尸时额外获得阳光。'),
   f('cherry-nut','樱桃坚果',['cherry','wall'],{icon:'cherry-wall',hp:4000,explosionImmune:true,onDeathExplosion:{damage:1800,radius:1.48}},'4000韧性，死亡时爆炸；受到樱桃爆炸可回血。'),
   f('cherry-mine','樱桃土豆雷',['cherry','potato'],{icon:'cherry-potato',hp:300,mine:{arm:16,damage:1800,radius:1.48}},'樱桃强化的地雷，武装后造成范围爆炸。'),
+  f('second-cherry','二级樱桃炸弹',['cherry','cherry'],{icon:'cherry',hp:300,cooldown:50,explosion:{damage:1800,radius:3.7,trigger:'fuse',delay:2.1},xcOriginal:true,ultimate:false},'新刺版原创：1800伤害、毁灭菇3.7格半径、不留坑；2.1秒引爆，普通樱桃的三倍等待时间。非究极。'),
+  f('third-cherry','三级樱桃炸弹',['second-cherry','cherry'],{icon:'cherry',hp:300,cooldown:50,xcOriginal:true,ultimate:true,manualCherry:true},'新刺版原创究极：不自动爆炸；点击引爆1800伤害3.7格范围及额外1800伤害1.48格范围，不留坑。'),
+  f('blastlight-chomper','爆光大嘴花',['solar-cherry-nut','cherry-chomper'],{icon:'cherry-chomper',hp:300,chomp:{range:1.22,digest:30},onChompExplosion:{damage:1800,radius:3.7},xcOriginal:true,ultimate:true},'新刺版原创究极：吞食触发二级樱桃范围爆炸，直接获得50阳光；消化期间点击可消耗50阳光立即吞咽完成。'),
   f('cherry-chomper','樱桃大嘴花',['cherry','chomper'],{icon:'cherry-chomper',hp:300,chomp:{range:1.22,digest:30},onChompExplosion:{damage:300,radius:1}},'吞食时同时造成樱桃范围伤害。'),
   f('giant-nut','巨型坚果',['wall','wall'],{icon:'giant-wall',hp:8000},'更强韧的大型坚果防线。'),
   f('potato-nut','土豆坚果',['potato','wall'],{icon:'potato-wall',hp:4000,onDeathExplosion:{damage:1800,radius:.74}},'高耐久的地雷防线；失去韧性时爆炸。'),
@@ -149,7 +152,7 @@ export function createPlant(source,parts){
   if(!spec)throw new TypeError('Unknown plant');
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
     hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:.65,sunTimer:spec.sun?6:Infinity,
-    fuseTimer:spec.explosion?.trigger==='fuse' ? 0.7 : Infinity,
+    sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
     instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?4:Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,

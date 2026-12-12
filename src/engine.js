@@ -63,7 +63,7 @@ function rnd(a,b){return a+Math.random()*(b-a);}
 export function newGame(deckIds=DEFAULT_DECK){
  const chosen=deckFromIds(deckIds);
  return {mode:'endless',phase:'playing',paused:false,t:0,sun:ENDLESS.initialSun,
-  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,
+  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,
   mowers:Array(5).fill(true),craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
   decks:chosen,cooldowns:{},selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
   tool:'seed',gloveMode:'plant',gloveCooldown:{plant:0,zombie:0},glovePickup:null,
@@ -132,7 +132,7 @@ export function survivalSceneRefund(s){
 }
 export function nextSurvivalRound(s){
  const old=getTravelLevel(s.levelId);if(!classicCanContinue(s))return null;
- const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id));n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
+ const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id));n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
  // The formation is preserved within a stage. On scene change, convert the
  // old living formation into spendable sun once, in the new round only.
  if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
@@ -219,7 +219,8 @@ function residualLayers(p){
 export function plantHere(s,row,col,id,options={}){
  const belt=!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special;
  const refund=s.mode==='travel'&&!s.shovel&&!options.special&&(s.finalRefunds?.[id]||0)>0;
- const placed=plantHereInternal(s,row,col,id,options);
+ const previous=s.grid[row]?.[col],placed=plantHereInternal(s,row,col,id,options);
+ if(placed&&!options.preview&&id&&s.sleepPlanting&&s.grid[row]?.[col]&&s.grid[row][col]!==previous)s.grid[row][col].sleeping=true;
  if(refund&&placed&&!options.preview)s.finalRefunds[id]--;
  if(belt&&placed&&!options.preview){const i=s.decks.findIndex(p=>p.id===id);if(i>=0)s.decks.splice(i,1);delete s.cooldowns[id];}
  return placed;
@@ -281,7 +282,7 @@ function plantHereInternal(s,row,col,id,options={}){
   const grave=s.graves?.find(g=>g.row===row&&g.col===col);
   if(!grave){message(s,'请把墓碑吞噬者种在墓碑上');return false;}
  if(options.preview)return true;
-  if(s.mode==='adventure'){if(cur)return false;s.grid[row][col]=createPlant(selected);s.sun-=price;resetCooldown();s.lastPlanted=id;return true;}
+  if(s.mode==='adventure'||s.sleepPlanting){if(cur)return false;s.grid[row][col]=createPlant(selected);s.sun-=price;resetCooldown();s.lastPlanted=id;return true;}
   s.graves=s.graves.filter(g=>g!==grave);s.sun-=price;resetCooldown();s.lastPlanted=id;
   particles(s,center(s,row,col).x,center(s,row,col).y,'#bca17c',24);return true;
  }
@@ -366,7 +367,7 @@ function plantHereInternal(s,row,col,id,options={}){
    copyPlatform(newPlant,cur);
    if(cur.pumpkinShell&&cur.cover>0){copyShell(newPlant,cur);newPlant.cover=Math.max(newPlant.cover,item.coverOnPlant||0);}
    s.grid[row][col]=newPlant;
-   s.sun-=price;resetCooldown();s.lastPlanted=id;if(item.id==='travel-phoenix')phoenixFieldFire(s);return true;
+   s.sun-=price;resetCooldown();s.lastPlanted=id;if(item.id==='travel-phoenix'&&!s.sleepPlanting)phoenixFieldFire(s);return true;
  }
  if(cur&&!fusion){message(s,'这两种植物没有对应融合配方',3);return false;}
  if(options.preview)return true;
@@ -385,7 +386,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(bonus){s.bonusPeas--;if(s.bonusPeas>0)s.cooldowns[id]=0;}
  if(s.mode==='adventure')advanceTutorial(s);
  const {x,y}=center(s,row,col);particles(s,x,y-26,fusion?'#ffe17a':'#d0ef84',fusion?22:8);
- if((fusion||item).id==='travel-phoenix')phoenixFieldFire(s);else if((fusion||item).onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(boardFor(s).rows-1,row+1);rr++)rowFire(s,rr,300);
+ if(!s.sleepPlanting)plantEntryEffect(s,created,row);
  
  return true;
 }
@@ -605,6 +606,10 @@ function rowFire(s,row,damage){
  s.shake=6;
 }
 // Reuse the existing jalapeno effect on every lane; red heat is a distinct status.
+function plantEntryEffect(s,p,row){
+ if(p.id==='travel-phoenix')phoenixFieldFire(s);
+ else if(getPlant(p.id)?.onPlantRowFire)for(let rr=Math.max(0,row-1);rr<=Math.min(boardFor(s).rows-1,row+1);rr++)rowFire(s,rr,300);
+}
 function phoenixFieldFire(s){for(let rr=0;rr<boardFor(s).rows;rr++)rowFire(s,rr,getPlant('jalapeno').instant.damage);s.iceTrails=[];}
 function phoenixFlags(s){return s.mode==='travel'&&s.levelId==='travel-6'?s.flags:0;}
 function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;z.r54Frost=0;z.r54Shadow=0;delete z.r53Poison;z.garlicLevel=0;z.garlicPoisonLeft=0;}
@@ -620,6 +625,7 @@ function leavePumpkinShell(s,r,c,p){
 }
 function removePlant(s,r,c,p){
  const {x,y}=center(s,r,c),spec=getPlant(p.id);
+ if(p.sleeping){particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);return;}
  if(p.id==='endoflame'&&adventureFertilizerAvailable(s))s.fertilizerCount++;
  if(spec.sunOnDeath)addSun(s,x,y-23,spec.sunOnDeath);
  if(spec.onDeathExplosion)boom(s,x,y,spec.onDeathExplosion.damage,spec.onDeathExplosion.radius);
@@ -631,13 +637,27 @@ function removePlant(s,r,c,p){
 // Special damage must use the same death path as ordinary bites.
 // A direct hit is intercepted by an existing cover; already-created blast
 // damage is separate. No overflow into the body on the same direct hit.
-function plantHit(s,p,r,c,damage){if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
+function plantHit(s,p,r,c,damage){if(p.sleeping)return classicIncoming(s,bodyDamage(p,damage));if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
+// Waking has priority over any manual skill; the next click activates it.
+export function activatePlant(s,r,c){
+ const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
+ if(p.sleeping){p.sleeping=false;plantEntryEffect(s,p,r);message(s,p.name+' 已苏醒');return true;}
+ if(p.id==='third-cherry'){
+  const {x,y}=center(s,r,c),big=getPlant('second-cherry').explosion,small=getPlant('cherry').explosion;
+  boom(s,x,y,big.damage,big.radius);boom(s,x,y,small.damage,small.radius);leavePumpkinShell(s,r,c,p);return true;
+ }
+ if(p.id==='blastlight-chomper'&&p.digestTimer>0){
+  if(s.sun<50){message(s,'阳光不足，需要 50');return false;}
+  s.sun-=50;p.digestTimer=0;message(s,'爆光大嘴花：秒咽完成');return true;
+ }
+ return false;
+}
 export function activateCherrySplit(s,r,c){
- const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||p?.id!=='cherry-split'||p.age<15)return false;
+ const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||p?.id!=='cherry-split'||p.sleeping||p.age<15)return false;
  const next=getPlant('cherry-gatling');Object.assign(p,{id:next.id,name:next.name,icon:next.icon,parts:[next.id],age:0,fireTimer:.65,attackFx:0,burstRemaining:0,burstTimer:0,shotsFired:0});s.solved.add(next.id);message(s,'增生豆荚：樱桃机枪射手');return true;
 }
 export function activateTravelPlant(s,r,c){
- const p=s.grid[r]?.[c];if(s.mode!=='travel'||s.phase!=='playing'||s.paused||!p)return false;
+ const p=s.grid[r]?.[c];if(s.mode!=='travel'||s.phase!=='playing'||s.paused||!p||p.sleeping)return false;
  if(p.id==='travel-grim-chomper')return activateGrim(s,p,r,c,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant);
  if(specialPotId(p)==='travel-silver-pot')return upgradeSilver(s,p);
  if(['travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))return umbrellaUltimate(s,p,r,c,boardFor(s));
@@ -767,10 +787,11 @@ function updateR52Plant(s,p,r,c,dt){
 function updatePlant(s,p,r,c,dt){
  const spec=getPlant(p.id),{x,y}=center(s,r,c);
  if(!spec)return;
+ if(p.sleeping){if(p.hp<=0)removePlant(s,r,c,p);return;}
  p.age+=dt;r55TickBuff(p,dt);
  if(spec.scaredy&&isR43Art(p.id)){const afraid=r43Afraid(s,r,x,BOARD.cw);p.r43Crouch=Math.max(0,Math.min(1,(p.r43Crouch||0)+(afraid?1:-1)*dt*5));}
  if(s.mode==='travel'){updateMagneticShell(s,p,r,c,dt,boardFor(s),getPlant);updateTravelUmbrella(s,p,r,c,dt,boardFor(s));if(p.hp<=0){removePlant(s,r,c,p);return;}}
- if(s.mode==='adventure'&&p.id==='gravebuster'){
+ if(p.id==='gravebuster'){
   if(p.age>=5-1e-8){s.graves=s.graves.filter(g=>g.row!==r||g.col!==c);s.grid[r][c]=null;particles(s,center(s,r,c).x,center(s,r,c).y,'#bca17c',16);}
   return;
  }
@@ -980,7 +1001,7 @@ function updatePlant(s,p,r,c,dt){
  }
  if(spec.explosion){
   p.fuseTimer-=dt;
-  if(p.fuseTimer<=0){
+  if(p.fuseTimer<=1e-8){
    boom(s,x,y,spec.explosion.damage,spec.explosion.radius);
    if(spec.explosion.sunOnHit){
     const within=s.zombies.filter(z=>Math.hypot(z.x-x,(z.y-y)*1.22)<spec.explosion.radius*BOARD.cw);
@@ -1010,6 +1031,7 @@ function updatePlant(s,p,r,c,dt){
   if(p.digestTimer===0){
    const enemy=s.zombies.find(z=>zombieCanBeEaten(z)&&z.row===r&&z.x>=x-14&&z.x<x+spec.chomp.range*BOARD.cw);
    if(enemy){enemy.hp=0;p.digestTimer=spec.chomp.digest;p.attackFx=.3;if(spec.digestRoll)p.fireTimer=spec.interval+dt;
+    if(p.id==='blastlight-chomper')s.sun+=50;
     if(spec.sunOnChomp)addSun(s,x,y-40,spec.sunOnChomp);
     if(spec.onChompExplosion)boom(s,enemy.x,enemy.y,spec.onChompExplosion.damage,spec.onChompExplosion.radius);
     particles(s,enemy.x,enemy.y-30,'#a6d95d',12);
@@ -1321,10 +1343,10 @@ function advanceZombies(s,dt){
     }else{
      const was=plant.hp;
      if(generalConversion(z,plant,spec)){plant.hp=0;spawn(s,z.row,'black-football-nut',z.x-15);}else plant.hp-=plantHit(s,plant,z.row,c,hit);
-     if(plant.id==='travel-steel-nut')r29Hit(s,z,100);
-     if(plant.id==='travel-fire-emperor'){r29Hit(s,z,20);if(z.hp>0)applyRedHeat(z);}
-     if(spec.hypno){charmZombie(s,z);if(s.mode==='travel'&&['hypno-emperor','travel-hypno-queen'].includes(plant.id)){plant.hp=was;plant.charmCharges=Math.max(0,(plant.charmCharges??5)-1);if(!plant.charmCharges)plant.hp=0;}else plant.hp=0;}
-     if(spec.sunOnCrack&&Math.floor(was/(plant.maxHp/4))>Math.floor(Math.max(0,plant.hp)/(plant.maxHp/4)))
+     if(!plant.sleeping&&plant.id==='travel-steel-nut')r29Hit(s,z,100);
+     if(!plant.sleeping&&plant.id==='travel-fire-emperor'){r29Hit(s,z,20);if(z.hp>0)applyRedHeat(z);}
+     if(!plant.sleeping&&spec.hypno){charmZombie(s,z);if(s.mode==='travel'&&['hypno-emperor','travel-hypno-queen'].includes(plant.id)){plant.hp=was;plant.charmCharges=Math.max(0,(plant.charmCharges??5)-1);if(!plant.charmCharges)plant.hp=0;}else plant.hp=0;}
+     if(!plant.sleeping&&spec.sunOnCrack&&Math.floor(was/(plant.maxHp/4))>Math.floor(Math.max(0,plant.hp)/(plant.maxHp/4)))
       addSun(s,px,z.y-55,spec.sunOnCrack);
      if(plant.hp<=0)removePlant(s,z.row,c,plant);
     }
