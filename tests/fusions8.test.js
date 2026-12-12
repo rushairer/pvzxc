@@ -7,9 +7,9 @@ import {newGame,plantHere,tick} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {DEFAULT_DECK} from '../src/deck.js';
 
-test('24 Alpha 1.1 recipes are playable, unique and present in the 424 catalog',()=>{
- assert.equal(FUSIONS_V8.length,24);
- assert.equal(RECIPES.length,424);
+test('23 remaining Alpha 1.1 recipes are playable, unique and present in the 423 catalog',()=>{
+ assert.equal(FUSIONS_V8.length,23);
+ assert.equal(RECIPES.length,423);
  const keys=new Set(),ids=new Set();
  for(const r of FUSIONS_V8){
   const k=fusionKey(...r.inputs);
@@ -43,7 +43,7 @@ test('new art atlas is a 4x4 transparent SVG with sixteen distinct cells',async(
  assert.equal(mod.FUSION_V8_SPRITE_IDS.length,16);
  const rects=mod.FUSION_V8_SPRITE_IDS.map(id=>mod.fusionV8SpriteRect(id).join(','));
  assert.equal(new Set(rects).size,16);
- for(const id of mod.FUSION_V8_SPRITE_IDS)assert.ok(getPlant(id),id);
+ for(const id of mod.FUSION_V8_SPRITE_IDS){if(id==='cherry-emperor'){assert.equal(getPlant(id),null);continue;}assert.ok(getPlant(id),id);}
 });
 test('the original fusion illustration loader draws each tile and safely falls back',async()=>{
  const old=globalThis.Image;
