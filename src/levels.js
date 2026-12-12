@@ -1,3 +1,4 @@
+import {PVZ2_IDS} from './r53-pvz2.js';
 import {XC_NUT,TRAVEL_ORDER,travelTitle,travelTarget,TRAVEL_TARGETS} from './r52-data.js';
 import {SURVIVAL_ROUNDS,isSurvival,survivalLevel,survivalHas,classicSavePrefix} from './classic-travel.js';
 // Classic adventure, not the independent 4.2 Parallel Time mode.
@@ -134,7 +135,7 @@ export const getTravelLevel=id=>TRAVEL_LEVELS.find(l=>l.id===id)||survivalLevel(
 export const TRAVEL_MENU_LEVELS=Object.freeze(TRAVEL_ORDER.map(d=>TRAVEL_LEVELS.find(l=>l.id===d.id)));
 export const canStartTravel=(id,p)=>TRAVEL_LEVELS.some(l=>l.id===id);
 export function travelUnlocks(level,progress={}){const done=TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id));return [...new Set([...(level.classic?TRAVEL_TARGETS:done.map(l=>travelTarget(l.id))),...((level.classic?TRAVEL_LEVELS:done).map(l=>l.reward).filter(id=>typeof id==='string'&&!id.endsWith('-pending'))),...level.required.filter(id=>id.startsWith('travel-')||id==='hypno-emperor'),...(level.number===12&&!level.classic?['travel-solar-pot']:[])])];}
-export function travelCardPool(level,progress={}){return [...new Set([...level.deckIds,...travelUnlocks(level,progress),XC_NUT,'flowerpot','cabbage','kernel','magnet','umbrella','cactus','marigold','cattail','pumpkin','squash','plantern','sun','pea','wall','cherry','potato','puff','fume','torch','ice-shroom','doom','gatling-pea','ice-gatling','travel-gatling-puff','solar-nut','twin-sun','gravebuster','hypno','charred-three','jalapeno','travel-ash-three','lilypad'])];}
+export function travelCardPool(level,progress={}){return [...new Set([...level.deckIds,...PVZ2_IDS,...travelUnlocks(level,progress),XC_NUT,'flowerpot','cabbage','kernel','magnet','umbrella','cactus','marigold','cattail','pumpkin','squash','plantern','sun','pea','wall','cherry','potato','puff','fume','torch','ice-shroom','doom','gatling-pea','ice-gatling','travel-gatling-puff','solar-nut','twin-sun','gravebuster','hypno','charred-three','jalapeno','travel-ash-three','lilypad'])];}
 export function travelDeckIds(level,ids,unlocks=[]){const allowed=new Set([...travelCardPool(level),...unlocks]);if(!Array.isArray(ids)||level.classic&&!ids.length||ids.length>10||new Set(ids).size!==ids.length||!level.required.every(id=>ids.includes(id))||!ids.every(id=>allowed.has(id)))throw new Error('旅行卡组无效：必带卡不能移除，当前界面最多10张');return ids.slice();}
 export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.levelId):s?.mode==='travel'?getTravelLevel(s.levelId):null;}
 // Source: BWIKI travel traits, 2026-10-08. These modifiers are derived

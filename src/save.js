@@ -1,3 +1,4 @@
+import {normalizePVZ2Poison} from './r53-pvz2.js';
 import {XC_NUT,adventureOriginalDeck,travelTarget} from './r52-data.js';
 import {isSurvival,survivalLevel,restoreSurvival,classicSavePrefix} from './classic-travel.js';
 import {LEADER_ZOMBIES} from './leader-r33.js';
@@ -71,6 +72,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   slow:spec.coldAndButterImmune?0:number(z.slow,0,0,100),frozen:spec.coldAndButterImmune?0:number(z.frozen,0,0,30),
   butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,1000),
   frostMax:spec.coldAndButterImmune?100:integer(z.frostMax,100,100,1000),frostCycle:!spec.coldAndButterImmune&&z.frostCycle===true,
+  ...(Array.isArray(z.r53Poison)?{r53Poison:normalizePVZ2Poison(z.r53Poison)}:{}),
   redHeat:z.redHeat===true,burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
   garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
   ...(spec.peaShot?{peaTimer:number(z.peaTimer,1.5,0,1.5)}:{}),

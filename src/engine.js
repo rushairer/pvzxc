@@ -1,3 +1,4 @@
+import {updatePVZ2Plant,pvz2Impact,tickPVZ2Poison,prunePVZ2Fx} from './r53-pvz2.js';
 import {XC_NUT,adventureOriginalDeck,r52HasTrait,travelTitle} from './r52-data.js';
 import {r52Launch} from './r52-art.js';
 import {r51CatLaunch,R51_DRONE_OFFSET} from './r51-art.js';
@@ -730,6 +731,7 @@ function updatePlant(s,p,r,c,dt){
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(p.r48VacuumFx>0)p.r48VacuumFx=Math.max(0,p.r48VacuumFx-dt);
  if(p.r45MagnetFx>0)p.r45MagnetFx=Math.max(0,p.r45MagnetFx-dt);
+ if(s.mode==='travel'&&updatePVZ2Plant(s,p,spec,r,c,dt,boardFor(s),{hit:r29Hit,immune:controlImmune,shoot,sun:addSun}))return;
  if(s.mode==='travel'&&updateR52Plant(s,p,r,c,dt))return;
  if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant,controlImmune))return;
  if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,(z,d)=>r29Hit(s,z,d)))return;
@@ -1130,6 +1132,7 @@ function advanceProjectiles(s,dt){
    if(nest&&z.armor>0){const damage=Math.min(z.armor,hitDamage);z.armor-=damage;z.hp-=damage;
     if(z.armor<=0){z.nestOpened=true;z.hp=0;}
    }else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
+   if(s.mode==='travel')pvz2Impact(s,b,z,boardFor(s),{hit:r29Hit,immune:controlImmune,leader:leaderImmune});
    if(s.mode==='travel'&&b.artPlantId!==XC_NUT)r31Chain(s,b,z,(z,d)=>r29Hit(s,z,d),boardFor(s));
    if(b.moneyCoin)moneyHit(s,b,z,boardFor(s),(z,d)=>r29Hit(s,z,d));
    if(b.ironRound)ironImpact(s,b,z,boardFor(s));
@@ -1193,6 +1196,7 @@ function advanceZombies(s,dt){
   // Normalize obsolete control state even when an old snapshot or future attack supplies it.
   if(controlImmune(z)){z.slow=0;z.frozen=0;z.butter=0;z.frost=0;}
   advanceToxicPoison(z,dt);
+  if(s.mode==='travel'&&z.r53Poison?.length)tickPVZ2Poison(s,z,dt,r29Hit);
   if(z.hp<=0)continue;
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
@@ -1325,7 +1329,7 @@ function spawnWave(s){
 export function tick(s,dt){
  if(!s||s.phase!=='playing'||s.paused)return;
  const level=battleLevel(s);
- dt=Math.min(.05,Math.max(0,dt));s.t+=dt;r35Prune(s);s.messageLeft=Math.max(0,s.messageLeft-dt);
+ dt=Math.min(.05,Math.max(0,dt));s.t+=dt;r35Prune(s);prunePVZ2Fx(s);s.messageLeft=Math.max(0,s.messageLeft-dt);
  s.deadZombies??=[];
  for(const z of s.deadZombies)z.deathElapsed+=dt;
  s.deadZombies=s.deadZombies.filter(z=>z.deathElapsed<ZOMBIE_DEATH_DURATION);
