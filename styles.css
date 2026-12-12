@@ -259,3 +259,6 @@ html.pvz-landscape,html.pvz-landscape body{margin:0;overflow:hidden;overscroll-b
 .landscape-layout .library-card strong,.landscape-layout .library-price{font-size:11px}
 .landscape-layout .classic-reward>div{max-height:100%;overflow:auto;padding:10px 14px}
 .landscape-rotated .menu-card,.landscape-rotated .menu-actions,.landscape-rotated .deck-library,.landscape-rotated .guide-card,.landscape-rotated .save-card,.landscape-rotated .classic-reward>div{touch-action:none}
+
+/* R65: persistent automatic sun setting; preserve touch targets and compact landscape tray. */
+.auto-sun-toggle[aria-pressed=true]{background:#526d31;border-color:#d9cf79;color:#fff2b0}.auto-sun-toggle[aria-pressed=false]{background:#34463b;color:#c9d3bd}.landscape-layout .auto-sun-toggle{white-space:normal;line-height:1.15}.landscape-layout .game-tools{gap:4px}.landscape-layout .game-tools .tool-button{min-height:30px}

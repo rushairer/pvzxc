@@ -63,7 +63,7 @@ function rnd(a,b){return a+Math.random()*(b-a);}
 export function newGame(deckIds=DEFAULT_DECK){
  const chosen=deckFromIds(deckIds);
  return {mode:'endless',phase:'playing',paused:false,t:0,sun:ENDLESS.initialSun,
-  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],
+  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,
   mowers:Array(5).fill(true),craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
   decks:chosen,cooldowns:{},selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
   tool:'seed',gloveMode:'plant',gloveCooldown:{plant:0,zombie:0},glovePickup:null,
@@ -132,7 +132,7 @@ export function survivalSceneRefund(s){
 }
 export function nextSurvivalRound(s){
  const old=getTravelLevel(s.levelId);if(!classicCanContinue(s))return null;
- const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id));n.classic=classicNextState(s);n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
+ const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id));n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
  // The formation is preserved within a stage. On scene change, convert the
  // old living formation into spendable sun once, in the new round only.
  if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
@@ -561,12 +561,24 @@ export function dropGlove(s,pickup,row,col,options={}){
  s.glovePickup=pickup;
  try{return gloveAction(s,row,col,options);}finally{s.glovePickup=null;}
 }
+// Shared collection path: manual and automatic pickup consume each sun only once.
+function collectSun(s,index,x,y){
+ const u=s.suns[index];if(!u)return false;
+ s.sun+=u.amount;if(s.mode==='adventure')s.sun=Math.min(getAdventureLevel(s.levelId).sunCap,s.sun);s.totalSuns+=u.amount;s.suns.splice(index,1);particles(s,x,y,'#ffdd62',6);return true;
+}
+export const AUTO_SUN_DELAY=.6;
+export function autoCollectSuns(s,flush=false){
+ if(s.autoCollectSun!==true||s.phase!=='playing'||s.paused)return 0;
+ let count=0;
+ for(let i=s.suns.length-1;i>=0;i--){const u=s.suns[i];if(u.life>0&&(flush||u.life<=11-AUTO_SUN_DELAY+1e-8)){collectSun(s,i,u.x,Math.max(0,u.y));count++;}}
+ return count;
+}
 export function collectAt(s,x,y){
  if(collectFinalCard(s,x,y))return true;
  for(let i=s.suns.length-1;i>=0;i--){
   const u=s.suns[i];
   if(Math.hypot(u.x-x,u.y-y)<44){
-   s.sun+=u.amount;if(s.mode==='adventure')s.sun=Math.min(getAdventureLevel(s.levelId).sunCap,s.sun);s.totalSuns+=u.amount;s.suns.splice(i,1);particles(s,x,y,'#ffdd62',6);return true;
+   return collectSun(s,i,x,y);
   }
  }
  return false;
@@ -1443,13 +1455,14 @@ export function tick(s,dt){
  if(s.mode==='travel'&&s.magicDrones?.length){for(const d of s.magicDrones){d.timer-=dt;while(d.remaining>0&&d.timer<=1e-8){d.remaining--;d.timer+=.05;if(s.bullets.length>=590)continue;const {x,y}=center(s,d.row,d.col);s.bullets.push({x:x-32,y:y-34,originX:x-32,originY:y-34,visualLaunchX:25+R51_DRONE_OFFSET[0],visualLaunchY:-2+R51_DRONE_OFFSET[1],row:d.row,icon:'pea',artPlantId:'travel-magic-drone',damage:magicDamage(s,true),speed:325,life:4.6,hit:new Set(),torchCells:new Set()});}}s.magicDrones=s.magicDrones.filter(d=>d.remaining>0);}
  advanceProjectiles(s,dt);advanceR31(s,dt,boardFor(s),(z,d)=>r29Hit(s,z,d));advanceZombies(s,dt);
  for(const u of s.suns){u.phase+=dt*4;u.y+=Math.min(Math.max(0,u.target-u.y),dt*75);u.life-=dt;}
+ autoCollectSuns(s);
  s.suns=s.suns.filter(u=>u.life>0);
  for(const p of s.effects){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt;p.life-=dt;}
  s.effects=s.effects.filter(p=>p.life>0).slice(-MAX_EFFECTS);
  if(s.phase==='playing')classicFlagAward(s);
  if(s.phase==='lost')s.failed=true;
  else if(level&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead&&!z.r31Soul)){
-  s.phase='won';if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
+  autoCollectSuns(s,true);s.phase='won';if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
  }
  if(level){if(s.mode==='travel')exchangeOverflow(s,level.coinCap);s.sun=Math.min(Math.max(level.sunCap,s.classic?.refundCeiling||0),s.sun);s.coins=Math.min(level.coinCap,s.coins);if(s.classic&&s.classic.refundCeiling>0)s.classic.refundCeiling=s.sun>level.sunCap?Math.min(s.classic.refundCeiling,s.sun):0;}
  // A stopped simulation cannot decay transient screen effects.

@@ -32,6 +32,9 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
  try{
   await import('../src/main.js?test=ui-endless-1');
   const el=id=>elements.get(id);
+  assert.equal(el('autoSunToggle').attributes['aria-pressed'],'true');
+  el('autoSunToggle').fire('click');assert.equal(store.get('pvzxc.settings.autoSun.v1'),'off');assert.equal(el('autoSunToggle').attributes['aria-pressed'],'false');
+  el('autoSunToggle').fire('click');assert.equal(store.get('pvzxc.settings.autoSun.v1'),'on');assert.equal(el('autoSunToggle').attributes['aria-pressed'],'true');
   assert.equal(el('primaryAction').textContent,'▶ 冒险模式 第1关');
   assert.equal(el('travelPanel').hidden,true);assert.equal(el('adventurePanel').hidden,false);
   el('campaignTravel').fire('click');assert.equal(el('travelPanel').hidden,false);assert.equal(el('adventurePanel').hidden,true);assert.equal(el('travelAction').disabled,false);assert.equal(el('campaignTravel').attributes['aria-pressed'],'true');

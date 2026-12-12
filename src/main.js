@@ -31,6 +31,12 @@ const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeActi
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
 let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
 let layerMode='auto',travelSelection=null;
+const AUTO_SUN_SETTING='pvzxc.settings.autoSun.v1';
+let autoSunEnabled=true;
+try{autoSunEnabled=localStorage.getItem(AUTO_SUN_SETTING)!=='off';}catch{}
+function refreshAutoSun(){const b=$('autoSunToggle');b.textContent='自动收光：'+(autoSunEnabled?'开':'关');b.setAttribute('aria-pressed',String(autoSunEnabled));if(game)game.autoCollectSun=autoSunEnabled;}
+$('autoSunToggle').addEventListener('click',()=>{autoSunEnabled=!autoSunEnabled;try{localStorage.setItem(AUTO_SUN_SETTING,autoSunEnabled?'on':'off');}catch{}refreshAutoSun();notify(autoSunEnabled?'已开启自动阳光收取':'已关闭自动收光，可手动收取阳光');});
+refreshAutoSun();
 let campaignMode=new URLSearchParams(window.location?.search||'').get('mode')==='travel'?'travel':'adventure';
 function tone(freq=440,duration=.08){
  try{
@@ -100,7 +106,7 @@ function menu(){
 }
 function start(g=null){
  $('classicReward').hidden=true;if(!g||g.mode==='endless')return;
- cancelDrag();game=g;campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.dragPreview=null;
+ cancelDrag();game=g;refreshAutoSun();campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.dragPreview=null;
  scene='playing';autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);

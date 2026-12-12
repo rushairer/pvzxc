@@ -560,7 +560,7 @@ function hud(c,s,options){
  circle(c,73,73,29,'#f4cb61');
  text(c,'☀',73,74,34,'#ffefae','900','center');
  text(c,battleLevel(s)?.conveyor?'—':String(s?.sun??500),137,73,30,'#f9e29d','900','center');
- text(c,battleLevel(s)?.conveyor?'免费卡牌':'阳光',113,119,15,'#d9e6c7','800','center');
+ text(c,battleLevel(s)?.conveyor?'免费卡牌':s?.autoCollectSun?'阳光 · 自动':'阳光',113,119,15,'#d9e6c7','800','center');
  const cards=s?.decks??options.SEEDS.slice(0,10),L=DECK_LAYOUT;
  for(let i=0;i<10;i++){
   const x=L.x+(i%5)*L.columnStep,y=L.y+Math.floor(i/5)*L.rowStep;

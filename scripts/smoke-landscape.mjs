@@ -36,7 +36,7 @@ try{
  await click('landscapeToggle');await until(()=>evaluate(cls('landscape-rotated')),'forced landscape');
  await sleep(100);checkLayout(await bounds());
  const menu=await evaluate("document.getElementById('mainOverlay').getBoundingClientRect().toJSON()");contained(menu,390,844,'rotated menu');
- await click('primaryAction');await drag(220,20,240,258);await click('quickSave');
+ await click('primaryAction');assert.equal(await evaluate("document.getElementById('autoSunToggle').getAttribute('aria-pressed')"),'true');await click('autoSunToggle');assert.equal(await evaluate("localStorage.getItem('pvzxc.settings.autoSun.v1')"),'off');await click('autoSunToggle');assert.equal(await evaluate("localStorage.getItem('pvzxc.settings.autoSun.v1')"),'on');await drag(220,20,240,258);await click('quickSave');
  const saved=()=>evaluate("JSON.parse(localStorage.getItem('pvzxc.adventure.battle.v1')||'null')");
  assert.equal((await saved())?.state.grid[0][0]?.id,'sun','rotated touch plants in actual target cell');
  await viewport(844,390);await until(()=>evaluate(cls('landscape-layout')+'&&!'+cls('landscape-rotated')),'native landscape');await sleep(100);checkLayout(await bounds());
