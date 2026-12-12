@@ -4,7 +4,7 @@
 // high-resolution reference verification.
 import {XC_NUT,R52_SUBTYPES} from './r52-data.js';
 import {r19ShotPosition} from './plant-art-r19.js';
-export const R52_IDS=Object.freeze([XC_NUT,...R52_SUBTYPES.map(p=>p.id)]);
+export const R52_IDS=Object.freeze([XC_NUT,'blastlight-nut-shooter',...R52_SUBTYPES.map(p=>p.id)]);
 export const isR52Art=id=>R52_IDS.includes(id);
 const T=Math.PI*2,red=['#ff7272','#ee1019','#c50610','#850008'],green=['#d7f968','#96c533','#4f7a13','#254506'],ice=['#e4ffff','#90dbff','#528fc6','#294b91'],black=['#b7a8c6','#655873','#372d43','#211b2b'],fire=['#fff1ac','#ffac3b','#e44819','#9d2517'];
 const limit=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v||0));
@@ -15,11 +15,12 @@ function line(c,pts,color,w=2){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x
 function leaf(c,x,y,a,l,w,p=green){c.save();c.translate(x,y);c.rotate(a);shape(c,q=>{q.moveTo(0,0);q.bezierCurveTo(l*.18,-w,l*.58,-w*1.1,l,-w*.08);q.bezierCurveTo(l*.72,w*.72,l*.18,w*.45,0,0);},grad(c,l*.35,-w*.2,l,p),p[3]);line(c,[[1,0],[l*.48,-w*.05],[l*.87,-w*.06]],p[2],1.3);c.restore();}
 function eye(c,x,y,rx,ry,blink=false){oval(c,x,y,rx,blink?1.5:ry,'#fff7df','#590b09',1.9);if(!blink){oval(c,x+rx*.36,y-ry*.1,rx*.36,ry*.49,'#411714');oval(c,x+rx*.25,y-ry*.33,rx*.15,ry*.15,'#fff');}}
 function crown(c,x,y,s=1,wave=0){c.save();c.translate(x,y);c.scale(s,s);leaf(c,0,0,-2.88+wave,32,12);leaf(c,0,-2,-1.91+wave*.7,28,11);leaf(c,1,0,-.5+wave,26,11);c.restore();}
+function sunflowerCrown(c,x,y,wave){c.save();c.translate(x,y);const pal=['#fff9a0','#ffdb3c','#edaa19','#9e6416'];for(const a of [-2.88,-1.91,-.5]){c.save();c.rotate(a+wave);shape(c,q=>{q.moveTo(-3,-5);q.bezierCurveTo(7,-17,26,-15,34,-4);q.quadraticCurveTo(39,1,33,6);q.bezierCurveTo(21,15,5,13,-3,5);},grad(c,19,-4,23,pal),'#a86b17',2.3);line(c,[[3,0],[17,-3],[28,-3]],'#fff3a3',1.5);c.restore();}c.restore();}
 function shooter(c,p,t,reduced){const a=limit(p.attackFx/.24),wave=reduced?0:Math.sin((p.age??t)*2.4)*.035;const blink=!reduced&&(p.age??t)%5.8>5.65;
  // Body remains a smooth, medium-height rounded nut; no extra leaves below.
  shape(c,q=>{q.moveTo(-32,-4);q.bezierCurveTo(-41,-20,-36,-66,-23,-86);q.bezierCurveTo(-10,-104,12,-104,26,-86);q.bezierCurveTo(40,-67,40,-21,30,-7);q.bezierCurveTo(17,10,-18,10,-32,-4);},grad(c,-12,-58,82,red),'#620607',3);
  c.save();c.translate(-20,-74);c.rotate(.5);oval(c,0,0,5,12,'#ffb3aeaa');c.restore();oval(c,-25,-59,2.7,4,'#ffb3ae88');
- crown(c,-7,-95,.97,wave);
+ if(p.id==='blastlight-nut-shooter')sunflowerCrown(c,-7,-95,wave);else crown(c,-7,-95,.97,wave);
  eye(c,4,-70,10,14,blink);eye(c,23,-76,7.8,11.5,blink);
  c.save();c.translate(23-3*a,-62);c.scale(1+.06*a,1+.12*a);shape(c,q=>{q.moveTo(-9,-9);q.bezierCurveTo(-1,-14,10,-13,19,-16);q.lineTo(19,17);q.bezierCurveTo(4,16,-7,12,-9,7);},grad(c,4,-5,29,red),'#760b0a',2.5);oval(c,18,0,10,18,grad(c,15,-6,24,red),'#650607',2.7);oval(c,20,0,6.3,12.4,'#580605');oval(c,14,-10,2,4,'#ff9a9a');c.restore();
 }
@@ -48,6 +49,6 @@ function pharos(c,p,t,reduced){
  const energy=limit((p.r52Energy||0)/40);for(let i=0;i<5;i++){const x=-12+i*6;oval(c,x,22,1.8,1.8,i/5<energy||focus?'#fffce2':'#528fae');}
  c.restore();
 }
-export function drawR52Plant(c,p,t=0,reduced=false){if(!isR52Art(p?.id))return false;c.save();if(p.id===XC_NUT)shooter(c,p,t,reduced);else if(p.id==='travel-nuclear-squash')squash(c,p,t);else if(p.id==='travel-fire-emperor')emperor(c,p,t);else pharos(c,p,t,reduced);c.restore();return true;}
-export function r52Launch(p,B,origin,launchY,x,y){if(p.id!==XC_NUT)return {};const scale=B.rows===6?.8:.9;return {visualLaunchX:x+41*scale-origin,visualLaunchY:y+.23*B.ch-(p.platform?8:0)-62*scale-launchY};}
-export function drawR52Round(c,b,t=0){if(b.artPlantId!==XC_NUT&&b.artPlantId!=='travel-ice-pharos'&&b.visualKind!=='fire-emperor-roll')return false;c.save();const pos=r19ShotPosition(b);c.translate(pos.x,pos.y);if(b.artPlantId===XC_NUT){const r=10.5;c.rotate(b.x*.055);oval(c,0,0,r,r,grad(c,-2,-4,14,red),'#740708',1.6);oval(c,-3,-4,2.9,1.9,'#ffbdb8');}else if(b.visualKind==='fire-emperor-roll'){const r=25+Math.min(8,b.charge||1)*2.2;c.rotate(b.x*.05);oval(c,0,0,r,r,grad(c,-8,-10,r+6,fire),'#982d12',2.1);for(let i=0;i<6;i++){const a=i*T/6;line(c,[[Math.cos(a)*r*.48,Math.sin(a)*r*.48],[Math.cos(a)*r*.85,Math.sin(a)*r*.85]],'#ffe581',2.5);}}else{c.rotate(Math.atan2(b.visualVY||0,b.visualVX||1));shape(c,q=>{q.moveTo(-14,-3);q.lineTo(-4,-8);q.lineTo(17,0);q.lineTo(-4,7);},grad(c,-3,-4,20,ice),'#396b9b',1.3);line(c,[[-5,-7],[0,0],[16,0]],'#e2ffff',1.5);}c.restore();return true;}
+export function drawR52Plant(c,p,t=0,reduced=false){if(!isR52Art(p?.id))return false;c.save();if(p.id===XC_NUT||p.id==='blastlight-nut-shooter')shooter(c,p,t,reduced);else if(p.id==='travel-nuclear-squash')squash(c,p,t);else if(p.id==='travel-fire-emperor')emperor(c,p,t);else pharos(c,p,t,reduced);c.restore();return true;}
+export function r52Launch(p,B,origin,launchY,x,y){if(p.id!==XC_NUT&&p.id!=='blastlight-nut-shooter')return {};const scale=B.rows===6?.8:.9;return {visualLaunchX:x+41*scale-origin,visualLaunchY:y+.23*B.ch-(p.platform?8:0)-62*scale-launchY};}
+export function drawR52Round(c,b,t=0){if(b.artPlantId!==XC_NUT&&b.artPlantId!=='blastlight-nut-shooter'&&b.artPlantId!=='travel-ice-pharos'&&b.visualKind!=='fire-emperor-roll')return false;c.save();const pos=r19ShotPosition(b);c.translate(pos.x,pos.y);if(b.artPlantId==='blastlight-nut-shooter'){oval(c,-6,0,22,10,'#ffc64c70');oval(c,0,0,13,12,grad(c,-3,-4,15,red),'#740708',1.6);oval(c,0,0,6,6,'#ffe35a');oval(c,-4,-5,3,2,'#fff7ac');}else if(b.artPlantId===XC_NUT){const r=10.5;c.rotate(b.x*.055);oval(c,0,0,r,r,grad(c,-2,-4,14,red),'#740708',1.6);oval(c,-3,-4,2.9,1.9,'#ffbdb8');}else if(b.visualKind==='fire-emperor-roll'){const r=25+Math.min(8,b.charge||1)*2.2;c.rotate(b.x*.05);oval(c,0,0,r,r,grad(c,-8,-10,r+6,fire),'#982d12',2.1);for(let i=0;i<6;i++){const a=i*T/6;line(c,[[Math.cos(a)*r*.48,Math.sin(a)*r*.48],[Math.cos(a)*r*.85,Math.sin(a)*r*.85]],'#ffe581',2.5);}}else{c.rotate(Math.atan2(b.visualVY||0,b.visualVX||1));shape(c,q=>{q.moveTo(-14,-3);q.lineTo(-4,-8);q.lineTo(17,0);q.lineTo(-4,7);},grad(c,-3,-4,20,ice),'#396b9b',1.3);line(c,[[-5,-7],[0,0],[16,0]],'#e2ffff',1.5);}c.restore();return true;}

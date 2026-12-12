@@ -642,14 +642,14 @@ export function activateTravelPlant(s,r,c){
  if(specialPotId(p)==='travel-silver-pot')return upgradeSilver(s,p);
  if(['travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))return umbrellaUltimate(s,p,r,c,boardFor(s));
  if(p.id==='travel-fire-emperor'){const cost=r52HasTrait(s,'无关痛痒')?200:500;if(c>=boardFor(s).cols-1||p.hp<=cost||(p.emperorCharge||0)>=30)return false;p.hp-=cost;p.emperorCharge=(p.emperorCharge||0)+1;p.emperorTimer=1;p.attackFx=.24;return true;}
- if(p.id!=='travel-solar-emperor')return false;
+ if(p.id!=='travel-solar-emperor'&&p.id!=='blastlight-nut-shooter')return false;
  if((p.emperorCharge||0)>=3){message(s,'本轮预览最多蓄力3次');return false;}
  const cost=emperorCost(s);if(s.sun<cost){message(s,'阳光不足，需要 '+cost);return false;}
  s.sun-=cost;const general=s.hasLeaders?leaderActive(s,'football-general'):null;if(general)general.hp-=Math.min(general.maxHp*.01,(p.maxHp-p.hp)*.1);else p.hp=p.maxHp;p.emperorCharge=Math.min(3,(p.emperorCharge||0)+1);p.emperorTimer=1;p.attackFx=.24;return true;
 }
-function damagePlantFromSpecial(s,r,c,damage,bypassCover=false){
+function damagePlantFromSpecial(s,r,c,damage,bypassCover=false,explosion=false){
  const p=s.grid[r]?.[c];
- if(!p||p.hp<=0)return;
+ if(!p||p.hp<=0||explosion&&getPlant(p.id)?.explosionImmune)return;
  if(p.magneticShield>0){const n=Math.min(damage,p.magneticShield);p.magneticShield-=n;damage-=n;}
  p.hurtFx=.26;
  if(!bypassCover&&p.cover>0){
@@ -686,7 +686,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
   const payload=cornPayload(spec,damage);
   const r54Muzzle=isPvz2(spec.id)?pvz2Muzzle(p,boardFor(s),row,col):null;
   s.bullets.push({...(r54Muzzle?{r54Dx:r54Muzzle.x-origin,r54Dy:r54Muzzle.y-launchY}:{}),x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
-   damage:(payload?.damage??damage)*r55DamageScale(p),artPlantId:spec.id,...(spec.r55SunHit?{r55SunHit:true,r29HitLimit:3}:{}),...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
+   damage:(payload?.damage??damage)*r55DamageScale(p),artPlantId:spec.id,...(spec.r55SunHit?{r55SunHit:true,r29HitLimit:3}:{}),...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:spec.id==='blastlight-nut-shooter'?'blastlight':rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
    delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),...r45Launch(p,boardFor(s),origin,launchY,x,y),...r46Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r47Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r51CatLaunch(p,boardFor(s),row,origin,launchY,x,y),...r52Launch(p,boardFor(s),origin,launchY,x,y),
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
@@ -696,7 +696,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
    butterChance:payload?0:spec.butterChance||0,butterDamage:spec.butterDamage||0,butterStun:spec.butterStun||0,
    poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,
    hitSun:spec.hitSunEvery?{owner:p,row,col,each:spec.hitSunEvery}:null});
-  if(s.mode==='travel'&&!spec.cherryBombShot)launchUmbrella(s,s.bullets.at(-1),row,col,boardFor(s));
+  if(s.mode==='travel'&&!spec.cherryBombShot&&spec.id!=='blastlight-nut-shooter')launchUmbrella(s,s.bullets.at(-1),row,col,boardFor(s));
  }
  if(spec.reboundShots){
   for(let k=0;k<spec.reboundShots;k++)s.bullets.push({x:x-32+k*13,y:y-24+k*7,row,damage:spec.damage,life:12,speed:-325,icon:spec.icon,artPlantId:spec.id,reboundLeft:true,hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
@@ -785,7 +785,7 @@ function updatePlant(s,p,r,c,dt){
  if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,(z,d)=>r29Hit(s,z,d)))return;
  if(s.mode==='travel'&&updateR29Plant(s,p,r,c,dt,boardFor(s),getPlant,(s,x,y,a)=>addSun(s,x,y,a),(z,d)=>r29Hit(s,z,d)))return;
  const gatling=isClusterGun(spec.id)||denseTravel(spec.id);
- if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=0){const n=p.emperorCharge,damage=n===1?600:n===2?1200:1644;const bx=x+BOARD.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;}}
+ if(s.mode==='travel'&&['travel-solar-emperor','blastlight-nut-shooter'].includes(p.id)&&p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=0){const n=p.emperorCharge,damage=n===1?600:n===2?1200:1644;const bx=x+BOARD.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;}}
  // Emit actual individual rounds from the plant's current cell, not four
  // simultaneous bullets or a pre-created projectile queue. Save scalar timers.
  if(gatling&&p.burstRemaining>0){
@@ -1080,7 +1080,7 @@ function nutLineage(id,depth=0){
 }
 function cherryImpact(s,r,c,damage,splash=false){
  const p=s.grid[r]?.[c];if(!p||p.hp<=0)return;
- if(p.id==='cherry-nut'&&(splash||!(p.cover>0))){p.hp=Math.min(p.maxHp,p.hp+classicHealing(s,200));return;}
+ if(getPlant(p.id)?.explosionImmune&&(splash||!(p.cover>0))){p.hp=Math.min(p.maxHp,p.hp+classicHealing(s,200));return;}
  damagePlantFromSpecial(s,r,c,omni(p)?damage*.5:damage,splash&&!omni(p));
 }
 function r29Hit(s,z,damage){if(z.hp<=0||z.charmed||z.dead)return;damage=leaderDamage(s,z,damage);z.hitFx=.26;if(ZOMBIE_TYPES[z.type]?.nextForm&&z.armor>0){const n=Math.min(z.armor,damage);z.armor-=n;z.hp-=n;if(z.armor<=0){z.nestOpened=true;z.hp=0;}}else{z.hp-=damage;z.armor=Math.max(0,(z.armor||0)-damage);}}
@@ -1154,7 +1154,7 @@ function advanceProjectiles(s,dt){
    if(getPlant(p?.id)?.absorbsShots&&Math.min(prevX,b.x)<=cx+20&&Math.max(prevX,b.x)>=cx-20){absorbShot(s,b.row,c,p);b.life=-1;break;}
   }
   if(b.life<=0)continue;
-  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind&&!getPlant(b.artPlantId)?.cherryBombShot&&!['rolling-nut','doom','doom-large'].includes(b.visualKind);c++){
+  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind&&!getPlant(b.artPlantId)?.cherryBombShot&&!['rolling-nut','doom','doom-large','blastlight'].includes(b.visualKind);c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(spec?.id==='travel-money-torch'&&moneyConvert(s,b,b.row,c,boardFor(s),prevX))break;
    if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
@@ -1162,7 +1162,7 @@ function advanceProjectiles(s,dt){
      b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);}
   }
   if(b.life<=0)continue;
-  for(const z of (b.artPlantId===XC_NUT?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):b.star||b.homing?s.zombies:lanes[b.row]||[])){
+  for(const z of (b.artPlantId===XC_NUT||b.artPlantId==='blastlight-nut-shooter'?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):b.star||b.homing?s.zombies:lanes[b.row]||[])){
    if(z.dead||z.hp<=0||z.charmed||z.type==='obsidian-imp'&&z.chargeLeft>0||(!b.star&&!b.homing&&z.row!==b.row)||b.hit.has(z.id))continue;
    if(b.bounceStartX!==undefined&&(z.x<=b.bounceStartX||z.x>b.bounceStartX+1.11*BOARD.cw))continue;
    if(z.submerged&&!b.lob&&!b.homing&&!b.star)continue;
@@ -1173,6 +1173,11 @@ function advanceProjectiles(s,dt){
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    b.hit.add(z.id);z.hitFx=.26;
+   if(b.artPlantId==='blastlight-nut-shooter'){
+    r29Hit(s,z,b.damage);const {damage,radius}=getPlant('super-cherry').splash;
+    for(const other of s.zombies)if(!other.dead&&!other.charmed&&other.hp>0&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<radius*BOARD.cw)r29Hit(s,other,damage);
+    addSun(s,z.x,z.y-38,5);particles(s,z.x,z.y,'#ffbc35',28);s.shake=8;continue;
+   }
    if(getPlant(b.artPlantId)?.cherryBombShot){
     // Full cherry bomb: exactly one detonation, with no additional direct impact.
     const bomb=getPlant('cherry').explosion;boom(s,z.x,z.y,getPlant(b.artPlantId).damage??bomb.damage,bomb.radius);b.life=-1;break;

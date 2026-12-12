@@ -61,7 +61,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
  if(spec.jack&&z.specialTimer<=0){
   z.hp=0;const targets=s.grid[z.row];
   for(let c=0;c<BOARD.cols;c++){
-   const p=targets[c];if(p&&!omni(p)&&Math.abs(BOARD.x+(c+.5)*BOARD.cw-z.x)<BOARD.cw*1.5)damagePlantFromSpecial(s,z.row,c,1800,true);
+   const p=targets[c];if(p&&!omni(p)&&Math.abs(BOARD.x+(c+.5)*BOARD.cw-z.x)<BOARD.cw*1.5)damagePlantFromSpecial(s,z.row,c,1800,true,true);
   }
   for(const other of s.zombies)if(other.id!==z.id&&Math.hypot(other.x-z.x,(other.row-z.row)*110)<160)other.hp-=500;
   s.shake=11;plot(s,z,'#ff9d50',32);return true;
