@@ -49,6 +49,7 @@ export const RECIPES = Object.freeze([
   f('nut-chomper','大嘴坚果',['wall','chomper'],{icon:'wall-chomper',hp:4000,chomp:{range:1.22,digest:30}},'结合坚果韧性与吞噬能力。'),
   f('potato-chomper','土豆大嘴花',['potato','chomper'],{icon:'potato-chomper',hp:300,chomp:{range:1.22,digest:30},onDeathExplosion:{damage:1800,radius:.74}},'吞噬与地雷爆炸结合。'),
   f('super-cherry','超级樱桃射手',['cherry-shooter','cherry'],{icon:'super-cherry',hp:300,damage:300,interval:3,splash:{radius:1,damage:300},cherryRecharge:.85},'每3秒发射一颗300伤害的范围爆炸樱桃。'),
+  f('xc-ultimate-cherry','究极樱桃射手',['super-cherry','cherry'],{icon:'super-cherry',hp:300,damage:750,interval:3,splash:{radius:1,damage:750},cherryRecharge:.85,xcOriginal:true},'新刺版原创：超级樱桃射手与樱桃炸弹融合，直击与爆炸伤害均为原种的2.5倍（750），射速、范围与韧性不变；后方叶片为红色。'),
   f('cherry-repeater','樱桃双发射手',['repeater','cherry'],{icon:'cherry-pea',hp:300,damage:60,interval:1.5,shots:2},'发射2颗樱桃子弹，每颗60伤害。'),
   f('cherry-split','樱桃裂荚射手',['split-pea','cherry'],{icon:'cherry-pea',hp:300,cost:450,cooldown:50,damage:40,interval:1.5,shots:1,backShot:true,reboundShots:2,source:'wiki-data',approximate:true},'前射一发粉樱桃，后射两发碰到左屏边缘反弹；15秒后点击升级为樱桃机枪。'),
   f('split-pea','裂荚射手',['repeater','pea'],{icon:'pea',hp:300,cost:300,cooldown:7.5,damage:20,interval:1.5,shots:1,backShot:true,reboundShots:2},'前射1颗，后射2颗触及左屏边缘反弹，20×3/1.5秒。'),
@@ -88,6 +89,7 @@ const travelRoots=new Set([...FUSIONS_ULTIMATE,...FUSIONS_V8,...FUSIONS_V9].map(
 const travelCache=new Map();
 function requiresTravel(id,seen=new Set()){
  const p=getPlant(id);if(!p||seen.has(id))return false;
+ if(id==='xc-ultimate-cherry')return false; // New XC original uses only ordinary adventure ingredients.
  if(travelRoots.has(id)||id==='doom-gatling'||id.startsWith('ultimate-')||p.name.includes('究极'))return true;
  const next=new Set(seen);next.add(id);
  return !!p.inputs?.some(part=>requiresTravel(part,next));

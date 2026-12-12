@@ -14,7 +14,7 @@ import {drawR44Plant,isR44Art,drawR44Round} from './r44-art.js';
 import {drawR43Plant,isR43Art,drawR43Round,drawR43GarlicShell} from './r43-art.js';
 import {drawR42Plant,isR42Art} from './r42-art.js';
 import {drawR41Plant,isR41Art,drawR41Round} from './r41-art.js';
-import {drawR40Plant,isR40Art,drawR40Round} from './r40-art.js';
+import {drawR40Plant,isR40Art,drawR40Round} from './r40-art.js?v=r56';
 import {drawR39Plant,isR39Art,drawR39Round} from './r39-art.js';
 import {drawR38Zombie,R38_ZOMBIE_HEIGHT,drawR38Plant,isR38Art,drawR38Round} from './r38-art.js';
 import {drawLeader,LEADER_ZOMBIES} from './leader-r33.js';

@@ -13,7 +13,7 @@ pumpkin-magnet|磁能南瓜|pumpkin|magnet|defend
 cattail-three|三线猫尾草|cattail|threepeater|homing
 solar-gatling|双葵机枪|twin-base|gatling-base|solar-gun
 cherry-gatling|樱桃机枪射手|gatling-pea|cherry|cherry-gun
-ultimate-cherry-shooter|究极樱桃射手|super-cherry|cherry-gatling|ultimate-cherry
+ultimate-cherry-shooter|超级樱桃机枪射手|super-cherry|cherry-gatling|ultimate-cherry
 super-torch|超级火炬树桩|torch|torch|fire-torch
 fire-squash|火爆窝瓜|squash|jalapeno|squash-fire
 ultimate-flame-torch|究极火爆窝炬|super-torch|fire-squash|ultimate-fire
