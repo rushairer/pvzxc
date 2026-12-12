@@ -19,7 +19,7 @@ import {R15_IDS,R15_REFERENCE} from './plant-art-r15.js';
 import {R19_REFERENCE,R20_REFERENCE} from './plant-art-r19.js';
 const current=new Set([...R15_IDS,...PVZ2_IDS]);
 const previous=new Set([...STARTER_ART_IDS,...R13_ART_IDS,...R14_ART_IDS,'solar-pea','pea-nut']);
-const dedicated=new Set([XC_NUT,'xc-ultimate-cherry','xc-ultimate-cherry-gatling','xc-final-cherry','xc-final-cherry-gatling','cherry-split',...REFERENCE_FUSION_IDS,...FUSION_SPRITE_IDS,...FUSION_V8_SPRITE_IDS,...FUSION_V9_SPRITE_IDS,...FUSION_V10_SPRITE_IDS]);
+const dedicated=new Set([XC_NUT,'xc-ultimate-cherry','xc-ultimate-cherry-gatling','xc-final-cherry','xc-final-cherry-gatling','xc-end-cherry','xc-end-cherry-gatling','cherry-split',...REFERENCE_FUSION_IDS,...FUSION_SPRITE_IDS,...FUSION_V8_SPRITE_IDS,...FUSION_V9_SPRITE_IDS,...FUSION_V10_SPRITE_IDS]);
 const base=new Set(PLANT_ATLAS_IDS);
 export const ART_ROSTER=Object.freeze([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...RECIPES]);
 export function artStatus(id){

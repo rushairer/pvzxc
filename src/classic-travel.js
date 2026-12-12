@@ -12,7 +12,7 @@ export const CLASSIC_BRANCHES=Object.freeze([
  {id:'classic-curse',name:'旅行：炼狱诅咒',...common,source:'旅行：炼狱',shopRefreshes:6,enemy:true,scale:.4,roundPoints:2000,spawnScore:2,desc:'每轮增加40%韧性，阳光×4、受伤×2、治疗×0.7、敌方承伤×0.5。'},
  {id:'classic-invest',name:'旅行：投资',...common,source:'3.4版本',points:10000,roundPoints:5000,spawnScore:0,desc:'不再按出怪给积分；每轮结算开放商店，固定理财、完美开局、延迟收益等投资词条（价格/初始积分为预览值）。'}
 ].map(Object.freeze));
-export const SURVIVAL_TRAITS=Object.freeze(['熠熠生辉','至极手速','全息制冷','极速战备','精准打击','致命一击','核能射线','链式反应','无关痛痒','妙手回春','量子护盾','高能射线']);
+export const SURVIVAL_TRAITS=Object.freeze(['熠熠生辉','至极手速','全息制冷','极速战备','精准打击','致命一击','核能射线','链式反应','无关痛痒','妙手回春','量子护盾','高能射线','临时补种']);
 export const INVEST_TRAITS=Object.freeze(['完美开局','固定理财','延迟收益']);
 export const ENEMY_CHOICES=Object.freeze([{id:'obsidian-garg',label:'究极黑曜石巨人'},{id:'football-general',label:'究极黑橄榄将军'},{id:'ultimate-mecha-nut',label:'究极机械保龄球'}].map(Object.freeze));
 const DEFAULT_CARDS=Object.freeze(['sun','pea','wall','cherry','puff','lilypad','flowerpot','gatling-pea','melon','ice-shroom']);

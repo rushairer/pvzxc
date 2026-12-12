@@ -1,3 +1,4 @@
+import {getPlant,costFor} from './model.js';
 import {drawR55Plant,drawR55Round} from './r55-art.js?v=r55';
 import {isR55Art} from './r55-subtypes.js';
 import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r54';
@@ -18,7 +19,7 @@ import {drawR40Plant,isR40Art,drawR40Round} from './r40-art.js?v=r57';
 import {drawR39Plant,isR39Art,drawR39Round} from './r39-art.js';
 import {drawR38Zombie,R38_ZOMBIE_HEIGHT,drawR38Plant,isR38Art,drawR38Round} from './r38-art.js';
 import {drawLeader,LEADER_ZOMBIES} from './leader-r33.js';
-import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel,adventureFertilizerAvailable,travelTraits} from './levels.js';
+import {ADVENTURE_ONE,getAdventureLevel,adventureGloveAvailable,tutorialHint,battleLevel,adventureFertilizerAvailable,travelTraits,temporaryReplant} from './levels.js';
 import {DECK_LAYOUT,seedAtPoint} from './deck.js';
 import {drawThirdWavePlant,drawPumpkinCover} from './art3.js';
 import {drawClassicPlant} from './classic-art.js';
@@ -522,17 +523,18 @@ function cardPortrait(c,item,x,y){
 function card(c,item,index,x,y,s){
  const bonus=s?.mode==='adventure'&&item.id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
  const W=DECK_LAYOUT.width,H=DECK_LAYOUT.height,cd=bonus||s?.finalRefunds?.[item.id]>0||battleLevel(s)?.conveyor?0:s?.cooldowns[item.id]||0;
+ const replant=temporaryReplant(s,item.id),baseCost=costFor(item.id==='imitater'?(s?.lastPlanted||item.id):item.id),price=baseCost*(replant?2:1);
  const selected=s?.selected===item.id;
  c.save();c.shadowColor='#10231577';c.shadowBlur=5;c.shadowOffsetY=2;
  box(c,x,y,W,H,5,selected?'#ffdf83':'#ede3bc',selected?'#fff2ab':'#876b43',selected?3:1.5);
  box(c,x+4,y+4,45,H-8,4,'#b9d99c');
  cardPortrait(c,item,x+28,y+48);
  cardName(c,item.name,x+54,y+16);
- text(c,battleLevel(s)?.conveyor?'传送带':bonus?'赠卡 ×'+s.bonusPeas:s?.finalRefunds?.[item.id]>0?'赠卡 ×'+s.finalRefunds[item.id]:'☀'+(item.cost??optionsCost(item)),x+54,y+36,11,'#79521f','800');
+ text(c,battleLevel(s)?.conveyor?'传送带':bonus?'赠卡 ×'+s.bonusPeas:s?.finalRefunds?.[item.id]>0?'赠卡 ×'+s.finalRefunds[item.id]:'☀'+price,x+54,y+36,11,'#79521f','800');
  text(c,String(index+1),x+12,y+11,10,'#294021','900','center');
  if(cd>0){
-  box(c,x+1,y+1,W-2,H-2,7,'#102217cc');
-  text(c,cd.toFixed(1)+'秒',x+W/2,y+H/2,17,'#fff3d2','900','center');
+  box(c,x+1,y+1,W-2,H-2,7,replant&&s.sun>=price?'#5a3a1077':'#102217cc');
+  if(replant){text(c,'×2 ☀'+price,x+W/2,y+H/2-6,14,'#ffe4a1','900','center');text(c,cd.toFixed(1)+'秒 · 补种',x+W/2,y+H/2+12,10,'#fff3d2','800','center');}else text(c,cd.toFixed(1)+'秒',x+W/2,y+H/2,17,'#fff3d2','900','center');
  }
  c.restore();
 }
