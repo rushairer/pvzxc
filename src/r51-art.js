@@ -1,7 +1,7 @@
 // Original layered re-draws. Reference pages verify identity, weapon roles and
 // launch behavior; exact 4.2 portrait pixels/animation frames were unavailable.
 export const R51_REFERENCE=Object.freeze({
- 'travel-magic-cattail':{name:'魔法猫尾草',feature:'陆生粉绒猫体、暗色尾刺、浮游炮；原版立绘未取得'},
+ 'travel-magic-cattail':{name:'魔法猫尾草',feature:'陆生猫尾草叶基、粉色植物头、独立穗状尾刺与浮游炮；原版立绘未取得'},
  'travel-iron-puff':{name:'铁豆小喷菇',feature:'单株铁桶菇与一至三株密植；原版立绘未取得'},
  'travel-iron-team':{name:'铁豆小队',feature:'磁力底座、前部机枪、中部狙击、后部防空，各自独立动作；原版立绘未取得'}
 });
@@ -20,31 +20,27 @@ function faceEye(c,x,y,rx,ry,z){oval(c,x,y,rx,z.blink?1.4:ry,'#fff8eb',I,1.6);if
 function spike(c,x,y,angle,k=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(k,k);path(c,q=>{q.moveTo(-12,-3);q.quadraticCurveTo(-6,-8,2,-5);q.lineTo(16,0);q.lineTo(2,5);q.quadraticCurveTo(-8,7,-12,3);},grad(c,-2,-3,17,P.thorn),'#413249',1.4);line(c,[[-8,-2],[1,-3],[11,-.7]],'#dac8e8',1.3);c.restore();}
 // Tail tip position is also the visual launch position; only rendering offsets
 // move, not the collision geometry or attack rate.
-function catTip(p){const a=.21*(-1)+Math.sin((p.age||0)*3)*.055,b=.26;const x=2+16*.68*Math.cos(-1.38),y=-31+16*.68*Math.sin(-1.38);const u=-8+x*Math.cos(b)-y*Math.sin(b),v=-56+x*Math.sin(b)+y*Math.cos(b);return [-34+u*Math.cos(a)-v*Math.sin(a),-19+u*Math.sin(a)+v*Math.cos(a)];}
+// R66: a cattail plant with basal leaves and flowering weapon stalk, not a quadruped.
+function catTip(p){const a=Math.sin((p.age||0)*3)*.055-.21,b=.26;const x=2+16*.68*Math.cos(-1.38),y=-31+16*.68*Math.sin(-1.38);const u=-8+x*Math.cos(b)-y*Math.sin(b),v=-56+x*Math.sin(b)+y*Math.cos(b);return [-34+u*Math.cos(a)-v*Math.sin(a),-19+u*Math.sin(a)+v*Math.cos(a)];}
+function cattailLeaf(c,x,y,a,l,w,pal=P.green){c.save();c.translate(x,y);c.rotate(a);path(c,q=>{q.moveTo(0,0);q.bezierCurveTo(l*.2,-w,l*.75,-w,l,0);q.bezierCurveTo(l*.6,w*.85,l*.15,w*.6,0,0);},grad(c,l*.4,-w*.3,l,pal),pal[3],2);line(c,[[3,0],[l*.54,-1],[l*.87,0]],pal[2],1.3);c.restore();}
 function magicCat(c,p,z){
- const tailTilt=z.sway*.055-z.attack*.21;
- c.save();c.translate(-34,-19);c.rotate(tailTilt);
- c.beginPath();c.moveTo(8,12);c.bezierCurveTo(-29,4,-43,-35,-14,-56);c.strokeStyle='#9e6586';c.lineWidth=13;c.lineCap='round';c.stroke();c.strokeStyle='#f1c2d5';c.lineWidth=8;c.stroke();c.strokeStyle='#ffefed';c.lineWidth=2.5;c.stroke();
+ cattailLeaf(c,-4,-2,-2.95,49,13);cattailLeaf(c,4,-2,-.17,46,13);cattailLeaf(c,-7,-7,-2.05,39,10);cattailLeaf(c,8,-6,-.85,34,10);
+ oval(c,0,-7,27,13,grad(c,-5,-11,32,P.green),'#416449',2.4);
+ const tailTilt=z.sway*.055-z.attack*.21;c.save();c.translate(-34,-19);c.rotate(tailTilt);
+ c.beginPath();c.moveTo(8,12);c.bezierCurveTo(-29,4,-43,-35,-14,-56);c.strokeStyle='#425b50';c.lineWidth=11;c.lineCap='round';c.stroke();c.strokeStyle='#86b294';c.lineWidth=7;c.stroke();c.strokeStyle='#d6f1c8';c.lineWidth=2;c.stroke();
  c.save();c.translate(-8,-56);c.rotate(.13+z.attack*.13);
- path(c,q=>{q.moveTo(-10,4);q.bezierCurveTo(-20,-7,-13,-24,-8,-31);q.quadraticCurveTo(3,-37,11,-24);q.bezierCurveTo(17,-10,12,2,5,6);q.lineTo(-1,2);q.lineTo(-5,7);},grad(c,-5,-17,27,P.plum),'#51394f',2.6);
- for(const [x,y] of [[-9,-21],[-4,-27],[5,-19],[-6,-10],[7,-6]])line(c,[[x,y],[x+3,y-4]],'#d6b6d3',1.4);
- spike(c,2,-31,-1.38,.68);if(z.attack>.05){c.save();c.globalAlpha=z.attack;oval(c,4,-41,7*z.attack,8*z.attack,'#f0d2fc');c.restore();}c.restore();c.restore();
- // Broad, low plush body with fur tufts. No generic cat collar or leaf platform.
- path(c,q=>{q.moveTo(-49,-10);q.quadraticCurveTo(-54,-28,-43,-42);q.lineTo(-46,-48);q.lineTo(-32,-47);q.quadraticCurveTo(-17,-66,12,-58);q.quadraticCurveTo(44,-60,50,-31);q.lineTo(54,-25);q.lineTo(49,-21);q.quadraticCurveTo(54,-6,37,1);q.quadraticCurveTo(15,10,-25,6);q.lineTo(-39,9);q.lineTo(-38,4);q.lineTo(-50,1);},grad(c,-15,-35,65,P.pink),'#865473',2.9);
- for(const [x,y,w] of [[-29,-1,16],[24,-1,16]]){oval(c,x,y,w,8,grad(c,x-4,y-5,20,P.pink),'#96617d',2);line(c,[[x-4,y+2],[x-3,y+5]],'#ac7692',1.5);}
- c.save();c.translate(11+z.attack*1.7,-39);c.rotate(z.sway*.025+z.hurt*.05);
- // Profile: ears behind overlapping pink bangs and a soft cream muzzle.
- path(c,q=>{q.moveTo(-34,-9);q.lineTo(-43,-43);q.quadraticCurveTo(-41,-49,-36,-47);q.lineTo(-10,-31);q.quadraticCurveTo(1,-36,13,-30);q.lineTo(27,-45);q.quadraticCurveTo(35,-51,36,-41);q.lineTo(38,-14);q.quadraticCurveTo(46,0,40,16);q.lineTo(43,19);q.lineTo(31,20);q.quadraticCurveTo(12,37,-20,27);q.lineTo(-31,28);q.lineTo(-29,23);q.quadraticCurveTo(-44,11,-34,-9);},grad(c,-11,-8,56,P.pink),'#81516f',3);
- poly(c,[[-36,-40],[-30,-20],[-15,-27]],grad(c,-31,-32,22,P.cream),'#b87d9d',1.4);poly(c,[[30,-40],[32,-21],[18,-28]],grad(c,27,-32,20,P.cream),'#b87d9d',1.4);
- path(c,q=>{q.moveTo(-26,-3);q.quadraticCurveTo(-20,-17,-5,-14);q.quadraticCurveTo(9,-22,27,-10);q.quadraticCurveTo(39,-3,38,13);q.quadraticCurveTo(32,31,1,28);q.quadraticCurveTo(-26,28,-30,13);q.quadraticCurveTo(-32,3,-26,-3);},grad(c,2,3,46,P.cream),null);
- // Tufted fringe instead of a separate invented hat/bow.
- path(c,q=>{q.moveTo(-32,-13);q.quadraticCurveTo(-23,-31,-7,-32);q.quadraticCurveTo(9,-35,24,-23);q.lineTo(30,-10);q.quadraticCurveTo(14,-14,5,-23);q.lineTo(4,-12);q.quadraticCurveTo(-8,-15,-12,-22);q.quadraticCurveTo(-18,-13,-32,-13);},grad(c,-8,-27,36,P.pink),'#a36689',1.7);
- faceEye(c,-13,0,7.5,9.3,z);faceEye(c,19,-1,6.4,8.6,z);
- if(!z.blink){line(c,[[-20,-5],[-13,-2],[-6,-5]],'#744b72',2.3);line(c,[[13,-5],[19,-2],[25,-6]],'#744b72',2.1);}
- oval(c,-21,13,7,3,'#e8a3bda0');oval(c,29,10,5,2.8,'#e8a3bda0');
- path(c,q=>{q.moveTo(3,8);q.quadraticCurveTo(9,4,15,8);q.lineTo(10,13);},'#c281a2','#96617f',1.4);
- c.beginPath();c.moveTo(-2,15);c.quadraticCurveTo(4,22,10,13);c.quadraticCurveTo(15,21,21,14);c.strokeStyle='#835779';c.lineWidth=1.8;c.stroke();
- for(const d of [-1,1]){const x=d<0?-24:30;line(c,[[x,14],[x+d*9,12]],'#ad7b96',1.3);line(c,[[x,18],[x+d*10,19]],'#ad7b96',1.3);}c.restore();
+ path(c,q=>{q.moveTo(-10,5);q.bezierCurveTo(-16,-4,-15,-23,-8,-31);q.quadraticCurveTo(3,-37,11,-24);q.bezierCurveTo(16,-12,13,2,5,6);q.quadraticCurveTo(0,11,-10,5);},grad(c,-5,-17,27,P.plum),'#51394f',2.4);
+ for(let i=0;i<5;i++)for(const x of [-7,4]){const y=-25+i*6;line(c,[[x,y],[x+3,y-2]],'#d6b6d3',1.1);}
+ spike(c,2,-31,-1.38,.68);if(z.attack>.05){c.save();c.globalAlpha=z.attack;oval(c,4,-41,6*z.attack,7*z.attack,'#e8ccff');c.restore();}c.restore();c.restore();
+ c.save();c.translate(10+z.attack*1.7,-29);c.rotate(z.sway*.025+z.hurt*.05);
+ path(c,q=>{q.moveTo(-35,9);q.bezierCurveTo(-43,-4,-35,-26,-23,-34);q.lineTo(-19,-47);q.quadraticCurveTo(-9,-43,-4,-36);q.quadraticCurveTo(11,-40,24,-32);q.lineTo(34,-44);q.quadraticCurveTo(39,-32,36,-22);q.bezierCurveTo(48,-7,41,14,26,21);q.quadraticCurveTo(-5,32,-26,22);q.quadraticCurveTo(-34,18,-35,9);},grad(c,-9,-13,52,P.pink),'#80506e',2.8);
+ path(c,q=>{q.moveTo(-28,0);q.bezierCurveTo(-21,-11,-7,-13,1,-9);q.bezierCurveTo(14,-16,35,-7,36,6);q.quadraticCurveTo(38,26,6,25);q.quadraticCurveTo(-22,25,-28,12);},grad(c,0,5,39,P.cream),null);
+ cattailLeaf(c,-15,-32,-2.18,22,7,P.pink);cattailLeaf(c,19,-31,-1.05,23,7,P.pink);
+ faceEye(c,-12,-1,6.5,9,z);faceEye(c,18,-1,6.2,8.7,z);
+ oval(c,-21,11,5.6,2.7,'#e7a0c1aa');oval(c,28,10,5.3,2.6,'#e7a0c1aa');
+ path(c,q=>{q.moveTo(0,10);q.lineTo(8,8);q.lineTo(13,11);q.lineTo(6,16);},'#c085ab','#875677',1.2);
+ c.beginPath();c.moveTo(-5,17);c.quadraticCurveTo(1,21,6,16);c.quadraticCurveTo(12,22,18,16);c.strokeStyle='#8a5678';c.lineWidth=1.6;c.stroke();
+ c.restore();
 }
 // The three weapon modules are arranged rear/center/front on one visibly
 // magnetic carrier, rather than three nearly identical overlapping helmets.
