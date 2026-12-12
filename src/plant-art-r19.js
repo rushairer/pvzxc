@@ -2,7 +2,7 @@ import {GUN_PORTS} from './r25-gun.js';
 // Original contour studies of the visible BWIKI pea-family cards (not embedded art).
 // The observed silhouettes are separated into local organs; timings are approximate.
 export const R19_IDS=Object.freeze(['solar-pea','cherry-shooter','pea-nut','pea-chomper','puff-pea','ice-pea','snowpea']);
-export const isR19Art=id=>R19_IDS.includes(id);
+export const isR19Art=id=>R19_IDS.includes(id)||id==='solar-pea-trio';
 const T=Math.PI*2,green=['#e4f68b','#96cf3c','#4c8d24','#275324'],gold=['#fff697','#e6ce37','#bba020','#71601b'],ice=['#e0ffff','#80d9ed','#329bc4','#1e607d'],leafPal=['#b0e44a','#65ac27','#367522','#21491d'],red=['#edaa74','#bf4430','#872b25','#4f2a24'],nutPal=['#f4da92','#d0a349','#9d742c','#624821'],purple=['#f3bee9','#b75ab2','#7c308b','#462250'];
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:0));
 function grad(c,x,y,r,p){const a=c.createRadialGradient(x-r*.33,y-r*.4,1,x,y,r);a.addColorStop(0,p[0]);a.addColorStop(.42,p[1]);a.addColorStop(.83,p[2]);a.addColorStop(1,p[3]||p[2]);return a;}
@@ -46,6 +46,15 @@ export function drawR19Plant(c,p,time=0,reduced=false){if(!isR19Art(p?.id))retur
  if(id==='pea-nut'){layer(c,'nut:'+q.damage,d=>{nutShell(d);splitShell(d,q.damage);});c.save();c.translate(-q.recoil*.65,0);layer(c,'nut-muzzle',nutMuzzle);c.restore();}
  else if(id==='pea-chomper'){layer(c,'chomp-root',d=>{roots(d);stem(d,-4,-55);leaf(d,-6,-33,-2.7,.55);});c.save();c.translate(-5,-58+q.idle*1.4);c.rotate(q.idle*.035);oval(c,5,5,36,15+q.gape*14,'#3b2239','#43263f',2.1);c.save();c.translate(-26,1);c.rotate(-q.gape);c.translate(26,-1);layer(c,'chomp-upper',chompUpper);c.restore();c.save();c.translate(-25,5);c.rotate(q.gape*.67);c.translate(25,-5);layer(c,'chomp-lower',chompLower);c.restore();c.restore();}
  else if(id==='puff-pea'){const n=clamp(Math.trunc(p.stacks)||1,1,3),pos=n===1?[[0,0]]:n===2?[[-23,-10],[23,3]]:[[-23,-16],[23,-15],[0,7]];for(let i=0;i<pos.length;i++){const a=r19Pose(p,time,reduced,i*.38);c.save();c.translate(...pos[i]);if(n>1)c.scale(.71,.71);layer(c,'puff-body',puffBody);c.save();c.translate(-a.recoil*.22,-27+a.idle*.9);c.rotate(a.idle*.022);layer(c,'puff-cap',puffCap);c.restore();c.restore();}}
+ else if(id==='solar-pea-trio'){
+  // Two independently swaying twin-sun blossoms behind one golden pea head.
+  // Reuse the actual twin sunflower organ and the solar-pea muzzle.
+  layer(c,'r72-trio-root',d=>{roots(d);stem(d,-29,-67);stem(d,21,-91);stem(d,13,-42);leaf(d,-15,-29,-2.84,.54);leaf(d,18,-24,-.35,.51);});
+  for(const [x,y,phase,k] of [[-29,-67,0,.70],[21,-91,.63,.75]]){
+   const bob=reduced?0:Math.sin((p.age??time)*2.3+phase);c.save();c.translate(x,y+bob*1.6);c.rotate(bob*.044);c.scale(k,k);layer(c,'r20-twin-bloom',twinBloom);c.restore();
+  }
+  c.save();c.translate(13-q.recoil,-42+q.idle*1.1);c.rotate(q.idle*.035);c.scale(.86*(1+q.attack*.045),.86*(1-q.attack*.04));layer(c,'gold-pea',d=>pea(d,'gold'));c.restore();
+ }
  else if(id==='solar-pea'){layer(c,'solar-foot',d=>{roots(d);stem(d,-24,-49);stem(d,13,-82);leaf(d,7,-35,-.55,.40);});c.save();c.translate(-24,-49+q.idle*.8);c.rotate(-q.idle*.035);c.scale(.78,.78);layer(c,'bloom',bloom);c.restore();c.save();c.translate(13-q.recoil,-82+q.idle*1.25);c.rotate(q.idle*.035);c.scale(.86*(1+q.attack*.045),.86*(1-q.attack*.04));layer(c,'gold-pea',d=>pea(d,'gold'));c.restore();}
  else{const k=id==='cherry-shooter'?'cherry':'ice';layer(c,'pea-foot',d=>{roots(d);stem(d,-1,-56);});c.save();c.translate(-3-q.recoil,-60+q.idle*1.25);c.rotate(q.idle*.035);c.scale(1+q.attack*.045,1-q.attack*.04);layer(c,k+'-pea',d=>pea(d,k));c.restore();}
  c.restore();return true;}
@@ -56,7 +65,7 @@ export const R19_REFERENCE=Object.freeze(Object.fromEntries(R19_IDS.map(id=>[id,
 // The actual collision path remains exactly the existing engine path.
 // Offset only the visible launch for the first 85px, then converge to it.
 export function r19ShotPosition(b){
- const offsets={'solar-pea':[8,-24],'cherry-shooter':[-1,-4],'ice-pea':[-1,-4],snowpea:[-1,-4],'puff-pea':[-11,35]};
+ const offsets={'solar-pea-trio':[8,12],'solar-pea':[8,-24],'cherry-shooter':[-1,-4],'ice-pea':[-1,-4],snowpea:[-1,-4],'puff-pea':[-11,35]};
  const d=Number.isFinite(b.visualLaunchX)&&Number.isFinite(b.visualLaunchY)?[b.visualLaunchX,b.visualLaunchY]:offsets[b.artPlantId];if(!d||b.hostile||b.lob||b.reflectedPea||b.speed<=0||!Number.isFinite(b.originX))return {x:b.x,y:b.y};
  const f=clamp(1-Math.abs(b.x-b.originX)/85);return {x:b.x+d[0]*f,y:b.y+d[1]*f};
 }

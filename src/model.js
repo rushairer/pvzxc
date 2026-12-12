@@ -37,6 +37,7 @@ export const RECIPES = Object.freeze([
   f('pea-mine','豌豆土豆雷',['pea','potato'],{icon:'pea-potato',hp:300,damage:20,interval:1.5,onDeathExplosion:{damage:1800,radius:.74},accelerateNear:true},'能射击；僵尸越近，发射越快。死亡时爆炸。'),
   f('pea-chomper','豌豆大嘴花',['pea','chomper'],{icon:'pea-chomper',hp:300,damage:80,interval:3,pierce:true,digestRoll:true,chomp:{range:1.22,digest:30}},'吞噬后咀嚼30秒，每3秒吐出80伤害、无限穿透的滚地尸块。'),
   f('twin-sun','双子向日葵',['sun','sun'],{icon:'twin',hp:300,sun:50,sunInterval:20},'每20秒产生两份25阳光。'),
+  f('solar-pea-trio','豌豆向日葵三人团',['twin-sun','pea'],{icon:'pea-sun',hp:300,damage:30,interval:1.5,hitSunEvery:3,sun:50,sunInterval:20,xcOriginal:true,ultimate:false,alternateInputs:[['solar-pea','sun']]},'新刺版原创：后方双子向日葵每20秒生产两份25阳光，前方阳光豌豆每1.5秒发射30伤害阳光子弹，每第三次命中产生5阳光。非究极。'),
   f('solar-bomb','阳光炸弹',['sun','cherry'],{icon:'sun-cherry',hp:300,explosion:{damage:1800,radius:1.48,trigger:'fuse',sunOnHit:25}},'爆炸每命中一名僵尸生成25阳光。'),
   f('solar-nut','阳光坚果',['sun','wall'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,sunOnCrack:25,sunOnDeath:50},'4000韧性；每15秒产25阳光，破损与死亡额外掉阳光。'),
   f('solar-mine','阳光土豆雷',['sun','potato'],{icon:'sun-potato',hp:300,sun:25,sunInterval:15,mine:{arm:16,damage:1800,radius:.74},sunOnExplode:75},'产阳光的土豆雷，武装后触发爆炸。'),
@@ -121,7 +122,7 @@ export function giftCandidates(mode,current){
  return [...unique.values()];
 }
 for(const pair of XC_RECIPES)recipes.set(fusionKey(...pair),plantMap.get(XC_NUT));
-for(const pair of plantMap.get('solar-cherry-nut').alternateInputs)recipes.set(fusionKey(...pair),plantMap.get('solar-cherry-nut'));
+for(const id of ['solar-cherry-nut','solar-pea-trio'])for(const pair of plantMap.get(id).alternateInputs)recipes.set(fusionKey(...pair),plantMap.get(id));
 // Seed.1032: a second verified formula, not a duplicate species.
 recipes.set(fusionKey('split-pea','pea'),plantMap.get('gatling-pea'));
 recipes.set(fusionKey('cherry-repeater','pea'),plantMap.get('cherry-split'));
