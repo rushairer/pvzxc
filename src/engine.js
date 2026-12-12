@@ -1113,7 +1113,7 @@ function advanceProjectiles(s,dt){
    if(getPlant(p?.id)?.absorbsShots&&Math.min(prevX,b.x)<=cx+20&&Math.max(prevX,b.x)>=cx-20){absorbShot(s,b.row,c,p);b.life=-1;break;}
   }
   if(b.life<=0)continue;
-  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind&&b.artPlantId!=='xc-final-cherry'&&!['rolling-nut','doom','doom-large'].includes(b.visualKind);c++){
+  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind&&!getPlant(b.artPlantId)?.cherryBombShot&&!['rolling-nut','doom','doom-large'].includes(b.visualKind);c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(spec?.id==='travel-money-torch'&&moneyConvert(s,b,b.row,c,boardFor(s),prevX))break;
    if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
@@ -1132,7 +1132,7 @@ function advanceProjectiles(s,dt){
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    b.hit.add(z.id);z.hitFx=.26;
-   if(b.artPlantId==='xc-final-cherry'){
+   if(getPlant(b.artPlantId)?.cherryBombShot){
     // Full cherry bomb: exactly one detonation, with no additional direct impact.
     const bomb=getPlant('cherry').explosion;boom(s,z.x,z.y,bomb.damage,bomb.radius);b.life=-1;break;
    }
