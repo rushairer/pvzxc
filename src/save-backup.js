@@ -1,13 +1,13 @@
 // R68: lossless, local-only backup of every PVZXC localStorage entry.
 // Use ZIP STORE (method 0), not a renamed JSON file or third-party service.
 // Strictly accept our own single-entry ZIP layout and verify CRC32.
-import {ADVENTURE_LEVELS,TRAVEL_LEVELS,adventureSaveKey,travelSaveKey,ADVENTURE_PROGRESS_KEY,TRAVEL_PROGRESS_KEY} from './levels.js';
+import {ADVENTURE_LEVELS,ALL_TRAVEL_LEVELS,adventureSaveKey,travelSaveKey,ADVENTURE_PROGRESS_KEY,TRAVEL_PROGRESS_KEY} from './levels.js';
 import {CLASSIC_BRANCHES,classicSavePrefix} from './classic-travel.js';
 import {SAVE_PREFIX,SAVE_SLOTS,saveAdventure,saveTravel,saveGame,restoreSnapshot,listCampaignSaves,listSaves} from './save.js';
 export const BACKUP_FORMAT='PVZXC-SAVE-BACKUP',BACKUP_VERSION=1,MAX_BACKUP_BYTES=32*1024*1024;
 const filename='pvzxc-save.json',enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const allowedKey=k=>typeof k==='string'&&/^pvzxc\.[A-Za-z0-9_.-]{1,155}$/.test(k);
-const knownKeys=[...ADVENTURE_LEVELS.map(l=>adventureSaveKey(l.id)),...TRAVEL_LEVELS.map(l=>travelSaveKey(l.id)),...CLASSIC_BRANCHES.flatMap(b=>[travelSaveKey(b.id),classicSavePrefix(b.id)+'.progress.v1']),...SAVE_SLOTS.map(slot=>SAVE_PREFIX+slot),ADVENTURE_PROGRESS_KEY,TRAVEL_PROGRESS_KEY,'pvzxc.settings.autoSun.v1'];
+const knownKeys=[...ADVENTURE_LEVELS.map(l=>adventureSaveKey(l.id)),...ALL_TRAVEL_LEVELS.map(l=>travelSaveKey(l.id)),...CLASSIC_BRANCHES.flatMap(b=>[travelSaveKey(b.id),classicSavePrefix(b.id)+'.progress.v1']),...SAVE_SLOTS.map(slot=>SAVE_PREFIX+slot),ADVENTURE_PROGRESS_KEY,TRAVEL_PROGRESS_KEY,'pvzxc.settings.autoSun.v1'];
 export function collectBackupEntries(storage=globalThis.localStorage,current=null){
  const keys=new Set(knownKeys);
  for(let i=0;i<(storage.length||0);i++){const k=storage.key(i);if(allowedKey(k))keys.add(k);}

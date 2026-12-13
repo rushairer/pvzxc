@@ -31,13 +31,15 @@ import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidate
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry} from './r87-dense.js';
+import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,mysteryUnlocked,mysteryForm} from './r88-mystery.js';
+import {ALL_TRAVEL_LEVELS} from './levels.js';
 export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
 export const ADVENTURE_BOARD=Object.freeze({...BOARD,cols:ADVENTURE_ONE.sourceCols,w:BOARD.cw*ADVENTURE_ONE.sourceCols});
 export const POOL_BOARD=Object.freeze({...ADVENTURE_BOARD,rows:6,ch:90});
 export const ROOF_BOARD=Object.freeze({...POOL_BOARD,terrain:'roof'});
 export const ROOF_FIVE_BOARD=Object.freeze({...ADVENTURE_BOARD,terrain:'roof'});
 const SIX_BOARD=Object.freeze({...ADVENTURE_BOARD,rows:6,ch:90});
-const levelBoards=new Map([...ADVENTURE_LEVELS,...TRAVEL_LEVELS,...CLASSIC_ROUNDS].map(l=>[l.id,l.map==='roof'?(l.sourceRows===5?ROOF_FIVE_BOARD:ROOF_BOARD):['pool','fog'].includes(l.map)?POOL_BOARD:l.sourceRows===6?SIX_BOARD:ADVENTURE_BOARD]));
+const levelBoards=new Map([...ADVENTURE_LEVELS,...ALL_TRAVEL_LEVELS,...CLASSIC_ROUNDS].map(l=>[l.id,l.map==='roof'?(l.sourceRows===5?ROOF_FIVE_BOARD:ROOF_BOARD):['pool','fog'].includes(l.map)?POOL_BOARD:l.sourceRows===6?SIX_BOARD:ADVENTURE_BOARD]));
 export function boardFor(s){return s&&(s.mode==='adventure'||s.mode==='travel')?(levelBoards.get(s.levelId)||BOARD):BOARD;}
 export const waterRow=(s,row)=>boardFor(s)===POOL_BOARD&&(row===2||row===3);
 function poolTerrain(s,row,item,cur){if(boardFor(s).terrain==='roof')return roofTerrain(item,cur);if(boardFor(s)!==POOL_BOARD)return true;if(s.mode==='travel'&&['travel-ice-rock','travel-fire-rock','travel-steel-rock','travel-magic-cattail'].includes(item.id)&&waterRow(s,row))return false;const aquatic=item.platform==='water'||item.waterPreferred;if(!waterRow(s,row))return !aquatic;if(aquatic)return item.platform!=='water'||!cur;return item.platform!=='roof'&&!!cur&&(cur.platform==='water'||getPlant(cur.id)?.waterPreferred);}
@@ -67,7 +69,7 @@ function rnd(a,b){return a+Math.random()*(b-a);}
 export function newGame(deckIds=DEFAULT_DECK){
  const chosen=deckFromIds(deckIds);
  return {mode:'endless',phase:'playing',paused:false,t:0,sun:ENDLESS.initialSun,
-  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,
+  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,mysteryUnlocked:false,mysterySeed:MYSTERY_KING,mysteryCooldown:0,
   mowers:Array(5).fill(true),craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
   decks:chosen,cooldowns:{},fusionCards:{},giantAim:null,selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
   tool:'seed',gloveMode:'plant',gloveCollective:false,gloveCooldown:{plant:0,zombie:0},glovePickup:null,
@@ -103,7 +105,7 @@ export function newAdventure(id=ADVENTURE_ONE.id,xcOriginal=false){
 }
 export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={},restore={}){
  const s=newGame(),level=getTravelLevel(id);if(!level)throw new Error('未知旅行关卡');
- s.travelCompletedLevels=TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.id);s.travelLegacyUnlocks=level.classic?[]:TRAVEL_RECIPE_IDS.filter(id=>restore.legacyTrialUnlocks?.includes(id));s.travelUnlocks=[...new Set([...travelUnlocks(level,progress),...s.travelLegacyUnlocks])];s.travelRetainedCards=TRAVEL_RECIPE_IDS.filter(id=>restore.retainedDeckIds?.includes(id)&&ids?.includes(id)&&!s.travelUnlocks.includes(id));s.magicDrones=[];s.finalEffects=[];s.finalDrops=[];s.finalRefunds={};s.radiation=null;
+ s.travelCompletedLevels=ALL_TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.id);s.mysteryUnlocked=mysteryUnlocked(progress);s.travelLegacyUnlocks=level.classic?[]:TRAVEL_RECIPE_IDS.filter(id=>restore.legacyTrialUnlocks?.includes(id));s.travelUnlocks=[...new Set([...travelUnlocks(level,progress),...s.travelLegacyUnlocks])];s.travelRetainedCards=TRAVEL_RECIPE_IDS.filter(id=>restore.retainedDeckIds?.includes(id)&&ids?.includes(id)&&!s.travelUnlocks.includes(id));s.magicDrones=[];s.finalEffects=[];s.finalDrops=[];s.finalRefunds={};s.radiation=null;
  s.mode='travel';s.levelId=level.id;if(level.classic)s.classic=survivalState(level.id);
  s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
  const chosenIds=travelDeckIds(level,ids||level.deckIds,[...s.travelUnlocks,...s.travelRetainedCards]);s.r55Direct=ALL_TRAVEL_SUBTYPES.filter(p=>chosenIds.includes(p.id)).map(p=>p.id);
@@ -137,7 +139,7 @@ export function survivalSceneRefund(s){
 }
 export function nextSurvivalRound(s){
  const old=getTravelLevel(s.levelId);if(!classicCanContinue(s))return null;
- const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};n.gloveCollective=s.gloveCollective===true;
+ const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};n.gloveCollective=s.gloveCollective===true;n.mysteryUnlocked=s.mysteryUnlocked===true;n.mysterySeed=s.mysterySeed;n.mysteryCooldown=s.mysteryCooldown||0;
  // The formation is preserved within a stage. On scene change, convert the
  // old living formation into spendable sun once, in the new round only.
  if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
@@ -289,8 +291,8 @@ function useFusionProduct(s,row,col,id,options){
  const {x,y}=center(s,row,col);particles(s,x,y-35,'#ffe47e',24);message(s,'已使用融合卡：'+spec.name);return true;
 }
 export function plantHere(s,row,col,id,options={}){
- const belt=!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.fusionCard;
- const refund=s.mode==='travel'&&!s.shovel&&!options.special&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;
+ const belt=!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard;
+ const refund=s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;
  const previous=s.grid[row]?.[col],placed=plantHereInternal(s,row,col,id,options);
  if(placed&&!options.preview&&id&&id!==FUSION_POTATO&&!options.fusionCard&&s.sleepPlanting&&s.grid[row]?.[col]&&s.grid[row][col]!==previous)s.grid[row][col].sleeping=true;
  if(refund&&placed&&!options.preview)s.finalRefunds[id]--;
@@ -312,16 +314,17 @@ function plantHereInternal(s,row,col,id,options={}){
  }
  if(options.fusionCard)return useFusionProduct(s,row,col,id,options);
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
- const selected=getPlant(id),special=options.special===true;
- if(!selected||!battleCanUse(s,id)||(special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!s.decks.some(x=>x.id===id)))return false;
+ const selected=getPlant(id),special=options.special===true,mystery=options.mystery===true;
+ if(!selected||!battleCanUse(s,id)||(mystery?(!s.mysteryUnlocked||!isMysteryPlant(id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!s.decks.some(x=>x.id===id)))return false;
+ if(mystery&&(s.mysteryCooldown||0)>1e-8){message(s,'神秘卡槽尚在冷却');return false;}
  const bonus=!special&&s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
- const replant=temporaryReplant(s,id,special),cd=special?s.specialCooldown||0:s.cooldowns[id]||0;
+ const replant=!mystery&&temporaryReplant(s,id,special),cd=mystery?s.mysteryCooldown||0:special?s.specialCooldown||0:s.cooldowns[id]||0;
  if(cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater'||imitation.giantProduct||imitation.id===FUSION_POTATO)){message(s,'先成功种植一种植物，再使用模仿者');return false;}
- const item=imitation||selected,temporary=!special&&(s.temporaryCards?.[id]||0)>0,price=special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
+ const item=imitation||selected,temporary=!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
  // Every successful placement branch uses the same policy. Early use never changes the existing timer.
- const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant){const value=travelCardCooldown(s,seconds);if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
+ const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant){const value=travelCardCooldown(s,seconds);if(mystery)s.mysteryCooldown=value;else if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
  if(!battleCanUse(s,item.id))return false;
  if(item.id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,row,col)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
  if(id===FUSION_POTATO){
@@ -378,6 +381,12 @@ function plantHereInternal(s,row,col,id,options={}){
  const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
  if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
  const fusion=cur?battleRecipe(s,cur.id,item.id):null;
+ if(cur&&mysteryForm(cur.id,item.id)&&fusion&&isMysteryPlant(fusion.id)){
+  if(options.preview)return true;
+  // Switch in place, preserving HP, supports, armor, age and firing timer.
+  cur.id=fusion.id;cur.name=fusion.name;cur.icon=fusion.icon;cur.parts=[...fusion.inputs];
+  s.solved.add(fusion.id);s.sun-=price;resetCooldown();s.lastPlanted=id;message(s,'神秘形态切换：'+fusion.name);return true;
+ }
  if(fusion?.id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,row,col)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
  if(!ironFusionAllowed(fusion,cur,item))return false;
  if(s.mode==='travel'&&specialPot(fusion?.id)&&getPlant(cur?.id)?.platform){if(options.preview)return true;const next=createPlant(fusion);if(cur.pumpkinShell)copyShell(next,cur);s.grid[row][col]=next;s.sun-=price;resetCooldown(selected.cooldown??14);s.solved.add(fusion.id);s.lastPlanted=id;return true;}
@@ -1054,7 +1063,7 @@ function updatePlant(s,p,r,c,dt){
  if(!spec)return;
  if(p.sleeping){if(p.hp<=0)removePlant(s,r,c,p);return;}
  p.age+=dt;r55TickBuff(p,dt);
- if(spec.scaredy&&isR43Art(p.id)){const afraid=r43Afraid(s,r,x,BOARD.cw);p.r43Crouch=Math.max(0,Math.min(1,(p.r43Crouch||0)+(afraid?1:-1)*dt*5));}
+ if(spec.scaredy&&(isR43Art(p.id)||isMysteryPlant(p.id))){const afraid=r43Afraid(s,r,x,BOARD.cw);p.r43Crouch=Math.max(0,Math.min(1,(p.r43Crouch||0)+(afraid?1:-1)*dt*5));}
  if(s.mode==='travel'){updateMagneticShell(s,p,r,c,dt,boardFor(s),getPlant);updateTravelUmbrella(s,p,r,c,dt,boardFor(s));if(p.hp<=0){removePlant(s,r,c,p);return;}}
  if(p.id==='gravebuster'){
   if(p.age>=5-1e-8){s.graves=s.graves.filter(g=>g.row!==r||g.col!==c);s.grid[r][c]=null;particles(s,center(s,r,c).x,center(s,r,c).y,'#bca17c',16);}
@@ -1545,6 +1554,11 @@ function advanceProjectiles(s,dt){
    if(b.moneyCoin)moneyHit(s,b,z,boardFor(s),(z,d)=>r29Hit(s,z,d));
    if(b.ironRound)ironImpact(s,b,z,boardFor(s));
    if(b.magicSource&&z.hp<=0&&!z.nestOpened&&s.mode==='travel'&&(s.magicDrones?.length||0)<24){const {row,col}=b.magicSource;s.magicDrones??=[];s.magicDrones.push({row,col,remaining:60,timer:.05});}
+   if(isMysteryPlant(b.artPlantId)){
+    if(!controlImmune(z))z.slow=Math.max(z.slow||0,5);
+    if(b.artPlantId===MYSTERY_KING)addSun(s,z.x,z.y-38,5);
+    else if(z.hp<=0&&!z.nestOpened&&!leaderImmune(z)){z.hp=Math.max(1,Math.ceil(z.maxHp*.5));z.armor=0;charmZombie(s,z);z.burn=0;z.poison=0;}
+   }
    if(b.charmChance&&Math.random()<b.charmChance)charmZombie(s,z);
    if(b.selectedButterStun&&!controlImmune(z)){
     z.butter=Math.max(z.butter||0,b.selectedButterStun*(z.type==='obsidian-garg'?.5:1));z.butterSilent=false;
@@ -1753,7 +1767,7 @@ export function tick(s,dt){
  for(const crater of s.craters)crater.life-=dt;
  s.craters=s.craters.filter(crater=>crater.life>0);
  for(const id of Object.keys(s.cooldowns))s.cooldowns[id]=Math.max(0,(s.cooldowns[id]||0)-dt);
- s.specialCooldown=Math.max(0,(s.specialCooldown||0)-dt);
+ s.specialCooldown=Math.max(0,(s.specialCooldown||0)-dt);s.mysteryCooldown=Math.max(0,(s.mysteryCooldown||0)-dt);
  for(const type of ['plant','zombie'])s.gloveCooldown[type]=Math.max(0,(s.gloveCooldown?.[type]||0)-dt);
  if(adventureFertilizerAvailable(s)&&s.tutorialStep>=3){s.fertilizerTimer-=dt;if(s.fertilizerTimer<=1e-8){s.fertilizerCount++;s.fertilizerTimer+=70;message(s,'新的肥料已出现');}}
  s.skyTimer-=dt;
@@ -1819,7 +1833,7 @@ export function tick(s,dt){
  if(s.phase==='playing')classicFlagAward(s);
  if(s.phase==='lost')s.failed=true;
  else if(level&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead&&!z.r31Soul)){
-  autoCollectSuns(s,true);s.phase='won';if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
+  autoCollectSuns(s,true);s.phase='won';if(s.levelId===MYSTERY_CHALLENGE_ID)s.mysteryUnlocked=true;if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
  }
  if(level){if(s.mode==='travel')exchangeOverflow(s,level.coinCap);s.sun=Math.min(Math.max(level.sunCap,s.classic?.refundCeiling||0),s.sun);s.coins=Math.min(level.coinCap,s.coins);if(s.classic&&s.classic.refundCeiling>0)s.classic.refundCeiling=s.sun>level.sunCap?Math.min(s.classic.refundCeiling,s.sun):0;}
  // A stopped simulation cannot decay transient screen effects.

@@ -248,8 +248,12 @@ export function drawCornPayload(c,kind){
 }
 function getPlantForArt(p){return p.spec||p;}
 import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';
+import {drawMysteryPlant,drawMysteryRound} from './r88-art.js';
+import {isMysteryPlant} from './r88-mystery.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
+ if(p.id==='triple-sun'){paintPlant(c,{...p,id:'twin-sun',icon:'twin'},x-14*scale,y-13*scale,scale*.83,time);paintPlant(c,{...p,id:'sun',icon:'sun'},x+28*scale,y+5*scale,scale*.78,time);return;}
+ if(isMysteryPlant(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMysteryPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  // Render every puff member with its own attack and damage pose.
  if(p.id==='puff'&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
  c.save();
@@ -610,7 +614,7 @@ function status(c,s){
  box(c,176,754,1076,54,10,'#182d1ee6','#87a666',2);
  const level=battleLevel(s),adventure=!!level;
  const wave=s?.wave||1,duration=34,progress=adventure?Math.min(1,s.spawnCount/level.spawnCount):s?Math.min(1,(s.t%duration)/duration):0;
- text(c,s?.classic?level.name.split(' · ')[0]+' '+level.number+'/'+level.totalRounds:adventure?(s.mode==='travel'?'旅行 第'+(travelDisplay(level.id)?.number??level.number)+'关':'冒险 第'+level.number+'关'):'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
+ text(c,s?.classic?level.name.split(' · ')[0]+' '+level.number+'/'+level.totalRounds:adventure?(s.mode==='travel'?(level.mystery?'神秘挑战':'旅行 第'+(travelDisplay(level.id)?.number??level.number)+'关'):'冒险 第'+level.number+'关'):'无尽 '+wave+' 波',193,781,18,'#ffda82','900');
  box(c,333,775,547,16,7,'#0f2217');
  box(c,336,778,Math.max(0,541*progress),10,4,'#eebd59');
  for(let k=1;k<=(adventure?level.flags:5);k++){
@@ -732,7 +736,7 @@ export function drawScene(c,s,options){
   drawR31Effects(c,s,B,options.getPlant);
   for(const p of s.bullets){
    if(p.delay>0)continue;
-   if(drawR84Round(c,p)||drawR79Round(c,p))continue;
+   if(drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;
    if(drawR55Round(c,p)||drawPvz2Round(c,p,s.t)||drawR52Round(c,p,s.t)||drawR51Round(c,p)||drawR47Round(c,p)||drawR46Round(c,p)||drawR45Round(c,p)||drawR44Round(c,p,s.t)||drawR43Round(c,p,s.t)||drawR41Round(c,p,s.t)||drawR40Round(c,p,s.t)||drawR39Round(c,p)||drawR38Round(c,p,s.t)||drawR37Round(c,p,s.t)||drawR36Round(c,p)||drawR35Round(c,p,s.t))continue;
    if(p.moneyCoin){const gold=p.moneyCoin==='gold';c.save();c.translate(p.x,p.y);oval(c,0,0,10,12,gold?'#a77824':'#667780');oval(c,-1,-1,8,10,gold?'#f9d666':'#dce9ef');oval(c,-3,-5,3,3,'#fff6d0');c.restore();continue;}
    if(p.visualKind==='solar-emperor-roll'){c.save();c.translate(p.x,p.y);c.rotate(p.x*.04);const r=25+Math.min(5,p.charge||1)*3;oval(c,0,0,r,r,'#885f23');oval(c,-2,-2,r-3,r-3,'#e7b63c');oval(c,-r*.32,-r*.38,r*.31,r*.22,'#fff2a0');line(c,[[-9,-r+5],[2,-5],[-6,6],[4,r-3]],'#9d742b',3);c.restore();continue;}

@@ -6,6 +6,7 @@ import {SURVIVAL_ROUNDS,isSurvival,survivalLevel,survivalHas,classicSavePrefix} 
 // Classic adventure, not the independent 4.2 Parallel Time mode.
 // BWIKI level 1 (2026-06-26) and level 2 (2026-03-29).
 // Exact spawn timing/count/order and level 2 deck/tutorial completion trigger are provisional.
+import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN} from './r88-mystery.js';
 const day={map:'day',sourceRows:5,sourceCols:10,initialSun:500,sunCap:50000,initialCoins:3000,coinCap:99999,flags:1};
 export const ADVENTURE_ONE=Object.freeze({...day,
  id:'adventure-1',number:1,name:'冒险模式 第1关',reward:'cherry',
@@ -133,11 +134,13 @@ export const TRAVEL_SEVENTEEN=namedTrial(17,'窝油帝刺',['sun','pea','wall','
 export const TRAVEL_EIGHTEEN=namedTrial(18,'死神大嘴花',['sun','pea','wall','doom-chomper','doom-jalapeno','travel-grim-chomper','gatling-pea','puff'],['doom-chomper','doom-jalapeno','travel-grim-chomper'],['bucket','garg','football'],['罪恶之力','深度定制'],'travel-grim-chomper',{map:'night',initialSun:1000});
 export const TRAVEL_NINETEEN=namedTrial(19,'烈焰竹龙',['sun','pea','wall','flame-cherry','travel-bamboom','travel-dragon','gatling-pea','cherry'],['flame-cherry','travel-bamboom','travel-dragon'],['bucket','garg','balloon','football','zomboni'],['爆裂连珠','烈火锋芒'],'travel-dragon',{spawnCount:32});
 export const TRAVEL_LEVELS=Object.freeze([TRAVEL_ONE,TRAVEL_TWO,TRAVEL_THREE,TRAVEL_FOUR,TRAVEL_FIVE,TRAVEL_SIX,TRAVEL_SEVEN,TRAVEL_EIGHT,TRAVEL_NINE,TRAVEL_TEN,TRAVEL_ELEVEN,TRAVEL_TWELVE,TRAVEL_THIRTEEN,TRAVEL_FOURTEEN,TRAVEL_FIFTEEN,TRAVEL_SIXTEEN,TRAVEL_SEVENTEEN,TRAVEL_EIGHTEEN,TRAVEL_NINETEEN]);
-export const getTravelLevel=id=>TRAVEL_LEVELS.find(l=>l.id===id)||survivalLevel(id);
+export const MYSTERY_CHALLENGE=Object.freeze({...day,id:MYSTERY_CHALLENGE_ID,number:1,name:'神秘挑战 · 胆小菇王',mystery:true,tutorial:false,map:'night',initialSun:2500,flags:4,spawnCount:96,spawnInterval:4,required:Object.freeze([MYSTERY_KING,MYSTERY_QUEEN,'v10-ice-scaredy']),deckIds:Object.freeze([MYSTERY_KING,MYSTERY_QUEEN,'v10-ice-scaredy','scaredy','sun','hypno','wall','triple-sun']),enemies:Object.freeze(['normal','cone','bucket','normal','football','bucket','dancer','cherry-newspaper','garg','cone','bucket']),flagTraits:Object.freeze([]),reward:'mystery-slot'});
+export const ALL_TRAVEL_LEVELS=Object.freeze([...TRAVEL_LEVELS,MYSTERY_CHALLENGE]);
+export const getTravelLevel=id=>ALL_TRAVEL_LEVELS.find(l=>l.id===id)||survivalLevel(id);
 export const TRAVEL_MENU_LEVELS=Object.freeze(TRAVEL_ORDER.map(d=>TRAVEL_LEVELS.find(l=>l.id===d.id)));
-export const canStartTravel=(id,p)=>TRAVEL_LEVELS.some(l=>l.id===id);
+export const canStartTravel=(id,p)=>ALL_TRAVEL_LEVELS.some(l=>l.id===id);
 export function travelUnlocks(level,progress={}){const done=TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id));const unlocked=[...new Set([...done.map(l=>travelTarget(l.id)),...(done.map(l=>l.reward).filter(id=>typeof id==='string'&&!id.endsWith('-pending'))),...level.required.filter(id=>id.startsWith('travel-')||TRAVEL_TARGETS.includes(id)),...(level.number===12&&!level.classic?['travel-solar-pot']:[])])];if(unlocked.includes('travel-nuclear-cherry'))unlocked.push(NUCLEAR_NUT);return unlocked;}
-export function travelCardPool(level,progress={}){return [...new Set([...level.deckIds,...travelUnlocks(level,progress),...PVZ2_IDS,...TRAVEL_SUBTYPE_IDS,...R82_TRAVEL_CARDS,XC_NUT,'solar-cherry-nut','blastlight-nut-shooter','second-cherry','third-cherry','fourth-cherry','fifth-cherry','blastlight-chomper','cherry-chomper','nut-chomper','xc-cherry-chomp-nut','cherry-nut','solar-bomb','cherry-shooter','cherry-gatling','super-cherry','ultimate-cherry-shooter','xc-ultimate-cherry','xc-ultimate-cherry-gatling','xc-final-cherry','xc-final-cherry-gatling','xc-end-cherry','xc-end-cherry-gatling','blover','spikerock','flowerpot','cabbage','kernel','magnet','umbrella','cactus','marigold','cattail','pumpkin','squash','plantern','sun','pea','wall','cherry','potato','puff','fume','torch','ice-shroom','doom','gatling-pea','ice-gatling','travel-gatling-puff','solar-nut','imitation-solar-emperor',BLAST_EMPEROR,'doom-wall','twin-sun','solar-pea','solar-pea-trio','gravebuster','hypno','charred-three','jalapeno','travel-ash-three','lilypad'])];}
+export function travelCardPool(level,progress={}){return [...new Set([...level.deckIds,...travelUnlocks(level,progress),...PVZ2_IDS,...TRAVEL_SUBTYPE_IDS,...R82_TRAVEL_CARDS,XC_NUT,'solar-cherry-nut','blastlight-nut-shooter','second-cherry','third-cherry','fourth-cherry','fifth-cherry','blastlight-chomper','cherry-chomper','nut-chomper','xc-cherry-chomp-nut','cherry-nut','solar-bomb','cherry-shooter','cherry-gatling','super-cherry','ultimate-cherry-shooter','xc-ultimate-cherry','xc-ultimate-cherry-gatling','xc-final-cherry','xc-final-cherry-gatling','xc-end-cherry','xc-end-cherry-gatling','blover','spikerock','flowerpot','cabbage','kernel','magnet','umbrella','cactus','marigold','cattail','pumpkin','squash','plantern','sun','pea','wall','cherry','potato','puff','fume','torch','ice-shroom','doom','gatling-pea','ice-gatling','travel-gatling-puff','solar-nut','imitation-solar-emperor',BLAST_EMPEROR,'doom-wall','twin-sun','triple-sun','scaredy','solar-scared','hypno-scared','v10-ice-scaredy','solar-pea','solar-pea-trio','gravebuster','hypno','charred-three','jalapeno','travel-ash-three','lilypad'])];}
 export function travelDeckIds(level,ids,unlocks=[]){const allowed=new Set([...travelCardPool(level),...unlocks]);if(!Array.isArray(ids)||level.classic&&!ids.length||ids.length>10||new Set(ids).size!==ids.length||!level.required.every(id=>ids.includes(id))||!ids.every(id=>allowed.has(id)))throw new Error('旅行卡组无效：必带卡不能移除，当前界面最多10张');return ids.slice();}
 export function battleLevel(s){return s?.mode==='adventure'?getAdventureLevel(s.levelId):s?.mode==='travel'?getTravelLevel(s.levelId):null;}
 // Source: BWIKI travel traits, 2026-10-08. These modifiers are derived
@@ -153,8 +156,8 @@ export const TRAVEL_PROGRESS_KEY='pvzxc.travel.progress.v1';
 export function travelSaveKey(id=TRAVEL_ONE.id){if(!getTravelLevel(id))throw new Error('未知旅行关卡');if(isSurvival(id))return classicSavePrefix(id)+'.battle.v1';return 'pvzxc.travel.battle.v1'+(id===TRAVEL_ONE.id?'':'.'+id);}
 export function readTravelProgress(storage=globalThis.localStorage){
  const read=k=>{try{return JSON.parse(storage.getItem(k)||'null');}catch{return null;}};
- const p=read(TRAVEL_PROGRESS_KEY),done=new Set(TRAVEL_LEVELS.filter(l=>Array.isArray(p?.completedLevels)&&p.completedLevels.includes(l.id)).map(l=>l.id));
- const best={};for(const l of TRAVEL_LEVELS){const old=read(travelSaveKey(l.id))?.state;best[l.id]=Math.max(0,Number(p?.bestByLevel?.[l.id])||0,l===TRAVEL_ONE?Number(p?.bestKills)||0:0,old?.mode==='travel'&&old.levelId===l.id&&old.phase==='won'?Number(old.kills)||0:0);if(old?.mode==='travel'&&old.levelId===l.id&&old.phase==='won')done.add(l.id);}
+ const p=read(TRAVEL_PROGRESS_KEY),done=new Set(ALL_TRAVEL_LEVELS.filter(l=>Array.isArray(p?.completedLevels)&&p.completedLevels.includes(l.id)).map(l=>l.id));
+ const best={};for(const l of ALL_TRAVEL_LEVELS){const old=read(travelSaveKey(l.id))?.state;best[l.id]=Math.max(0,Number(p?.bestByLevel?.[l.id])||0,l===TRAVEL_ONE?Number(p?.bestKills)||0:0,old?.mode==='travel'&&old.levelId===l.id&&old.phase==='won'?Number(old.kills)||0:0);if(old?.mode==='travel'&&old.levelId===l.id&&old.phase==='won')done.add(l.id);}
  if(p?.completed===true)done.add(TRAVEL_ONE.id);
  return {completed:done.has(TRAVEL_ONE.id),bestKills:best[TRAVEL_ONE.id],completedLevels:[...done],trophies:[...done],bestByLevel:best};
 }
@@ -162,7 +165,7 @@ export function recordTravelVictory(s,storage=globalThis.localStorage){if(s?.mod
 export const GATLING_SHOT_GAP=.09; // provisional intra-burst spacing; exact 4.2 frame timing not yet measured
 export function travelDoomShot(shot,flags){const large=shot%(flags>=2?4:16)===0;return {large,damage:large?1800:300,splash:large?{damage:1800,radius:2.96}:null};}
 export function travelDoomInterval(shot,flags){return flags<1&&shot%16===0?4.5:1.5;}
-export function rewardLabel(level,getPlant){const reward=travelTarget(level.id)||level.reward;return !reward?'无新卡牌':[reward].flat().map(id=>id==='glove'?'手套':id==='fertilizer'?'肥料':id==='hammer'?'锤子（工具待迁移）':id==='zombie-gift-box'?'僵尸盲盒（卡牌待迁移）':getPlant(id)?.name||id).join('、');}
+export function rewardLabel(level,getPlant){const reward=travelTarget(level.id)||level.reward;return !reward?'无新卡牌':[reward].flat().map(id=>id==='mystery-slot'?'神秘卡槽（胆小菇王、胆小菇后）':id==='glove'?'手套':id==='fertilizer'?'肥料':id==='hammer'?'锤子（工具待迁移）':id==='zombie-gift-box'?'僵尸盲盒（卡牌待迁移）':getPlant(id)?.name||id).join('、');}
 export function adventureGloveAvailable(s){return s?.mode!=='adventure'||getAdventureLevel(s.levelId)?.number>=4;}
 export function getAdventureLevel(id){return ADVENTURE_LEVELS.find(l=>l.id===id)||null;}
 export function adventureEnemy(level,index){

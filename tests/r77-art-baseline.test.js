@@ -296,4 +296,24 @@ const additions87={
     ]
   ]
 };
-test('R77 approved artwork retained outside explicitly scoped R79–R87 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions87[path]||[])].reverse().concat([...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+const additions88={
+  "src/render.js": [
+    [
+      "import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';\nimport {drawMysteryPlant,drawMysteryRound} from './r88-art.js';\nimport {isMysteryPlant} from './r88-mystery.js';",
+      "import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';"
+    ],
+    [
+      "const icon=p.icon||'pea';\n if(p.id==='triple-sun'){paintPlant(c,{...p,id:'twin-sun',icon:'twin'},x-14*scale,y-13*scale,scale*.83,time);paintPlant(c,{...p,id:'sun',icon:'sun'},x+28*scale,y+5*scale,scale*.78,time);return;}\n if(isMysteryPlant(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMysteryPlant(c,p,time,prefersReducedMotion);c.restore();return;}\n // Render every puff member",
+      "const icon=p.icon||'pea';\n // Render every puff member"
+    ],
+    [
+      "if(drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;",
+      "if(drawR84Round(c,p)||drawR79Round(c,p))continue;"
+    ],
+    [
+      "s.mode==='travel'?(level.mystery?'神秘挑战':'旅行 第'+(travelDisplay(level.id)?.number??level.number)+'关')",
+      "s.mode==='travel'?'旅行 第'+(travelDisplay(level.id)?.number??level.number)+'关'"
+    ]
+  ]
+};
+test('R77 approved artwork retained outside explicitly scoped R79–R88 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions88[path]||[])].reverse().concat([...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
