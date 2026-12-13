@@ -22,6 +22,7 @@ const clonePlain=(value)=>JSON.parse(JSON.stringify(value));
 const safeId=(slot)=>SAVE_SLOTS.includes(slot)?slot:null;
 function asObject(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}
 const retiredId=id=>id==='cherry-emperor'?'ultimate-cherry-shooter':id;
+import {normalizePuffs} from './r87-dense.js';
 function worldPlant(p){
  if(p?.id==='cherry-emperor'){const spec=getPlant('ultimate-cherry-shooter');p={...p,id:spec.id,name:spec.name,icon:spec.icon,parts:[spec.id],hp:spec.hp*Math.max(0,Math.min(1,(p.hp||0)/(p.maxHp||1000))),maxHp:spec.hp,burstRemaining:0,burstTimer:0};}
  if(!p||!getPlant(p.id))return null;
@@ -63,6 +64,7 @@ function worldPlant(p){
  base.magneticShield=number(p.magneticShield,0,0,1e7);base.ultimateTimer=number(p.ultimateTimer,0,0,7.5);base.umbrellaTimer=number(p.umbrellaTimer,0,0,1);
  for(const [k,cap] of [['r31Rest',30],['r31Count',2],['r31Breath',43],['r31Clock',.02],['r31Pulse',43],['r31Power',400],['r29PotTimer',25],['r29Energy',20000],['r29Rest',5],['r29Heal',2],['r29Blast',6],['ironBurst',3],['ironGap',.09],['ironAir',2],['ironSnipe',7.5],['r35Shot',.12],['r35Air',.24],['r35Snipe',.24],['magnetCount',5],['magnetWait',15],['magnetThrow',3]])if(Number.isFinite(p[k]))base[k]=number(p[k],0,0,cap);
  if(Array.isArray(p.magnetQueue))base.magnetQueue=p.magnetQueue.slice(0,24).filter(q=>q&&Number.isInteger(q.row)&&Number.isFinite(q.x)&&Number.isFinite(q.left)).map(q=>({row:integer(q.row,0,0,5),x:number(q.x,0,0,1700),left:number(q.left,0,0,3)}));
+ if(base.id==='puff'){base.denseExtras=Array.isArray(p.denseExtras)?p.denseExtras.slice(0,2).map(q=>({hp:number(q?.hp,base.maxHp,1,base.maxHp),fireTimer:number(q?.fireTimer,.65,0,30),age:number(q?.age,base.age,0,1e8),attackFx:number(q?.attackFx,0,0,1),hurtFx:number(q?.hurtFx,0,0,1)})):[];normalizePuffs(base);}
  return base;
 }
 function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
@@ -127,7 +129,7 @@ export function makeSnapshot(s,now=Date.now()){
   wave:s.wave,waveClock:s.waveClock,flags:s.flags,uid:s.uid,solved:Array.from(s.solved),
   totalSuns:s.totalSuns,page:s.page,lastPlanted:s.lastPlanted,record:s.record,
   quickRecipe:s.quickRecipe,selected:null,
-  deckIds:s.decks.map(p=>p.id),tool:s.tool,gloveMode:s.gloveMode,
+  deckIds:s.decks.map(p=>p.id),tool:s.tool,gloveMode:s.gloveMode,gloveCollective:s.gloveCollective===true,
   gloveCooldown:s.gloveCooldown,glovePickup:s.glovePickup
  };
  return {version:SAVE_VERSION,savedAt:now,state:clonePlain(source)};
@@ -210,7 +212,7 @@ export function restoreSnapshot(snapshot,travelProgress={}){
  if(s.tool==='fertilizer'&&(!adventureFertilizerAvailable(s)||s.fertilizerCount<1))s.tool='seed';
  if(s.tool==='glove'&&!adventureGloveAvailable(s))s.tool='seed';
  s.shovel=s.tool==='shovel';
- s.gloveMode=raw.gloveMode==='zombie'?'zombie':'plant';
+ s.gloveMode=raw.gloveMode==='zombie'?'zombie':'plant';s.gloveCollective=raw.gloveCollective===true;
  s.gloveCooldown={
   plant:number(raw.gloveCooldown?.plant,0,0,10),
   zombie:number(raw.gloveCooldown?.zombie,0,0,30)

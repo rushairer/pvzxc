@@ -44,6 +44,10 @@ specialButton.addEventListener('click',()=>{if(!specialPanel.hidden){closeSpecia
 $('specialSlotClose').addEventListener('click',closeSpecialPanel);
 for(const [id,nodeId] of AUX_BUTTONS)$(nodeId).addEventListener('click',()=>{if(!playable())return;cancelDrag();game.specialSeed=id;game.selected=id;game.specialSelected=true;game.shovel=false;game.tool='seed';game.glovePickup=null;specialArmed=true;syncSpecialAim();notify('已选 '+getPlant(id).name+'，点击地块种植');});
 closeSpecialPanel();syncSpecialAim();
+import {pickPuffMember} from './r87-dense.js';
+function refreshCollectiveGlove(){const b=$('collectiveGloveToggle'),on=game?.gloveCollective===true;b.textContent='手套集体搬运：'+(on?'开':'关');b.setAttribute('aria-pressed',String(on));b.disabled=!game||scene!=='playing';}
+$('collectiveGloveToggle').addEventListener('click',()=>{if(!game||scene!=='playing')return;cancelDrag();game.gloveCollective=!game.gloveCollective;refreshCollectiveGlove();notify(game.gloveCollective?'手套将搬运整格植物、底座和护甲':'手套每次只搬运一株植物');});
+refreshCollectiveGlove();
 const AUTO_SUN_SETTING='pvzxc.settings.autoSun.v1';
 let autoSunEnabled=true;
 try{autoSunEnabled=localStorage.getItem(AUTO_SUN_SETTING)!=='off';}catch{}
@@ -109,7 +113,7 @@ $('campaignTravel').addEventListener('click',()=>selectCampaign('travel'));
 function menu(){
  $('classicReward').hidden=true;cancelDrag();
  if(game&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else if(game.mode==='travel')saveTravel(game);else saveGame(game,'auto');}catch{}
- scene='menu';game=null;refreshSleepPlanting();
+ scene='menu';game=null;refreshSleepPlanting();refreshCollectiveGlove();
  heading.textContent='植物大战僵尸 新刺版';
  selectCampaign(campaignMode);
  refreshLevelControls();refreshTravelControls();refreshClassicResume();
@@ -123,7 +127,7 @@ function menu(){
 function start(g=null){
  $('classicReward').hidden=true;if(!g||g.mode==='endless')return;
  cancelDrag();game=g;refreshAutoSun();campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.specialSelected=false;game.dragPreview=null;
- scene='playing';refreshSleepPlanting();autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
+ scene='playing';refreshSleepPlanting();refreshCollectiveGlove();autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);
  notify(game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':game.mode==='travel'?travelTitle(getTravelLevel(game.levelId)):g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
@@ -572,7 +576,7 @@ function beginSeedDrag(ev,source,id){
   const B=boardFor(game);let pickup;
   if(game.gloveMode==='plant'){
    const hit=visualPlantCell(game,B,x,y);
-   if(hit)pickup={kind:'plant',...hit,entity:game.grid[hit.row][hit.col]};
+   if(hit){const entity=game.grid[hit.row][hit.col];pickup={kind:'plant',...hit,entity,collective:game.gloveCollective===true,memberIndex:pickPuffMember(entity,B,hit.row,hit.col,x,y)};}
   }else{
    const z=pickZombie(game,B,x,y);if(z)pickup={kind:'zombie',id:z.id,entity:z};
   }

@@ -30,6 +30,7 @@ import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
+import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry} from './r87-dense.js';
 export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
 export const ADVENTURE_BOARD=Object.freeze({...BOARD,cols:ADVENTURE_ONE.sourceCols,w:BOARD.cw*ADVENTURE_ONE.sourceCols});
 export const POOL_BOARD=Object.freeze({...ADVENTURE_BOARD,rows:6,ch:90});
@@ -69,7 +70,7 @@ export function newGame(deckIds=DEFAULT_DECK){
   grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,
   mowers:Array(5).fill(true),craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
   decks:chosen,cooldowns:{},fusionCards:{},giantAim:null,selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
-  tool:'seed',gloveMode:'plant',gloveCooldown:{plant:0,zombie:0},glovePickup:null,
+  tool:'seed',gloveMode:'plant',gloveCollective:false,gloveCooldown:{plant:0,zombie:0},glovePickup:null,
   kills:0,spawnCount:0,spawnTimer:9,skyTimer:8,wave:1,flags:0,message:'无尽融合开始！本局10张植物卡组已锁定。',messageLeft:5,
   shake:0,uid:0,totalSuns:0,solved:new Set(),waveClock:0,record:0,failed:false};
 }
@@ -136,7 +137,7 @@ export function survivalSceneRefund(s){
 }
 export function nextSurvivalRound(s){
  const old=getTravelLevel(s.levelId);if(!classicCanContinue(s))return null;
- const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
+ const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};n.gloveCollective=s.gloveCollective===true;
  // The formation is preserved within a stage. On scene change, convert the
  // old living formation into spendable sun once, in the new round only.
  if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
@@ -448,7 +449,7 @@ function plantHereInternal(s,row,col,id,options={}){
  }
  if(cur&&cur.id===item.id&&(cur.id==='puff'||denseTravel(cur.id))&&cur.stacks<3){
  if(options.preview)return true;
-  cur.stacks++;if(denseTravel(cur.id)||replant)s.sun-=price;resetCooldown();s.lastPlanted=id;message(s,'小喷菇密植 '+cur.stacks+'/3');return true;
+  if(cur.id==='puff')appendPuff(cur);else cur.stacks++;if(denseTravel(cur.id)||replant)s.sun-=price;resetCooldown();s.lastPlanted=id;message(s,'小喷菇密植 '+cur.stacks+'/3');return true;
  }
  if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item,waterRow(s,row))))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
  if(options.preview)return true;
@@ -573,17 +574,35 @@ export function gloveAction(s,row,col,options={}){
  if(mode==='plant'){
   if(!pickup){
    const plant=s.grid[row][col];if(!plant){message(s,'请先选择一株植物');return false;}
-   s.glovePickup={kind:'plant',row,col};message(s,'手套已抓起 '+plant.name+'，请选择目标格');return true;
+   s.glovePickup={kind:'plant',row,col,memberIndex:0,collective:s.gloveCollective===true};message(s,'手套已抓起 '+plant.name+'，请选择目标格');return true;
   }
   if(pickup.kind!=='plant'){s.glovePickup=null;return false;}
-  const plant=s.grid[pickup.row]?.[pickup.col];
-  if(!plant){s.glovePickup=null;message(s,'原位置植物已消失');return false;}
+  const source=s.grid[pickup.row]?.[pickup.col];
+  if(!source){s.glovePickup=null;message(s,'原位置植物已消失');return false;}
   if(row===pickup.row&&col===pickup.col){if(options.preview)return false;s.glovePickup=null;message(s,'取消手套搬运');return true;}
   if(icyCell(s,row,col)||s.craters.some(k=>k.row===row&&k.col===col&&k.life>0)||s.graves?.some(g=>g.row===row&&g.col===col)){
    message(s,'目标格不可放置植物');return false;
   }
   const other=s.grid[row][col];
+  const collective=pickup.collective??s.gloveCollective===true;
+  const split=!collective&&source.id==='puff'&&puffCount(source)>1;
+  const memberIndex=Math.max(0,Math.min(puffCount(source)-1,Math.trunc(pickup.memberIndex)||0));
+  const plant=split?singlePuff(source,memberIndex):source;
   const movingSpec=getPlant(plant.id);
+  // Move all layers intact, only into legal unoccupied ground.
+  if(collective&&!isGiantBody(plant.id)){
+   if(other)return false;
+   const base=attachedPlatform(plant);
+   if(base&&!poolTerrain(s,row,getPlant(base),null))return false;
+   if(!poolTerrain(s,row,movingSpec,base?plant:null))return false;
+   if(plant.id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,row,col,plant))return false;
+   if(options.preview)return true;
+   s.grid[row][col]=plant;s.grid[pickup.row][pickup.col]=null;
+   const short=!!movingSpec?.platform||['dense','floating'].includes(movingSpec?.gloveClass);
+   s.gloveCooldown.plant=travelGloveCooldown(s,'plant',short?10/3:10);
+   s.glovePickup=null;message(s,'手套集体搬运完成（含底座和护甲）');particles(s,x,y-30,'#bce79d',12);
+   if(s.mode==='adventure')advanceTutorial(s);return true;
+  }
   if(isGiantBody(plant.id)){
    const anchor=col-(pickup.col-plant.giantCol),bases=validGiantGround(s,row,anchor,movingSpec,row===pickup.row?plant:null);
    if(!bases)return false;if(options.preview)return true;
@@ -591,6 +610,14 @@ export function gloveAction(s,row,col,options={}){
   }
   if(isGiantBody(other?.id))return false;
   if(!poolTerrain(s,row,movingSpec,other))return false;
+  if(plant.id==='puff'&&other?.id==='puff'){
+   if(puffCount(other)>=3)return false;
+   if(options.preview)return true;
+   appendPuff(other,plant);
+   if(split)takePuff(source,memberIndex);else s.grid[pickup.row][pickup.col]=residualLayers(plant);
+   s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10/3);s.glovePickup=null;
+   message(s,'小喷菇密植 '+other.stacks+'/3');if(s.mode==='adventure')advanceTutorial(s);return true;
+  }
   const proposed=other?recipeForMode(s.mode,other.id,plant.id):null;
   if(proposed&&!battleCanUse(s,proposed.id,true)){if(!options.preview)message(s,'尚未解锁：'+proposed.name+'，无法融合');return false;}
   const bodyRecipe=other?battleRecipe(s,other.id,plant.id):null;
@@ -610,7 +637,7 @@ export function gloveAction(s,row,col,options={}){
   if(options.preview)return true;
   // Do not move or discard the support and fitted shell when moving a passenger.
   // Validate destination first so a rejected move never mutates either cell.
-  const remains=residualLayers(plant);
+  const remains=split?source:residualLayers(plant);
   if(fuseShell||fusePot){
    const layerRecipe=fuseShell?shellRecipe:lowerRecipe;
    if(fuseShell){other.shellPlantId=layerRecipe.id;other.cover=layerRecipe.hp;other.magneticTimer=6;applyMagneticShield(s,row,col,getPlant);}
@@ -641,6 +668,7 @@ export function gloveAction(s,row,col,options={}){
    message(s,'植物搬运完成',2);
    particles(s,x,y-30,'#bce79d',12);
   }
+  if(split)takePuff(source,memberIndex);
   s.grid[pickup.row][pickup.col]=remains;
   // The reference distinguishes placement classes from low-profile collision geometry.
   // A passenger on a platform is not itself a platform plant.
@@ -738,6 +766,9 @@ function leavePumpkinShell(s,r,c,p){
 }
 function removePlant(s,r,c,p){
  const {x,y}=center(s,r,c),spec=getPlant(p.id);
+ if(p.id==='puff'&&puffCount(p)>1&&!s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)){
+  takePuff(p,0);particles(s,x,y,'#c4dc88',10);return;
+ }
  if(p.sleeping){particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);return;}
  if(p.id==='endoflame'&&adventureFertilizerAvailable(s))s.fertilizerCount++;
  if(spec.sunOnDeath)addSun(s,x,y-23,spec.sunOnDeath);
@@ -1032,6 +1063,25 @@ function updatePlant(s,p,r,c,dt){
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(spec.giant){updateGiant(s,p,r,c,dt);return;}
+ if(p.id==='puff'){
+  if(p.hp<=0){removePlant(s,r,c,p);return;}
+  if(!Array.isArray(p.denseExtras)||p.denseExtras.length!==puffCount(p)-1)normalizePuffs(p);
+  const members=puffMembers(p),B=boardFor(s);
+  p.boostLeft=Math.max(0,(p.boostLeft||0)-dt);
+  const target=s.zombies.some(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&!z.submerged&&z.row===r&&z.x>x+8&&z.x<x+spec.range*B.cw);
+  for(let i=0;i<members.length;i++){
+   const m=members[i];if(i){m.age+=dt;m.attackFx=Math.max(0,(m.attackFx||0)-dt);m.hurtFx=Math.max(0,(m.hurtFx||0)-dt);}
+   m.fireTimer=Math.max(0,(m.fireTimer||0)-dt);
+   if(!target||m.fireTimer>1e-8||s.bullets.length>=600)continue;
+   const before=s.bullets.length;shoot(s,p,spec,r,c);
+   const g=puffGeometry(p,B,r,c,i);
+   for(let j=before;j<s.bullets.length;j++){
+    const b=s.bullets[j];b.x=b.originX=g.x+32*g.scale;b.y=b.originY=g.y-31*g.scale;
+   }
+   m.attackFx=.24;m.fireTimer=(spec.interval||1.5)*(p.boostLeft>0?.55:1);
+  }
+  return;
+ }
  if(p.id===NUCLEAR_NUT){
   p.nuclearAuraTimer=(p.nuclearAuraTimer??1)-dt;
   while(p.nuclearAuraTimer<=1e-8){p.nuclearAuraTimer+=1;

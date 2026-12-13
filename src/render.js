@@ -247,8 +247,11 @@ export function drawCornPayload(c,kind){
  c.restore();return true;
 }
 function getPlantForArt(p){return p.spec||p;}
+import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
+ // Render every puff member with its own attack and damage pose.
+ if(p.id==='puff'&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
  const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR86FusionArt(p.id)||isR84Art(p.id)||isR55Art(p.id)||isPvz2(p.id)||isR52Art(p.id)||isR51Art(p.id)||isR48Art(p.id)||isR47Art(p.id)||isR46Art(p.id)||isR45Art(p.id)||isR44Art(p.id)||isR43Art(p.id)||isR42Art(p.id)||isR41Art(p.id)||isR40Art(p.id)||isR39Art(p.id)||isR38Art(p.id)||isR37Art(p.id)||isR36Art(p.id)||isR31Art(p.id)||isR29Art(p.id)||isR27Art(p.id)||isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
@@ -584,7 +587,7 @@ function hud(c,s,options){
  const gloveLocked=!adventureGloveAvailable(s),gloveActive=s?.tool==='glove'&&!gloveLocked;
  box(c,847,23,126,115,10,gloveLocked?'#303b33':gloveActive?'#b79a57':'#456443',gloveActive?'#fce3a0':'#98b18a',2);
  gloveSymbol(c,884,83,gloveActive);
- text(c,gloveLocked?'未解锁':s?.gloveMode==='zombie'?'僵尸手套':'植物手套',937,52,13,'#f8efcd','900','center');
+ text(c,gloveLocked?'未解锁':s?.gloveMode==='zombie'?'僵尸手套':s?.gloveCollective?'整格手套':'单株手套',937,52,13,'#f8efcd','900','center');
  text(c,gloveLocked?'第4关开放':s?.gloveCooldown?.[s?.gloveMode||'plant']>0?(s.gloveCooldown[s.gloveMode].toFixed(1)+'s'):'2 / V切换',937,104,12,'#f7e4ba','800','center');
  box(c,982,30,105,100,10,s?.tool==='shovel'?'#c99c5f':'#4b6743','#a8b58a',2);
  text(c,'⚒',1034,66,32,'#f5e4be','900','center');text(c,'铲子 1',1034,107,14,'#f5e8c5','900','center');
@@ -707,7 +710,10 @@ export function drawScene(c,s,options){
     if(p.shellPlantId!=='garlic-pumpkin')text(c,'🛡',x+35,y-30,18,'#fff3ca','900','center');
    }
    if(giant&&p.id==='giant-melon-cannon')text(c,p.giantReload>0?Math.ceil(p.giantReload)+'s':'可发射',x,y-107,12,'#fff4ba','900','center');
-   if(p.hp<p.maxHp){
+   if(p.id==='puff'&&puffCount(p)>1){
+    // Always display one real HP bar per living member, including full HP.
+    puffMembers(p).forEach((m,i)=>{const bx=x+(i-(puffCount(p)-1)/2)*25,by=y+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});
+   }else if(p.hp<p.maxHp){
     const half=giant?70:31;box(c,x-half,y+10,half*2,6,3,'#30352a');
     box(c,x-half+1,y+11,(half*2-2)*Math.max(0,p.hp/p.maxHp),4,2,'#b5db76');
    }
@@ -826,10 +832,14 @@ export function drawScene(c,s,options){
  c.restore();
  hud(c,s,options);status(c,s);
  if(s?.dragPreview){
-  const d=s.dragPreview,entity=d.pickup?.entity,seed=d.kind==='glove'?entity:options.getPlant(d.id);
+  const d=s.dragPreview,entity=d.pickup?.entity,seed=d.kind==='glove'?(entity?.id==='puff'&&!d.pickup.collective?singlePuff(entity,d.pickup.memberIndex):entity):options.getPlant(d.id);
   if(seed){c.save();c.globalAlpha=d.valid?.90:.60;
    if(d.pickup?.kind==='zombie')paintZombie(c,{...entity,x:d.x,y:d.y+70},s.t);
-   else paintPlant(c,{...seed,parts:seed.parts||seed.inputs||[seed.id],age:seed.age||0},d.x,d.y+36,.82,s.t);
+   else{
+    if(d.pickup?.collective&&seed.platform&&!getPlant(seed.id)?.platform){const base=getPlant(seed.platform==='water'?'lilypad':seed.platformPlantId||'flowerpot');if(base)paintPlant(c,base,d.x,d.y+48,.82,s.t);}
+    paintPlant(c,{...seed,parts:seed.parts||seed.inputs||[seed.id],age:seed.age||0},d.x,d.y+36,.82,s.t);
+    if(d.pickup?.collective&&seed.cover>0)drawPumpkinCover(c,d.x,d.y+36,seed.cover);
+   }
    c.restore();}
  }
  if(s?.hover&&!s.dragPreview){

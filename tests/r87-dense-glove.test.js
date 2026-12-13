@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newGame,boardFor,spawn,tick,setTool,gloveAction,canDropGlove,dropGlove} from '../src/engine.js';
+import {createPlant,getPlant} from '../src/model.js';
+import {makeSnapshot,restoreSnapshot} from '../src/save.js';
+import {appendPuff,puffMembers} from '../src/r87-dense.js';
+function field(){const s=newGame();s.spawnTimer=999;s.skyTimer=999;return s;}
+function dense(s){const p=s.grid[2][2]=createPlant('puff');appendPuff(p,{hp:150,fireTimer:.35});appendPuff(p,{hp:75,fireTimer:.55});return p;}
+const step=(s,n)=>{for(let i=0;i<n;i++)tick(s,.05);};
+test('R87 puff members shoot independent 20-damage rounds from distinct positions',()=>{
+ const s=field(),p=dense(s),B=boardFor(s);
+ p.fireTimer=0;spawn(s,2,'normal',B.x+4.5*B.cw);const z=s.zombies.at(-1);z.speed=0;z.attack=0;
+ step(s,1);assert.equal(s.bullets.length,1);step(s,7);assert.equal(s.bullets.length,2);step(s,4);assert.equal(s.bullets.length,3);
+ assert.equal(new Set(s.bullets.map(b=>b.originY)).size,3);
+ assert.ok(s.bullets.every(b=>b.damage===getPlant('puff').damage));
+});
+test('R87 each puff HP and firing clock survive the original save format',()=>{
+ let s=field(),p=dense(s);p.hp=210;p.fireTimer=1.1;s.gloveCollective=true;
+ s=restoreSnapshot(makeSnapshot(s));p=s.grid[2][2];
+ assert.equal(s.gloveCollective,true);assert.deepEqual(puffMembers(p).map(q=>q.hp),[210,150,75]);assert.deepEqual(puffMembers(p).map(q=>q.fireTimer),[1.1,.35,.55]);
+ const old=makeSnapshot(s);delete old.state.grid[2][2].denseExtras;delete old.state.gloveCollective;
+ s=restoreSnapshot(old);assert.equal(s.gloveCollective,false);assert.deepEqual(puffMembers(s.grid[2][2]).map(q=>q.hp),[210,300,300]);
+});
+test('R87 ordinary glove moves the selected member only and leaves source platform and shell',()=>{
+ const s=field(),p=dense(s);p.platform='roof';p.platformHp=180;p.pumpkinShell=true;p.cover=1400;setTool(s,'glove');
+ const pickup={kind:'plant',row:2,col:2,entity:p,memberIndex:1,collective:false};const before=JSON.stringify(p);
+ assert.ok(canDropGlove(s,pickup,1,1));assert.equal(JSON.stringify(p),before);assert.ok(dropGlove(s,pickup,1,1));
+ assert.equal(s.grid[2][2],p);assert.deepEqual(puffMembers(p).map(q=>q.hp),[300,75]);assert.equal(p.platformHp,180);assert.equal(p.cover,1400);
+ const moved=s.grid[1][1];assert.equal(moved.stacks,1);assert.equal(moved.hp,150);assert.equal(moved.fireTimer,.35);assert.equal(moved.platform,null);assert.equal(moved.cover,0);
+});
+test('R87 collective glove moves entire tile with all HP, cooldowns, platform and shell, refusing occupied destinations',()=>{
+ const s=field(),p=dense(s);p.platform='roof';p.platformHp=180;p.pumpkinShell=true;p.cover=1400;s.gloveCollective=true;setTool(s,'glove');
+ s.grid[1][1]=createPlant('wall');assert.ok(gloveAction(s,2,2));assert.equal(gloveAction(s,1,1),false);assert.equal(s.grid[2][2],p);assert.equal(s.gloveCooldown.plant,0);
+ const before=JSON.stringify(p);assert.ok(gloveAction(s,1,2));assert.equal(s.grid[2][2],null);assert.equal(s.grid[1][2],p);assert.equal(JSON.stringify(p),before);
+});

@@ -32,6 +32,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
  try{
   await import('../src/main.js?test=ui-endless-1');
   const el=id=>elements.get(id);
+  assert.equal(el('collectiveGloveToggle').attributes['aria-pressed'],'false');
   assert.equal(el('autoSunToggle').attributes['aria-pressed'],'true');
   el('autoSunToggle').fire('click');assert.equal(store.get('pvzxc.settings.autoSun.v1'),'off');assert.equal(el('autoSunToggle').attributes['aria-pressed'],'false');
   el('autoSunToggle').fire('click');assert.equal(store.get('pvzxc.settings.autoSun.v1'),'on');assert.equal(el('autoSunToggle').attributes['aria-pressed'],'true');

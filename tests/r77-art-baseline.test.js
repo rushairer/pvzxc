@@ -268,4 +268,32 @@ const additions86={
     ]
   ]
 };
-test('R77 approved artwork retained outside explicitly scoped R79–R86 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions86[path]||[])].reverse().concat([...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+const additions87={
+  "src/render.js": [
+    [
+      "import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';\nexport function paintPlant(c,p,x,y,scale=1,time=0){",
+      "export function paintPlant(c,p,x,y,scale=1,time=0){"
+    ],
+    [
+      "const icon=p.icon||'pea';\n // Render every puff member with its own attack and damage pose.\n if(p.id==='puff'&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}\n c.save();",
+      "const icon=p.icon||'pea';\n c.save();"
+    ],
+    [
+      "gloveLocked?'未解锁':s?.gloveMode==='zombie'?'僵尸手套':s?.gloveCollective?'整格手套':'单株手套'",
+      "gloveLocked?'未解锁':s?.gloveMode==='zombie'?'僵尸手套':'植物手套'"
+    ],
+    [
+      "if(p.id==='puff'&&puffCount(p)>1){\n    // Always display one real HP bar per living member, including full HP.\n    puffMembers(p).forEach((m,i)=>{const bx=x+(i-(puffCount(p)-1)/2)*25,by=y+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});\n   }else if(p.hp<p.maxHp){\n    const half=giant?70:31;",
+      "if(p.hp<p.maxHp){\n    const half=giant?70:31;"
+    ],
+    [
+      "const d=s.dragPreview,entity=d.pickup?.entity,seed=d.kind==='glove'?(entity?.id==='puff'&&!d.pickup.collective?singlePuff(entity,d.pickup.memberIndex):entity):options.getPlant(d.id);",
+      "const d=s.dragPreview,entity=d.pickup?.entity,seed=d.kind==='glove'?entity:options.getPlant(d.id);"
+    ],
+    [
+      "else{\n    if(d.pickup?.collective&&seed.platform&&!getPlant(seed.id)?.platform){const base=getPlant(seed.platform==='water'?'lilypad':seed.platformPlantId||'flowerpot');if(base)paintPlant(c,base,d.x,d.y+48,.82,s.t);}\n    paintPlant(c,{...seed,parts:seed.parts||seed.inputs||[seed.id],age:seed.age||0},d.x,d.y+36,.82,s.t);\n    if(d.pickup?.collective&&seed.cover>0)drawPumpkinCover(c,d.x,d.y+36,seed.cover);\n   }",
+      "else paintPlant(c,{...seed,parts:seed.parts||seed.inputs||[seed.id],age:seed.age||0},d.x,d.y+36,.82,s.t);"
+    ]
+  ]
+};
+test('R77 approved artwork retained outside explicitly scoped R79–R87 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions87[path]||[])].reverse().concat([...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});

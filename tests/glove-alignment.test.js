@@ -16,7 +16,7 @@ test('plant glove short cooldown depends on verified placement class, not height
  ['lilypad',10/3,1,'water'],['flowerpot',10/3,1,'roof'],
  ['spikeweed',10,1,null],['spikerock',10,1,null],['pea',10,1,'roof']
  ]){
-  const s=game(id);const p=createPlant(id);p.stacks=stacks;p.platform=platform;p.hp=37;p.age=11;p.fireTimer=1.2;s.grid[1][1]=p;
+  const s=game(id);const p=createPlant(id);p.stacks=stacks;if(stacks>1)s.gloveCollective=true;p.platform=platform;p.hp=37;p.age=11;p.fireTimer=1.2;s.grid[1][1]=p;
   assert.ok(move(s,1,1,2,2),id);
   const passenger=id==='pea'&&platform==='roof';
   assert.equal(s.grid[1][1]?.id??null,passenger?'flowerpot':null);
