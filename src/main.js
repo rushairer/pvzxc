@@ -32,8 +32,10 @@ const overlay=$('mainOverlay'),guide=$('guideOverlay'),saveOverlay=$('saveOverla
 const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeAction');
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
 let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
-import {MYSTERY_CHALLENGE} from './levels.js';
-import {MYSTERY_KING,MYSTERY_QUEEN,mysteryUnlocked} from './r88-mystery.js';
+import {MYSTERY_CHALLENGE,CHERRY_MYSTERY_CHALLENGE} from './levels.js';
+import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,mergeMysteryPlants,mysteryAvailable} from './r88-mystery.js';
+const MYSTERY_BUTTONS=[[MYSTERY_KING,'mysteryKing'],[MYSTERY_QUEEN,'mysteryQueen'],[CHERRY_EMPEROR,'mysteryCherryEmperor']];
+const MYSTERY_TRIAL_BUTTONS=[[MYSTERY_CHALLENGE,'mysteryChallengeStart','mysteryChallengeResume'],[CHERRY_MYSTERY_CHALLENGE,'cherryChallengeStart','cherryChallengeResume']];
 let layerMode='auto',travelSelection=null,specialArmed=false,fusionArmed=null,mysteryArmed=null,fusionListSignature='';
 const AUX_BUTTONS=[['flowerpot','auxFlowerpot','花盆'],['lilypad','auxLily','荷叶'],['umbrella','auxUmbrella','叶子保护伞'],['blover','auxBlover','三叶草'],['plantern','auxPlantern','路灯花'],['gravebuster','auxGravebuster','墓碑吞噬者'],['fusion-potato','auxFusionPotato','融合洋芋']];
 const specialButton=$('specialSlotButton'),specialPanel=$('specialSlotPanel'),mysteryButton=$('mysterySlotButton'),mysteryPanel=$('mysterySlotPanel');
@@ -46,11 +48,11 @@ function refreshMysterySlot(){
  mysteryButton.setAttribute('aria-pressed',String(!!mysteryArmed));
  if(!visible)closeMysteryPanel();
  if(!mysteryPanel.hidden){$('mysterySlotInfo').textContent=cd>0?'共用冷却 '+Math.ceil(cd)+' 秒（切换不重置）':'选择神秘植物，再点击草坪种植 · 原价';
- for(const [id,key] of [[MYSTERY_KING,'mysteryKing'],[MYSTERY_QUEEN,'mysteryQueen']]){const b=$(key);b.textContent=getPlant(id).name+' ☀'+costFor(id);b.disabled=!playable()||cd>1e-8;b.setAttribute('aria-pressed',String(game?.mysterySeed===id));}}
+ for(const [id,key] of MYSTERY_BUTTONS){const b=$(key),unlocked=mysteryAvailable(game,id);b.hidden=!unlocked;b.textContent=getPlant(id).name+' ☀'+costFor(id);b.disabled=!unlocked||!playable()||cd>1e-8;b.setAttribute('aria-pressed',String(game?.mysterySeed===id));}}
 }
 mysteryButton.addEventListener('click',()=>{if(!game?.mysteryUnlocked||!playable())return;if(!mysteryPanel.hidden){closeMysteryPanel();return;}cancelDrag();mysteryPanel.hidden=false;mysteryButton.setAttribute('aria-expanded','true');refreshMysterySlot();});
 $('mysterySlotClose').addEventListener('click',closeMysteryPanel);
-for(const [id,key] of [[MYSTERY_KING,'mysteryKing'],[MYSTERY_QUEEN,'mysteryQueen']])$(key).addEventListener('click',()=>{if(!playable()||!game.mysteryUnlocked||game.mysteryCooldown>1e-8)return;cancelDrag();game.mysterySeed=id;mysteryArmed=id;game.selected=id;game.tool='seed';game.shovel=false;game.glovePickup=null;refreshMysterySlot();notify('神秘卡槽：已选 '+getPlant(id).name+'，点击目标格');});
+for(const [id,key] of MYSTERY_BUTTONS)$(key).addEventListener('click',()=>{if(!playable()||!mysteryAvailable(game,id)||game.mysteryCooldown>1e-8)return;cancelDrag();game.mysterySeed=id;mysteryArmed=id;game.selected=id;game.tool='seed';game.shovel=false;game.glovePickup=null;refreshMysterySlot();notify('神秘卡槽：已选 '+getPlant(id).name+'，点击目标格');});
 function syncSpecialAim(){const active=!!(specialArmed||fusionArmed),n=fusionCardCount(game),label=fusionArmed?'融合卡 · 选地':specialArmed?'特殊卡槽 · 选地':n?'特殊卡槽 · 融合卡×'+n:'特殊卡槽';specialButton.setAttribute('aria-pressed',String(active));if(specialButton.textContent!==label)specialButton.textContent=label;}
 function closeSpecialPanel(){specialPanel.hidden=true;specialButton.setAttribute('aria-expanded','false');}
 function clearSpecialAim(){specialArmed=false;fusionArmed=null;mysteryArmed=null;closeMysteryPanel();refreshMysterySlot();syncSpecialAim();if(game){game.giantAim=null;if(!drag){game.specialSelected=false;game.selected=null;}}closeSpecialPanel();}
@@ -109,7 +111,7 @@ function refreshLevelControls(visible=true){
  }
 }
 const travelControls=[['travelAction','travelResume'],['travelTwo','travelResumeTwo'],['travelThree','travelResumeThree'],['travelFour','travelResumeFour'],['travelFive','travelResumeFive'],['travelSix','travelResumeSix'],['travelSeven','travelResumeSeven'],['travelEight','travelResumeEight'],['travelNine','travelResumeNine'],['travelTen','travelResumeTen'],['travelEleven','travelResumeEleven'],['travelTwelve','travelResumeTwelve'],['travelThirteen','travelResumeThirteen'],['travelFourteen','travelResumeFourteen'],['travelFifteen','travelResumeFifteen'],...Array.from({length:TRAVEL_LEVELS.length-15},(_,i)=>['travel'+(i+16),'travelResume'+(i+16)])];
-function refreshTravelControls(visible=true){const p=readTravelProgress();$('mysteryChallengeStart').hidden=$('mysteryChallengeResume').hidden=!visible;$('mysteryChallengeStart').textContent=(mysteryUnlocked(p)?'🏆 ':'▶ ')+'神秘挑战 · 胆小菇王（4旗）';try{$('mysteryChallengeResume').disabled=loadTravel(undefined,MYSTERY_CHALLENGE.id)?.phase!=='playing';}catch{$('mysteryChallengeResume').disabled=true;}for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_MENU_LEVELS[i],allowed=canStartTravel(l.id,p);$(a).hidden=$(b).hidden=!visible;$(a).disabled=!allowed;const d=travelDisplay(l.id);$(a).textContent=(p.trophies.includes(l.id)?'🏆 ':'▶ ')+d.number+'. '+d.name;$(b).textContent='继续 '+d.number+'. '+d.name;try{$(b).disabled=loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}}
+function refreshTravelControls(visible=true){const p=readTravelProgress();for(const [l,a,b] of MYSTERY_TRIAL_BUTTONS){$(a).hidden=$(b).hidden=!visible;$(a).textContent=(p.completedLevels.includes(l.id)?'🏆 ':'▶ ')+l.name+'（'+l.flags+'旗）';try{$(b).disabled=loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_MENU_LEVELS[i],allowed=canStartTravel(l.id,p);$(a).hidden=$(b).hidden=!visible;$(a).disabled=!allowed;const d=travelDisplay(l.id);$(a).textContent=(p.trophies.includes(l.id)?'🏆 ':'▶ ')+d.number+'. '+d.name;$(b).textContent='继续 '+d.number+'. '+d.name;try{$(b).disabled=loadTravel(undefined,l.id)?.phase!=='playing';}catch{$(b).disabled=true;}}}
 
 // A persistent mode switch, independent of the scrollable level list.
 function selectCampaign(mode){
@@ -142,7 +144,7 @@ function menu(){
 }
 function start(g=null){
  $('classicReward').hidden=true;if(!g||g.mode==='endless')return;
- cancelDrag();game=g;game.mysteryUnlocked=game.mysteryUnlocked===true||mysteryUnlocked(readTravelProgress());refreshAutoSun();campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.specialSelected=false;game.dragPreview=null;
+ cancelDrag();game=g;mergeMysteryPlants(game,readTravelProgress());refreshAutoSun();campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.specialSelected=false;game.dragPreview=null;
  scene='playing';refreshSleepPlanting();refreshCollectiveGlove();refreshMysterySlot();autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);
@@ -483,8 +485,10 @@ function startLevel(id){
  start(newAdventure(id,$('xcOriginalCard').checked===true));
 }
 primary.addEventListener('click',()=>startLevel(ADVENTURE_ONE.id));
-$('mysteryChallengeStart').addEventListener('click',()=>{try{if(loadTravel(undefined,MYSTERY_CHALLENGE.id)?.phase==='playing'&&!window.confirm('本神秘挑战已有存档，确定重新开始？'))return;openDeck(MYSTERY_CHALLENGE);}catch(e){notify(e.message);}});
-$('mysteryChallengeResume').addEventListener('click',()=>{try{const s=loadTravel(undefined,MYSTERY_CHALLENGE.id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
+for(const [l,a,b] of MYSTERY_TRIAL_BUTTONS){
+ $(a).addEventListener('click',()=>{try{if(loadTravel(undefined,l.id)?.phase==='playing'&&!window.confirm('本神秘挑战已有存档，确定重新开始？'))return;openDeck(l);}catch(e){notify(e.message);}});
+ $(b).addEventListener('click',()=>{try{const s=loadTravel(undefined,l.id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});
+}
 for(const [i,[a,b]] of travelControls.entries()){const l=TRAVEL_MENU_LEVELS[i];$(a).addEventListener('click',()=>{if(!canStartTravel(l.id,readTravelProgress()))return;try{if(loadTravel(undefined,l.id)?.phase==='playing'&&!window.confirm('本关已有存档，确定重新开始？'))return;}catch{notify('本关存档无法读取，请先备份。');return;}openDeck(l);});$(b).addEventListener('click',()=>{try{const s=loadTravel(undefined,l.id);if(s?.phase==='playing')start(s);}catch(e){notify(e.message);}});}
 for(const [i,[startId,resumeId]] of levelControls.entries()){
  const id=ADVENTURE_LEVELS[i+1].id;

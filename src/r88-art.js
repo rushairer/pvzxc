@@ -1,7 +1,8 @@
 import {drawR43Plant} from './r43-art.js';
-import {isMysteryPlant,MYSTERY_KING} from './r88-mystery.js';
+import {isMysteryScaredy,MYSTERY_KING,CHERRY_EMPEROR} from './r88-mystery.js';
 export function drawMysteryPlant(c,p,t=0,reduced=false){
- if(!isMysteryPlant(p.id))return false;
+ if(p.id===CHERRY_EMPEROR)return drawCherryEmperor(c,p,t,reduced);
+ if(!isMysteryScaredy(p.id))return false;
  const king=p.id===MYSTERY_KING,drop=Math.max(0,Math.min(1,p.r43Crouch||0)),color=king?'#edbd4c':'#d99afb',rim=king?'#855b21':'#75448c';
  drawR43Plant(c,{...p,id:'v10-ice-scaredy'},t,reduced);
  c.save();c.translate(reduced?0:Math.sin((p.age??t)*2.8)*1.5,-98+37*drop);c.beginPath();
@@ -12,7 +13,7 @@ export function drawMysteryPlant(c,p,t=0,reduced=false){
  c.restore();return true;
 }
 export function drawMysteryRound(c,b,t=0){
- if(!isMysteryPlant(b.artPlantId)||b.hostile)return false;
+ if(!isMysteryScaredy(b.artPlantId)||b.hostile)return false;
  const king=b.artPlantId===MYSTERY_KING;c.save();c.translate(b.x,b.y);
  c.fillStyle=king?'#fff49b':'#e8b8ff';c.strokeStyle='#508cb5';c.lineWidth=2;
  c.beginPath();c.ellipse(0,0,13,8,0,0,Math.PI*2);c.fill();c.stroke();
@@ -71,5 +72,33 @@ export function drawTripleSun(c,p,time=0,reduced=false){
  tripleFlower(c,sideXs[0],sideY,.74,-.13);
  tripleFlower(c,sideXs[1],sideY,.74,.13);
  tripleFlower(c,sway,topY,.88,reduced?0:Math.sin(phase+.7)*.045);
+ c.restore();return true;
+}
+
+ // R92 original emperor squash: a red squash body with angry eyes,
+ // gold crown, cherry pair and a real crouch/jump preparation pose.
+function drawCherryEmperor(c,p,t=0,reduced=false){
+ const wind=Math.max(0,Math.min(1,(p.squashWindup||0)/.55)),sway=reduced?0:Math.sin((p.age??t)*2.5)*1.6;
+ c.save();
+ tripleOval(c,0,4,38,9,'#35552b88');
+ c.translate(sway,-wind*10);c.scale(1+wind*.06,1-wind*.13);
+ for(const d of [-1,1]){
+  c.save();c.scale(d,1);c.beginPath();c.moveTo(0,-4);c.quadraticCurveTo(26,-30,43,-9);c.quadraticCurveTo(26,13,0,-4);
+  c.fillStyle='#73a847';c.fill();c.strokeStyle='#3b662d';c.lineWidth=2.5;c.stroke();c.restore();
+ }
+ c.beginPath();c.moveTo(-36,-6);c.bezierCurveTo(-47,-27,-32,-79,-10,-96);c.quadraticCurveTo(4,-109,18,-92);
+ c.bezierCurveTo(40,-71,45,-22,36,-6);c.quadraticCurveTo(0,8,-36,-6);c.closePath();
+ c.fillStyle=tripleGradient(c,-8,-54,65,['#ffb38d','#e74646','#8e2736']);c.fill();c.strokeStyle='#742938';c.lineWidth=3;c.stroke();
+ for(const d of [-1,1]){
+  c.beginPath();c.moveTo(d*12,-90);c.quadraticCurveTo(d*33,-53,d*21,-10);c.strokeStyle='#a63c42';c.lineWidth=2;c.stroke();
+  tripleOval(c,d*13,-49,8,11,'#fff4d8','#723239',1.8);tripleOval(c,d*12,-48,3.8,6,'#36252a');
+  c.beginPath();c.moveTo(d*22,-62);c.lineTo(d*5,-53);c.strokeStyle='#70252d';c.lineWidth=4;c.stroke();
+ }
+ c.beginPath();c.moveTo(-12,-29);c.quadraticCurveTo(0,-37,12,-29);c.strokeStyle='#76252e';c.lineWidth=3;c.stroke();
+ c.beginPath();c.moveTo(-22,-94);c.lineTo(-27,-119);c.lineTo(-9,-108);c.lineTo(0,-130);c.lineTo(9,-108);c.lineTo(27,-119);c.lineTo(22,-94);c.closePath();
+ c.fillStyle=tripleGradient(c,0,-113,31,['#fff4a6','#eec443','#b27b24']);c.fill();c.strokeStyle='#905523';c.lineWidth=2.2;c.stroke();
+ tripleOval(c,0,-107,5,7,'#f9a0ac','#8e3c48',1.5);
+ c.beginPath();c.moveTo(0,-97);c.quadraticCurveTo(29,-96,34,-85);c.moveTo(0,-97);c.quadraticCurveTo(15,-88,13,-79);c.strokeStyle='#457233';c.lineWidth=4;c.stroke();
+ for(const [x,y] of [[13,-79],[34,-85]])tripleOval(c,x,y,9,10,tripleGradient(c,x-2,y-3,12,['#ffc4ba','#ea4547','#9c2636']),'#782936',1.7);
  c.restore();return true;
 }

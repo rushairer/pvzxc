@@ -14,7 +14,7 @@ import { FUSIONS_V8 } from './fusions8.js';
 import { FUSIONS_V9 } from './fusions9.js';
 import { FUSIONS_V10 } from './fusions10.js';
 import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
-import {MYSTERY_KING,MYSTERY_QUEEN} from './r88-mystery.js';
+import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR} from './r88-mystery.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -32,6 +32,7 @@ export const SEEDS = Object.freeze([
 function f(id,name,inputs,data,desc){
   return {id,name,inputs,icon:data.icon||id,...data,desc};
 }
+const cherrySquashStats=FUSIONS_V6.find(p=>p.id==='v6-cherry-squash');
 export const RECIPES = Object.freeze([
   f('repeater','双发射手',['pea','pea'],{icon:'pea',hp:300,damage:20,interval:1.5,shots:2},'每轮发射2颗豌豆，20×2/1.5秒。'),
   f('solar-pea','豌豆向日葵',['pea','sun'],{icon:'pea-sun',hp:300,damage:30,interval:1.5,sun:25,sunInterval:25,hitSunEvery:3},'每1.5秒发射30伤害的阳光子弹；每第三次命中产生5阳光，同时自然产光。'),
@@ -43,6 +44,7 @@ export const RECIPES = Object.freeze([
   f('triple-sun','三人向日葵',['twin-sun','sun'],{icon:'triple-sun',hp:300,sun:75,sunInterval:20,xcOriginal:true,ultimate:false},'每20秒产生三份25阳光，保持双子向日葵速度，非究极。'),
   f(MYSTERY_KING,'胆小菇王',['v10-ice-scaredy','solar-scared'],{icon:'ice-light-spore',hp:300,damage:29,interval:.75,scaredy:1,spore:true,mystery:true,xcOriginal:true,ultimate:false,cooldown:7.5,alternateInputs:[[MYSTERY_QUEEN,'sun']]},'神秘植物：每0.75秒发射冰光孢子，29伤害，命中减速5秒并产生5基础阳光；敌人靠近停止攻击，使用魅惑菇切换形态。'),
   f(MYSTERY_QUEEN,'胆小菇后',['v10-ice-scaredy','hypno-scared'],{icon:'ice-hypno-spore',hp:300,damage:29,interval:.75,scaredy:1,spore:true,mystery:true,xcOriginal:true,ultimate:false,cooldown:7.5,alternateInputs:[[MYSTERY_KING,'hypno']]},'神秘植物：每0.75秒发射冰幻孢子，29伤害，命中减速5秒，直接击杀可魅惑敌人并恢复50%最大生命值；敌人靠近停止攻击，使用向日葵切换形态。'),
+  f(CHERRY_EMPEROR,'樱桃帝瓜',['v6-cherry-squash','cherry'],{icon:'cherry-emperor-squash',hp:cherrySquashStats.hp,damage:cherrySquashStats.damage,interval:cherrySquashStats.interval,miniSquash:cherrySquashStats.miniSquash,squash:cherrySquashStats.squash,onDeathExplosion:cherrySquashStats.onDeathExplosion,cooldown:30,mystery:true,xcOriginal:true,ultimate:false,alternateInputs:[['second-cherry','squash']]},'神秘植物：继承樱桃窝瓜的攻击；主砸击后在落点向360°每18°发射一颗超级樱桃射手同款子弹，共20颗；砸击后消失。'),
   f('solar-pea-trio','豌豆向日葵三人团',['twin-sun','pea'],{icon:'pea-sun',hp:300,damage:30,interval:1.5,hitSunEvery:3,sun:50,sunInterval:20,xcOriginal:true,ultimate:false,alternateInputs:[['solar-pea','sun']]},'新刺版原创：后方双子向日葵每20秒生产两份25阳光，前方阳光豌豆每1.5秒发射30伤害阳光子弹，每第三次命中产生5阳光。非究极。'),
   f('solar-bomb','阳光炸弹',['sun','cherry'],{icon:'sun-cherry',hp:300,explosion:{damage:1800,radius:1.48,trigger:'fuse',sunOnHit:25}},'爆炸每命中一名僵尸生成25阳光。'),
   f(BLAST_EMPEROR,'终极爆光帝果',['imitation-solar-emperor','solar-cherry-nut'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,cooldown:50,ultimate:true,xcOriginal:true,explosionImmune:true},'新刺原创究极，免疫爆炸但不回血；1～5次点击选择技能，1秒后发射。1/2级免费阳光坚果/超级樱桃弹；3级75阳光发三级爆破弹；4级500韧性发爆光保龄球，每次首次命中爆炸并直接获得25阳光；5级25充能发巨型阳光坚果。释放后5秒冷却。实际受伤及定时产光各+1充能，周围阳光帝果、火焰帝果、仿制阳光帝果实际释放+10充能；终极爆光帝果之间不能互相提供充能。'),
@@ -137,7 +139,7 @@ export function giftCandidates(mode,current){
  return [...unique.values()];
 }
 for(const pair of XC_RECIPES)recipes.set(fusionKey(...pair),plantMap.get(XC_NUT));
-for(const id of [MYSTERY_KING,MYSTERY_QUEEN,'xc-cherry-chomp-nut','solar-cherry-nut','solar-pea-trio','fourth-cherry','fifth-cherry','super-cherry','xc-ultimate-cherry','xc-final-cherry','xc-end-cherry','ultimate-cherry-shooter'])for(const pair of plantMap.get(id).alternateInputs)recipes.set(fusionKey(...pair),plantMap.get(id));
+for(const id of [MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,'xc-cherry-chomp-nut','solar-cherry-nut','solar-pea-trio','fourth-cherry','fifth-cherry','super-cherry','xc-ultimate-cherry','xc-final-cherry','xc-end-cherry','ultimate-cherry-shooter'])for(const pair of plantMap.get(id).alternateInputs)recipes.set(fusionKey(...pair),plantMap.get(id));
 // Seed.1032: a second verified formula, not a duplicate species.
 recipes.set(fusionKey('split-pea','pea'),plantMap.get('gatling-pea'));
 recipes.set(fusionKey('cherry-repeater','pea'),plantMap.get('cherry-split'));

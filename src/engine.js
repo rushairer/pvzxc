@@ -31,7 +31,7 @@ import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidate
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry} from './r87-dense.js';
-import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,mysteryUnlocked,mysteryForm} from './r88-mystery.js';
+import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
 export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
 export const ADVENTURE_BOARD=Object.freeze({...BOARD,cols:ADVENTURE_ONE.sourceCols,w:BOARD.cw*ADVENTURE_ONE.sourceCols});
@@ -69,7 +69,7 @@ function rnd(a,b){return a+Math.random()*(b-a);}
 export function newGame(deckIds=DEFAULT_DECK){
  const chosen=deckFromIds(deckIds);
  return {mode:'endless',phase:'playing',paused:false,t:0,sun:ENDLESS.initialSun,
-  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,mysteryUnlocked:false,mysterySeed:MYSTERY_KING,mysteryCooldown:0,
+  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,mysteryUnlocked:false,mysteryPlants:[],mysterySeed:MYSTERY_KING,mysteryCooldown:0,
   mowers:Array(5).fill(true),craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
   decks:chosen,cooldowns:{},fusionCards:{},giantAim:null,selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
   tool:'seed',gloveMode:'plant',gloveCollective:false,gloveCooldown:{plant:0,zombie:0},glovePickup:null,
@@ -105,7 +105,7 @@ export function newAdventure(id=ADVENTURE_ONE.id,xcOriginal=false){
 }
 export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={},restore={}){
  const s=newGame(),level=getTravelLevel(id);if(!level)throw new Error('未知旅行关卡');
- s.travelCompletedLevels=ALL_TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.id);s.mysteryUnlocked=mysteryUnlocked(progress);s.travelLegacyUnlocks=level.classic?[]:TRAVEL_RECIPE_IDS.filter(id=>restore.legacyTrialUnlocks?.includes(id));s.travelUnlocks=[...new Set([...travelUnlocks(level,progress),...s.travelLegacyUnlocks])];s.travelRetainedCards=TRAVEL_RECIPE_IDS.filter(id=>restore.retainedDeckIds?.includes(id)&&ids?.includes(id)&&!s.travelUnlocks.includes(id));s.magicDrones=[];s.finalEffects=[];s.finalDrops=[];s.finalRefunds={};s.radiation=null;
+ s.travelCompletedLevels=ALL_TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.id);mergeMysteryPlants(s,progress);s.travelLegacyUnlocks=level.classic?[]:TRAVEL_RECIPE_IDS.filter(id=>restore.legacyTrialUnlocks?.includes(id));s.travelUnlocks=[...new Set([...travelUnlocks(level,progress),...s.travelLegacyUnlocks])];s.travelRetainedCards=TRAVEL_RECIPE_IDS.filter(id=>restore.retainedDeckIds?.includes(id)&&ids?.includes(id)&&!s.travelUnlocks.includes(id));s.magicDrones=[];s.finalEffects=[];s.finalDrops=[];s.finalRefunds={};s.radiation=null;
  s.mode='travel';s.levelId=level.id;if(level.classic)s.classic=survivalState(level.id);
  s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
  const chosenIds=travelDeckIds(level,ids||level.deckIds,[...s.travelUnlocks,...s.travelRetainedCards]);s.r55Direct=ALL_TRAVEL_SUBTYPES.filter(p=>chosenIds.includes(p.id)).map(p=>p.id);
@@ -139,7 +139,7 @@ export function survivalSceneRefund(s){
 }
 export function nextSurvivalRound(s){
  const old=getTravelLevel(s.levelId);if(!classicCanContinue(s))return null;
- const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};n.gloveCollective=s.gloveCollective===true;n.mysteryUnlocked=s.mysteryUnlocked===true;n.mysterySeed=s.mysterySeed;n.mysteryCooldown=s.mysteryCooldown||0;
+ const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};n.gloveCollective=s.gloveCollective===true;n.mysteryUnlocked=s.mysteryUnlocked===true;n.mysteryPlants=[...(s.mysteryPlants||[])];n.mysterySeed=s.mysterySeed;n.mysteryCooldown=s.mysteryCooldown||0;
  // The formation is preserved within a stage. On scene change, convert the
  // old living formation into spendable sun once, in the new round only.
  if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
@@ -315,7 +315,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(options.fusionCard)return useFusionProduct(s,row,col,id,options);
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
  const selected=getPlant(id),special=options.special===true,mystery=options.mystery===true;
- if(!selected||!battleCanUse(s,id)||(mystery?(!s.mysteryUnlocked||!isMysteryPlant(id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!s.decks.some(x=>x.id===id)))return false;
+ if(!selected||!battleCanUse(s,id)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!s.decks.some(x=>x.id===id)))return false;
  if(mystery&&(s.mysteryCooldown||0)>1e-8){message(s,'神秘卡槽尚在冷却');return false;}
  const bonus=!special&&s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
  const replant=!mystery&&temporaryReplant(s,id,special),cd=mystery?s.mysteryCooldown||0:special?s.specialCooldown||0:s.cooldowns[id]||0;
@@ -892,6 +892,17 @@ function spawnSporeAtDefeat(s,z){
  if(prev)copyPlatform(q,prev);
  s.grid[r][c]=q;s.solved.add(q.id);particles(s,z.x,z.y-40,'#d98be5',20);return true;
 }
+// R92: use the existing super-cherry payload and impact path. These rounds
+// are free 2D trajectories, not homing, not a row-only visual effect.
+export function fireCherryEmperorRing(s,row,x,y){
+ const spec=getPlant('super-cherry'),speed=325;
+ for(let i=0;i<20;i++){
+  const angle=i*Math.PI/10,dx=Math.cos(angle),dy=Math.sin(angle);
+  s.bullets.push({x:x+dx*28,y:y-38+dy*28,originX:x,originY:y-38,row,angle,
+   radialCherry:true,speed:dx*speed,vy:dy*speed,damage:spec.damage,icon:spec.icon,artPlantId:spec.id,
+   splash:{...spec.splash},life:4.6,range:Infinity,through:false,hit:new Set(),torchCells:new Set()});
+ }
+}
 function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.id==='spore-shroom'){shootSporeShroom(s,p,spec,row,col);return;}
  const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;const dense=denseTravel(spec.id);
@@ -1289,8 +1300,9 @@ function updatePlant(s,p,r,c,dt){
    }
  }
  if(spec.squash){
-   const enemy=s.zombies.find(z=>z.hp>0&&z.row===r&&Math.abs(z.x-x)<spec.squash.range*BOARD.cw);
+   const enemy=s.zombies.find(z=>z.hp>0&&!z.dead&&!z.charmed&&z.row===r&&Math.abs(z.x-x)<spec.squash.range*BOARD.cw);
    if(enemy){p.squashWindup+=dt;if(p.squashWindup>.55){boom(s,enemy.x,y,spec.squash.damage,spec.squash.radius);
+     if(p.id===CHERRY_EMPEROR)fireCherryEmperorRing(s,r,enemy.x,y);
      if(spec.sunOnExplode)addSun(s,x,y-38,spec.sunOnExplode);
      leavePumpkinShell(s,r,c,p);return;}}
    else p.squashWindup=0;
@@ -1463,7 +1475,8 @@ function advanceProjectiles(s,dt){
   // Screen-edge reflection: preserve remaining motion in the same tick.
   if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.moneyCoin)moneyFlight(b,dt,boardFor(s));
-  if(b.star||b.iceSplit)b.y+=(b.vy||0)*dt;
+  if(b.star||b.iceSplit||b.radialCherry)b.y+=(b.vy||0)*dt;
+  if(b.radialCherry)b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));
   if(b.iceSplit)b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));
   if(b.visualKind==='giant-cabbage-shell'){const target=s.zombies.find(z=>z.id===b.giantTarget&&z.hp>0&&!z.dead&&!z.charmed);if(target){b.lobTargetX=target.x;b.lobTargetY=target.y-30;}}
   if(b.visualKind==='spore-shroom-lob'){const z=s.zombies.find(z=>z.id===b.sporeTarget&&z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.airborne);if(z){b.lobTargetX=z.x;b.lobTargetY=z.y-35;}}
@@ -1514,7 +1527,7 @@ function advanceProjectiles(s,dt){
     b.hit.add(z.id);boom(s,z.x,z.y,damage,radius);s.sun+=25;
    }continue;
   }
-  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind&&!getPlant(b.artPlantId)?.cherryBombShot&&!['rolling-nut','doom','doom-large','blastlight'].includes(b.visualKind);c++){
+  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.radialCherry&&!b.projectileKind&&!getPlant(b.artPlantId)?.cherryBombShot&&!['rolling-nut','doom','doom-large','blastlight'].includes(b.visualKind);c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(spec?.id==='travel-money-torch'&&moneyConvert(s,b,b.row,c,boardFor(s),prevX))break;
    if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
@@ -1522,14 +1535,14 @@ function advanceProjectiles(s,dt){
      b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);}
   }
   if(b.life<=0)continue;
-  for(const z of (b.artPlantId===XC_NUT||b.artPlantId==='blastlight-nut-shooter'?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):b.star||b.homing?s.zombies:lanes[b.row]||[])){
-   if(z.dead||z.hp<=0||z.charmed||z.type==='obsidian-imp'&&z.chargeLeft>0||(!b.star&&!b.homing&&z.row!==b.row)||b.hit.has(z.id))continue;
+  for(const z of (b.artPlantId===XC_NUT||b.artPlantId==='blastlight-nut-shooter'?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):b.star||b.homing||b.radialCherry?s.zombies:lanes[b.row]||[])){
+   if(z.dead||z.hp<=0||z.charmed||z.type==='obsidian-imp'&&z.chargeLeft>0||(!b.star&&!b.homing&&!b.radialCherry&&z.row!==b.row)||b.hit.has(z.id))continue;
    if(b.bounceStartX!==undefined&&(z.x<=b.bounceStartX||z.x>b.bounceStartX+1.11*BOARD.cw))continue;
    if(z.submerged&&!b.lob&&!b.homing&&!b.star)continue;
    if(z.airborne&&!b.antiAir&&!b.star&&!b.homing)continue;
    const hit=b.lob
     ? b.lobElapsed>=b.lobDuration*.92&&Math.abs(z.x-b.x)<48&&Math.abs(z.y-(BOARD.y+(b.row+.55)*boardFor(s).ch))<58
-    : b.star||b.homing?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
+    : b.star||b.homing||b.radialCherry?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    b.hit.add(z.id);z.hitFx=.26;
@@ -1554,7 +1567,7 @@ function advanceProjectiles(s,dt){
    if(b.moneyCoin)moneyHit(s,b,z,boardFor(s),(z,d)=>r29Hit(s,z,d));
    if(b.ironRound)ironImpact(s,b,z,boardFor(s));
    if(b.magicSource&&z.hp<=0&&!z.nestOpened&&s.mode==='travel'&&(s.magicDrones?.length||0)<24){const {row,col}=b.magicSource;s.magicDrones??=[];s.magicDrones.push({row,col,remaining:60,timer:.05});}
-   if(isMysteryPlant(b.artPlantId)){
+   if(isMysteryScaredy(b.artPlantId)){
     if(!controlImmune(z))z.slow=Math.max(z.slow||0,5);
     if(b.artPlantId===MYSTERY_KING)addSun(s,z.x,z.y-38,5);
     else if(z.hp<=0&&!z.nestOpened&&!leaderImmune(z)){z.hp=Math.max(1,Math.ceil(z.maxHp*.5));z.armor=0;charmZombie(s,z);z.burn=0;z.poison=0;}
@@ -1833,7 +1846,7 @@ export function tick(s,dt){
  if(s.phase==='playing')classicFlagAward(s);
  if(s.phase==='lost')s.failed=true;
  else if(level&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead&&!z.r31Soul)){
-  autoCollectSuns(s,true);s.phase='won';if(s.levelId===MYSTERY_CHALLENGE_ID)s.mysteryUnlocked=true;if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
+  autoCollectSuns(s,true);s.phase='won';if(s.levelId===MYSTERY_CHALLENGE_ID||s.levelId===CHERRY_CHALLENGE_ID)mergeMysteryPlants(s,{completedLevels:[s.levelId]});if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
  }
  if(level){if(s.mode==='travel')exchangeOverflow(s,level.coinCap);s.sun=Math.min(Math.max(level.sunCap,s.classic?.refundCeiling||0),s.sun);s.coins=Math.min(level.coinCap,s.coins);if(s.classic&&s.classic.refundCeiling>0)s.classic.refundCeiling=s.sun>level.sunCap?Math.min(s.classic.refundCeiling,s.sun):0;}
  // A stopped simulation cannot decay transient screen effects.

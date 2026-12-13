@@ -56,7 +56,7 @@ const ROWS=[
  ['v6-cherry-hypno','魅惑樱桃','cherry','hypno','hypno'],
  ['v6-cherry-scaredy','胆小樱桃','cherry','scaredy','scaredy'],
  ['v6-cherry-ice-shroom','寒冰樱桃','cherry','ice-shroom','ice-shroom'],
- ['v6-cherry-squash','窝瓜樱桃','cherry','squash','squash'],
+ ['v6-cherry-squash','樱桃窝瓜','cherry','squash','squash'],
  ['v6-cherry-spikeweed','樱桃地刺','cherry','spikeweed','spikeweed'],
  ['v6-cherry-seashroom','海洋樱桃','cherry','seashroom','seashroom'],
  ['v6-cherry-cactus','仙人掌樱桃','cherry','cactus','cactus'],

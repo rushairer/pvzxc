@@ -23,7 +23,7 @@ const safeId=(slot)=>SAVE_SLOTS.includes(slot)?slot:null;
 function asObject(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}
 const retiredId=id=>id==='cherry-emperor'?'ultimate-cherry-shooter':id;
 import {normalizePuffs} from './r87-dense.js';
-import {MYSTERY_KING,isMysteryPlant,mysteryUnlocked} from './r88-mystery.js';
+import {MYSTERY_KING,isMysteryPlant,mergeMysteryPlants} from './r88-mystery.js';
 function worldPlant(p){
  if(p?.id==='cherry-emperor'){const spec=getPlant('ultimate-cherry-shooter');p={...p,id:spec.id,name:spec.name,icon:spec.icon,parts:[spec.id],hp:spec.hp*Math.max(0,Math.min(1,(p.hp||0)/(p.maxHp||1000))),maxHp:spec.hp,burstRemaining:0,burstTimer:0};}
  if(!p||!getPlant(p.id))return null;
@@ -122,7 +122,7 @@ export function makeSnapshot(s,now=Date.now()){
   ...(s.classic?{classic:s.classic}:{}),
   ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,travelCompletedLevels:s.travelCompletedLevels||[],travelLegacyUnlocks:s.travelLegacyUnlocks||[],magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
-  t:s.t,sun:s.sun,autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
+  t:s.t,sun:s.sun,autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
@@ -152,7 +152,7 @@ export function restoreSnapshot(snapshot,travelProgress={}){
  const s=adventure?newAdventure(raw.levelId,raw.xcOriginal===true):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:[...new Set([...(Array.isArray(raw.travelCompletedLevels)?raw.travelCompletedLevels:[]),...(travelProgress.completedLevels||[])])]},{retainedDeckIds:Array.isArray(raw.deckIds)?raw.deckIds:[],legacyTrialUnlocks:Array.isArray(raw.travelCompletedLevels)?(Array.isArray(raw.travelLegacyUnlocks)?raw.travelLegacyUnlocks:[]):(Array.isArray(raw.travelUnlocks)?raw.travelUnlocks:[])}):newGame(deckIds);
  if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;s.temporaryCards=Object.fromEntries(Object.entries(asObject(raw.temporaryCards)).filter(([id])=>id==='cherry-nut').map(([id,v])=>[id,integer(v,0,0,1)]));syncTutorialDeck(s);}
  if(adventure&&getAdventureLevel(raw.levelId).conveyor){const l=getAdventureLevel(raw.levelId);s.decks=(Array.isArray(raw.deckIds)?raw.deckIds:[]).filter(id=>adventureOriginalDeck(l,s.xcOriginal).includes(id)).slice(0,10).map(getPlant);s.conveyorTimer=number(raw.conveyorTimer,l.conveyorInterval||3,0,l.conveyorInterval||3);}
- s.autoCollectSun=raw.autoCollectSun===true;s.sleepPlanting=raw.sleepPlanting===true;s.specialSeed=specialSeedId(raw.specialSeed);s.specialCooldown=number(raw.specialCooldown,0,0,120);s.mysteryUnlocked=raw.mysteryUnlocked===true||mysteryUnlocked(travelProgress)||s.mysteryUnlocked===true;s.mysterySeed=isMysteryPlant(raw.mysterySeed)?raw.mysterySeed:MYSTERY_KING;s.mysteryCooldown=number(raw.mysteryCooldown,0,0,120);
+ s.autoCollectSun=raw.autoCollectSun===true;s.sleepPlanting=raw.sleepPlanting===true;s.specialSeed=specialSeedId(raw.specialSeed);s.specialCooldown=number(raw.specialCooldown,0,0,120);s.mysteryPlants=Array.isArray(raw.mysteryPlants)?raw.mysteryPlants.filter(isMysteryPlant):raw.mysteryUnlocked===true?['scaredy-king','scaredy-queen']:[];s.mysterySeed=isMysteryPlant(raw.mysterySeed)?raw.mysterySeed:MYSTERY_KING;mergeMysteryPlants(s,{completedLevels:[...new Set([...(s.travelCompletedLevels||[]),...(travelProgress.completedLevels||[])])]});s.mysteryCooldown=number(raw.mysteryCooldown,0,0,120);
  if(isSurvival(s.levelId))s.classic=restoreSurvival(raw.classic,s.levelId);
  const board=boardFor(s),sourceCols=raw.grid?.[0]?.length;
  if(!Array.isArray(raw.grid)||raw.grid.length!==board.rows||!(sourceCols===board.cols||(adventure&&sourceCols===BOARD.cols))||raw.grid.some(r=>!Array.isArray(r)||r.length!==sourceCols))
@@ -265,7 +265,7 @@ export function saveAdventure(s,storage=globalThis.localStorage){
 }
 export function loadAdventure(storage=globalThis.localStorage,id=ADVENTURE_ONE.id){
  const raw=storage.getItem(adventureSaveKey(id));if(!raw)return null;
- const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='adventure'||s.levelId!==id)throw new Error('无效冒险存档');return s;
+ const s=restoreSnapshot(JSON.parse(raw),readTravelProgress(storage));if(s.mode!=='adventure'||s.levelId!==id)throw new Error('无效冒险存档');return s;
 }
 
 export const TRAVEL_SAVE_KEY='pvzxc.travel.battle.v1';
