@@ -1,4 +1,4 @@
-import {SEEDS,RECIPES,getPlant} from './model.js';
+import {SEEDS,RECIPES,getPlant,canUsePlant} from './model.js';
 
 export const DECK_SIZE=10;
 export const DEFAULT_DECK=Object.freeze(['sun','pea','wall','cherry','potato','chomper','snowpea','torch','threepeater','melon']);
@@ -19,7 +19,7 @@ export function seedSelection(name='',category='all'){
  const text=String(name).trim().toLocaleLowerCase('zh-CN');
  return ALL_CARDS.filter(p=>{
   const matched=(p.name+' '+p.id+' '+p.desc).toLocaleLowerCase('zh-CN').includes(text);
-  return matched&&(category==='all'||(category==='base'?!p.inputs:!!p.inputs));
+  return canUsePlant('endless',p.id)&&matched&&(category==='all'||(category==='base'?!p.inputs:!!p.inputs));
  });
 }
 export const DECK_LAYOUT=Object.freeze({

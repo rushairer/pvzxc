@@ -19,7 +19,7 @@ export function drawR84Plant(c,p,time=0,reduced=false){
    if(cd>0){c.fillStyle='#efb147';c.fillRect(-37,-160,74*cd/5,7);}
    c.strokeStyle='#fff2b4';c.lineWidth=1.5;c.strokeRect(-39,-162,78,11);
    c.font='bold 12px sans-serif';c.textAlign='center';c.fillStyle='#253321';c.strokeStyle='#f9e9b5';c.lineWidth=2.5;
-   const label='充能 '+p.blastEnergy+(n?' · '+n+'级':'');c.strokeText(label,0,-167);c.fillText(label,0,-167);
+   const label='充能 '+p.blastEnergy+(n?' · '+n+'级':'');c.strokeText?.(label,0,-167);c.fillText(label,0,-167);
   }
  }else{
   drawR27Plant(c,{...p,id:'cherry-nut'},time,reduced);
