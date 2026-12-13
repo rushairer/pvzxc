@@ -112,12 +112,13 @@ try{
  console.log('R83 real Chromium: native touch catalyst, earned card and two-cell save passed');
  await click('toMenu');await click('landscapeToggle');await viewport(390,844);await until(()=>evaluate('!'+cls('landscape-layout')),'return to portrait');
  console.log('R63 real Chromium: locked-portrait rotation, native landscape resize, correct touch planting/fusion, deck scrolling and save visibility passed');
- // R90: check the actual production renderer in a real canvas. At y=270
- // (50 units above the foot), there must be one exposed green stem and
- // no second or third stems. This is the same paintPlant route as battle.
+ // R91: inspect the real production canvas. The lower stem must be single,
+ // and green pixels of both upper branches must connect to that stem.
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/triple-sun.html'});
- await until(()=>evaluate("document.documentElement.dataset.rendered==='r90'"),'R90 actual plant preview initializes');
- const bands=await evaluate(`(()=>{const c=document.getElementById('triplePreview').getContext('2d'),d=c.getImageData(0,270,420,1).data;let runs=0,on=false;for(let x=0;x<420;x++){const i=x*4,green=d[i+3]>128&&d[i+1]>d[i]+10&&d[i+1]>d[i+2]+10;if(green&&!on)runs++;on=green;}return runs;})()`);
- assert.equal(bands,1,'R90 actual canvas has exactly one exposed green stem');
- console.log('R90 real Chromium: single-stem triple sunflower rendered by production paintPlant');
+ await until(()=>evaluate("document.documentElement.dataset.rendered==='r91'"),'R91 actual plant preview initializes');
+ const bands=await evaluate(`(()=>{const c=document.getElementById('triplePreview').getContext('2d'),d=c.getImageData(0,300,420,1).data;let runs=0,on=false;for(let x=0;x<420;x++){const i=x*4,green=d[i+3]>128&&d[i+1]>d[i]+10&&d[i+1]>d[i+2]+10;if(green&&!on)runs++;on=green;}return runs;})()`);
+ assert.equal(bands,1,'R91 actual canvas has exactly one lower stalk');
+ const linked=await evaluate(`(()=>{const c=document.getElementById('triplePreview').getContext('2d'),w=420,h=460,d=c.getImageData(0,0,w,h).data,seen=new Uint8Array(w*h),q=[300*w+210];const green=i=>d[4*i+3]>128&&d[4*i+1]>d[4*i]+10&&d[4*i+1]>d[4*i+2]+10;let left=false,right=false;seen[q[0]]=1;for(let k=0;k<q.length;k++){const i=q[k],x=i%w,y=Math.floor(i/w);if(!green(i))continue;if(y>=238&&y<=269){if(x>=139&&x<=166)left=true;if(x>=254&&x<=281)right=true;}for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,i-w,i+w])if(j>=0&&j<w*h&&!seen[j]&&green(j)){seen[j]=1;q.push(j);}}return {left,right};})()`);
+ assert.deepEqual(linked,{left:true,right:true},'R91 both side branches are physically connected to the single lower stalk');
+ console.log('R91 real Chromium: one lower stalk with two connected upper branches, actual production canvas');
 }finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

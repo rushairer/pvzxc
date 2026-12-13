@@ -20,8 +20,8 @@ export function drawMysteryRound(c,b,t=0){
  c.restore();return true;
 }
 
-// R90: one clearly exposed sunflower stem with an elevated three-head crown. No duplicated plant,
-// independent stems or independent root/leaf sets.
+// R91: one rooted main stalk with two visible upper branches attached to the stalk.
+// Every flower has a physical connection; no independent root/leaf sets.
 function tripleOval(c,x,y,rx,ry,fill,stroke=null,width=2,angle=0){
  c.beginPath();c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);c.fillStyle=fill;c.fill();
  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
@@ -50,15 +50,26 @@ export function drawTripleSun(c,p,time=0,reduced=false){
  const phase=(p.age??time)*2.1,sway=reduced?0:Math.sin(phase)*2.5,bob=reduced?0:Math.sin(phase+.4)*1.8;
  c.save();
  tripleOval(c,0,5,36,10,'#385c29bb');
- // ONE continuous main stem, ending at the shared three-flower crown.
- c.beginPath();c.moveTo(0,2);c.quadraticCurveTo(-2,-43,sway,-94+bob);
+ // A single quadratic main stalk reaches the center flower itself.
+ const topY=-107+bob,sideY=-84+bob,sideXs=[sway-34,sway+34];
+ const t=.55,u=1-t;
+ // The junction is an exact point on the main stalk, even while swaying.
+ const jointX=2*u*t*(-2)+t*t*sway,jointY=u*u*2+2*u*t*(-43)+t*t*topY;
+ c.beginPath();c.moveTo(0,2);c.quadraticCurveTo(-2,-43,sway,topY);
  c.lineCap='round';c.strokeStyle='#2c602a';c.lineWidth=11;c.stroke();
  c.strokeStyle='#76ad3d';c.lineWidth=5;c.stroke();
- // One basal leaf pair, shared by all three heads.
+ // Both upper branches start at the same junction, bend out underneath
+ // the side blossoms and end at their centers. Draw behind the petals.
+ for(const [i,headX] of sideXs.entries()){
+  const direction=i===0?-1:1;
+  c.beginPath();c.moveTo(jointX,jointY);c.quadraticCurveTo(sway+direction*28,-45+bob*.5,headX,sideY);
+  c.strokeStyle='#356c2e';c.lineWidth=9;c.stroke();
+  c.strokeStyle='#86ba49';c.lineWidth=4;c.stroke();
+ }
+ // A single basal leaf pair, shared by all three heads.
  tripleLeaf(c,-1);tripleLeaf(c,1);
- // Overlapping petals connect directly to the central crown; no side stems.
- tripleFlower(c,sway-34,-82+bob,.74,-.13);
- tripleFlower(c,sway+34,-82+bob,.74,.13);
- tripleFlower(c,sway,-107+bob,.88,reduced?0:Math.sin(phase+.7)*.045);
+ tripleFlower(c,sideXs[0],sideY,.74,-.13);
+ tripleFlower(c,sideXs[1],sideY,.74,.13);
+ tripleFlower(c,sway,topY,.88,reduced?0:Math.sin(phase+.7)*.045);
  c.restore();return true;
 }
