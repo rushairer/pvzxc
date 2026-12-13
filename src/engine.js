@@ -38,7 +38,7 @@ export function boardFor(s){return s&&(s.mode==='adventure'||s.mode==='travel')?
 export const waterRow=(s,row)=>boardFor(s)===POOL_BOARD&&(row===2||row===3);
 function poolTerrain(s,row,item,cur){if(boardFor(s).terrain==='roof')return roofTerrain(item,cur);if(boardFor(s)!==POOL_BOARD)return true;if(s.mode==='travel'&&['travel-ice-rock','travel-fire-rock','travel-steel-rock','travel-magic-cattail'].includes(item.id)&&waterRow(s,row))return false;const aquatic=item.platform==='water'||item.waterPreferred;if(!waterRow(s,row))return !aquatic;if(aquatic)return item.platform!=='water'||!cur;return item.platform!=='roof'&&!!cur&&(cur.platform==='water'||getPlant(cur.id)?.waterPreferred);}
 function zombieTerrain(s,row,type){return boardFor(s)!==POOL_BOARD||!!ZOMBIE_TYPES[type]?.water===waterRow(s,row)||!!ZOMBIE_TYPES[type]?.airborne;}
-import {travelAllows,denseTravel,emperorCost,emperorDamage,frostTravelFlags,travelRock,steelDamage,steelIncoming,magicDamage} from './travel-r21.js';
+import {TRAVEL_RECIPE_IDS,travelAllows,denseTravel,emperorCost,emperorDamage,frostTravelFlags,travelRock,steelDamage,steelIncoming,magicDamage} from './travel-r21.js';
 import {CLASSIC_ZOMBIES} from './classic.js';
 import {applySpecialZombie,pickEndlessEnemy} from './zombie-special.js';
 import {ZOMBIE_DEATH_DURATION} from './animation.js';
@@ -97,12 +97,12 @@ export function newAdventure(id=ADVENTURE_ONE.id,xcOriginal=false){
  }
  return s;
 }
-export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={}){
+export function newTravel(id=TRAVEL_ONE.id,ids=null,progress={},restore={}){
  const s=newGame(),level=getTravelLevel(id);if(!level)throw new Error('未知旅行关卡');
- s.travelUnlocks=travelUnlocks(level,progress);s.magicDrones=[];s.finalEffects=[];s.finalDrops=[];s.finalRefunds={};s.radiation=null;
+ s.travelCompletedLevels=TRAVEL_LEVELS.filter(l=>progress.completedLevels?.includes(l.id)).map(l=>l.id);s.travelLegacyUnlocks=level.classic?[]:TRAVEL_RECIPE_IDS.filter(id=>restore.legacyTrialUnlocks?.includes(id));s.travelUnlocks=[...new Set([...travelUnlocks(level,progress),...s.travelLegacyUnlocks])];s.travelRetainedCards=TRAVEL_RECIPE_IDS.filter(id=>restore.retainedDeckIds?.includes(id)&&ids?.includes(id)&&!s.travelUnlocks.includes(id));s.magicDrones=[];s.finalEffects=[];s.finalDrops=[];s.finalRefunds={};s.radiation=null;
  s.mode='travel';s.levelId=level.id;if(level.classic)s.classic=survivalState(level.id);
  s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
- const chosenIds=travelDeckIds(level,ids||level.deckIds,s.travelUnlocks);s.r55Direct=ALL_TRAVEL_SUBTYPES.filter(p=>chosenIds.includes(p.id)).map(p=>p.id);for(const p of ALL_TRAVEL_SUBTYPES)if(s.r55Direct.includes(p.id)&&!s.travelUnlocks.includes(p.inputs[0]))s.travelUnlocks.push(p.inputs[0]);
+ const chosenIds=travelDeckIds(level,ids||level.deckIds,[...s.travelUnlocks,...s.travelRetainedCards]);s.r55Direct=ALL_TRAVEL_SUBTYPES.filter(p=>chosenIds.includes(p.id)).map(p=>p.id);
  s.decks=chosenIds.map(id=>{const p=getPlant(id);if(!p||!travelAllows(s,id))throw new Error('未注册或未解锁旅行卡牌 '+id);return p;});
  s.sun=level.initialSun;s.coins=level.initialCoins;s.tutorialStep=3;s.bonusPeas=0;
  s.spawnTimer=level.spawnInterval;s.message=travelTitle(level)+' · '+level.flags+'旗战斗';s.messageLeft=5;
@@ -132,7 +132,7 @@ export function survivalSceneRefund(s){
 }
 export function nextSurvivalRound(s){
  const old=getTravelLevel(s.levelId);if(!classicCanContinue(s))return null;
- const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id));n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
+ const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};
  // The formation is preserved within a stage. On scene change, convert the
  // old living formation into spendable sun once, in the new round only.
  if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
@@ -190,8 +190,8 @@ function copyPlatform(target,source){
  }else{delete target.platformPlantId;delete target.platformMaxHp;}
  target.platformHp=standalone?source.hp:(source.platformHp??getPlant(id).hp);
 }
-function battleCanUse(s,id){return canUsePlant(s.mode,id)&&travelAllows(s,id);}
-function battleRecipe(s,a,b){const p=recipeForMode(s.mode,a,b);return p&&battleCanUse(s,p.id)?p:null;}
+function battleCanUse(s,id,forFusion=false){return canUsePlant(s.mode,id)&&travelAllows(s,id,forFusion);}
+function battleRecipe(s,a,b){const p=recipeForMode(s.mode,a,b);return p&&battleCanUse(s,p.id,true)?p:null;}
 function bodyDamage(p,amount){
  return amount*(getPlant(attachedPlatform(p))?.passengerDamageScale??1);
 }
@@ -263,7 +263,7 @@ function plantHereInternal(s,row,col,id,options={}){
   s.grid[row][col]=next;s.sun-=price;resetCooldown();advanceTutorial(s);return true;
  }
  if(id==='gift-box'){
-  const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id)&&poolTerrain(s,row,p,cur));
+  const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id,true)&&poolTerrain(s,row,p,cur));
   if(!candidates.length)return false;if(options.preview)return true;
   const result=candidates[Math.floor(Math.random()*candidates.length)],next=createPlant(result);
   if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);next.stacks=cur.stacks||1;s.solved.add(result.id);}
@@ -287,7 +287,7 @@ function plantHereInternal(s,row,col,id,options={}){
   particles(s,center(s,row,col).x,center(s,row,col).y,'#bca17c',24);return true;
  }
  const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
- if(candidate&&!battleCanUse(s,candidate.id))return false;
+ if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
  const fusion=cur?battleRecipe(s,cur.id,item.id):null;
  if(!ironFusionAllowed(fusion,cur,item))return false;
  if(s.mode==='travel'&&specialPot(fusion?.id)&&getPlant(cur?.id)?.platform){if(options.preview)return true;const next=createPlant(fusion);if(cur.pumpkinShell)copyShell(next,cur);s.grid[row][col]=next;s.sun-=price;resetCooldown(selected.cooldown??14);s.solved.add(fusion.id);s.lastPlanted=id;return true;}
@@ -482,6 +482,8 @@ export function gloveAction(s,row,col,options={}){
   const other=s.grid[row][col];
   const movingSpec=getPlant(plant.id);
   if(!poolTerrain(s,row,movingSpec,other))return false;
+  const proposed=other?recipeForMode(s.mode,other.id,plant.id):null;
+  if(proposed&&!battleCanUse(s,proposed.id,true)){if(!options.preview)message(s,'尚未解锁：'+proposed.name+'，无法融合');return false;}
   const bodyRecipe=other?battleRecipe(s,other.id,plant.id):null;
   const emptyBody=vacantBody(other,movingSpec,waterRow(s,row))&&!options.forceFusion&&!magneticShell(bodyRecipe?.id);
   const recipe=other&&!emptyBody?battleRecipe(s,other.id,plant.id):null;

@@ -110,7 +110,7 @@ export function makeSnapshot(s,now=Date.now()){
   ...(s.mode==='adventure'||s.mode==='travel'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
   ...(adventureFertilizerAvailable(s)?{fertilizerCount:s.fertilizerCount,fertilizerTimer:s.fertilizerTimer}:{}),
   ...(s.classic?{classic:s.classic}:{}),
-  ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
+  ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,travelCompletedLevels:s.travelCompletedLevels||[],travelLegacyUnlocks:s.travelLegacyUnlocks||[],magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
   t:s.t,sun:s.sun,autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),specialCooldown:s.specialCooldown||0,grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
@@ -125,7 +125,7 @@ export function makeSnapshot(s,now=Date.now()){
  };
  return {version:SAVE_VERSION,savedAt:now,state:clonePlain(source)};
 }
-export function restoreSnapshot(snapshot){
+export function restoreSnapshot(snapshot,travelProgress={}){
  if(!snapshot||snapshot.version!==SAVE_VERSION||!snapshot.state||!['endless','adventure','travel'].includes(snapshot.state.mode))
   throw new Error('存档格式不受支持');
  const raw={...asObject(snapshot.state)};
@@ -139,7 +139,7 @@ export function restoreSnapshot(snapshot){
  if(adventure&&!getAdventureLevel(raw.levelId))throw new Error('未知冒险关卡');
  try{if(!adventure&&!travel&&Array.isArray(raw.deckIds))deckIds=deckFromIds(raw.deckIds).map(p=>p.id);}
  catch{throw new Error('存档携带的十张植物卡无效');}
- const s=adventure?newAdventure(raw.levelId,raw.xcOriginal===true):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:TRAVEL_LEVELS.filter(l=>Array.isArray(raw.travelUnlocks)&&(raw.travelUnlocks.includes(l.reward)||raw.travelUnlocks.includes(travelTarget(l.id)))).map(l=>l.id)}):newGame(deckIds);
+ const s=adventure?newAdventure(raw.levelId,raw.xcOriginal===true):travel?newTravel(raw.levelId,Array.isArray(raw.deckIds)?raw.deckIds:null,{completedLevels:[...new Set([...(Array.isArray(raw.travelCompletedLevels)?raw.travelCompletedLevels:[]),...(travelProgress.completedLevels||[])])]},{retainedDeckIds:Array.isArray(raw.deckIds)?raw.deckIds:[],legacyTrialUnlocks:Array.isArray(raw.travelCompletedLevels)?(Array.isArray(raw.travelLegacyUnlocks)?raw.travelLegacyUnlocks:[]):(Array.isArray(raw.travelUnlocks)?raw.travelUnlocks:[])}):newGame(deckIds);
  if(adventure){s.tutorialStep=getAdventureLevel(raw.levelId).tutorial===false?3:integer(raw.tutorialStep,0,0,3);s.bonusPeas=raw.levelId===ADVENTURE_ONE.id?integer(raw.bonusPeas,0,0,3):0;s.temporaryCards=Object.fromEntries(Object.entries(asObject(raw.temporaryCards)).filter(([id])=>id==='cherry-nut').map(([id,v])=>[id,integer(v,0,0,1)]));syncTutorialDeck(s);}
  if(adventure&&getAdventureLevel(raw.levelId).conveyor){const l=getAdventureLevel(raw.levelId);s.decks=(Array.isArray(raw.deckIds)?raw.deckIds:[]).filter(id=>adventureOriginalDeck(l,s.xcOriginal).includes(id)).slice(0,10).map(getPlant);s.conveyorTimer=number(raw.conveyorTimer,l.conveyorInterval||3,0,l.conveyorInterval||3);}
  s.autoCollectSun=raw.autoCollectSun===true;s.sleepPlanting=raw.sleepPlanting===true;s.specialSeed=specialSeedId(raw.specialSeed);s.specialCooldown=number(raw.specialCooldown,0,0,120);
@@ -265,7 +265,7 @@ export function saveTravel(s,storage=globalThis.localStorage){
 }
 export function loadTravel(storage=globalThis.localStorage,id=TRAVEL_ONE.id){
  const raw=storage.getItem(travelSaveKey(id));if(!raw)return null;
- const s=restoreSnapshot(JSON.parse(raw));if(s.mode!=='travel'||(isSurvival(id)?survivalLevel(s.levelId)?.branch!==survivalLevel(id).branch:s.levelId!==id))throw new Error('非旅行存档');return s;
+ const s=restoreSnapshot(JSON.parse(raw),readTravelProgress(storage));if(s.mode!=='travel'||(isSurvival(id)?survivalLevel(s.levelId)?.branch!==survivalLevel(id).branch:s.levelId!==id))throw new Error('非旅行存档');return s;
 }
 
 
@@ -282,7 +282,7 @@ export function listCampaignSaves(storage=globalThis.localStorage){
   const raw=storage.getItem(slot.key);
   if(raw===null||raw===undefined)continue;
   try{
-   const snap=JSON.parse(raw),s=restoreSnapshot(snap);
+   const snap=JSON.parse(raw),s=restoreSnapshot(snap,readTravelProgress(storage));
    if(slot.mode==='adventure'?(s.mode!=='adventure'||s.levelId!==slot.id):s.mode!=='travel'||(slot.mode==='classic'?survivalLevel(s.levelId)?.branch!==survivalLevel(slot.id)?.branch:s.levelId!==slot.id))throw Error('存档关卡不匹配');
    const round=slot.mode==='classic'?survivalLevel(s.levelId):null;
    const plants=s.grid.flat().filter(p=>p&&p.hp>0).length;

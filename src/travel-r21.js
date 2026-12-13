@@ -23,7 +23,7 @@ export const TRAVEL_VARIANTS=Object.freeze([...R29_VARIANTS,...R30_VARIANTS,...R
  {id:'travel-oblivion',name:'究极忧郁菇',icon:'gloom',hp:300,cost:525,cooldown:90,travelOnly:true,gloom:{damage:400,interval:1.9,range:2.96},freezeAura:5,desc:'第9关初始专用；仅实现四次基础烟雾合计伤害，八向扩散与亡语待迁移。'},
  {id:'travel-solar-god',name:'究极太阳神卷心菜',icon:'cabbage',hp:300,cost:0,cooldown:90,travelOnly:true,damage:300,shots:5,interval:2,lob:true,desc:'第10关初始专用；五发投掷，召唤小太阳及连携待迁移。'},
 ]);
-export const TRAVEL_RECIPE_IDS=Object.freeze(['travel-solar-emperor','travel-frost-gatling','hypno-emperor','travel-calamity','travel-phoenix','travel-steel-rock','travel-magic-cattail','travel-omni-pumpkin','travel-emerald-umbrella',...R29_REWARDS,...R30_REWARDS,...R31_REWARDS]);
+export const TRAVEL_RECIPE_IDS=Object.freeze(['doom-gatling','travel-solar-emperor','travel-frost-gatling','hypno-emperor','travel-calamity','travel-phoenix','travel-steel-rock','travel-magic-cattail','travel-omni-pumpkin','travel-emerald-umbrella',...R29_REWARDS,...R30_REWARDS,...R31_REWARDS]);
 const aliases={'sun-emperor-nut':'travel-solar-emperor','frost-gatling-puff':'travel-frost-gatling','steel-spikerock':'travel-steel-rock','pumpkin-magnet':'travel-magnetic-pumpkin'};
 export function travelRecipeId(a,b){
  const next=subtypeRecipe(a,b)||r31Recipe(a,b)||r30Recipe(a,b)||r29Recipe(a,b);if(next)return next;
@@ -42,7 +42,7 @@ export function travelRecipeId(a,b){
  if((a==='cattail'&&b==='travel-cat-squash')||(b==='cattail'&&a==='travel-cat-squash'))return 'travel-magic-cattail';
  return null;
 }
-export function travelAllows(s,id){if(s.mode==='travel'&&!canUseSubtype(s,id))return false;if(s.mode!=='travel')return !TRAVEL_VARIANTS.some(p=>p.id===id);if(aliases[id]||['travel-oblivion','travel-solar-god','travel-turret'].includes(id))return false;return !TRAVEL_RECIPE_IDS.includes(id)||s.travelUnlocks?.includes(id);}
+export function travelAllows(s,id,forFusion=false){if(s.mode==='travel'&&!canUseSubtype(s,id))return false;if(s.mode!=='travel')return !TRAVEL_VARIANTS.some(p=>p.id===id);if(aliases[id]||['travel-oblivion','travel-solar-god','travel-turret'].includes(id))return false;return !TRAVEL_RECIPE_IDS.includes(id)||!!s.travelUnlocks?.includes(id)||(!forFusion&&!!s.travelRetainedCards?.includes(id));}
 export const denseTravel=id=>id==='travel-gatling-puff'||id==='travel-frost-gatling'||id==='travel-iron-puff'||id==='travel-sun-gatling';
 export function emperorCost(s){return s.levelId==='travel-2'&&s.flags>=1?200:500;}
 export function emperorDamage(s){return s.levelId==='travel-2'&&s.flags>=2?10:50;}
