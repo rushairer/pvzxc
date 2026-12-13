@@ -72,4 +72,22 @@ const additions={
     ]
   ]
 };
-test('R77 approved artwork retained outside the explicit R79 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of additions[path]||[]){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+const additions80={
+  "src/art-audit.js": [
+    [
+      "'second-cherry','third-cherry','fourth-cherry','fifth-cherry','blastlight-chomper'",
+      "'second-cherry','third-cherry','blastlight-chomper'"
+    ]
+  ],
+  "src/visual-audit.js": [
+    [
+      "const routeChecks=[[80,id=>['fourth-cherry','fifth-cherry'].includes(id)],[79,",
+      "const routeChecks=[[79,"
+    ],
+    [
+      "if(['fourth-cherry','fifth-cherry'].includes(p.id))return Object.freeze({...visual('plant',p.id,p.name,'R80 新刺原创',null,'none',p.desc,defaultMotion),originalVersion:'新刺版原创（无需融合版对照）'});if(p.id==='imitation-solar-emperor')return",
+      "if(p.id==='imitation-solar-emperor')return"
+    ]
+  ]
+};
+test('R77 approved artwork retained outside the explicit R79/R80 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions80[path]||[]),...(additions[path]||[])]){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});

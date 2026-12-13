@@ -639,7 +639,7 @@ function removePlant(s,r,c,p){
 // Special damage must use the same death path as ordinary bites.
 // A direct hit is intercepted by an existing cover; already-created blast
 // damage is separate. No overflow into the body on the same direct hit.
-function plantHit(s,p,r,c,damage){if(p.sleeping)return classicIncoming(s,bodyDamage(p,damage));if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
+function plantHit(s,p,r,c,damage){if(p.sleeping)return classicIncoming(s,bodyDamage(p,damage));if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(p.id==='imitation-solar-emperor'){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,getPlant(p.id).sunOnDamage);}return actual;}if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
 // Waking has priority over any manual skill; the next click activates it.
 export function activatePlant(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
@@ -649,8 +649,8 @@ export function activatePlant(s,r,c){
   if(s.sun<100){message(s,'阳光不足，需要 100');return false;}
   s.sun-=100;p.emperorCharge=n+1;p.emperorTimer=1;p.attackFx=.24;message(s,'阳光爆破弹 · '+p.emperorCharge+'级');return true;
  }
- if(p.id==='third-cherry'){
-  const {x,y}=center(s,r,c),big=getPlant('second-cherry').explosion,small=getPlant('cherry').explosion;
+ if(getPlant(p.id)?.manualCherry){
+  const {x,y}=center(s,r,c),big=getPlant('second-cherry').explosion,small=p.id==='third-cherry'?getPlant('cherry').explosion:big;
   boom(s,x,y,big.damage,big.radius);boom(s,x,y,small.damage,small.radius);leavePumpkinShell(s,r,c,p);return true;
  }
  if(p.id==='blastlight-chomper'&&p.digestTimer>0){
@@ -812,7 +812,7 @@ function updatePlant(s,p,r,c,dt){
  if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant,controlImmune))return;
  if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,(z,d)=>r29Hit(s,z,d)))return;
  if(s.mode==='travel'&&updateR29Plant(s,p,r,c,dt,boardFor(s),getPlant,(s,x,y,a)=>addSun(s,x,y,a),(z,d)=>r29Hit(s,z,d)))return;
- if(p.id==='imitation-solar-emperor'&&p.emperorCharge>0){p.emperorTimer=Math.max(0,p.emperorTimer-dt);if(p.emperorTimer<=1e-8&&s.bullets.length<600){const n=p.emperorCharge,bx=x+24,by=y-38;s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,icon:'sun-blast',artPlantId:p.id,visualKind:'sun-blast',blastLevel:n,damage:0,life:6,speed:325,through:true,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;p.attackFx=.24;}}
+ if(p.id==='imitation-solar-emperor'&&p.emperorCharge>0){p.emperorTimer=Math.max(0,p.emperorTimer-dt);if(p.emperorTimer<=1e-8&&s.bullets.length<600){const n=p.emperorCharge,bx=x+24,by=y-38;s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,icon:'sun-blast',artPlantId:p.id,visualKind:'sun-blast',blastLevel:n,damage:0,life:6,speed:325,through:true,hit:new Set(),torchCells:new Set()});p.hp=Math.min(p.maxHp,p.hp+500*n);p.emperorCharge=0;p.emperorTimer=0;p.attackFx=.24;}}
  const gatling=isClusterGun(spec.id)||denseTravel(spec.id);
  if(s.mode==='travel'&&['travel-solar-emperor','blastlight-nut-shooter'].includes(p.id)&&p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=0){const n=p.emperorCharge,damage=n===1?600:n===2?1200:1644;const bx=x+BOARD.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;}}
  // Emit actual individual rounds from the plant's current cell, not four

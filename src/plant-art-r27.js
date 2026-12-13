@@ -3,7 +3,7 @@ import {isClusterGun,GUN_PORTS} from './r25-gun.js';
 // Original drawings based on observed community card/portrait silhouettes.
 // Experimental catalog entries retain their own status; this is not licensed game artwork.
 export const CHERRY_DIRECT=Object.freeze(RECIPES.filter(p=>p.inputs.includes('cherry')).map(p=>p.id));
-const direct=new Set(CHERRY_DIRECT),extra=new Set(['ultimate-cherry-shooter','cherry-warrior','ultimate-pumpkin','solar-nut','travel-solar-emperor','sun-emperor-nut','solar-cherry-nut','blastlight-chomper','imitation-solar-emperor']);
+const direct=new Set(CHERRY_DIRECT),extra=new Set(['ultimate-cherry-shooter','cherry-warrior','ultimate-pumpkin','solar-nut','travel-solar-emperor','sun-emperor-nut','solar-cherry-nut','blastlight-chomper','imitation-solar-emperor','fourth-cherry','fifth-cherry']);
 export const isR27Art=id=>isClusterGun(id)||direct.has(id)||extra.has(id);
 const T=Math.PI*2,G=['#f1ff9e','#9ee735','#49ab1d','#1d6016'],R=['#ffad79','#d6412e','#98271e','#561b19'],Y=['#fffba3','#f9d83b','#c99a16','#816017'],D=['#b9a8bb','#726475','#423745','#241e29'];
 function gradient(c,x,y,r,p){const a=c.createRadialGradient(x-r*.29,y-r*.42,1,x,y,r);p.forEach((v,i)=>a.addColorStop(i/(p.length-1),v));return a;}
@@ -31,17 +31,19 @@ function muzzle(c,kind,gun){const doom=kind==='doom',ch=kind==='cherry',p=doom?D
 const cache=new Map(),MAX=48;
 function layer(c,key,draw){if(typeof document==='undefined'||typeof c.drawImage!=='function'){draw(c);return;}let im=cache.get(key);if(im)cache.delete(key);else{im=document.createElement('canvas');im.width=540;im.height=570;const d=im.getContext('2d');if(!d){draw(c);return;}d.scale(3,3);d.translate(90,155);draw(d);if(cache.size>=MAX)cache.delete(cache.keys().next().value);}cache.set(key,im);c.drawImage(im,-90,-155,180,190);}
 function cherryBody(c,id,spec,q){if(specialCherry28(c,id,q))return;
- if(id==='second-cherry'||id==='third-cherry'){
+ if(['second-cherry','third-cherry','fourth-cherry','fifth-cherry'].includes(id)){
   for(const [x,y] of [[-24,-34],[23,-39]]){
+   if(id==='fifth-cherry'){for(let i=0;i<14;i++){const a=T*i/14,dx=Math.cos(a),dy=Math.sin(a);c.save();c.translate(x+dx*26,y+dy*28);c.rotate(a);path(c,k=>{k.moveTo(-3,-6);k.lineTo(13+(i%3)*3,0);k.lineTo(-3,6);},gradient(c,4,-3,17,R),'#701c20',2);c.restore();}}
    oval(c,x,y,29,31,gradient(c,x-9,y-12,40,R),'#701c20',3);
    oval(c,x-9,y-15,9,5,'#ffbc9e8a');
    eye(c,x-5,y-2,5,7,true);eye(c,x+9,y-3,5,7,true);
    line(c,k=>{k.moveTo(x-13,y-12);k.lineTo(x+1,y-8);k.moveTo(x+8,y-8);k.lineTo(x+15,y-12);},'#65151d',3);
    line(c,k=>{k.moveTo(x-3,y+13);k.quadraticCurveTo(x+5,y+9,x+10,y+13);},'#741d22',2.6);
+   if(id==='fifth-cherry'){for(const [dx,dy] of [[-17,-16],[14,-18],[-19,10],[18,10],[-9,22],[11,21]]){const a=Math.atan2(dy,dx);c.save();c.translate(x+dx,y+dy);c.rotate(a);path(c,k=>{k.moveTo(-4,-4);k.lineTo(9,0);k.lineTo(-4,5);},gradient(c,1,-2,12,R),'#8f2025',1.4);c.restore();}}
   }
-  line(c,k=>{k.moveTo(-24,-62);k.quadraticCurveTo(-14,-92,0,-83);k.quadraticCurveTo(15,-94,23,-67);},'#b71e29',6);
+  line(c,k=>{k.moveTo(-24,-62);k.quadraticCurveTo(-14,-92,0,-83);k.quadraticCurveTo(15,-94,23,-67);},id==='third-cherry'?'#39752a':'#b71e29',6);
   path(c,k=>{k.moveTo(0,-83);k.quadraticCurveTo(-22,-111,-40,-97);k.quadraticCurveTo(-18,-79,0,-83);},gradient(c,-18,-91,28,R),'#7c1721');
-  if(id==='third-cherry'){
+  if(id==='third-cherry'||id==='fourth-cherry'){
    path(c,k=>{k.moveTo(-32,-73);k.lineTo(-28,-98);k.quadraticCurveTo(2,-121,29,-98);k.lineTo(34,-73);},gradient(c,-5,-96,46,R),'#6f1021',3);
    oval(c,0,-74,44,8,gradient(c,-9,-78,40,R),'#741323',2.5);
    line(c,k=>{k.moveTo(-26,-79);k.lineTo(26,-79);},'#f25d61',2.8);

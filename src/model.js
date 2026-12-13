@@ -39,7 +39,7 @@ export const RECIPES = Object.freeze([
   f('twin-sun','双子向日葵',['sun','sun'],{icon:'twin',hp:300,sun:50,sunInterval:20},'每20秒产生两份25阳光。'),
   f('solar-pea-trio','豌豆向日葵三人团',['twin-sun','pea'],{icon:'pea-sun',hp:300,damage:30,interval:1.5,hitSunEvery:3,sun:50,sunInterval:20,xcOriginal:true,ultimate:false,alternateInputs:[['solar-pea','sun']]},'新刺版原创：后方双子向日葵每20秒生产两份25阳光，前方阳光豌豆每1.5秒发射30伤害阳光子弹，每第三次命中产生5阳光。非究极。'),
   f('solar-bomb','阳光炸弹',['sun','cherry'],{icon:'sun-cherry',hp:300,explosion:{damage:1800,radius:1.48,trigger:'fuse',sunOnHit:25}},'爆炸每命中一名僵尸生成25阳光。'),
-  f('imitation-solar-emperor','仿制阳光帝果',['solar-nut','sun'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,sunOnCrack:25,sunOnDeath:50,cooldown:50,xcOriginal:true,ultimate:false},'新刺版原创非究极：每次点击扣100阳光蓄一级，1秒内连续点击可蓄至5级；发射阳光爆破弹，每次碰到不同僵尸触发超级樱桃子弹同威力爆炸并降一级，归零消失。继承阳光坚果韧性与产光。'),
+  f('imitation-solar-emperor','仿制阳光帝果',['solar-nut','sun'],{icon:'sun-wall',hp:4000,sunOnDamage:5,cooldown:50,xcOriginal:true,ultimate:false},'新刺版原创非究极：每次点击扣100阳光蓄一级，1秒内连续点击可蓄至5级；发射阳光爆破弹，每次碰到不同僵尸触发超级樱桃子弹同威力爆炸并降一级，归零消失。每次本体实际受到伤害产5基础阳光，发射时回复500×等级韧性，上限4000；不再定时或破损额外产25阳光。'),
   f('solar-nut','阳光坚果',['sun','wall'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,sunOnCrack:25,sunOnDeath:50},'4000韧性；每15秒产25阳光，破损与死亡额外掉阳光。'),
   f('solar-mine','阳光土豆雷',['sun','potato'],{icon:'sun-potato',hp:300,sun:25,sunInterval:15,mine:{arm:16,damage:1800,radius:.74},sunOnExplode:75},'产阳光的土豆雷，武装后触发爆炸。'),
   f('solar-chomper','阳光大嘴花',['sun','chomper'],{icon:'sun-chomper',hp:300,chomp:{range:1.22,digest:30},sunOnChomp:50},'吞噬僵尸时额外获得阳光。'),
@@ -47,6 +47,8 @@ export const RECIPES = Object.freeze([
   f('cherry-mine','樱桃土豆雷',['cherry','potato'],{icon:'cherry-potato',hp:300,mine:{arm:16,damage:1800,radius:1.48}},'樱桃强化的地雷，武装后造成范围爆炸。'),
   f('second-cherry','二级樱桃炸弹',['cherry','cherry'],{icon:'cherry',hp:300,cooldown:50,explosion:{damage:1800,radius:3.7,trigger:'fuse',delay:2.1},xcOriginal:true,ultimate:false},'新刺版原创：1800伤害、毁灭菇3.7格半径、不留坑；2.1秒引爆，普通樱桃的三倍等待时间。非究极。'),
   f('third-cherry','三级樱桃炸弹',['second-cherry','cherry'],{icon:'cherry',hp:300,cooldown:50,xcOriginal:true,ultimate:true,manualCherry:true},'新刺版原创究极：不自动爆炸；点击引爆1800伤害3.7格范围及额外1800伤害1.48格范围，不留坑。'),
+  f('fourth-cherry','四级樱桃炸弹',['second-cherry','second-cherry'],{icon:'cherry',hp:300,cooldown:50,xcOriginal:true,ultimate:true,manualCherry:true,alternateInputs:[['cherry','third-cherry']]},'新刺版原创究极：三级红帽造型、红色叶柄；点击触发两个二级樱桃炸弹的同心爆炸，共3600伤害、3.7格半径，不留坑。'),
+  f('fifth-cherry','五级樱桃炸弹',['fourth-cherry','cherry'],{icon:'cherry',hp:300,cooldown:50,xcOriginal:true,ultimate:true,manualCherry:true,alternateInputs:[['second-cherry','third-cherry']]},'新刺版原创究极：二级樱桃炸弹双果造型，全身朝外红刺；点击触发与四级相同的3600伤害、3.7格半径爆炸，不留坑。'),
   f('blastlight-chomper','爆光大嘴花',['solar-cherry-nut','cherry-chomper'],{icon:'cherry-chomper',hp:300,chomp:{range:1.22,digest:30},onChompExplosion:{damage:1800,radius:3.7},xcOriginal:true,ultimate:true},'新刺版原创究极：吞食触发二级樱桃范围爆炸，直接获得50阳光；消化期间点击可消耗50阳光立即吞咽完成。'),
   f('cherry-chomper','樱桃大嘴花',['cherry','chomper'],{icon:'cherry-chomper',hp:300,chomp:{range:1.22,digest:30},onChompExplosion:{damage:300,radius:1}},'吞食时同时造成樱桃范围伤害。'),
   f('giant-nut','巨型坚果',['wall','wall'],{icon:'giant-wall',hp:8000},'更强韧的大型坚果防线。'),
@@ -56,9 +58,9 @@ export const RECIPES = Object.freeze([
   f('super-cherry','超级樱桃射手',['cherry-shooter','cherry'],{alternateInputs:[["pea","second-cherry"]],icon:'super-cherry',hp:300,damage:300,interval:3,splash:{radius:1,damage:300},cherryRecharge:.85},'每3秒发射一颗300伤害的范围爆炸樱桃。'),
   f('xc-ultimate-cherry','究极樱桃射手',['super-cherry','cherry'],{alternateInputs:[["pea","third-cherry"],["cherry-shooter","second-cherry"]],icon:'super-cherry',hp:300,damage:750,interval:3,splash:{radius:1,damage:750},cherryRecharge:.85,xcOriginal:true,ultimate:true},'新刺版原创：超级樱桃射手与樱桃炸弹融合，直击与爆炸伤害均为原种的2.5倍（750），射速、范围与韧性不变；后方叶片为红色。'),
   f('xc-ultimate-cherry-gatling','究极樱桃机枪射手',['xc-ultimate-cherry','ultimate-cherry-shooter'],{icon:'super-cherry',hp:300,damage:750,shots:4,interval:1.5,splash:{radius:1,damage:750},cooldown:16,xcOriginal:true,ultimate:true},'新刺版原创：每1.5秒逐发四颗750伤害爆炸樱桃；爆炸范围与究极樱桃射手一致，机枪帽顶长出红叶。'),
-  f('xc-final-cherry','终极樱桃射手',['xc-ultimate-cherry','cherry'],{alternateInputs:[["cherry-shooter","third-cherry"],["super-cherry","second-cherry"]],icon:'cherry',hp:300,damage:1800,interval:3,cherryRecharge:.85,xcOriginal:true,ultimate:true,cherryBombShot:true},'新刺版原创：每3秒发射完整双果樱桃炸弹，碰撞后直接调用樱桃炸弹的1800伤害、1.48格半径爆炸，不叠加直击伤害；后方红叶化为朝外红刺。'),
+  f('xc-final-cherry','终极樱桃射手',['xc-ultimate-cherry','cherry'],{alternateInputs:[["cherry-shooter","third-cherry"],["super-cherry","second-cherry"],["pea","fourth-cherry"]],icon:'cherry',hp:300,damage:1800,interval:3,cherryRecharge:.85,xcOriginal:true,ultimate:true,cherryBombShot:true},'新刺版原创：每3秒发射完整双果樱桃炸弹，碰撞后直接调用樱桃炸弹的1800伤害、1.48格半径爆炸，不叠加直击伤害；后方红叶化为朝外红刺。'),
   f('xc-final-cherry-gatling','终极樱桃机枪射手',['xc-final-cherry','xc-ultimate-cherry-gatling'],{icon:'cherry',hp:300,damage:1800,shots:4,interval:1.5,cooldown:16,xcOriginal:true,ultimate:true,cherryBombShot:true},'新刺版原创：终极樱桃射手+究极樱桃机枪射手，每1.5秒逐发四枚完整双果樱桃炸弹，每枚沿用原樱桃炸弹爆炸函数（1800伤害、1.48格半径），无额外直击伤害；红色金属机枪帽，无帽顶红叶。'),
-  f('xc-end-cherry','终焉级樱桃炸弹射手',['xc-final-cherry','cherry'],{alternateInputs:[["super-cherry","third-cherry"],["xc-ultimate-cherry","second-cherry"]],icon:'cherry',hp:300,damage:2000,interval:3,cherryRecharge:.85,xcOriginal:true,ultimate:true,cherryBombShot:true},'新刺版原创：每3秒发射完整樱桃炸弹，2000伤害、爆炸半径1.48格，不附加直击；满头朝外红刺。'),
+  f('xc-end-cherry','终焉级樱桃炸弹射手',['xc-final-cherry','cherry'],{alternateInputs:[["super-cherry","third-cherry"],["xc-ultimate-cherry","second-cherry"],["cherry-shooter","fourth-cherry"],["pea","fifth-cherry"]],icon:'cherry',hp:300,damage:2000,interval:3,cherryRecharge:.85,xcOriginal:true,ultimate:true,cherryBombShot:true},'新刺版原创：每3秒发射完整樱桃炸弹，2000伤害、爆炸半径1.48格，不附加直击；满头朝外红刺。'),
   f('xc-end-cherry-gatling','终焉级樱桃炸弹机枪射手',['xc-end-cherry','xc-final-cherry-gatling'],{icon:'cherry',hp:300,damage:2000,shots:4,interval:1.5,cooldown:16,xcOriginal:true,ultimate:true,cherryBombShot:true},'新刺版原创：每1.5秒四连发完整樱桃炸弹，每枚2000伤害、半径1.48格，红色机枪帽加终极樱桃射手同分布的朝外红刺。'),
   f('cherry-repeater','樱桃双发射手',['repeater','cherry'],{icon:'cherry-pea',hp:300,damage:60,interval:1.5,shots:2},'发射2颗樱桃子弹，每颗60伤害。'),
   f('cherry-split','樱桃裂荚射手',['split-pea','cherry'],{icon:'cherry-pea',hp:300,cost:450,cooldown:50,damage:40,interval:1.5,shots:1,backShot:true,reboundShots:2,source:'wiki-data',approximate:true},'前射一发粉樱桃，后射两发碰到左屏边缘反弹；15秒后点击升级为樱桃机枪。'),
@@ -126,7 +128,7 @@ export function giftCandidates(mode,current){
  return [...unique.values()];
 }
 for(const pair of XC_RECIPES)recipes.set(fusionKey(...pair),plantMap.get(XC_NUT));
-for(const id of ['solar-cherry-nut','solar-pea-trio','super-cherry','xc-ultimate-cherry','xc-final-cherry','xc-end-cherry','ultimate-cherry-shooter'])for(const pair of plantMap.get(id).alternateInputs)recipes.set(fusionKey(...pair),plantMap.get(id));
+for(const id of ['solar-cherry-nut','solar-pea-trio','fourth-cherry','fifth-cherry','super-cherry','xc-ultimate-cherry','xc-final-cherry','xc-end-cherry','ultimate-cherry-shooter'])for(const pair of plantMap.get(id).alternateInputs)recipes.set(fusionKey(...pair),plantMap.get(id));
 // Seed.1032: a second verified formula, not a duplicate species.
 recipes.set(fusionKey('split-pea','pea'),plantMap.get('gatling-pea'));
 recipes.set(fusionKey('cherry-repeater','pea'),plantMap.get('cherry-split'));
