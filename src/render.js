@@ -1,3 +1,4 @@
+import {drawR93HostileRound} from './r93-hostile-art.js';
 import {drawR83Feedback} from './r83-feedback.js';
 import {isR84Art,drawR84Plant,drawR84Round,drawR84Aura} from './r84-art.js';
 import {isR86FusionArt,drawR86FusionPlant} from './r86-art.js';
@@ -745,6 +746,7 @@ export function drawScene(c,s,options){
     line(c,[[-4,-12],[2,-6],[-2,1],[4,11]],'#926236',2);c.restore();continue;
    }
    if(p.visualKind==='doom'||p.visualKind==='doom-large'){drawDoomShell(c,{...p,...r19ShotPosition(p)});continue;}
+   if(drawR93HostileRound(c,p))continue;
    if(p.hostile){
     c.save();c.translate(p.x,p.y);
     if(p.cherry){oval(c,0,0,13,12,'#692c31');oval(c,0,-1,11,10,'#d44342');oval(c,-4,-4,4,3,'#ffb59a');line(c,[[0,-10],[4,-17],[9,-18]],'#52733c',3);}

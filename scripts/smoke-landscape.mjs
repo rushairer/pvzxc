@@ -121,4 +121,15 @@ try{
  const linked=await evaluate(`(()=>{const c=document.getElementById('triplePreview').getContext('2d'),w=420,h=460,d=c.getImageData(0,0,w,h).data,seen=new Uint8Array(w*h),q=[300*w+210];const green=i=>d[4*i+3]>128&&d[4*i+1]>d[4*i]+10&&d[4*i+1]>d[4*i+2]+10;let left=false,right=false;seen[q[0]]=1;for(let k=0;k<q.length;k++){const i=q[k],x=i%w,y=Math.floor(i/w);if(!green(i))continue;if(y>=238&&y<=269){if(x>=139&&x<=166)left=true;if(x>=254&&x<=281)right=true;}for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,i-w,i+w])if(j>=0&&j<w*h&&!seen[j]&&green(j)){seen[j]=1;q.push(j);}}return {left,right};})()`);
  assert.deepEqual(linked,{left:true,right:true},'R91 both side branches are physically connected to the single lower stalk');
  console.log('R91 real Chromium: one lower stalk with two connected upper branches, actual production canvas');
+
+ // R93: exercise the new painter through the real production drawScene, not a substitute.
+ const shots=await evaluate(`(async()=>{
+  const {drawScene}=await import('./src/render.js'),{newGame,boardFor,ENDLESS,ZOMBIE_IDS}=await import('./src/engine.js'),{SEEDS,RECIPES,getPlant,recipeFor}=await import('./src/model.js');
+  const s=newGame();s.bullets=[{x:500,y:330,hostile:true,cherry:true,visualKind:'cherry',icon:'cherry-pea'},{x:650,y:330,hostile:true,visualKind:'iron-pea',icon:'pea'},{x:800,y:330,hostile:true,icon:'pea'}];
+  const before=JSON.stringify(s.bullets),canvas=document.createElement('canvas');canvas.width=1440;canvas.height=820;const c=canvas.getContext('2d'),fills=new Set(),original=c.fill.bind(c);c.fill=(...a)=>{if(typeof c.fillStyle==='string')fills.add(c.fillStyle);return original(...a);};
+  drawScene(c,s,{SEEDS,RECIPES,BOARD:boardFor(s),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});
+  return {cherry:fills.has('#ee7966'),iron:fills.has('#b4c9ce'),pea:fills.has('#b3da72'),unchanged:before===JSON.stringify(s.bullets)};
+ })()`);
+ assert.deepEqual(shots,{cherry:true,iron:true,pea:true,unchanged:true});
+ console.log('R93 real Chromium: all three legacy hostile shots rendered through production drawScene');
 }finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
