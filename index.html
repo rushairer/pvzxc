@@ -12,18 +12,21 @@
  <div class="app-shell" id="appShell">
   <header class="site-head">
    <a class="wordmark" href="./"><span class="mark-icon">✿</span><span>植物大战僵尸 新刺版 <em>PVZXC</em></span></a>
-   <div class="header-right"><span class="version">WEB · 0.3 正式版 · R81</span><button class="landscape-toggle" id="landscapeToggle" type="button" aria-pressed="false" aria-label="切换横屏布局">横屏</button><button class="aux-entry" id="specialSlotButton" type="button" aria-expanded="false" aria-controls="specialSlotPanel" aria-pressed="false">特殊卡槽</button><button class="plain-button" id="headerHelp" type="button">图鉴与说明 <span aria-hidden="true">?</span></button></div>
+   <div class="header-right"><span class="version">WEB · 0.3 正式版 · R82</span><button class="landscape-toggle" id="landscapeToggle" type="button" aria-pressed="false" aria-label="切换横屏布局">横屏</button><button class="aux-entry" id="specialSlotButton" type="button" aria-expanded="false" aria-controls="specialSlotPanel" aria-pressed="false">特殊卡槽</button><button class="plain-button" id="headerHelp" type="button">图鉴与说明 <span aria-hidden="true">?</span></button></div>
    <section class="aux-panel" id="specialSlotPanel" hidden aria-label="特殊卡槽选择">
     <div class="aux-panel-head"><strong>特殊卡槽 · 仅1张</strong><button type="button" id="specialSlotClose" aria-label="关闭特殊卡槽">×</button></div>
-    <div id="specialSlotInfo">选择植物后，点战场空格种植（原价×2）。</div>
+    <div id="specialSlotInfo">选择植物后，点击战场使用（原价×2）。</div>
     <div class="aux-options">
      <button id="auxFlowerpot" type="button">花盆</button>
      <button id="auxLily" type="button">荷叶</button>
      <button id="auxUmbrella" type="button">叶子保护伞</button>
      <button id="auxBlover" type="button">三叶草</button>
      <button id="auxPlantern" type="button">路灯花</button>
+     <button id="auxGravebuster" type="button">墓碑吞噬者</button>
+     <button id="auxFusionPotato" type="button">融合洋芋</button>
     </div>
-    <small>仍可直接拖动阳光下方的同一卡槽。切换不清空冷却。</small>
+    <div id="fusionCardSection" hidden><strong>已获得的融合卡（免费种植，不占普通卡槽）</strong><div id="fusionCardList" class="aux-options"></div></div>
+    <small>融合洋芋放在三株材料的中间；仍可直接拖动阳光下方的同一卡槽。切换不清空冷却。</small>
    </section>
   </header>
   <main>
@@ -45,7 +48,7 @@
      <div class="menu-card">
       <div class="menu-kicker">XINCI EDITION · FUSION DEFENSE</div>
       <div class="menu-flower" aria-hidden="true">✿</div>
-      <h1 id="overlayTitle">植物大战僵尸 新刺版</h1><div class="aux-release">0.3 · R81　仿制阳光帝果 · 恢复定时产光</div>
+      <h1 id="overlayTitle">植物大战僵尸 新刺版</h1><div class="aux-release">0.3 · R82　融合洋芋 · 巨型植物与墓碑吞噬者</div>
       <p id="overlayDescription">选择冒险或旅行板块。旧无尽已归档，不再开放游玩。</p>
       <div class="mode-picker" role="group" aria-label="选择游戏模式"><button class="action-button campaign-choice" id="campaignAdventure" type="button" aria-pressed="true" aria-controls="adventurePanel">普通冒险 <small>45关</small></button><button class="action-button campaign-choice" id="campaignTravel" type="button" aria-pressed="false" aria-controls="travelPanel">旅行模式 <small>19个试炼预览</small></button></div>
       <div class="menu-actions" id="campaignScroll">
@@ -128,7 +131,7 @@
        <input id="recipeSearch" type="search" placeholder="搜索植物名称、融合名字或特性" autocomplete="off">
        <span id="recipeCount" aria-live="polite">423 条</span>
       </div>
-      <div class="guide-section-title">旅行冒险专项配方（通关解锁）</div><div class="recipe-grid" id="travelRecipeGrid"></div><div class="guide-section-title">历史配方图鉴</div><div class="recipe-grid" id="recipeGrid"></div>
+      <div class="guide-section-title">融合洋芋 · 左中右三株配方</div><div class="recipe-grid" id="giantRecipeGrid"></div><div class="guide-section-title">旅行冒险专项配方（通关解锁）</div><div class="recipe-grid" id="travelRecipeGrid"></div><div class="guide-section-title">历史配方图鉴</div><div class="recipe-grid" id="recipeGrid"></div>
       <div class="guide-foot">全部原版基础植物和僵尸类型均已列入可玩名录，但部分原作特殊机制、画面、碰撞与数值仍是近似，不宣称原版1:1完成。</div>
      </div>
     </div>
@@ -174,7 +177,7 @@
    </div>
    <div class="under-note"><span id="saveIndicator" aria-live="polite">所有游戏数据保存在浏览器本地</span><span>49种透明植物贴图 · 原创美术 · 非官方版本</span></div>
   </main>
-  <footer class="site-footer"><span>植物大战僵尸 新刺版 · 0.3 正式版 · R81</span><a href="./art.html">全植物美术检视</a> · <a href="./audit.html">全量验收清单</a><a href="./zombies.html">僵尸美术检视</a><a href="https://github.com/rushairer/pvzxc" target="_blank" rel="noopener noreferrer">GitHub 源码 ↗</a></footer>
+  <footer class="site-footer"><span>植物大战僵尸 新刺版 · 0.3 正式版 · R82</span><a href="./art.html">全植物美术检视</a> · <a href="./audit.html">全量验收清单</a><a href="./zombies.html">僵尸美术检视</a><a href="https://github.com/rushairer/pvzxc" target="_blank" rel="noopener noreferrer">GitHub 源码 ↗</a></footer>
  </div>
  <script type="module" src="./src/main.js?v=menu-r73"></script>
 </body>

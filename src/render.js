@@ -683,30 +683,34 @@ export function drawScene(c,s,options){
   for(let row=0;row<B.rows;row++){
   for(let col=0;col<B.cols;col++){
    const p=s.grid[row][col];if(!p)continue;
-   const x=B.x+(col+.5)*B.cw,y=B.y+(row+.78)*B.ch;
+   const giant=options.getPlant(p.id)?.giant===true;if(giant&&p.giantCol!==col)continue;
+   const x=B.x+(col+(giant?1:.5))*B.cw,y=B.y+(row+.78)*B.ch;
    const plantScale=B.rows===6?.80:.90;
    // One inexpensive contact shadow; avoid allocating a radial gradient per plant per frame.
-   oval(c,x,y+9,32,9,'#233b2850');
+   oval(c,x,y+9,giant?76:32,9,'#233b2850');
    const spec=options.getPlant(p.id);
    const support=!spec?.platform&&options.getPlant(p.platform==='roof'?((p.platformPlantId==='v6-wall-flowerpot'||specialPot(p.platformPlantId))?p.platformPlantId:'flowerpot'):p.platform==='water'?'lilypad':null);
+   if(giant){for(let i=0;i<2;i++){const base=p.giantBases?.[i];if(base)paintPlant(c,base,x+(i-.5)*B.cw,y+12,.91,s.t);}}
    if(support){
     // Draw the existing original-art platform below its passenger.
     paintPlant(c,{...support,parts:[support.id],age:p.age},x,y+12,.91,s.t);
    }
    c.save();if(s.dragPreview?.pickup?.kind==='plant'&&s.dragPreview.pickup.entity===p)c.globalAlpha*=.42;
-   paintPlant(c,{...p,spec,...(p.id==='shadow-pea'?{r53Powered:shadowPowered(s,row,col)}:{})},x,y-(support?8:0),plantScale,s.t);c.restore();
+   paintPlant(c,{...p,spec,...(p.id==='shadow-pea'?{r53Powered:shadowPowered(s,row,col)}:{})},x,y-(support||giant&&p.giantBases?.some(Boolean)?8:0),plantScale,s.t);c.restore();
    if(p.cover>0){
     c.save();c.globalAlpha=.56;
-    if(magneticShell(p.shellPlantId)){c.globalAlpha=1;drawR36Shell(c,p.shellPlantId,x,y,p.cover,p.shellPlantId==='travel-omni-pumpkin'?8000:4000,s.t,p.attackFx);}else if(p.shellPlantId==='garlic-pumpkin'){c.globalAlpha=1;drawR43GarlicShell(c,x,y,p.cover,4000,plantScale);}else drawPumpkinCover(c,x,y,p.cover);c.restore();
+    if(giant&&p.giantArmor){c.globalAlpha=.94;paintPlant(c,{id:'armed-pumpkin',icon:'pumpkin',hp:p.cover,maxHp:12000,age:p.age},x,y,plantScale,s.t);}else if(magneticShell(p.shellPlantId)){c.globalAlpha=1;drawR36Shell(c,p.shellPlantId,x,y,p.cover,p.shellPlantId==='travel-omni-pumpkin'?8000:4000,s.t,p.attackFx);}else if(p.shellPlantId==='garlic-pumpkin'){c.globalAlpha=1;drawR43GarlicShell(c,x,y,p.cover,4000,plantScale);}else drawPumpkinCover(c,x,y,p.cover);c.restore();
     if(p.shellPlantId!=='garlic-pumpkin')text(c,'🛡',x+35,y-30,18,'#fff3ca','900','center');
    }
+   if(giant&&p.id==='giant-melon-cannon')text(c,p.giantReload>0?Math.ceil(p.giantReload)+'s':'可发射',x,y-107,12,'#fff4ba','900','center');
    if(p.hp<p.maxHp){
-    box(c,x-31,y+10,62,6,3,'#30352a');
-    box(c,x-30,y+11,60*Math.max(0,p.hp/p.maxHp),4,2,'#b5db76');
+    const half=giant?70:31;box(c,x-half,y+10,half*2,6,3,'#30352a');
+    box(c,x-half+1,y+11,(half*2-2)*Math.max(0,p.hp/p.maxHp),4,2,'#b5db76');
    }
   }
    for(const {z,dead} of zombieLayers[row]){c.save();if(!dead&&z.r31Soul)c.globalAlpha*=.48;if(!dead&&s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t,HUD_BOTTOM,B.ch);c.restore();}
   }
+  if(s.giantAim){const q=s.giantAim;box(c,B.x+q.col*B.cw+3,B.y+q.row*B.ch+3,B.cw*2-6,B.ch-6,7,'#ffef7330','#ffe586',3);text(c,'点击目标格发射',B.x+B.w/2,B.y-11,17,'#fff1a5','900','center');}
   // Attack FX is emitted only by actual battle events (not the last target list).
   drawR35Effects(c,s,prefersReducedMotion);
   if(s.dragPreview){

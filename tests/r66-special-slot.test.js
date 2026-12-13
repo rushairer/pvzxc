@@ -11,7 +11,7 @@ import {drawR52Plant} from '../src/r52-art.js';
 
 test('R66 all campaign modes and old endless have one auxiliary slot outside the ordinary deck',()=>{
  const modes=[newGame(),...ADVENTURE_LEVELS.map(l=>newAdventure(l.id)),...TRAVEL_LEVELS.map(l=>newTravel(l.id)),...CLASSIC_BRANCHES.map(b=>newTravel(classicRoundList(b.id)[0].id))];
- assert.deepEqual(SPECIAL_SEEDS,['flowerpot','lilypad','umbrella','blover','plantern']);
+ assert.deepEqual(SPECIAL_SEEDS,['flowerpot','lilypad','umbrella','blover','plantern','gravebuster','fusion-potato']);
  for(const id of SPECIAL_SEEDS)assert.ok(getPlant(id),id);
  for(const s of modes){const ordinary=s.decks.map(p=>p.id);assert.equal(s.specialSeed,'flowerpot');assert.equal(s.specialCooldown,0);for(const id of [...SPECIAL_SEEDS.slice(1),SPECIAL_SEEDS[0]])assert.equal(cycleSpecialSeed(s),id);assert.deepEqual(s.decks.map(p=>p.id),ordinary);}
  assert.ok(specialSeedAtPoint(SPECIAL_SLOT.x+20,SPECIAL_SLOT.y+20));assert.ok(!specialSeedAtPoint(219,83));assert.equal(specialSeedId('pea'),'flowerpot');

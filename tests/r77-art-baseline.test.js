@@ -90,4 +90,64 @@ const additions80={
     ]
   ]
 };
-test('R77 approved artwork retained outside the explicit R79/R80 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions80[path]||[]),...(additions[path]||[])]){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+const additions82={
+  "src/render.js": [
+    [
+      "   const p=s.grid[row][col];if(!p)continue;\n   const giant=options.getPlant(p.id)?.giant===true;if(giant&&p.giantCol!==col)continue;\n   const x=B.x+(col+(giant?1:.5))*B.cw,y=B.y+(row+.78)*B.ch;",
+      "   const p=s.grid[row][col];if(!p)continue;\n   const x=B.x+(col+.5)*B.cw,y=B.y+(row+.78)*B.ch;"
+    ],
+    [
+      "   oval(c,x,y+9,giant?76:32,9,'#233b2850');",
+      "   oval(c,x,y+9,32,9,'#233b2850');"
+    ],
+    [
+      "   if(giant){for(let i=0;i<2;i++){const base=p.giantBases?.[i];if(base)paintPlant(c,base,x+(i-.5)*B.cw,y+12,.91,s.t);}}\n   if(support){\n    // Draw the existing original-art platform below its passenger.",
+      "   if(support){\n    // Draw the existing original-art platform below its passenger."
+    ],
+    [
+      "},x,y-(support||giant&&p.giantBases?.some(Boolean)?8:0),plantScale,s.t);c.restore();",
+      "},x,y-(support?8:0),plantScale,s.t);c.restore();"
+    ],
+    [
+      "    if(giant&&p.giantArmor){c.globalAlpha=.94;paintPlant(c,{id:'armed-pumpkin',icon:'pumpkin',hp:p.cover,maxHp:12000,age:p.age},x,y,plantScale,s.t);}else if(magneticShell(p.shellPlantId)){c.globalAlpha=1;",
+      "    if(magneticShell(p.shellPlantId)){c.globalAlpha=1;"
+    ],
+    [
+      "    const half=giant?70:31;box(c,x-half,y+10,half*2,6,3,'#30352a');\n    box(c,x-half+1,y+11,(half*2-2)*Math.max(0,p.hp/p.maxHp),4,2,'#b5db76');",
+      "    box(c,x-31,y+10,62,6,3,'#30352a');\n    box(c,x-30,y+11,60*Math.max(0,p.hp/p.maxHp),4,2,'#b5db76');"
+    ],
+    [
+      "   if(giant&&p.id==='giant-melon-cannon')text(c,p.giantReload>0?Math.ceil(p.giantReload)+'s':'可发射',x,y-107,12,'#fff4ba','900','center');\n   if(p.hp<p.maxHp){\n    const half=giant?70:31;",
+      "   if(p.hp<p.maxHp){\n    const half=giant?70:31;"
+    ],
+    [
+      "  if(s.giantAim){const q=s.giantAim;box(c,B.x+q.col*B.cw+3,B.y+q.row*B.ch+3,B.cw*2-6,B.ch-6,7,'#ffef7330','#ffe586',3);text(c,'点击目标格发射',B.x+B.w/2,B.y-11,17,'#fff1a5','900','center');}\n  // Attack FX is emitted only by actual battle events (not the last target list).",
+      "  // Attack FX is emitted only by actual battle events (not the last target list)."
+    ]
+  ],
+  "src/art-audit.js": [
+    [
+      "import {R82_PLANTS} from './r82-giants.js';\nimport {PVZ2_SEEDS,PVZ2_IDS}",
+      "import {PVZ2_SEEDS,PVZ2_IDS}"
+    ],
+    [
+      "const dedicated=new Set([...R82_PLANTS.map(p=>p.id),XC_NUT,",
+      "const dedicated=new Set([XC_NUT,"
+    ],
+    [
+      "...PVZ2_SEEDS,...RECIPES,...R82_PLANTS]);",
+      "...PVZ2_SEEDS,...RECIPES]);"
+    ]
+  ],
+  "src/visual-audit.js": [
+    [
+      "import {R82_PLANTS} from './r82-giants.js';\nconst routeChecks=[[82,id=>R82_PLANTS.some(p=>p.id===id)],[80,",
+      "const routeChecks=[[80,"
+    ],
+    [
+      "if(R82_PLANTS.some(q=>q.id===p.id))return visual('plant',p.id,p.name,'R82 巨型植物','https://wiki.biligame.com/pvzrh/融合洋芋/融合配方','link-only',p.desc,defaultMotion);if(['fourth-cherry','fifth-cherry'].includes(p.id))return",
+      "if(['fourth-cherry','fifth-cherry'].includes(p.id))return"
+    ]
+  ]
+};
+test('R77 approved artwork retained outside the explicit R79/R80/R82 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions82[path]||[])].reverse().concat(additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});

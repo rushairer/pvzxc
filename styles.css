@@ -287,3 +287,6 @@ html.pvz-landscape,html.pvz-landscape body{margin:0;overflow:hidden;overscroll-b
 
 /* R69: visible native file picker and explicit restore preview; no browser confirm dialog. */
 .zip-file-label{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}.zip-file-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.zip-preview[hidden],#undoZipReady[hidden]{display:none!important}.zip-preview{border:1px solid #9dbb79;background:#213d2c;border-radius:7px;padding:8px;margin:7px 0}.zip-battle-preview{padding:5px 0;border-bottom:1px solid #59704c;font-size:12px;overflow-wrap:anywhere}.zip-restore{background:#e4cc79;color:#243c25;border-color:#fff0a2}.zip-continue{display:flex;flex-direction:column;gap:5px}#undoZipReady a{color:#ffe399;text-decoration:underline}#zipStatus{overflow-wrap:anywhere}
+
+/* R82 keeps the expanded auxiliary picker within a landscape viewport. */
+.aux-panel{max-height:min(310px,calc(100dvh - 56px));overflow:auto;overscroll-behavior:contain;touch-action:pan-y}.aux-panel .aux-options{grid-template-columns:repeat(3,minmax(0,1fr))}#fusionCardSection[hidden]{display:none}#fusionCardSection{border-top:1px solid #91ab78;padding-top:6px;color:#ffe6a0}#fusionCardList{grid-template-columns:repeat(2,minmax(0,1fr))}

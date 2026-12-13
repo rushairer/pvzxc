@@ -1,3 +1,4 @@
+import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
 import {XC_NUT,travelDisplay,travelTitle} from './r52-data.js';
 import {SURVIVAL_ID,CLASSIC_BRANCHES,classicConfig,classicSavePrefix,survivalLevel,survivalShop,refreshSurvival,selectSurvivalTrait,survivalPrice,classicCanContinue,skipSurvivalTrait,ENEMY_CHOICES,selectEnemyTrait} from './classic-travel.js';
 import {nextSurvivalRound,survivalSceneRefund} from './engine.js';
@@ -6,7 +7,7 @@ import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,can
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
-import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit} from './engine.js';
+import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit,fireGiantCannon} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection,specialSeedId,specialSeedAtPoint,cycleSpecialSeed} from './deck.js';
 import {drawScene} from './render.js?v=r57';
 import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r63';
@@ -31,13 +32,14 @@ const overlay=$('mainOverlay'),guide=$('guideOverlay'),saveOverlay=$('saveOverla
 const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeAction');
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
 let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
-let layerMode='auto',travelSelection=null,specialArmed=false;
-const AUX_BUTTONS=[['flowerpot','auxFlowerpot','花盆'],['lilypad','auxLily','荷叶'],['umbrella','auxUmbrella','叶子保护伞'],['blover','auxBlover','三叶草'],['plantern','auxPlantern','路灯花']];
+let layerMode='auto',travelSelection=null,specialArmed=false,fusionArmed=null,fusionListSignature='';
+const AUX_BUTTONS=[['flowerpot','auxFlowerpot','花盆'],['lilypad','auxLily','荷叶'],['umbrella','auxUmbrella','叶子保护伞'],['blover','auxBlover','三叶草'],['plantern','auxPlantern','路灯花'],['gravebuster','auxGravebuster','墓碑吞噬者'],['fusion-potato','auxFusionPotato','融合洋芋']];
 const specialButton=$('specialSlotButton'),specialPanel=$('specialSlotPanel');
-function syncSpecialAim(){specialButton.setAttribute('aria-pressed',String(specialArmed));specialButton.textContent=specialArmed?'特殊卡槽 · 选地':'特殊卡槽';}
+function syncSpecialAim(){const active=!!(specialArmed||fusionArmed),n=fusionCardCount(game),label=fusionArmed?'融合卡 · 选地':specialArmed?'特殊卡槽 · 选地':n?'特殊卡槽 · 融合卡×'+n:'特殊卡槽';specialButton.setAttribute('aria-pressed',String(active));if(specialButton.textContent!==label)specialButton.textContent=label;}
 function closeSpecialPanel(){specialPanel.hidden=true;specialButton.setAttribute('aria-expanded','false');}
-function clearSpecialAim(){specialArmed=false;syncSpecialAim();if(game&&!drag){game.specialSelected=false;game.selected=null;}closeSpecialPanel();}
-function updateSpecialPanel(){const ready=playable(),current=specialSeedId(game?.specialSeed),cd=game?.specialCooldown||0;const info=ready?(cd>0?'共用冷却 '+Math.ceil(cd)+' 秒 · 切换不刷新':'选卡后点地块种植 · 双倍阳光'):'进入或继续一局游戏，即可使用这一个额外卡槽。';if($('specialSlotInfo').textContent!==info)$('specialSlotInfo').textContent=info;for(const [id,nodeId,name] of AUX_BUTTONS){const b=$(nodeId),price=costFor(id)*2*(game&&temporaryReplant(game,id,true)?2:1),label=name+' ☀'+price;if(b.textContent!==label)b.textContent=label;b.disabled=!ready;b.setAttribute('aria-pressed',String(id===current));}}
+function clearSpecialAim(){specialArmed=false;fusionArmed=null;syncSpecialAim();if(game){game.giantAim=null;if(!drag){game.specialSelected=false;game.selected=null;}}closeSpecialPanel();}
+function updateSpecialPanel(){const ready=playable(),current=specialSeedId(game?.specialSeed),cd=game?.specialCooldown||0;const info=ready?(cd>0?'共用冷却 '+Math.ceil(cd)+' 秒 · 切换不刷新':'选卡后点地块种植 · 双倍阳光'):'进入或继续一局游戏，即可使用这一个额外卡槽。';if($('specialSlotInfo').textContent!==info)$('specialSlotInfo').textContent=info;for(const [id,nodeId,name] of AUX_BUTTONS){const b=$(nodeId),price=costFor(id)*2*(game&&temporaryReplant(game,id,true)?2:1),label=name+' ☀'+price;if(b.textContent!==label)b.textContent=label;b.disabled=!ready;b.setAttribute('aria-pressed',String(id===current));}updateFusionCards(ready);}
+function updateFusionCards(ready){const list=$('fusionCardList'),entries=Object.entries(game?.fusionCards||{}).filter(([,n])=>n>0),signature=JSON.stringify([ready,entries]);$('fusionCardSection').hidden=!entries.length;if(signature===fusionListSignature)return;fusionListSignature=signature;list.replaceChildren();for(const [id,n] of entries){const p=getPlant(id);if(!p)continue;const b=document.createElement('button');b.type='button';b.textContent=p.name+' ×'+n+' · 免费';b.disabled=!ready;b.dataset.fusionProduct=id;b.addEventListener('click',()=>{if(!playable()||!(game.fusionCards?.[id]>0))return;cancelDrag();fusionArmed=id;game.selected=id;game.shovel=false;game.tool='seed';game.glovePickup=null;syncSpecialAim();notify('已选 '+p.name+'，点击左侧种植格（武装南瓜点击巨型植物）');});list.append(b);}}
 specialButton.addEventListener('click',()=>{if(!specialPanel.hidden){closeSpecialPanel();return;}cancelDrag();specialPanel.hidden=false;specialButton.setAttribute('aria-expanded','true');updateSpecialPanel();});
 $('specialSlotClose').addEventListener('click',closeSpecialPanel);
 for(const [id,nodeId] of AUX_BUTTONS)$(nodeId).addEventListener('click',()=>{if(!playable())return;cancelDrag();game.specialSeed=id;game.selected=id;game.specialSelected=true;game.shovel=false;game.tool='seed';game.glovePickup=null;specialArmed=true;syncSpecialAim();notify('已选 '+getPlant(id).name+'，点击地块种植');});
@@ -485,12 +487,13 @@ for(const recipe of RECIPES){
  card.append(label,detail);recipeGrid.append(card);
 }
 for(const recipe of TRAVEL_VARIANTS){const card=document.createElement('article'),label=document.createElement('strong'),detail=document.createElement('small');card.className='recipe';label.textContent=recipe.inputs?recipe.inputs.map(id=>getPlant(id)?.name||id).join(' + ')+' → '+recipe.name:recipe.name+'（关卡专用卡）';detail.textContent=(recipe.ultimate?'【究极】 ':'')+(recipe.xcOriginal?'【新刺版原创】 ':recipe.subtype?'【旅行可直选；未携带时需词条：'+recipe.requiresTrait+'】 ':recipe.requiresTrait?'【需要词条：'+recipe.requiresTrait+'】 ':'')+recipe.desc+(recipe.alternateInputs?' 其他配方：'+recipe.alternateInputs.map(pair=>pair.map(id=>getPlant(id)?.name||id).join(' + ')).join('；'):'');card.dataset.search=(label.textContent+' '+detail.textContent).toLocaleLowerCase('zh-CN');card.append(label,detail);$('travelRecipeGrid').append(card);}
-$('recipeCount').textContent=RECIPES.length+' 条（另有 '+TRAVEL_VARIANTS.length+' 条旅行专项）';
+for(const recipe of GIANT_RECIPES){const card=document.createElement('article'),label=document.createElement('strong'),detail=document.createElement('small');card.className='recipe';label.textContent=(recipe.materialNames||recipe.materials.map(id=>getPlant(id)?.name||id)).join(' ∞ ')+' → '+recipe.name;detail.textContent=recipe.implemented?'融合洋芋 · 有序左中右 · 成功获得一次性融合卡。'+getPlant(recipe.id).desc:'【尚未开放】'+recipe.desc;card.dataset.search=(label.textContent+' '+detail.textContent).toLocaleLowerCase('zh-CN');card.append(label,detail);$('giantRecipeGrid').append(card);}
+$('recipeCount').textContent=RECIPES.length+' 条（另有 '+TRAVEL_VARIANTS.length+' 条旅行专项、'+GIANT_RECIPES.length+' 条三株配方）';
 $('recipeSearch').addEventListener('input',()=>{
  const term=$('recipeSearch').value.trim().toLocaleLowerCase('zh-CN');
  let count=0;
  for(const card of recipeGrid.children){card.hidden=!card.dataset.search.includes(term);if(!card.hidden)count++;}
- for(const card of $('travelRecipeGrid').children)card.hidden=!card.dataset.search.includes(term);
+ for(const card of [...$('travelRecipeGrid').children,...$('giantRecipeGrid').children])card.hidden=!card.dataset.search.includes(term);
  $('recipeCount').textContent=count+' / '+RECIPES.length+' 条';
 });
 function point(ev){
@@ -531,6 +534,7 @@ function canvasAction(x,y,options={}){
  if(!game||scene!=='playing'||guide.classList.contains('is-visible')||saveOverlay.classList.contains('is-visible')||deckOverlay.classList.contains('is-visible'))return;
  if(y>=10&&y<=155&&x>=1096&&x<=1238){clearSpecialAim();game.paused=!game.paused;tone(390);return;}
  if(!playable())return;
+ if(game.giantAim){const cell=boardCell(x,y);if(cell){if(fireGiantCannon(game,cell.row,cell.col))tone(620);return;}}
  if(collectAt(game,x,y)){tone(740);return;}
  if(y>=10&&y<=155){
   if(x>=847)clearSpecialAim();
@@ -544,10 +548,11 @@ function canvasAction(x,y,options={}){
  }
  const cell=game.tool==='fertilizer'?(visualPlantCell(game,boardFor(game),x,y)||boardCell(x,y)):boardCell(x,y);if(!cell)return;
  const {row,col}=cell;
+ if(fusionArmed){if(plantHere(game,row,col,fusionArmed,{fusionCard:true})){tone(540);clearSpecialAim();}else notify('请选择两个可用相邻格，武装南瓜需套在巨型植物上');return;}
  if(specialArmed){const id=specialSeedId(game.specialSeed);const target=seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,id,{...options,special:true}))||cell;if(plantHere(game,target.row,target.col,id,{...options,special:true})){tone(540);clearSpecialAim();}return;}
  if(game.tool==='fertilizer'){if(applyFertilizer(game,row,col))tone(790);return;}
  if(game.tool==='glove')return;
- if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>p.sleeping||specialPotId(p)==='travel-silver-pot'||['imitation-solar-emperor','third-cherry','fourth-cherry','fifth-cherry','blastlight-chomper','cherry-split','travel-grim-chomper','travel-solar-emperor','blastlight-nut-shooter','travel-fire-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activatePlant(game,target.row,target.col)||activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
+ if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>p.sleeping||specialPotId(p)==='travel-silver-pot'||['giant-melon-cannon','imitation-solar-emperor','third-cherry','fourth-cherry','fifth-cherry','blastlight-chomper','cherry-split','travel-grim-chomper','travel-solar-emperor','blastlight-nut-shooter','travel-fire-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activatePlant(game,target.row,target.col)||activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
 }
 // Mouse and pen use Pointer Events; fingers use native non-passive Touch
 // Events. WebKit can begin browser scrolling before pointermove fires,
@@ -670,6 +675,7 @@ function frame(now){
   }
   if(game.phase==='lost'||game.phase==='won')endScreen();
  }
+ if(game&&scene==='playing')syncSpecialAim();
  if(!specialPanel.hidden)updateSpecialPanel();
  refreshDrag();
  // Menus/results do not need 60 redraws per second; preserve full-rate active battle and drag preview.

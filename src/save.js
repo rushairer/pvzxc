@@ -1,3 +1,4 @@
+import {GIANT_PRODUCTS,isGiantBody} from './r82-giants.js';
 import {XC_NUT,adventureOriginalDeck,travelTarget} from './r52-data.js';
 import {isSurvival,survivalLevel,restoreSurvival,classicSavePrefix,CLASSIC_BRANCHES} from './classic-travel.js';
 import {LEADER_ZOMBIES} from './leader-r33.js';
@@ -52,8 +53,9 @@ function worldPlant(p){
  if(base.id==='travel-ice-pharos'){base.r52Energy=number(p.r52Energy,0,0,40);base.r52Focus=p.r52Focus===true; base.r52Aim=number(p.r52Aim,0,0,6);}
  // Advanced fusion shields can exceed the classic pumpkin's 4000 HP.
  // Retain the legitimate maximum while rejecting implausible/corrupt values.
- base.cover=number(p.cover,0,0,Math.max(4000,getPlant(p.id)?.coverOnPlant||0,shellType(p.shellPlantId)?getPlant(p.shellPlantId)?.hp||0:0));
+ base.cover=number(p.cover,0,0,Math.max(isGiantBody(p.id)&&p.giantArmor?12000:4000,getPlant(p.id)?.coverOnPlant||0,shellType(p.shellPlantId)?getPlant(p.shellPlantId)?.hp||0:0));
  if(base.pumpkinShell&&base.cover>0&&shellType(p.shellPlantId))base.shellPlantId=p.shellPlantId;
+ if(isGiantBody(base.id)){base.giantCol=integer(p.giantCol,0,0,20);base.giantArmor=p.giantArmor===true&&base.cover>0;base.pumpkinShell=base.giantArmor;base.cover=base.giantArmor?base.cover:0;base.giantReload=number(p.giantReload,0,0,36);base.giantVolley=integer(p.giantVolley,0,0,100000000);base.giantSpikeTimers=Array.from({length:3},(_,i)=>number(p.giantSpikeTimers?.[i],0,0,30));base.giantBases=Array.from({length:2},(_,i)=>getPlant(p.giantBases?.[i]?.id)?.platform?worldPlant(p.giantBases[i]):null);}
  if(magneticShell(base.id)||magneticShell(base.shellPlantId))base.magneticTimer=number(p.magneticTimer,6,0,6);
  base.magneticShield=number(p.magneticShield,0,0,1e7);base.ultimateTimer=number(p.ultimateTimer,0,0,7.5);base.umbrellaTimer=number(p.umbrellaTimer,0,0,1);
  for(const [k,cap] of [['r31Rest',30],['r31Count',2],['r31Breath',43],['r31Clock',.02],['r31Pulse',43],['r31Power',400],['r29PotTimer',25],['r29Energy',20000],['r29Rest',5],['r29Heal',2],['r29Blast',6],['ironBurst',3],['ironGap',.09],['ironAir',2],['ironSnipe',7.5],['r35Shot',.12],['r35Air',.24],['r35Snipe',.24],['magnetCount',5],['magnetWait',15],['magnetThrow',3]])if(Number.isFinite(p[k]))base[k]=number(p[k],0,0,cap);
@@ -113,7 +115,7 @@ export function makeSnapshot(s,now=Date.now()){
   ...(s.classic?{classic:s.classic}:{}),
   ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,travelCompletedLevels:s.travelCompletedLevels||[],travelLegacyUnlocks:s.travelLegacyUnlocks||[],magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
-  t:s.t,sun:s.sun,autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),specialCooldown:s.specialCooldown||0,grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
+  t:s.t,sun:s.sun,autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),specialCooldown:s.specialCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
@@ -150,6 +152,8 @@ export function restoreSnapshot(snapshot,travelProgress={}){
   throw new Error('存档草坪结构无效');
  // R1 adventure saves had nine columns. Append only; do not shift entities or clear data.
  s.grid=raw.grid.map(row=>[...row.map(worldPlant),...Array(board.cols-sourceCols).fill(null)]);
+ for(const row of s.grid)for(let c=0;c<row.length;c++){const p=row[c];if(!isGiantBody(p?.id))continue;if(p.giantCol!==c||c+1>=row.length||row[c+1]?.id!==p.id||row[c+1]?.giantCol!==c)throw new Error('巨型植物双格存档不完整');row[c+1]=p;c++;}
+ s.fusionCards=Object.fromEntries(GIANT_PRODUCTS.map(p=>[p.id,integer(raw.fusionCards?.[p.id],0,0,1000000)]).filter(([,n])=>n>0));s.giantAim=null;
  s.zombies=(Array.isArray(raw.zombies)?raw.zombies:[]).slice(0,400).map((z,i)=>worldZombie(z,i,board,sourceCols)).filter(Boolean);
  for(const z of s.zombies)z.y=board.y+(z.row+.55)*board.ch;s.hasLeaders=s.zombies.some(z=>LEADER_ZOMBIES[z.type]?.leader);
  s.bullets=(Array.isArray(raw.bullets)?raw.bullets:[]).slice(0,600).map(restoreProjectile).filter(b=>typeof b.x==='number'&&typeof b.y==='number');

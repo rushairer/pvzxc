@@ -226,7 +226,7 @@ function validGiantGround(s,r,c,spec,ignore=null){
  for(let k=c;k<=c+1;k++){
   if(icyCell(s,r,k)||s.craters.some(q=>q.row===r&&q.col===k&&q.life>0)||s.graves?.some(q=>q.row===r&&q.col===k))return null;
   if(s.mode==='adventure'&&s.levelId==='adventure-13'&&s.tutorialStep<3&&r===2&&(k===2||k===3))return null;
-  const old=s.grid[r][k],p=old===ignore?ignore.giantBases?.[k-ignore.giantCol]||null:old;
+  const old=s.grid[r][k],p=ignore&&old===ignore?ignore.giantBases?.[k-ignore.giantCol]||null:old;
   if(p&&(!getPlant(p.id)?.platform||p.cover>0))return null;
   if(spec.waterPreferred){if(!waterRow(s,r)||p&&p.platform!=='water')return null;}
   else if(boardFor(s).terrain==='roof'){if(p?.platform!=='roof'||spec.low)return null;}
@@ -567,7 +567,7 @@ export function gloveAction(s,row,col,options={}){
   if(isGiantBody(plant.id)){
    const anchor=col-(pickup.col-plant.giantCol),bases=validGiantGround(s,row,anchor,movingSpec,row===pickup.row?plant:null);
    if(!bases)return false;if(options.preview)return true;
-   clearGiant(s,pickup.row,plant);putGiant(s,row,anchor,plant,bases);s.gloveCooldown.plant=travelGloveCooldown(s,'plant');s.glovePickup=null;message(s,'巨型植物整体搬运完成');return true;
+   clearGiant(s,pickup.row,plant);putGiant(s,row,anchor,plant,bases);s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'巨型植物整体搬运完成');return true;
   }
   if(isGiantBody(other?.id))return false;
   if(!poolTerrain(s,row,movingSpec,other))return false;
