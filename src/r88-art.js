@@ -19,3 +19,46 @@ export function drawMysteryRound(c,b,t=0){
  c.fillStyle='#bcefff';for(let i=0;i<4;i++){const a=i*Math.PI/2+t*2;c.beginPath();c.ellipse(Math.cos(a)*9,Math.sin(a)*5,3,2,a,0,Math.PI*2);c.fill();}
  c.restore();return true;
 }
+
+// R89: one sunflower body with three flower heads. No duplicated plant,
+// independent stems or independent root/leaf sets.
+function tripleOval(c,x,y,rx,ry,fill,stroke=null,width=2,angle=0){
+ c.beginPath();c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);c.fillStyle=fill;c.fill();
+ if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+}
+function tripleGradient(c,x,y,r,colors){
+ const g=c.createRadialGradient(x-r*.3,y-r*.35,1,x,y,r);
+ g.addColorStop(0,colors[0]);g.addColorStop(.68,colors[1]);g.addColorStop(1,colors[2]);return g;
+}
+function tripleLeaf(c,side){
+ c.save();c.translate(0,-3);c.scale(side,1);
+ c.beginPath();c.moveTo(0,0);c.bezierCurveTo(10,-23,36,-27,43,-8);
+ c.bezierCurveTo(40,7,17,12,0,0);c.closePath();
+ c.fillStyle=tripleGradient(c,19,-8,32,['#b4e86a','#62b838','#32832c']);c.fill();
+ c.strokeStyle='#285629';c.lineWidth=2.4;c.stroke();
+ c.beginPath();c.moveTo(3,0);c.lineTo(20,-6);c.lineTo(34,-10);c.strokeStyle='#387b2f';c.lineWidth=1.8;c.stroke();c.restore();
+}
+function tripleFlower(c,x,y,size,tilt){
+ c.save();c.translate(x,y);c.rotate(tilt);c.scale(size,size);
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;tripleOval(c,Math.cos(a)*24,Math.sin(a)*24,7,12,'#f9cb3f','#835326',1.8,a-Math.PI/2);}
+ tripleOval(c,0,0,22,21,tripleGradient(c,0,0,25,['#e4ad60','#b87832','#8c5427']),'#734525',2);
+ for(const ex of [-8,8]){tripleOval(c,ex,-3,2.6,5,'#332a20');tripleOval(c,ex-1,-5,1,1.6,'#fff2ca');}
+ c.beginPath();c.moveTo(-10,7);c.quadraticCurveTo(0,16,11,6);c.strokeStyle='#6d4328';c.lineWidth=2.2;c.stroke();c.restore();
+}
+export function drawTripleSun(c,p,time=0,reduced=false){
+ if(p?.id!=='triple-sun')return false;
+ const phase=(p.age??time)*2.1,sway=reduced?0:Math.sin(phase)*2.5,bob=reduced?0:Math.sin(phase+.4)*1.8;
+ c.save();
+ tripleOval(c,0,5,36,10,'#385c29bb');
+ // ONE continuous main stem, ending at the shared three-flower crown.
+ c.beginPath();c.moveTo(0,2);c.quadraticCurveTo(-2,-30,sway,-67+bob);
+ c.lineCap='round';c.strokeStyle='#2c602a';c.lineWidth=11;c.stroke();
+ c.strokeStyle='#76ad3d';c.lineWidth=5;c.stroke();
+ // One basal leaf pair, shared by all three heads.
+ tripleLeaf(c,-1);tripleLeaf(c,1);
+ // Overlapping petals connect directly to the central crown; no side stems.
+ tripleFlower(c,sway-28,-58+bob,.77,-.13);
+ tripleFlower(c,sway+28,-58+bob,.77,.13);
+ tripleFlower(c,sway,-83+bob,.95,reduced?0:Math.sin(phase+.7)*.045);
+ c.restore();return true;
+}

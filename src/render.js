@@ -248,11 +248,11 @@ export function drawCornPayload(c,kind){
 }
 function getPlantForArt(p){return p.spec||p;}
 import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';
-import {drawMysteryPlant,drawMysteryRound} from './r88-art.js';
+import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';
 import {isMysteryPlant} from './r88-mystery.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
- if(p.id==='triple-sun'){paintPlant(c,{...p,id:'twin-sun',icon:'twin'},x-14*scale,y-13*scale,scale*.83,time);paintPlant(c,{...p,id:'sun',icon:'sun'},x+28*scale,y+5*scale,scale*.78,time);return;}
+ if(p.id==='triple-sun'){c.save();c.translate(x,y);c.scale(scale,scale);drawTripleSun(c,p,time,prefersReducedMotion);if(p.sleeping){text(c,'Z',29,-92,20,'#dcf5ff','900','center');text(c,'z',43,-113,14,'#dcf5ff','900','center');}c.restore();return;}
  if(isMysteryPlant(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMysteryPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  // Render every puff member with its own attack and damage pose.
  if(p.id==='puff'&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}

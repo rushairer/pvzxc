@@ -318,4 +318,16 @@ const additions88={
     ]
   ]
 };
-test('R77 approved artwork retained outside explicitly scoped R79–R88 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions88[path]||[])].reverse().concat([...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+const additions89={
+  "src/render.js": [
+    [
+      "import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';",
+      "import {drawMysteryPlant,drawMysteryRound} from './r88-art.js';"
+    ],
+    [
+      "if(p.id==='triple-sun'){c.save();c.translate(x,y);c.scale(scale,scale);drawTripleSun(c,p,time,prefersReducedMotion);if(p.sleeping){text(c,'Z',29,-92,20,'#dcf5ff','900','center');text(c,'z',43,-113,14,'#dcf5ff','900','center');}c.restore();return;}",
+      "if(p.id==='triple-sun'){paintPlant(c,{...p,id:'twin-sun',icon:'twin'},x-14*scale,y-13*scale,scale*.83,time);paintPlant(c,{...p,id:'sun',icon:'sun'},x+28*scale,y+5*scale,scale*.78,time);return;}"
+    ]
+  ]
+};
+test('R77 approved artwork retained outside explicitly scoped R79–R89 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions89[path]||[])].reverse().concat([...(additions88[path]||[])].reverse(),[...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
