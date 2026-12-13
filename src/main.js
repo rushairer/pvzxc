@@ -7,7 +7,7 @@ import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,can
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
-import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit,fireGiantCannon} from './engine.js';
+import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,r83Targets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit,fireGiantCannon} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection,specialSeedId,specialSeedAtPoint,cycleSpecialSeed} from './deck.js';
 import {drawScene} from './render.js?v=r57';
 import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r63';
@@ -520,6 +520,9 @@ function cancelDrag(){
 }
 function dragCell(d,x=d.x,y=d.y){
  const B=boardFor(game);
+ // A catalyst always targets its middle cell: do not silently select an
+ // adjacent row's tall plant when the pointed ground is empty.
+ if(d.kind==='seed'&&d.id==='fusion-potato')return snapBoardCell(B,x,y,0);
  return d.kind==='glove'?snapBoardCell(B,x,y,0):seedDropCell(game,B,x,y,(p,row,col)=>canPlantHere(game,row,col,d.id,d.options));
 }
 function refreshDrag(){
@@ -549,7 +552,7 @@ function canvasAction(x,y,options={}){
  const cell=game.tool==='fertilizer'?(visualPlantCell(game,boardFor(game),x,y)||boardCell(x,y)):boardCell(x,y);if(!cell)return;
  const {row,col}=cell;
  if(fusionArmed){if(plantHere(game,row,col,fusionArmed,{fusionCard:true})){tone(540);clearSpecialAim();}else notify('请选择两个可用相邻格，武装南瓜需套在巨型植物上');return;}
- if(specialArmed){const id=specialSeedId(game.specialSeed);const target=seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,id,{...options,special:true}))||cell;if(plantHere(game,target.row,target.col,id,{...options,special:true})){tone(540);clearSpecialAim();}return;}
+ if(specialArmed){const id=specialSeedId(game.specialSeed);const target=id==='fusion-potato'?cell:seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,id,{...options,special:true}))||cell;if(plantHere(game,target.row,target.col,id,{...options,special:true})){tone(540);clearSpecialAim();}return;}
  if(game.tool==='fertilizer'){if(applyFertilizer(game,row,col))tone(790);return;}
  if(game.tool==='glove')return;
  if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>p.sleeping||specialPotId(p)==='travel-silver-pot'||['giant-melon-cannon','imitation-solar-emperor','third-cherry','fourth-cherry','fifth-cherry','blastlight-chomper','cherry-split','travel-grim-chomper','travel-solar-emperor','blastlight-nut-shooter','travel-fire-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activatePlant(game,target.row,target.col)||activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
@@ -680,7 +683,8 @@ function frame(now){
  refreshDrag();
  // Menus/results do not need 60 redraws per second; preserve full-rate active battle and drag preview.
  if(scene==='playing'||scene!==lastPaintScene||canvas.width!==lastPaintWidth||now-lastPaint>=250){
-  drawScene(ctx,game,{SEEDS,RECIPES,BOARD:boardFor(game),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});lastPaint=now;lastPaintScene=scene;lastPaintWidth=canvas.width;
+  const r83Aim=game&&(fusionArmed?r83Targets(game,fusionArmed,{fusionCard:true}):specialArmed&&specialSeedId(game.specialSeed)==='fusion-potato'?r83Targets(game,'fusion-potato',{special:true}):drag?.kind==='seed'&&drag.id==='fusion-potato'?r83Targets(game,drag.id,drag.options):[]);
+  drawScene(ctx,game,{SEEDS,RECIPES,BOARD:boardFor(game),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor,r83Aim});lastPaint=now;lastPaintScene=scene;lastPaintWidth=canvas.width;
  }
  requestAnimationFrame(frame);
 }

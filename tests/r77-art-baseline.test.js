@@ -92,6 +92,8 @@ const additions80={
 };
 const additions82={
   "src/render.js": [
+    ["import {drawR83Feedback} from './r83-feedback.js';\n", ""],
+    ["  drawR83Feedback(c,s,B,options.r83Aim,prefersReducedMotion);\n", ""],
     [
       "   const p=s.grid[row][col];if(!p)continue;\n   const giant=options.getPlant(p.id)?.giant===true;if(giant&&p.giantCol!==col)continue;\n   const x=B.x+(col+(giant?1:.5))*B.cw,y=B.y+(row+.78)*B.ch;",
       "   const p=s.grid[row][col];if(!p)continue;\n   const x=B.x+(col+.5)*B.cw,y=B.y+(row+.78)*B.ch;"

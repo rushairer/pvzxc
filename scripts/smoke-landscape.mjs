@@ -98,6 +98,18 @@ try{
  await click('quickSave');assert.equal((await saved()).state.grid[0][1].id,'umbrella');
  console.log('R69 real Chromium: ZIP preview, explicit restore, optional keep, undo backup and direct resume passed');
  await click('toMenu');await click('loadAction');
- await click('closeSave');await click('landscapeToggle');await viewport(390,844);await until(()=>evaluate('!'+cls('landscape-layout')),'return to portrait');
+ await click('closeSave');
+ // R83: exercise the actual native-landscape touch interaction with a
+ // synthetic, isolated classic-survival test save (not the user's saves).
+ await evaluate(`(async()=>{const {newTravel}=await import('./src/engine.js'),{createPlant}=await import('./src/model.js'),{saveTravel}=await import('./src/save.js');const s=newTravel('classic-survival');s.sun=1000;s.graves=[];s.spawnTimer=999;s.skyTimer=999;s.specialSeed='fusion-potato';['wall','tallnut','wall'].forEach((id,i)=>s.grid[2][2+i]=createPlant(id));saveTravel(s);})()`);
+ await send('Page.reload');await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'R83 reload');
+ await click('campaignTravel');await until(()=>evaluate("!document.getElementById('classicResume').disabled"),'R83 classic save');await click('classicResume');
+ await click('specialSlotButton');await click('auxFusionPotato');await drag(594,458,594,458);await click('quickSave');
+ const giantSaved=()=>evaluate(`(async()=>{const {loadTravel}=await import('./src/save.js');const s=loadTravel(undefined,'classic-survival');return {sun:s.sun,cards:s.fusionCards,ids:s.grid[2].map(p=>p?.id||null),shared:s.grid[2][3]===s.grid[2][4]};})()`);
+ assert.equal((await giantSaved()).cards['fortress-nut'],1);assert.equal((await giantSaved()).sun,900);
+ await click('specialSlotButton');await until(()=>evaluate("!!document.querySelector('[data-fusion-product=fortress-nut]')"),'R83 earned card');await evaluate("document.querySelector('[data-fusion-product=fortress-nut]').click()");
+ await drag(594,458,594,458);await click('quickSave');const gs=await giantSaved();assert.equal(gs.ids[3],'fortress-nut');assert.equal(gs.ids[4],'fortress-nut');assert.ok(gs.shared);assert.deepEqual(gs.cards,{});assert.equal(gs.sun,900);
+ console.log('R83 real Chromium: native touch catalyst, earned card and two-cell save passed');
+ await click('toMenu');await click('landscapeToggle');await viewport(390,844);await until(()=>evaluate('!'+cls('landscape-layout')),'return to portrait');
  console.log('R63 real Chromium: locked-portrait rotation, native landscape resize, correct touch planting/fusion, deck scrolling and save visibility passed');
 }finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

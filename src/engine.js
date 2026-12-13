@@ -1,3 +1,4 @@
+import {r83Event,r83Prune} from './r83-feedback.js';
 import {FUSION_POTATO,giantSpec,isGiantBody,giantRecipe} from './r82-giants.js';
 import {updateR55Plant,r55DamageScale,r55TickBuff} from './r55-subtypes.js';
 import {updatePvz2Plant,pvz2Impact,tickPvz2Poison,prunePvz2Fx,tickPvz2VisualStatus,isPvz2,pvz2Muzzle} from './r53-plants.js';
@@ -265,7 +266,7 @@ function catalystTarget(s,row,col){
  if(new Set(plants).size!==3)return null;
  const recipe=giantRecipe(...plants.map(p=>p.id)),spec=recipe?.implemented&&getPlant(recipe.id);
  if(!spec||!battleCanUse(s,spec.id,true)||plants.some(p=>!battleCanUse(s,p.id,true)))return null;
- for(let c=col-1;c<=col+1;c++)if(icyCell(s,row,c)||s.craters.some(q=>q.row===row&&q.col===c&&q.life>0)||s.graves?.some(q=>q.row===row&&q.col===c))return null;
+ for(let c=col-1;c<=col+1;c++)if((s.mode==='adventure'&&s.levelId==='adventure-13'&&s.tutorialStep<3&&row===2&&(c===2||c===3))||icyCell(s,row,c)||s.craters.some(q=>q.row===row&&q.col===c&&q.life>0)||s.graves?.some(q=>q.row===row&&q.col===c))return null;
  return {plants,spec};
 }
 function useFusionProduct(s,row,col,id,options){
@@ -281,6 +282,8 @@ function useFusionProduct(s,row,col,id,options){
   const p=createPlant(spec);p.sleeping=!!s.sleepPlanting;putGiant(s,row,col,p,bases);
  }
  s.fusionCards[id]--;if(!s.fusionCards[id])delete s.fusionCards[id];s.solved.add(id);
+ const anchor=spec.giantShell?s.grid[row][col].giantCol:col;
+ r83Event(s,spec.giantShell?'armor':'plant',row,anchor,2);
  const {x,y}=center(s,row,col);particles(s,x,y-35,'#ffe47e',24);message(s,'已使用融合卡：'+spec.name);return true;
 }
 export function plantHere(s,row,col,id,options={}){
@@ -325,6 +328,7 @@ function plantHereInternal(s,row,col,id,options={}){
   if(options.preview)return true;
   for(let i=0;i<3;i++)leavePumpkinShell(s,row,col+i-1,target.plants[i]);
   s.sun-=price;resetCooldown();s.fusionCards??={};s.fusionCards[target.spec.id]=(s.fusionCards[target.spec.id]||0)+1;s.solved.add(target.spec.id);
+  r83Event(s,'fusion',row,col-1,3);
   const {x,y}=center(s,row,col);particles(s,x,y-45,'#ffe88b',30);message(s,'三株融合成功：'+target.spec.name+' · 特殊卡槽内领取种植');return true;
  }
  if(isGiantBody(cur?.id)){
@@ -479,7 +483,20 @@ export function canPlantHere(s,row,col,id,options={}){
  return plantHere({...s,shovel:false},row,col,id,{...options,preview:true});
 }
 // Only valid, occupied fusion targets glow; preview must not mutate battle state.
+// The catalyst and earned cards use their complete footprints, in every mode.
+export function r83Targets(s,id,options={}){
+ if(!s||s.phase!=='playing'||s.paused||!(id===FUSION_POTATO||options.fusionCard&&giantSpec(id)))return [];
+ const out=[],armor=giantSpec(id)?.giantShell;
+ for(let row=0;row<s.grid.length;row++)for(let col=0;col<s.grid[row].length;col++){
+  const p=s.grid[row][col];
+  if(id===FUSION_POTATO&&(!p||col===0||col===s.grid[row].length-1))continue;
+  if(armor&&(!isGiantBody(p?.id)||p.giantCol!==col))continue;
+  if(canPlantHere(s,row,col,id,options))out.push({row,col,start:id===FUSION_POTATO?col-1:col,width:id===FUSION_POTATO?3:2});
+ }
+ return out;
+}
 export function fusionTargets(s,id,options={}){
+ if(id===FUSION_POTATO||options.fusionCard&&giantSpec(id))return r83Targets(s,id,options).map(({row,col})=>({row,col}));
  if(!battleLevel(s)||(s.mode==='adventure'&&getAdventureLevel(s.levelId).number<2)||s.phase!=='playing'||s.paused)return [];
  const targets=[];
  for(let row=0;row<s.grid.length;row++)for(let col=0;col<s.grid[row].length;col++){
@@ -1606,7 +1623,7 @@ export function tick(s,dt){
  const level=battleLevel(s);
  // Retain above-cap scene refunds until spent, but never raise the temporary ceiling through ordinary income.
  if(s.classic&&s.classic.refundCeiling>0)s.classic.refundCeiling=s.sun>(level?.sunCap??50000)?Math.min(s.classic.refundCeiling,s.sun):0;
- dt=Math.min(.05,Math.max(0,dt));s.t+=dt;r35Prune(s);prunePvz2Fx(s,dt);s.messageLeft=Math.max(0,s.messageLeft-dt);
+ dt=Math.min(.05,Math.max(0,dt));s.t+=dt;r35Prune(s);r83Prune(s);prunePvz2Fx(s,dt);s.messageLeft=Math.max(0,s.messageLeft-dt);
  s.deadZombies??=[];
  for(const z of s.deadZombies)z.deathElapsed+=dt;
  s.deadZombies=s.deadZombies.filter(z=>z.deathElapsed<ZOMBIE_DEATH_DURATION);

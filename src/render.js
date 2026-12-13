@@ -1,3 +1,4 @@
+import {drawR83Feedback} from './r83-feedback.js';
 import {costFor,getPlant} from './model.js';
 import {drawR55Plant,drawR55Round} from './r55-art.js?v=r55';
 import {isR55Art} from './r55-subtypes.js';
@@ -711,6 +712,7 @@ export function drawScene(c,s,options){
    for(const {z,dead} of zombieLayers[row]){c.save();if(!dead&&z.r31Soul)c.globalAlpha*=.48;if(!dead&&s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t,HUD_BOTTOM,B.ch);c.restore();}
   }
   if(s.giantAim){const q=s.giantAim;box(c,B.x+q.col*B.cw+3,B.y+q.row*B.ch+3,B.cw*2-6,B.ch-6,7,'#ffef7330','#ffe586',3);text(c,'点击目标格发射',B.x+B.w/2,B.y-11,17,'#fff1a5','900','center');}
+  drawR83Feedback(c,s,B,options.r83Aim,prefersReducedMotion);
   // Attack FX is emitted only by actual battle events (not the last target list).
   drawR35Effects(c,s,prefersReducedMotion);
   if(s.dragPreview){
