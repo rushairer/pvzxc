@@ -33,7 +33,7 @@ export function seedAtPoint(x,y){
 }
 
 // R66 universal auxiliary slot, outside the normal deck.
-export const SPECIAL_SEEDS=Object.freeze(['flowerpot','lilypad','umbrella','blover','plantern']);
+export const SPECIAL_SEEDS=Object.freeze(['flowerpot','lilypad','umbrella','blover','plantern','gravebuster','fusion-potato']);
 export const SPECIAL_SLOT=Object.freeze({x:25,y:79,width:178,height:67});
 export const specialSeedId=id=>SPECIAL_SEEDS.includes(id)?id:SPECIAL_SEEDS[0];
 export function specialSeedAtPoint(x,y){const L=SPECIAL_SLOT;return x>=L.x&&x<=L.x+L.width&&y>=L.y&&y<=L.y+L.height;}

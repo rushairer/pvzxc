@@ -1,3 +1,4 @@
+import {R82_PLANTS} from './r82-giants.js';
 import {r55State} from './r55-subtypes.js';
 import {PVZ2_SEEDS,isPvz2} from './r53-plants.js';
 import {XC_NUT,XC_RECIPES} from './r52-data.js';
@@ -96,7 +97,7 @@ export const ADVENTURE_SEEDS=Object.freeze([
  {id:'passion-double-cannon',name:'百香双响炮',icon:'cobcannon',cost:500,cooldown:50,hp:500,damage:100,interval:3,shots:2,lob:true,splash:{damage:35,radius:1.1},approximate:true,desc:'第45关奖励。双发抛射炮弹的可玩近似，原版装填与弹道待核。'},
  {id:'small-pine-stove',name:'小松炉',icon:'torch',cost:175,cooldown:50,hp:500,torchBonus:40,burn:2,approximate:true,desc:'第45关奖励。强化经过的豌豆并附加灼烧，原版范围与热量机制待核。'}
 ]);
-const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...RECIPES,...TRAVEL_VARIANTS].map(x=>[x.id,x]));
+const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...RECIPES,...TRAVEL_VARIANTS,...R82_PLANTS].map(x=>[x.id,x]));
 // Conservative classification of known ultimate families and their descendants.
 // Legacy experimental recipes remain available only in the old sandbox or travel.
 const travelRoots=new Set([...FUSIONS_ULTIMATE,...FUSIONS_V8,...FUSIONS_V9].map(p=>p.id));
@@ -155,7 +156,7 @@ export function createPlant(source,parts){
   if(!spec)throw new TypeError('Unknown plant');
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
     hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:.65,sunTimer:spec.sun?6:Infinity,
-    sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
+    ...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
     instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?4:Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
