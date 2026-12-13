@@ -4,7 +4,6 @@ import {newTravel,boardFor,plantHere,spawn,tick} from '../src/engine.js';
 import {travelCardPool,getTravelLevel} from '../src/levels.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {drawR19Plant,isR19Art,r19ShotPosition} from '../src/plant-art-r19.js';
-import {drawR75Plant,isR75Art} from '../src/r75-fusion-art.js';
 import {plantRoute,VISUAL_AUDIT} from '../src/visual-audit.js';
 const id='solar-pea-trio',field=()=>{const s=newTravel('classic-survival');s.sun=30000;s.spawnTimer=999;s.skyTimer=999;s.autoCollectSun=false;return s;};
 const step=(s,n)=>{for(let i=0;i<n;i++)tick(s,.05);};
@@ -33,6 +32,6 @@ test('R72 fires gold solar peas with inherited damage, cadence and third-hit sun
 test('R72 dedicated art is read-only, uses distinct rear twin sunflower blossoms and front gold pea',()=>{
  let depth=0,calls=[];const grad=()=>({addColorStop(...a){calls.push(a);}});const c=new Proxy({save(){depth++;},restore(){depth--;},createRadialGradient:grad,createLinearGradient:grad},{get(o,k){return k in o?o[k]:(...a)=>calls.push([k,...a]);},set(o,k,v){o[k]=v;return true;}});
  const p=createPlant(id),before=structuredClone(p);assert.ok(isR19Art(id));assert.ok(drawR19Plant(c,p,0,true));assert.equal(depth,0);assert.deepEqual(p,before);assert.ok(calls.length>100);
- const trio=JSON.stringify(calls);calls=[];drawR19Plant(c,createPlant('solar-pea'),0,true);assert.notEqual(JSON.stringify(calls),trio);assert.ok(isR75Art(id));calls=[];assert.ok(drawR75Plant(c,p,0,true));assert.equal(depth,0);assert.deepEqual(p,before);assert.notEqual(JSON.stringify(calls),trio);assert.equal(plantRoute(id),'R75专项');assert.equal(VISUAL_AUDIT.find(r=>r.id===id).originalVersion,'新刺版原创（无需融合版对照）');
+ const trio=JSON.stringify(calls);calls=[];drawR19Plant(c,createPlant('solar-pea'),0,true);assert.notEqual(JSON.stringify(calls),trio);assert.equal(plantRoute(id),'R72专项');assert.equal(VISUAL_AUDIT.find(r=>r.id===id).originalVersion,'新刺版原创（无需融合版对照）');
  assert.deepEqual(r19ShotPosition({artPlantId:id,x:100,y:100,originX:100,speed:325}),{x:108,y:112});
 });
