@@ -1,4 +1,4 @@
-import {BLAST_EMPEROR} from './r84-originals.js';
+import {BLAST_EMPEROR,NUCLEAR_NUT,validateNuclearNutLayout} from './r84-originals.js';
 import {GIANT_PRODUCTS,isGiantBody} from './r82-giants.js';
 import {XC_NUT,adventureOriginalDeck,travelTarget} from './r52-data.js';
 import {isSurvival,survivalLevel,restoreSurvival,classicSavePrefix,CLASSIC_BRANCHES} from './classic-travel.js';
@@ -50,6 +50,7 @@ function worldPlant(p){
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
  base.emperorCharge=['travel-solar-emperor','blastlight-nut-shooter'].includes(base.id)?integer(p.emperorCharge,0,0,3):base.id==='travel-fire-emperor'?integer(p.emperorCharge,0,0,30):base.id==='imitation-solar-emperor'?integer(p.emperorCharge,0,0,5):0;
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
+ if(base.id===NUCLEAR_NUT)base.nuclearAuraTimer=number(p.nuclearAuraTimer,1,0,1);
  if(base.id===BLAST_EMPEROR){base.blastEnergy=integer(p.blastEnergy,0,0,Number.MAX_SAFE_INTEGER);base.blastCooldown=number(p.blastCooldown,0,0,5);base.blastClicks=base.blastCooldown>0?0:integer(p.blastClicks,0,0,5);base.blastSelectTimer=base.blastClicks?number(p.blastSelectTimer,0,0,1):0;}
  base.hp=number(p.hp,base.hp,1,base.id==='travel-fire-emperor'?1e8:base.maxHp);
  if(base.id==='travel-ice-pharos'){base.r52Energy=number(p.r52Energy,0,0,40);base.r52Focus=p.r52Focus===true; base.r52Aim=number(p.r52Aim,0,0,6);}
@@ -155,6 +156,7 @@ export function restoreSnapshot(snapshot,travelProgress={}){
  // R1 adventure saves had nine columns. Append only; do not shift entities or clear data.
  s.grid=raw.grid.map(row=>[...row.map(worldPlant),...Array(board.cols-sourceCols).fill(null)]);
  for(const row of s.grid)for(let c=0;c<row.length;c++){const p=row[c];if(!isGiantBody(p?.id))continue;if(p.giantCol!==c||c+1>=row.length||row[c+1]?.id!==p.id||row[c+1]?.giantCol!==c)throw new Error('巨型植物双格存档不完整');row[c+1]=p;c++;}
+ if(!validateNuclearNutLayout(s))throw new Error('核爆坚果存档违反数量或间距限制');
  s.fusionCards=Object.fromEntries(GIANT_PRODUCTS.map(p=>[p.id,integer(raw.fusionCards?.[p.id],0,0,1000000)]).filter(([,n])=>n>0));s.giantAim=null;
  s.zombies=(Array.isArray(raw.zombies)?raw.zombies:[]).slice(0,400).map((z,i)=>worldZombie(z,i,board,sourceCols)).filter(Boolean);
  for(const z of s.zombies)z.y=board.y+(z.row+.55)*board.ch;s.hasLeaders=s.zombies.some(z=>LEADER_ZOMBIES[z.type]?.leader);

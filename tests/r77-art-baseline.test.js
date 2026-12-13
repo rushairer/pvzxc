@@ -92,8 +92,6 @@ const additions80={
 };
 const additions82={
   "src/render.js": [
-    ["import {drawR83Feedback} from './r83-feedback.js';\n", ""],
-    ["  drawR83Feedback(c,s,B,options.r83Aim,prefersReducedMotion);\n", ""],
     [
       "   const p=s.grid[row][col];if(!p)continue;\n   const giant=options.getPlant(p.id)?.giant===true;if(giant&&p.giantCol!==col)continue;\n   const x=B.x+(col+(giant?1:.5))*B.cw,y=B.y+(row+.78)*B.ch;",
       "   const p=s.grid[row][col];if(!p)continue;\n   const x=B.x+(col+.5)*B.cw,y=B.y+(row+.78)*B.ch;"
@@ -152,4 +150,68 @@ const additions82={
     ]
   ]
 };
-test('R77 approved artwork retained outside the explicit R79/R80/R82 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions82[path]||[])].reverse().concat(additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+const additions83={
+  "src/render.js": [
+    [
+      "import {drawR83Feedback} from './r83-feedback.js';\n",
+      ""
+    ],
+    [
+      "  drawR83Feedback(c,s,B,options.r83Aim,prefersReducedMotion);\n",
+      ""
+    ]
+  ]
+};
+const additions84={
+  "src/render.js": [
+    [
+      "import {drawR83Feedback} from './r83-feedback.js';\nimport {isR84Art,drawR84Plant,drawR84Round,drawR84Aura} from './r84-art.js';",
+      "import {drawR83Feedback} from './r83-feedback.js';"
+    ],
+    [
+      "articulatedBase=isR84Art(p.id)||isR55Art(p.id)",
+      "articulatedBase=isR55Art(p.id)"
+    ],
+    [
+      "const dedicated=drawR84Plant(c,p,time,prefersReducedMotion)||drawPvz2Plant(c,p,time,prefersReducedMotion)",
+      "const dedicated=drawPvz2Plant(c,p,time,prefersReducedMotion)"
+    ],
+    [
+      "const cacheable=typeof document!=='undefined'&&(isR84Art(item.id)||isR52Art(item.id)",
+      "const cacheable=typeof document!=='undefined'&&(isR52Art(item.id)"
+    ],
+    [
+      "   if(drawR84Round(c,p)||drawR79Round(c,p))continue;",
+      "   if(drawR79Round(c,p))continue;"
+    ],
+    [
+      "  drawR84Aura(c,s,B,prefersReducedMotion);\n  const zombieLayers=rowZombieLayers(s,B.rows);",
+      "  const zombieLayers=rowZombieLayers(s,B.rows);"
+    ]
+  ],
+  "src/art-audit.js": [
+    [
+      "import {R82_PLANTS} from './r82-giants.js';\nimport {R84_IDS} from './r84-originals.js';",
+      "import {R82_PLANTS} from './r82-giants.js';"
+    ],
+    [
+      "const dedicated=new Set([...R84_IDS,...R82_PLANTS.map(p=>p.id),",
+      "const dedicated=new Set([...R82_PLANTS.map(p=>p.id),"
+    ]
+  ],
+  "src/visual-audit.js": [
+    [
+      "import {R82_PLANTS} from './r82-giants.js';\nimport {R84_IDS} from './r84-originals.js';",
+      "import {R82_PLANTS} from './r82-giants.js';"
+    ],
+    [
+      "const routeChecks=[[84,id=>R84_IDS.includes(id)],[82,",
+      "const routeChecks=[[82,"
+    ],
+    [
+      "if(R84_IDS.includes(p.id))return Object.freeze({...visual('plant',p.id,p.name,'R84 新刺原创',null,'none',p.desc,defaultMotion),originalVersion:'新刺版原创（无需融合版对照）'});if(R82_PLANTS.some(q=>q.id===p.id))return",
+      "if(R82_PLANTS.some(q=>q.id===p.id))return"
+    ]
+  ]
+};
+test('R77 approved artwork retained outside explicitly scoped R79–R84 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions84[path]||[])].reverse().concat(additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});

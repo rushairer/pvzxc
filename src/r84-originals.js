@@ -26,3 +26,20 @@ export function notifyEmperorRelease(s,r,c,id){
 }
 export const nuclearNutCost=(s,r,c)=>hasAdjacent(s,r,c,'doom-wall')?500:1000;
 export const nuclearNutDamage=(s,r,c,damage)=>hasAdjacent(s,r,c,'cherry-nut')?damage*.5:damage;
+
+export const NUCLEAR_NUT_LIMIT=2, NUCLEAR_NUT_DPS=600;
+// For moves, exclude only the exact lifted plant, not another plant at the destination.
+export function canPlaceNuclearNut(s,r,c,ignore=null){
+ let count=0;
+ for(let y=0;y<s.grid.length;y++)for(let x=0;x<s.grid[y].length;x++){
+  const p=s.grid[y][x];if(p?.id!==NUCLEAR_NUT||p===ignore||p.hp<=0)continue;
+  if(++count>=NUCLEAR_NUT_LIMIT||r===y||c===x||Math.max(Math.abs(y-r),Math.abs(x-c))<=1)return false;
+ }
+ return true;
+}
+export function validateNuclearNutLayout(s){
+ for(let r=0;r<s.grid.length;r++)for(let c=0;c<s.grid[r].length;c++){
+  const p=s.grid[r][c];if(p?.id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,r,c,p))return false;
+ }
+ return true;
+}

@@ -1,4 +1,4 @@
-import {BLAST_EMPEROR,NUCLEAR_NUT,BLAST_SKILLS,BLAST_COOLDOWN,BLAST_SELECTION_TIME,grantBlastEnergy,notifyEmperorRelease,nuclearNutCost,nuclearNutDamage} from './r84-originals.js';
+import {BLAST_EMPEROR,NUCLEAR_NUT,BLAST_SKILLS,BLAST_COOLDOWN,BLAST_SELECTION_TIME,grantBlastEnergy,notifyEmperorRelease,nuclearNutCost,nuclearNutDamage,canPlaceNuclearNut,NUCLEAR_NUT_DPS} from './r84-originals.js';
 import {r83Event,r83Prune} from './r83-feedback.js';
 import {FUSION_POTATO,giantSpec,isGiantBody,giantRecipe} from './r82-giants.js';
 import {updateR55Plant,r55DamageScale,r55TickBuff} from './r55-subtypes.js';
@@ -322,6 +322,7 @@ function plantHereInternal(s,row,col,id,options={}){
  // Every successful placement branch uses the same policy. Early use never changes the existing timer.
  const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant){const value=travelCardCooldown(s,seconds);if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
  if(!battleCanUse(s,item.id))return false;
+ if(item.id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,row,col)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
  if(id===FUSION_POTATO){
   const target=catalystTarget(s,row,col);
   if(!target){if(!options.preview)message(s,'融合洋芋：需要正确的左、中、右三株植物');return false;}
@@ -350,7 +351,7 @@ function plantHereInternal(s,row,col,id,options={}){
   s.grid[row][col]=next;s.sun-=price;resetCooldown();advanceTutorial(s);return true;
  }
  if(id==='gift-box'){
-  const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id,true)&&poolTerrain(s,row,p,cur));
+  const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id,true)&&poolTerrain(s,row,p,cur)&&(p.id!==NUCLEAR_NUT||canPlaceNuclearNut(s,row,col)));
   if(!candidates.length)return false;if(options.preview)return true;
   const result=candidates[Math.floor(Math.random()*candidates.length)],next=createPlant(result);
   if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);next.stacks=cur.stacks||1;s.solved.add(result.id);}
@@ -376,6 +377,7 @@ function plantHereInternal(s,row,col,id,options={}){
  const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
  if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
  const fusion=cur?battleRecipe(s,cur.id,item.id):null;
+ if(fusion?.id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,row,col)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
  if(!ironFusionAllowed(fusion,cur,item))return false;
  if(s.mode==='travel'&&specialPot(fusion?.id)&&getPlant(cur?.id)?.platform){if(options.preview)return true;const next=createPlant(fusion);if(cur.pumpkinShell)copyShell(next,cur);s.grid[row][col]=next;s.sun-=price;resetCooldown(selected.cooldown??14);s.solved.add(fusion.id);s.lastPlanted=id;return true;}
  // Body first, then the shell, then the basic pot. Only the verified Nut Pot
@@ -594,6 +596,7 @@ export function gloveAction(s,row,col,options={}){
   const bodyRecipe=other?battleRecipe(s,other.id,plant.id):null;
   const emptyBody=vacantBody(other,movingSpec,waterRow(s,row))&&!options.forceFusion&&!magneticShell(bodyRecipe?.id);
   const recipe=other&&!emptyBody?battleRecipe(s,other.id,plant.id):null;
+  if((plant.id===NUCLEAR_NUT||recipe?.id===NUCLEAR_NUT)&&!canPlaceNuclearNut(s,row,col,plant)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
   if(!ironFusionAllowed(recipe,other,plant))return false;
   const barePlatform=other&&getPlant(other.id)?.platform;
   const bareShell=emptyBody&&(other.id==='pumpkin'||shellType(other.id));
@@ -1011,6 +1014,13 @@ function updatePlant(s,p,r,c,dt){
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(spec.giant){updateGiant(s,p,r,c,dt);return;}
+ if(p.id===NUCLEAR_NUT){
+  p.nuclearAuraTimer=(p.nuclearAuraTimer??1)-dt;
+  while(p.nuclearAuraTimer<=1e-8){p.nuclearAuraTimer+=1;
+   const B=boardFor(s),left=B.x+(c-1)*B.cw,right=B.x+(c+2)*B.cw;
+   for(const z of s.zombies)if(z.hp>0&&!z.dead&&!z.charmed&&Math.abs(z.row-r)<=1&&z.x>=left&&z.x<right)r29Hit(s,z,NUCLEAR_NUT_DPS);
+  }
+ }
  if(p.id===BLAST_EMPEROR){p.blastCooldown=Math.max(0,p.blastCooldown-dt);if(p.blastCooldown<1e-8)p.blastCooldown=0;if(p.blastClicks>0){p.blastSelectTimer=Math.max(0,p.blastSelectTimer-dt);if(p.blastSelectTimer<=1e-8)launchBlastEmperor(s,p,r,c);}}
  if(p.r48VacuumFx>0)p.r48VacuumFx=Math.max(0,p.r48VacuumFx-dt);
  if(p.r45MagnetFx>0)p.r45MagnetFx=Math.max(0,p.r45MagnetFx-dt);
