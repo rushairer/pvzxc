@@ -297,6 +297,8 @@ const additions87={
   ]
 };
 const additions88={
+"src/art-audit.js":[["const dedicated=new Set(['triple-sun','scaredy-king','scaredy-queen','xc-cherry-chomp-nut',","const dedicated=new Set(['xc-cherry-chomp-nut',"]],
+"src/visual-audit.js":[["const routeChecks=[[88,id=>['triple-sun','scaredy-king','scaredy-queen'].includes(id)],[86,","const routeChecks=[[86,"],["if(['triple-sun','scaredy-king','scaredy-queen'].includes(p.id))return Object.freeze({...visual('plant',p.id,p.name,'R88 新刺原创',null,'none',p.desc,defaultMotion),originalVersion:'新刺版原创（无需融合版对照）'});if(p.id==='xc-cherry-chomp-nut')return Object.freeze","if(p.id==='xc-cherry-chomp-nut')return Object.freeze"]],
   "src/render.js": [
     [
       "import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';\nimport {drawMysteryPlant,drawMysteryRound} from './r88-art.js';\nimport {isMysteryPlant} from './r88-mystery.js';",
