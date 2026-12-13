@@ -1,3 +1,4 @@
+import {BLAST_EMPEROR,NUCLEAR_NUT} from './r84-originals.js';
 import {R82_PLANTS} from './r82-giants.js';
 import {r55State} from './r55-subtypes.js';
 import {PVZ2_SEEDS,isPvz2} from './r53-plants.js';
@@ -40,6 +41,8 @@ export const RECIPES = Object.freeze([
   f('twin-sun','双子向日葵',['sun','sun'],{icon:'twin',hp:300,sun:50,sunInterval:20},'每20秒产生两份25阳光。'),
   f('solar-pea-trio','豌豆向日葵三人团',['twin-sun','pea'],{icon:'pea-sun',hp:300,damage:30,interval:1.5,hitSunEvery:3,sun:50,sunInterval:20,xcOriginal:true,ultimate:false,alternateInputs:[['solar-pea','sun']]},'新刺版原创：后方双子向日葵每20秒生产两份25阳光，前方阳光豌豆每1.5秒发射30伤害阳光子弹，每第三次命中产生5阳光。非究极。'),
   f('solar-bomb','阳光炸弹',['sun','cherry'],{icon:'sun-cherry',hp:300,explosion:{damage:1800,radius:1.48,trigger:'fuse',sunOnHit:25}},'爆炸每命中一名僵尸生成25阳光。'),
+  f(BLAST_EMPEROR,'终极爆光帝果',['imitation-solar-emperor','solar-cherry-nut'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,cooldown:50,ultimate:true,xcOriginal:true,explosionImmune:true},'新刺原创究极，免疫爆炸但不回血；1～5次点击选择技能，1秒后发射。1/2级免费阳光坚果/超级樱桃弹；3级75阳光发三级爆破弹；4级500韧性发爆光保龄球，每次首次命中爆炸并直接获得25阳光；5级25充能发巨型阳光坚果。释放后5秒冷却。实际受伤及定时产光各+1充能，周围帝果实际释放+10。'),
+  f(NUCLEAR_NUT,'核爆坚果',['cherry-nut','travel-nuclear-cherry'],{icon:'cherry-wall',hp:8000,cooldown:50,ultimate:true,xcOriginal:true,explosionImmune:false},'新刺原创究极，8000韧性，不免疫爆炸。点击消耗1000韧性发射核爆樱桃同款36枚环形穿透核弹，不附带起始爆炸或辐射场。相邻八格有樱桃坚果减伤50%，有毁灭坚果改耗500韧性；两种效果可同时生效。随核爆樱桃试炼解锁。'),
   f('imitation-solar-emperor','仿制阳光帝果',['solar-nut','sun'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,sunOnDamage:5,cooldown:50,xcOriginal:true,ultimate:false},'新刺版原创非究极：每次点击扣100阳光蓄一级，1秒内连续点击可蓄至5级；发射阳光爆破弹，每次碰到不同僵尸触发超级樱桃子弹同威力爆炸并降一级，归零消失。每次本体实际受到伤害产5基础阳光，发射时回复500×等级韧性，上限4000；每15秒定时产25基础阳光；受击产光独立结算，不另外按破损产光。'),
   f('solar-nut','阳光坚果',['sun','wall'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,sunOnCrack:25,sunOnDeath:50},'4000韧性；每15秒产25阳光，破损与死亡额外掉阳光。'),
   f('solar-mine','阳光土豆雷',['sun','potato'],{icon:'sun-potato',hp:300,sun:25,sunInterval:15,mine:{arm:16,damage:1800,radius:.74},sunOnExplode:75},'产阳光的土豆雷，武装后触发爆炸。'),
@@ -112,7 +115,7 @@ function requiresTravel(id,seen=new Set()){
 }
 export function canUsePlant(mode,id){
  const p=getPlant(id);if(!p)return false;
- if(isPvz2(id)||TRAVEL_VARIANTS.some(v=>v.id===id))return mode==='travel';
+ if(id===NUCLEAR_NUT||isPvz2(id)||TRAVEL_VARIANTS.some(v=>v.id===id))return mode==='travel';
  if(mode!=='adventure')return true;
  if(!travelCache.has(id))travelCache.set(id,requiresTravel(id));
  return !travelCache.get(id);
@@ -156,7 +159,7 @@ export function createPlant(source,parts){
   if(!spec)throw new TypeError('Unknown plant');
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
     hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:.65,sunTimer:spec.sun?6:Infinity,
-    ...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
+    ...(spec.id===BLAST_EMPEROR?{blastEnergy:0,blastCooldown:0,blastClicks:0,blastSelectTimer:0}:{}),...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
     instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?4:Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,

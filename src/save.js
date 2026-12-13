@@ -1,3 +1,4 @@
+import {BLAST_EMPEROR} from './r84-originals.js';
 import {GIANT_PRODUCTS,isGiantBody} from './r82-giants.js';
 import {XC_NUT,adventureOriginalDeck,travelTarget} from './r52-data.js';
 import {isSurvival,survivalLevel,restoreSurvival,classicSavePrefix,CLASSIC_BRANCHES} from './classic-travel.js';
@@ -49,6 +50,7 @@ function worldPlant(p){
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
  base.emperorCharge=['travel-solar-emperor','blastlight-nut-shooter'].includes(base.id)?integer(p.emperorCharge,0,0,3):base.id==='travel-fire-emperor'?integer(p.emperorCharge,0,0,30):base.id==='imitation-solar-emperor'?integer(p.emperorCharge,0,0,5):0;
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
+ if(base.id===BLAST_EMPEROR){base.blastEnergy=integer(p.blastEnergy,0,0,Number.MAX_SAFE_INTEGER);base.blastCooldown=number(p.blastCooldown,0,0,5);base.blastClicks=base.blastCooldown>0?0:integer(p.blastClicks,0,0,5);base.blastSelectTimer=base.blastClicks?number(p.blastSelectTimer,0,0,1):0;}
  base.hp=number(p.hp,base.hp,1,base.id==='travel-fire-emperor'?1e8:base.maxHp);
  if(base.id==='travel-ice-pharos'){base.r52Energy=number(p.r52Energy,0,0,40);base.r52Focus=p.r52Focus===true; base.r52Aim=number(p.r52Aim,0,0,6);}
  // Advanced fusion shields can exceed the classic pumpkin's 4000 HP.
@@ -90,7 +92,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
 }
 function projectile(b,cols=BOARD.cols,rows=BOARD.rows){
  const copy={...asObject(b)};
- copy.hit=Array.from(b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,b.artPlantId==='blastlight-nut-shooter'?400:150);
+ copy.hit=Array.from(b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,b.artPlantId==='blastlight-nut-shooter'||b.artPlantId===BLAST_EMPEROR?400:150);
  copy.torchCells=Array.from(b?.torchCells||[]).filter(x=>Number.isInteger(x)).slice(0,cols);
  if(copy.hitSun?.owner){
   copy.hitSun={row:integer(copy.hitSun.row,0,0,rows-1),col:integer(copy.hitSun.col,0,0,cols-1),each:integer(copy.hitSun.each,3,1,50)};
@@ -101,7 +103,7 @@ function restoreProjectile(b){
  const copy={...asObject(b)};if(copy.artPlantId==='cherry-emperor')copy.artPlantId='ultimate-cherry-shooter';
  copy.hit=new Set(Array.isArray(b.hit)?b.hit:[]);
  copy.torchCells=new Set(Array.isArray(b.torchCells)?b.torchCells:[]);
- if(copy.artPlantId==='imitation-solar-emperor'&&copy.visualKind==='sun-blast'){copy.blastLevel=integer(copy.blastLevel,1,1,5);copy.damage=0;copy.speed=325;copy.through=true;}
+ if((copy.artPlantId==='imitation-solar-emperor'||copy.artPlantId===BLAST_EMPEROR)&&copy.visualKind==='sun-blast'){copy.blastLevel=integer(copy.blastLevel,1,1,5);copy.damage=0;copy.speed=325;copy.through=true;}
  if(!Number.isFinite(copy.range))copy.range=Infinity;
  return copy;
 }

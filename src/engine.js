@@ -1,3 +1,4 @@
+import {BLAST_EMPEROR,NUCLEAR_NUT,BLAST_SKILLS,BLAST_COOLDOWN,BLAST_SELECTION_TIME,grantBlastEnergy,notifyEmperorRelease,nuclearNutCost,nuclearNutDamage} from './r84-originals.js';
 import {r83Event,r83Prune} from './r83-feedback.js';
 import {FUSION_POTATO,giantSpec,isGiantBody,giantRecipe} from './r82-giants.js';
 import {updateR55Plant,r55DamageScale,r55TickBuff} from './r55-subtypes.js';
@@ -13,7 +14,7 @@ import {r44Launch} from './r44-art.js';
 import {r38Launch} from './r38-art.js';
 import {CLASSIC_ROUNDS,isSurvival,survivalState,survivalScore,settleSurvival,survivalShop,survivalLevel,classicConfig,classicRoundList,classicCanContinue,classicNextState,classicZombieScale,classicIncoming,classicHealing,classicFlagAward} from './classic-travel.js';
 import {LEADER_ZOMBIES,leaderDamage,leaderImmune,leaderActive,initLeader,advanceLeader,generalConversion} from './leader-r33.js';
-import {updateR31Plant,advanceR31,activateGrim,collectFinalCard,r31Chain,nuclear} from './travel-r31.js';
+import {updateR31Plant,advanceR31,activateGrim,collectFinalCard,r31Chain,nuclear,emitNuclearRing} from './travel-r31.js';
 import {ironFusionAllowed,ironImpact,updateR30Plant} from './travel-r30.js';
 import {r35Prune,r35Event} from './travel-r35-fx.js';
 import {specialPot,specialPotId,upgradeSilver,exchangeOverflow,moneyConvert,moneyFlight,moneyHit,lightDamage,lightBlock,updateR29Plant,lightLevel} from './travel-r29.js';
@@ -746,11 +747,38 @@ function removePlant(s,r,c,p){
 // Special damage must use the same death path as ordinary bites.
 // A direct hit is intercepted by an existing cover; already-created blast
 // damage is separate. No overflow into the body on the same direct hit.
-function plantHit(s,p,r,c,damage){if(p.id==='fortress-nut'){const types=new Set(s.grid.flat().filter(q=>q&&nutLineage(q.id)).map(q=>q.id));types.add(p.id);damage=Math.min(damage,p.maxHp/3)/(1+.1*types.size);}if(p.sleeping)return classicIncoming(s,bodyDamage(p,damage));if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(p.id==='imitation-solar-emperor'){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,getPlant(p.id).sunOnDamage);}return actual;}if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
+function plantHit(s,p,r,c,damage){if(p.id===NUCLEAR_NUT)damage=nuclearNutDamage(s,r,c,damage);if(p.id===BLAST_EMPEROR){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0)grantBlastEnergy(p,1);return actual;}if(p.id==='fortress-nut'){const types=new Set(s.grid.flat().filter(q=>q&&nutLineage(q.id)).map(q=>q.id));types.add(p.id);damage=Math.min(damage,p.maxHp/3)/(1+.1*types.size);}if(p.sleeping)return classicIncoming(s,bodyDamage(p,damage));if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(p.id==='imitation-solar-emperor'){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,getPlant(p.id).sunOnDamage);}return actual;}if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
+function launchBlastEmperor(s,p,r,c){
+ const level=p.blastClicks,skill=BLAST_SKILLS[level-1];
+ if(!skill)return false;
+ if(s.bullets.length>=600){p.blastSelectTimer=.05;return false;}
+ p.blastClicks=0;p.blastSelectTimer=0;
+ if(s.sun<skill.sun||p.hp<=skill.hp||p.blastEnergy<skill.energy){
+  message(s,'资源不足：'+skill.name+(skill.sun?'需 '+skill.sun+' 阳光':skill.hp?'需 '+skill.hp+' 韧性（保留本体）':'需 '+skill.energy+' 充能'));return false;
+ }
+ const {x,y}=center(s,r,c),rolling=level===1||level===4||level===5,bx=rolling?x+BOARD.cw:x+24,by=rolling?y-22:y-38;
+ const b={x:bx,y:by,originX:bx,originY:by,row:r,artPlantId:BLAST_EMPEROR,blastSkill:level,damage:0,life:6,speed:325,hit:new Set(),torchCells:new Set()};
+ if(level===1||level===5){const charge=level===1?1:3;Object.assign(b,{icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage:charge===1?600:1644,charge,rollClock:0});}
+ else if(level===2){const spec=getPlant('super-cherry');Object.assign(b,{icon:spec.icon,damage:spec.damage,splash:{...spec.splash},artPlantId:spec.id,life:4.6});}
+ else if(level===3)Object.assign(b,{icon:'sun-blast',visualKind:'sun-blast',blastLevel:3,through:true});
+ else Object.assign(b,{icon:'blastlight-emperor-roll',visualKind:'blastlight-emperor-roll',through:true});
+ s.sun-=skill.sun;p.hp-=skill.hp;p.blastEnergy-=skill.energy;s.bullets.push(b);
+ p.blastCooldown=BLAST_COOLDOWN;p.attackFx=.24;notifyEmperorRelease(s,r,c,p.id);message(s,'终极爆光帝果 · '+level+'级 '+skill.name);return true;
+}
 // Waking has priority over any manual skill; the next click activates it.
 export function activatePlant(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
  if(p.sleeping){p.sleeping=false;plantEntryEffect(s,p,r);message(s,p.name+' 已苏醒');return true;}
+ if(p.id===BLAST_EMPEROR){
+  if(p.blastCooldown>1e-8){message(s,'技能冷却 '+p.blastCooldown.toFixed(1)+' 秒');return false;}
+  if(p.blastClicks>=5){message(s,'已选择5级技能');return false;}
+  p.blastClicks++;p.blastSelectTimer=BLAST_SELECTION_TIME;p.attackFx=.16;message(s,'已选择 '+p.blastClicks+'级 '+BLAST_SKILLS[p.blastClicks-1].name);return true;
+ }
+ if(p.id===NUCLEAR_NUT){
+  const cost=nuclearNutCost(s,r,c);if(p.hp<=cost){message(s,'韧性不足：需 '+cost+' 韧性并保留本体');return false;}
+  if((s.finalEffects?.length||0)>204){message(s,'核爆弹仍在飞行，请稍后');return false;}
+  const {x,y}=center(s,r,c);p.hp-=cost;emitNuclearRing(s,x,y);p.attackFx=.24;particles(s,x,y-35,'#d9ee9a',18);message(s,'核爆坚果 · 释放36枚核爆弹');return true;
+ }
  if(p.id==='imitation-solar-emperor'){
   const n=p.emperorCharge||0;if(n>=5){message(s,'阳光爆破弹已蓄至5级');return false;}
   if(s.sun<100){message(s,'阳光不足，需要 100');return false;}
@@ -883,7 +911,7 @@ function updateR52Plant(s,p,r,c,dt){
  }
  if(p.id==='travel-fire-emperor'){
   if(p.hp>p.maxHp)p.hp=Math.max(p.maxHp,p.hp*(1-.1*dt/3));
-  if(p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=1e-8){if(s.bullets.length>=600){p.emperorTimer=.05;return true;}const n=p.emperorCharge;let damage=0;for(let i=0;i<n;i++)damage+=600*Math.max(.1,Math.exp(-.3*i));const bx=x+B.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'fire-emperor-roll',visualKind:'fire-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;}}return true;
+  if(p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=1e-8){if(s.bullets.length>=600){p.emperorTimer=.05;return true;}const n=p.emperorCharge;let damage=0;for(let i=0;i<n;i++)damage+=600*Math.max(.1,Math.exp(-.3*i));const bx=x+B.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'fire-emperor-roll',visualKind:'fire-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;notifyEmperorRelease(s,r,c,p.id);}}return true;
  }
  if(p.id==='travel-ice-pharos'){
   const targets=s.zombies.filter(z=>live(z)&&!z.submerged&&Math.abs(z.row-r)<=1).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
@@ -983,6 +1011,7 @@ function updatePlant(s,p,r,c,dt){
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(spec.giant){updateGiant(s,p,r,c,dt);return;}
+ if(p.id===BLAST_EMPEROR){p.blastCooldown=Math.max(0,p.blastCooldown-dt);if(p.blastCooldown<1e-8)p.blastCooldown=0;if(p.blastClicks>0){p.blastSelectTimer=Math.max(0,p.blastSelectTimer-dt);if(p.blastSelectTimer<=1e-8)launchBlastEmperor(s,p,r,c);}}
  if(p.r48VacuumFx>0)p.r48VacuumFx=Math.max(0,p.r48VacuumFx-dt);
  if(p.r45MagnetFx>0)p.r45MagnetFx=Math.max(0,p.r45MagnetFx-dt);
  if(s.mode==='travel'&&updatePvz2Plant(s,p,spec,r,c,dt,boardFor(s),{hit:(z,d)=>r29Hit(s,z,d),sun:(sx,sy,a)=>addSun(s,sx,sy,a),immune:controlImmune,shoot:next=>shoot(s,p,next,r,c)}))return;
@@ -991,9 +1020,9 @@ function updatePlant(s,p,r,c,dt){
  if(s.mode==='travel'&&updateR31Plant(s,p,r,c,dt,boardFor(s),(z,d)=>r29Hit(s,z,d),removePlant,controlImmune))return;
  if(s.mode==='travel'&&updateR30Plant(s,p,r,c,dt,boardFor(s),getPlant,(z,d)=>r29Hit(s,z,d)))return;
  if(s.mode==='travel'&&updateR29Plant(s,p,r,c,dt,boardFor(s),getPlant,(s,x,y,a)=>addSun(s,x,y,a),(z,d)=>r29Hit(s,z,d)))return;
- if(p.id==='imitation-solar-emperor'&&p.emperorCharge>0){p.emperorTimer=Math.max(0,p.emperorTimer-dt);if(p.emperorTimer<=1e-8&&s.bullets.length<600){const n=p.emperorCharge,bx=x+24,by=y-38;s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,icon:'sun-blast',artPlantId:p.id,visualKind:'sun-blast',blastLevel:n,damage:0,life:6,speed:325,through:true,hit:new Set(),torchCells:new Set()});p.hp=Math.min(p.maxHp,p.hp+500*n);p.emperorCharge=0;p.emperorTimer=0;p.attackFx=.24;}}
+ if(p.id==='imitation-solar-emperor'&&p.emperorCharge>0){p.emperorTimer=Math.max(0,p.emperorTimer-dt);if(p.emperorTimer<=1e-8&&s.bullets.length<600){const n=p.emperorCharge,bx=x+24,by=y-38;s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,icon:'sun-blast',artPlantId:p.id,visualKind:'sun-blast',blastLevel:n,damage:0,life:6,speed:325,through:true,hit:new Set(),torchCells:new Set()});p.hp=Math.min(p.maxHp,p.hp+500*n);p.emperorCharge=0;p.emperorTimer=0;p.attackFx=.24;notifyEmperorRelease(s,r,c,p.id);}}
  const gatling=isClusterGun(spec.id)||denseTravel(spec.id);
- if(s.mode==='travel'&&['travel-solar-emperor','blastlight-nut-shooter'].includes(p.id)&&p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=0){const n=p.emperorCharge,damage=n===1?600:n===2?1200:1644;const bx=x+BOARD.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;}}
+ if(s.mode==='travel'&&['travel-solar-emperor','blastlight-nut-shooter'].includes(p.id)&&p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=0){const n=p.emperorCharge,damage=n===1?600:n===2?1200:1644;const bx=x+BOARD.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;notifyEmperorRelease(s,r,c,p.id);}}
  // Emit actual individual rounds from the plant's current cell, not four
  // simultaneous bullets or a pre-created projectile queue. Save scalar timers.
  if(gatling&&p.burstRemaining>0){
@@ -1130,6 +1159,7 @@ function updatePlant(s,p,r,c,dt){
    const amount=p.grown?25:spec.sun;
    const num=Math.max(1,Math.ceil(amount/25));
    for(let n=0;n<num;n++)addSun(s,x+(n-(num-1)/2)*24,y-45,amount<num*25?amount:25);
+   if(p.id===BLAST_EMPEROR&&survivalLevel(s.levelId)?.branch!=='classic-guard')grantBlastEnergy(p,1);
    if(['solar-scared','solar-pumpkin','solar-spike','snow-sun','doom-sun','solar-magnet'].includes(p.id))p.attackFx=.24;
    p.sunTimer+=(spec.sunInterval||25)*(p.boostLeft>0?.7:1);
   }
@@ -1291,6 +1321,7 @@ function cherryImpact(s,r,c,damage,splash=false){
  const p=s.grid[r]?.[c];if(!p||p.hp<=0)return;
  if(p.giantArmor&&p.cover>0){p.cover=Math.min(12000,p.cover+200);return;}
  if(p.id==='v6-cherry-pumpkin'){p.hp=Math.min(p.maxHp,p.hp+200);return;}
+ if(p.id===BLAST_EMPEROR&&(splash||!(p.cover>0)))return;
  if(getPlant(p.id)?.explosionImmune&&(splash||!(p.cover>0))){p.hp=Math.min(p.maxHp,p.hp+classicHealing(s,200));return;}
  damagePlantFromSpecial(s,r,c,omni(p)?damage*.5:damage,splash&&!omni(p));
 }
@@ -1376,7 +1407,7 @@ function advanceProjectiles(s,dt){
   // Sun blast: one explosion per distinct contacted zombie, nearest first.
   // Sweep the segment to avoid missed hits at normal frame rates; splash alone
   // does not consume a level, and no extra direct damage is added.
-  if(b.artPlantId==='imitation-solar-emperor'&&b.visualKind==='sun-blast'){
+  if((b.artPlantId==='imitation-solar-emperor'||b.artPlantId===BLAST_EMPEROR)&&b.visualKind==='sun-blast'){
    const {damage,radius}=getPlant('super-cherry').splash;
    for(const z of [...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id)){
     if(z.dead||z.hp<=0||z.charmed||z.airborne||z.submerged||z.type==='obsidian-imp'&&z.chargeLeft>0||b.hit.has(z.id)||z.x<prevX-22||z.x>b.x+22||Math.abs(z.y-b.y)>=58)continue;
@@ -1384,6 +1415,13 @@ function advanceProjectiles(s,dt){
     if(b.blastLevel<=0){b.life=-1;break;}
    }
    continue;
+  }
+  if(b.artPlantId===BLAST_EMPEROR&&b.visualKind==='blastlight-emperor-roll'){
+   const {damage,radius}=getPlant('super-cherry').splash;
+   for(const z of [...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id)){
+    if(z.dead||z.hp<=0||z.charmed||z.airborne||z.submerged||z.type==='obsidian-imp'&&z.chargeLeft>0||b.hit.has(z.id)||z.x<prevX-36||z.x>b.x+36)continue;
+    b.hit.add(z.id);boom(s,z.x,z.y,damage,radius);s.sun+=25;
+   }continue;
   }
   for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!b.projectileKind&&!getPlant(b.artPlantId)?.cherryBombShot&&!['rolling-nut','doom','doom-large','blastlight'].includes(b.visualKind);c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
