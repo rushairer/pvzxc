@@ -3,7 +3,7 @@ import {isClusterGun,GUN_PORTS} from './r25-gun.js';
 // Original drawings based on observed community card/portrait silhouettes.
 // Experimental catalog entries retain their own status; this is not licensed game artwork.
 export const CHERRY_DIRECT=Object.freeze(RECIPES.filter(p=>p.inputs.includes('cherry')).map(p=>p.id));
-const direct=new Set(CHERRY_DIRECT),extra=new Set(['ultimate-cherry-shooter','cherry-warrior','ultimate-pumpkin','solar-nut','travel-solar-emperor','sun-emperor-nut','solar-cherry-nut','blastlight-chomper']);
+const direct=new Set(CHERRY_DIRECT),extra=new Set(['ultimate-cherry-shooter','cherry-warrior','ultimate-pumpkin','solar-nut','travel-solar-emperor','sun-emperor-nut','solar-cherry-nut','blastlight-chomper','imitation-solar-emperor']);
 export const isR27Art=id=>isClusterGun(id)||direct.has(id)||extra.has(id);
 const T=Math.PI*2,G=['#f1ff9e','#9ee735','#49ab1d','#1d6016'],R=['#ffad79','#d6412e','#98271e','#561b19'],Y=['#fffba3','#f9d83b','#c99a16','#816017'],D=['#b9a8bb','#726475','#423745','#241e29'];
 function gradient(c,x,y,r,p){const a=c.createRadialGradient(x-r*.29,y-r*.42,1,x,y,r);p.forEach((v,i)=>a.addColorStop(i/(p.length-1),v));return a;}
@@ -66,6 +66,12 @@ function cherryBody(c,id,spec,q){if(specialCherry28(c,id,q))return;
 export function drawR27Plant(c,p,time=0,reduced=false){if(!isR27Art(p?.id))return false;const id=p.id,spec=getPlant(id),t=p.age??time,q={idle:reduced?0:Math.sin(t*2.45),attack:reduced?0:Math.min(1,(p.attackFx||0)/(isClusterGun(id)?.09:.24)),damage:p.maxHp>0?(p.hp/p.maxHp<1/3?2:p.hp/p.maxHp<2/3?1:0):0,armed:t>=(p.armedAt||16),ready:t>=15};c.save();
  if(isClusterGun(id)){const kind=id==='doom-gatling'?'doom':id==='cherry-gatling'?'cherry':'pea';layer(c,'gun-root:'+kind,d=>roots(d,kind==='doom'));c.save();c.translate(-7,-58+q.idle*1.2);c.rotate(q.idle*.025);layer(c,'gun-head:'+kind,d=>face(d,kind,true));c.translate(-3*q.attack,0);layer(c,'gun-port:'+kind,d=>muzzle(d,kind,true));if(q.attack>.45){const [x,y]=GUN_PORTS[(Math.max(1,p.shotsFired||1)-1)%4];oval(c,x+1,y,3.1,3.7,kind==='doom'?'#f3a2bd':'#fff6b7');oval(c,x+5,y,2+q.attack*3,3+q.attack*2,'#ffc96b80');}c.restore();}
  else if(['solar-nut','travel-solar-emperor','sun-emperor-nut'].includes(id)){const emperor=id!=='solar-nut';if(emperor){c.save();c.scale(.86,.86);layer(c,'r28-solar:'+q.damage,d=>solarNut28(d,q.damage));c.restore();c.save();c.translate(7,-90+q.idle*.6);c.scale(.54,.54);layer(c,'r28-solar:0',d=>solarNut28(d,0));c.restore();leaf(c,3,-90,-2.86,.8);leaf(c,4,-88,-.24,.72);}else layer(c,'r28-solar:'+q.damage,d=>solarNut28(d,q.damage));if(p.emperorCharge>0)oval(c,0,-18,17,9,'#fffab06e');}
+ else if(id==='imitation-solar-emperor'){
+  c.save();c.scale(.86,.86);layer(c,'r28-solar:'+q.damage,d=>solarNut28(d,q.damage));c.restore();
+  c.save();c.translate(7,-112+q.idle*.6);c.scale(.73,.73);c.rotate(q.idle*.022);layer(c,'r79-sun-crown',imitationSunCrown);c.restore();
+  leaf(c,3,-90,-2.86,.8);leaf(c,4,-88,-.24,.72);
+  if(p.emperorCharge>0){for(let i=0;i<p.emperorCharge;i++)oval(c,-22+i*11,-18,4.8,4.8,'#fff8b8','#a46e22',1.2);}
+ }
  else if(id==='solar-cherry-nut'){layer(c,'r71-solar-cherry:'+q.damage,d=>solarNut28(d,q.damage,true));}
  else if(id==='cherry-nut'){layer(c,'r28-red-nut:'+q.damage,d=>cherryNut28(d,q.damage));}
  else if(q.attack>0||spec.chomp||spec.umbrella||spec.triple||spec.lob)cherryBody(c,id,spec,q);else layer(c,id+':'+q.damage+':'+q.armed+':'+q.ready+':'+Math.round(q.idle*2),d=>cherryBody(d,id,spec,{...q,idle:Math.round(q.idle*2)/2}));
@@ -90,3 +96,12 @@ function specialCherry28(c,id,q){if(id==='cherry-split'){roots(c);for(const [x,y
  if(id==='flame-cherry'){for(const [x,y,rot] of [[-17,-40,-.38],[18,-50,.24]]){c.save();c.translate(x,y);c.rotate(rot);path(c,k=>{k.moveTo(-19,-25);k.bezierCurveTo(-29,-5,-19,29,0,40);k.bezierCurveTo(-2,20,25,-5,21,-25);k.quadraticCurveTo(0,-37,-19,-25);},gradient(c,-6,-13,50,R),'#682a1c',2.8);line(c,k=>{k.moveTo(-4,-29);k.quadraticCurveTo(-6,-42,5,-47);},'#486629',5);eye(c,-4,-16,4,6);eye(c,8,-15,4,5);c.restore();}return true;}
  if(id==='v6-cherry-squash'){c.save();c.translate(q.attack*7,0);path(c,k=>{k.moveTo(-43,-5);k.bezierCurveTo(-49,-23,-37,-39,-26,-53);k.quadraticCurveTo(-18,-78,-2,-77);k.quadraticCurveTo(19,-79,26,-52);k.bezierCurveTo(45,-42,49,-13,37,-4);k.quadraticCurveTo(0,13,-43,-5);},gradient(c,-12,-35,60,R),'#59271c',3);eye(c,-7,-46,7,9,true);eye(c,14,-47,7,9,true);line(c,k=>{k.moveTo(-17,-56);k.lineTo(-2,-49);k.moveTo(7,-51);k.lineTo(24,-58);k.moveTo(-4,-28);k.quadraticCurveTo(7,-33,19,-27);},'#54291c',3);leaf(c,-4,-75,-1.6,.49);c.restore();return true;}
  return false;}
+
+// R79: retain the actual R28 emperor lower body; only the upper nut is replaced.
+function imitationSunCrown(c){
+ const petals=['#fff6a3','#fbe34e','#e3a72b','#8c5918'],disk=['#ffe5a0','#edb051','#b4762d','#754721'];
+ for(let i=0;i<13;i++){c.save();c.rotate(i*T/13);path(c,q=>{q.moveTo(-7,-17);q.bezierCurveTo(-15,-28,-13,-43,-3,-46);q.quadraticCurveTo(10,-48,13,-35);q.lineTo(7,-17);},gradient(c,-4,-35,25,petals),'#98611d',1.9);line(c,q=>{q.moveTo(-4,-23);q.quadraticCurveTo(-8,-34,-5,-40);},'#fff4ab',1.1);c.restore();}
+ oval(c,0,0,28,27,gradient(c,-6,-7,34,disk),'#82501c',2.5);for(let i=0;i<19;i++){const a=i*2.399,r=Math.sqrt((i+.5)/19)*23,x=Math.cos(a)*r,y=Math.sin(a)*r;if(y>12||Math.abs(x)>17)oval(c,x,y,1.1,1.4,'#a16a2c');}
+ eye(c,-9,-5,4.8,7.1);eye(c,10,-6,4.8,7.1);line(c,q=>{q.moveTo(-6,8);q.quadraticCurveTo(0,15,8,7);},'#70421e',2);oval(c,-17,7,3.7,2,'#e89945');oval(c,18,7,3.7,2,'#e89945');
+}
+export function drawR79Round(c,b){if(b.artPlantId!=='imitation-solar-emperor'||b.visualKind!=='sun-blast')return false;const n=Math.max(1,Math.min(5,b.blastLevel||1)),r=10+n*2;c.save();c.translate(b.x,b.y);oval(c,-r*.75,0,r*1.75,r*.56,'#f9ba4140');oval(c,0,0,r,r*.94,gradient(c,-r*.25,-r*.3,r*1.25,['#fffce2','#ffeb66','#f3a724','#a66c19']),'#a86b1c',1.6);oval(c,-r*.28,-r*.33,r*.25,r*.15,'#fff9dc');for(let i=0;i<n;i++){const a=T*i/n;oval(c,Math.cos(a)*r*.68,Math.sin(a)*r*.68,2.2,2.2,'#fff9c6','#b47d23',.7);}c.restore();return true;}

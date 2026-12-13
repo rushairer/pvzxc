@@ -43,7 +43,7 @@ import {drawR36Plant,isR36Art,drawR36Shell,drawR36Drone,drawR36Round} from './tr
 import {drawR35Plant,drawR35Round,drawR35Effects} from './travel-r35-art.js';
 import {drawR29Plant,isR29Art} from './travel-r29-art.js';
 import {specialPot} from './travel-r29.js';
-import {drawR27Plant,isR27Art} from './plant-art-r27.js';
+import {drawR27Plant,isR27Art,drawR79Round} from './plant-art-r27.js';
 import {drawR19Plant,isR19Art,r19ShotPosition,drawR20Plant,isR20Art} from './plant-art-r19.js';
 import {drawR15Plant,drawR15Payload,r15PayloadPosition,isR15Art} from './plant-art-r15.js';
 import {drawFusionV8Sprite} from './fusion-sprites8.js';
@@ -717,6 +717,7 @@ export function drawScene(c,s,options){
   drawR31Effects(c,s,B,options.getPlant);
   for(const p of s.bullets){
    if(p.delay>0)continue;
+   if(drawR79Round(c,p))continue;
    if(drawR55Round(c,p)||drawPvz2Round(c,p,s.t)||drawR52Round(c,p,s.t)||drawR51Round(c,p)||drawR47Round(c,p)||drawR46Round(c,p)||drawR45Round(c,p)||drawR44Round(c,p,s.t)||drawR43Round(c,p,s.t)||drawR41Round(c,p,s.t)||drawR40Round(c,p,s.t)||drawR39Round(c,p)||drawR38Round(c,p,s.t)||drawR37Round(c,p,s.t)||drawR36Round(c,p)||drawR35Round(c,p,s.t))continue;
    if(p.moneyCoin){const gold=p.moneyCoin==='gold';c.save();c.translate(p.x,p.y);oval(c,0,0,10,12,gold?'#a77824':'#667780');oval(c,-1,-1,8,10,gold?'#f9d666':'#dce9ef');oval(c,-3,-5,3,3,'#fff6d0');c.restore();continue;}
    if(p.visualKind==='solar-emperor-roll'){c.save();c.translate(p.x,p.y);c.rotate(p.x*.04);const r=25+Math.min(5,p.charge||1)*3;oval(c,0,0,r,r,'#885f23');oval(c,-2,-2,r-3,r-3,'#e7b63c');oval(c,-r*.32,-r*.38,r*.31,r*.22,'#fff2a0');line(c,[[-9,-r+5],[2,-5],[-6,6],[4,r-3]],'#9d742b',3);c.restore();continue;}

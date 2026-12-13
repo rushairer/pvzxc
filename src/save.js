@@ -46,7 +46,7 @@ function worldPlant(p){
  if(getPlant(base.id)?.scaredy)base.r43Crouch=number(p.r43Crouch,0,0,1);
  base.burstRemaining=(isClusterGun(base.id)||denseTravel(base.id))?integer(p.burstRemaining,0,0,3):0;
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
- base.emperorCharge=['travel-solar-emperor','blastlight-nut-shooter'].includes(base.id)?integer(p.emperorCharge,0,0,3):base.id==='travel-fire-emperor'?integer(p.emperorCharge,0,0,30):0;
+ base.emperorCharge=['travel-solar-emperor','blastlight-nut-shooter'].includes(base.id)?integer(p.emperorCharge,0,0,3):base.id==='travel-fire-emperor'?integer(p.emperorCharge,0,0,30):base.id==='imitation-solar-emperor'?integer(p.emperorCharge,0,0,5):0;
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
  base.hp=number(p.hp,base.hp,1,base.id==='travel-fire-emperor'?1e8:base.maxHp);
  if(base.id==='travel-ice-pharos'){base.r52Energy=number(p.r52Energy,0,0,40);base.r52Focus=p.r52Focus===true; base.r52Aim=number(p.r52Aim,0,0,6);}
@@ -99,6 +99,7 @@ function restoreProjectile(b){
  const copy={...asObject(b)};if(copy.artPlantId==='cherry-emperor')copy.artPlantId='ultimate-cherry-shooter';
  copy.hit=new Set(Array.isArray(b.hit)?b.hit:[]);
  copy.torchCells=new Set(Array.isArray(b.torchCells)?b.torchCells:[]);
+ if(copy.artPlantId==='imitation-solar-emperor'&&copy.visualKind==='sun-blast'){copy.blastLevel=integer(copy.blastLevel,1,1,5);copy.damage=0;copy.speed=325;copy.through=true;}
  if(!Number.isFinite(copy.range))copy.range=Infinity;
  return copy;
 }

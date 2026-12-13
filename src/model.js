@@ -39,6 +39,7 @@ export const RECIPES = Object.freeze([
   f('twin-sun','双子向日葵',['sun','sun'],{icon:'twin',hp:300,sun:50,sunInterval:20},'每20秒产生两份25阳光。'),
   f('solar-pea-trio','豌豆向日葵三人团',['twin-sun','pea'],{icon:'pea-sun',hp:300,damage:30,interval:1.5,hitSunEvery:3,sun:50,sunInterval:20,xcOriginal:true,ultimate:false,alternateInputs:[['solar-pea','sun']]},'新刺版原创：后方双子向日葵每20秒生产两份25阳光，前方阳光豌豆每1.5秒发射30伤害阳光子弹，每第三次命中产生5阳光。非究极。'),
   f('solar-bomb','阳光炸弹',['sun','cherry'],{icon:'sun-cherry',hp:300,explosion:{damage:1800,radius:1.48,trigger:'fuse',sunOnHit:25}},'爆炸每命中一名僵尸生成25阳光。'),
+  f('imitation-solar-emperor','仿制阳光帝果',['solar-nut','sun'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,sunOnCrack:25,sunOnDeath:50,cooldown:50,xcOriginal:true,ultimate:false},'新刺版原创非究极：每次点击扣100阳光蓄一级，1秒内连续点击可蓄至5级；发射阳光爆破弹，每次碰到不同僵尸触发超级樱桃子弹同威力爆炸并降一级，归零消失。继承阳光坚果韧性与产光。'),
   f('solar-nut','阳光坚果',['sun','wall'],{icon:'sun-wall',hp:4000,sun:25,sunInterval:15,sunOnCrack:25,sunOnDeath:50},'4000韧性；每15秒产25阳光，破损与死亡额外掉阳光。'),
   f('solar-mine','阳光土豆雷',['sun','potato'],{icon:'sun-potato',hp:300,sun:25,sunInterval:15,mine:{arm:16,damage:1800,radius:.74},sunOnExplode:75},'产阳光的土豆雷，武装后触发爆炸。'),
   f('solar-chomper','阳光大嘴花',['sun','chomper'],{icon:'sun-chomper',hp:300,chomp:{range:1.22,digest:30},sunOnChomp:50},'吞噬僵尸时额外获得阳光。'),
