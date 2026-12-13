@@ -20,7 +20,7 @@ export function drawMysteryRound(c,b,t=0){
  c.restore();return true;
 }
 
-// R89: one sunflower body with three flower heads. No duplicated plant,
+// R90: one clearly exposed sunflower stem with an elevated three-head crown. No duplicated plant,
 // independent stems or independent root/leaf sets.
 function tripleOval(c,x,y,rx,ry,fill,stroke=null,width=2,angle=0){
  c.beginPath();c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);c.fillStyle=fill;c.fill();
@@ -51,14 +51,14 @@ export function drawTripleSun(c,p,time=0,reduced=false){
  c.save();
  tripleOval(c,0,5,36,10,'#385c29bb');
  // ONE continuous main stem, ending at the shared three-flower crown.
- c.beginPath();c.moveTo(0,2);c.quadraticCurveTo(-2,-30,sway,-67+bob);
+ c.beginPath();c.moveTo(0,2);c.quadraticCurveTo(-2,-43,sway,-94+bob);
  c.lineCap='round';c.strokeStyle='#2c602a';c.lineWidth=11;c.stroke();
  c.strokeStyle='#76ad3d';c.lineWidth=5;c.stroke();
  // One basal leaf pair, shared by all three heads.
  tripleLeaf(c,-1);tripleLeaf(c,1);
  // Overlapping petals connect directly to the central crown; no side stems.
- tripleFlower(c,sway-28,-58+bob,.77,-.13);
- tripleFlower(c,sway+28,-58+bob,.77,.13);
- tripleFlower(c,sway,-83+bob,.95,reduced?0:Math.sin(phase+.7)*.045);
+ tripleFlower(c,sway-34,-82+bob,.74,-.13);
+ tripleFlower(c,sway+34,-82+bob,.74,.13);
+ tripleFlower(c,sway,-107+bob,.88,reduced?0:Math.sin(phase+.7)*.045);
  c.restore();return true;
 }

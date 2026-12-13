@@ -112,4 +112,12 @@ try{
  console.log('R83 real Chromium: native touch catalyst, earned card and two-cell save passed');
  await click('toMenu');await click('landscapeToggle');await viewport(390,844);await until(()=>evaluate('!'+cls('landscape-layout')),'return to portrait');
  console.log('R63 real Chromium: locked-portrait rotation, native landscape resize, correct touch planting/fusion, deck scrolling and save visibility passed');
+ // R90: check the actual production renderer in a real canvas. At y=270
+ // (50 units above the foot), there must be one exposed green stem and
+ // no second or third stems. This is the same paintPlant route as battle.
+ await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/triple-sun.html'});
+ await until(()=>evaluate("document.documentElement.dataset.rendered==='r90'"),'R90 actual plant preview initializes');
+ const bands=await evaluate(`(()=>{const c=document.getElementById('triplePreview').getContext('2d'),d=c.getImageData(0,270,420,1).data;let runs=0,on=false;for(let x=0;x<420;x++){const i=x*4,green=d[i+3]>128&&d[i+1]>d[i]+10&&d[i+1]>d[i+2]+10;if(green&&!on)runs++;on=green;}return runs;})()`);
+ assert.equal(bands,1,'R90 actual canvas has exactly one exposed green stem');
+ console.log('R90 real Chromium: single-stem triple sunflower rendered by production paintPlant');
 }finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

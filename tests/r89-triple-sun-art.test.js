@@ -12,7 +12,9 @@ test('R89 triple sunflower is one main stem and one leaf pair with three heads i
  const p=createPlant('triple-sun'),copy=structuredClone(p);
  for(const render of [r=>drawTripleSun(r.c,p,0,true),r=>paintPlant(r.c,p,50,110,.9,0)]){
   const r=record();render(r);assert.equal(r.depth(),0);
-  assert.equal(r.strokes.filter(s=>s.color==='#2c602a').length,1,'one main stem');
+  const stem=r.strokes.filter(s=>s.color==='#2c602a');
+  assert.equal(stem.length,1,'one main stem');
+  assert.ok(stem[0].path.at(-1).at(-1)<-90,'clearly elevated flower crown');
   assert.equal(r.strokes.filter(s=>s.color==='#285629').length,2,'one basal leaf pair');
   assert.equal(r.ellipses.filter(e=>e[2]===22&&e[3]===21).length,3,'three flower faces');
  }
