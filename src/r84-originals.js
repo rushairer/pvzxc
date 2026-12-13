@@ -21,7 +21,8 @@ export function neighbors(s,r,c){
 export function hasAdjacent(s,r,c,id){return neighbors(s,r,c).some(p=>p.id===id);}
 export function grantBlastEnergy(p,n){if(p?.id===BLAST_EMPEROR&&p.hp>0)p.blastEnergy=Math.min(Number.MAX_SAFE_INTEGER,(p.blastEnergy||0)+n);}
 export function notifyEmperorRelease(s,r,c,id){
- if(!EMPEROR_FAMILY.includes(id))return;
+ // R85: same-species release must never feed another blast emperor.
+ if(id===BLAST_EMPEROR||!EMPEROR_FAMILY.includes(id))return;
  for(const p of neighbors(s,r,c))if(p.id===BLAST_EMPEROR)grantBlastEnergy(p,10);
 }
 export const nuclearNutCost=(s,r,c)=>hasAdjacent(s,r,c,'doom-wall')?500:1000;

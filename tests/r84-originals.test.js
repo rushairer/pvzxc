@@ -46,7 +46,9 @@ test('R84 emperor immunity, independent periodic sun and successful neighbor rel
  clicks(s,1,1,2);assert.equal(p.blastEnergy,2);step(s,20);assert.equal(p.blastEnergy,12);
  const solar=s.grid[1][2]=createPlant('travel-solar-emperor');assert.ok(activateTravelPlant(s,1,2));step(s,21);assert.equal(p.blastEnergy,22);
  const fire=s.grid[1][3]=createPlant('travel-fire-emperor');assert.ok(activateTravelPlant(s,1,3));step(s,21);assert.equal(p.blastEnergy,32);
- const other=s.grid[3][3]=createPlant(E);other.sunTimer=999;clicks(s,3,3,1);step(s,20);assert.equal(p.blastEnergy,42);assert.equal(other.blastEnergy,0);
+ const other=s.grid[3][3]=createPlant(E);other.sunTimer=999;clicks(s,3,3,1);step(s,20);assert.equal(p.blastEnergy,32);assert.equal(other.blastEnergy,0);
+ // Verify the reverse direction too; independent own charge stays intact.
+ p.blastClicks=0;p.blastCooldown=0;p.sunTimer=999;clicks(s,2,2,1);step(s,20);assert.equal(p.blastEnergy,32);assert.equal(other.blastEnergy,0);
 });
 test('R84 fourth skill gives 25 directly and explodes once per contacted zombie, no charge or healing',()=>{
  const s=field(),p=s.grid[2][0]=createPlant(E);p.sunTimer=999;p.hp=2500;const a=foe(s,2,3),b=foe(s,2,6);
