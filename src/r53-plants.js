@@ -1,4 +1,4 @@
-// R54: nine freely selectable PvZ2-inspired travel plants; true powered shadow beam.
+// R86: ten freely selectable PvZ2 travel plants; true powered shadow beam.
 // All tuning other than the agreed sun costs is project-specific, not a claim of PvZ2 parity.
 const plant=(id,name,cost,data,desc)=>Object.freeze({id,name,icon:id,cost,cooldown:7.5,hp:300,...data,desc});
 export const PVZ2_SEEDS=Object.freeze([
@@ -10,7 +10,8 @@ export const PVZ2_SEEDS=Object.freeze([
  plant('cold-snapdragon','冰龙草',175,{damage:30,interval:1.5,r53Mode:'ice'},'前方三行两格范围30伤害，减速8秒。'),
  plant('thunder-snapdragon','雷龙草',150,{damage:40,interval:1.8,r53Mode:'thunder'},'发射雷球，命中后对附近僵尸溅射20伤害、短暂麻痹。'),
  plant('primal-pea','原始豌豆射手',175,{damage:50,interval:1.9,r53Mode:'primal'},'50伤害重型豌豆，30%概率击退普通地面僵尸。'),
- plant('goo-pea','毒液豌豆射手',125,{damage:20,interval:1.5,r53Mode:'goo'},'命中叠加5秒毒素，每层每秒6伤害，最多5层。')
+ plant('goo-pea','毒液豌豆射手',125,{damage:20,interval:1.5,r53Mode:'goo'},'命中叠加5秒毒素，每层每秒6伤害，最多5层。'),
+ plant('spore-shroom','孢子菇',75,{damage:50,interval:2.9,cooldown:5,lob:true,r53Mode:'spore'},'每2.9秒抛射50伤害孢子；孢子直接击杀僵尸时，在可种植的死亡格免费繁殖一株孢子菇。')
 ]);
 export const PVZ2_IDS=Object.freeze(PVZ2_SEEDS.map(p=>p.id));
 export const isPvz2=id=>PVZ2_IDS.includes(id);
@@ -19,7 +20,7 @@ const ground=z=>live(z)&&!z.airborne;
 const near=(a,b,B)=>Math.hypot((a.x-b.x)/B.cw,a.row-b.row);
 function around(s,r,c,id){let n=0;for(let rr=r-1;rr<=r+1;rr++)for(let cc=c-1;cc<=c+1;cc++)if((rr!==r||cc!==c)&&s.grid[rr]?.[cc]?.id===id&&s.grid[rr][cc].hp>0)n++;return n;}
 export const shadowPowered=(s,r,c)=>around(s,r,c,'moonflower')>0;
-const MUZZLES={snapdragon:[43,-61],'cold-snapdragon':[39,-68],'thunder-snapdragon':[42,-72],'electric-pea':[43,-70],'shadow-pea':[43,-65],'primal-pea':[43,-59],'goo-pea':[43,-57],'lightning-reed':[12,-99]};
+const MUZZLES={snapdragon:[43,-60],'cold-snapdragon':[43,-60],'thunder-snapdragon':[43,-60],'electric-pea':[44,-64],'shadow-pea':[44,-56],'primal-pea':[44,-62],'goo-pea':[44,-62],'lightning-reed':[-8,-101],'spore-shroom':[33,-91]};
 export function pvz2Muzzle(p,B,r,c){const a=MUZZLES[p.id]||[0,-45],scale=B.rows===6?.8:.9;return {x:B.x+(c+.5)*B.cw+a[0]*scale,y:B.y+(r+.78)*B.ch+a[1]*scale-(p.platform?8:0)};}
 export function pvz2Fx(s,kind,x,y,tx,ty){s.r53Fx??=[];if(s.r53Fx.length>=96)return;const duration=kind==='shadow-laser'?.42:kind==='fire'||kind==='ice'?.48:kind==='thunder'?.40:.32;s.r53Fx.push({kind,x,y,tx,ty,left:duration,duration});}
 export function prunePvz2Fx(s,dt){if(s.r53Fx)s.r53Fx=s.r53Fx.filter(f=>(f.left-=dt)>0);}
@@ -38,7 +39,7 @@ export function updatePvz2Plant(s,p,spec,r,c,dt,B,api){
  const muzzle=pvz2Muzzle(p,B,r,c);
  p.fireTimer-=dt;if(p.fireTimer>1e-8)return true;
  const mode=spec.r53Mode,short=mode==='fire'||mode==='ice',reed=mode==='reed';
- const targets=s.zombies.filter(z=>ground(z)&&z.x>=x+(short?-10:8)&&Math.abs(z.row-r)<=(short||reed?1:0)&&(!short||z.x<=x+2*B.cw)).sort((a,b)=>a.x-b.x);
+ const targets=s.zombies.filter(z=>ground(z)&&z.x>=x+(short?-10:mode==='spore'?0:8)&&Math.abs(z.row-r)<=(short||reed?1:0)&&(!short||z.x<=x+2*B.cw)).sort((a,b)=>a.x-b.x);
  if(!targets.length){p.fireTimer=0;return true;}
  if(!short&&!reed&&!powered&&s.bullets.length>=600){p.fireTimer=.05;return true;}
  if(short){

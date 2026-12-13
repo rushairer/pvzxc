@@ -57,6 +57,7 @@ export const RECIPES = Object.freeze([
   f('cherry-chomper','樱桃大嘴花',['cherry','chomper'],{icon:'cherry-chomper',hp:300,chomp:{range:1.22,digest:30},onChompExplosion:{damage:300,radius:1}},'吞食时同时造成樱桃范围伤害。'),
   f('giant-nut','巨型坚果',['wall','wall'],{icon:'giant-wall',hp:8000},'更强韧的大型坚果防线。'),
   f('potato-nut','土豆坚果',['potato','wall'],{icon:'potato-wall',hp:4000,onDeathExplosion:{damage:1800,radius:.74}},'高耐久的地雷防线；失去韧性时爆炸。'),
+  f('xc-cherry-chomp-nut','樱桃大嘴坚果',['cherry-chomper','wall'],{icon:'wall-chomper',hp:4000,chomp:{range:1.22,digest:30},onChompExplosion:{damage:1800,radius:1.48},explosionImmune:true,ultimate:false,xcOriginal:true,cooldown:30,alternateInputs:[['cherry-nut','chomper'],['nut-chomper','cherry']]},'新刺版原创：樱桃大嘴花＋坚果、樱桃坚果＋大嘴花、大嘴坚果＋樱桃炸弹均可融合；继承4000韧性及30秒消化，吞食触发完整樱桃炸弹爆炸，免疫爆炸。'),
   f('nut-chomper','大嘴坚果',['wall','chomper'],{icon:'wall-chomper',hp:4000,chomp:{range:1.22,digest:30}},'结合坚果韧性与吞噬能力。'),
   f('potato-chomper','土豆大嘴花',['potato','chomper'],{icon:'potato-chomper',hp:300,chomp:{range:1.22,digest:30},onDeathExplosion:{damage:1800,radius:.74}},'吞噬与地雷爆炸结合。'),
   f('super-cherry','超级樱桃射手',['cherry-shooter','cherry'],{alternateInputs:[["pea","second-cherry"]],icon:'super-cherry',hp:300,damage:300,interval:3,splash:{radius:1,damage:300},cherryRecharge:.85},'每3秒发射一颗300伤害的范围爆炸樱桃。'),
@@ -132,7 +133,7 @@ export function giftCandidates(mode,current){
  return [...unique.values()];
 }
 for(const pair of XC_RECIPES)recipes.set(fusionKey(...pair),plantMap.get(XC_NUT));
-for(const id of ['solar-cherry-nut','solar-pea-trio','fourth-cherry','fifth-cherry','super-cherry','xc-ultimate-cherry','xc-final-cherry','xc-end-cherry','ultimate-cherry-shooter'])for(const pair of plantMap.get(id).alternateInputs)recipes.set(fusionKey(...pair),plantMap.get(id));
+for(const id of ['xc-cherry-chomp-nut','solar-cherry-nut','solar-pea-trio','fourth-cherry','fifth-cherry','super-cherry','xc-ultimate-cherry','xc-final-cherry','xc-end-cherry','ultimate-cherry-shooter'])for(const pair of plantMap.get(id).alternateInputs)recipes.set(fusionKey(...pair),plantMap.get(id));
 // Seed.1032: a second verified formula, not a duplicate species.
 recipes.set(fusionKey('split-pea','pea'),plantMap.get('gatling-pea'));
 recipes.set(fusionKey('cherry-repeater','pea'),plantMap.get('cherry-split'));
@@ -159,7 +160,7 @@ export function createPlant(source,parts){
   if(!spec)throw new TypeError('Unknown plant');
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
     hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:.65,sunTimer:spec.sun?6:Infinity,
-    ...(spec.id===BLAST_EMPEROR?{blastEnergy:0,blastCooldown:0,blastClicks:0,blastSelectTimer:0}:{}),...(spec.id===NUCLEAR_NUT?{nuclearAuraTimer:1}:{}),...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
+    ...(spec.id===BLAST_EMPEROR?{blastEnergy:0,blastCooldown:0,blastClicks:0,blastSelectTimer:0}:{}),...(spec.id===NUCLEAR_NUT?{nuclearAuraTimer:1}:{}),...(spec.id==='spore-shroom'?{sporeSpawned:false}:{}),...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
     instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?4:Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,

@@ -126,7 +126,7 @@ export function survivalSceneRefund(s){
   if(!p||seen.has(p))continue;seen.add(p);
   if(isGiantBody(p.id)){if(p.hp>0)sun+=costFor(p.id);for(const base of p.giantBases||[])if(base?.hp>0)sun+=costFor(base.id);if(p.giantArmor&&p.cover>0)sun+=costFor('armed-pumpkin');continue;}
   if(p.hp>0&&getPlant(p.id)){
-   sun+=costFor(p.id)*(denseTravel(p.id)?Math.max(1,Math.min(3,Math.floor(p.stacks||1))):1);
+   sun+=(p.id==='spore-shroom'&&p.sporeSpawned?0:costFor(p.id))*(denseTravel(p.id)?Math.max(1,Math.min(3,Math.floor(p.stacks||1))):1);
   }
   const platform=attachedPlatform(p);
   if(platform&&(p.platformHp??getPlant(platform)?.hp??0)>0)sun+=costFor(platform);
@@ -835,7 +835,25 @@ export function cornPayload(spec,damage,random=Math.random){
   damage:butter?spec.butterDamage:damage,
   butterStun:butter?spec.butterStun:0};
 }
+function shootSporeShroom(s,p,spec,row,col){
+ const B=boardFor(s),centerX=B.x+(col+.5)*B.cw;
+ const target=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&!z.submerged&&!z.r31Soul&&z.row===row&&z.x>=centerX).sort((a,b)=>a.x-b.x)[0];
+ if(!target||s.bullets.length>=600)return;
+ const pos=pvz2Muzzle(p,B,row,col),duration=Math.max(.55,Math.min(2.4,Math.abs(target.x-pos.x)/290));
+ s.bullets.push({x:pos.x,y:pos.y,originX:pos.x,originY:pos.y,row,icon:'spore-shroom',artPlantId:spec.id,visualKind:'spore-shroom-lob',sporeTarget:target.id,damage:spec.damage*r55DamageScale(p),life:duration+.5,speed:0,lob:true,lobElapsed:0,lobDuration:duration,lobHeight:Math.min(120,42+Math.abs(target.x-pos.x)*.12),lobTargetX:target.x,lobTargetY:target.y-35,hit:new Set(),torchCells:new Set()});
+}
+function spawnSporeAtDefeat(s,z){
+ const B=boardFor(s),r=z.row,c=Math.floor((z.x-B.x)/B.cw);
+ if(r<0||r>=B.rows||c<0||c>=B.cols||z.nestOpened||z.airborne||z.submerged||z.r31Soul||['chicken','weasel','medusa','medusa-statue'].includes(z.type)||s.craters.some(q=>q.row===r&&q.col===c&&q.life>0)||s.graves?.some(g=>g.row===r&&g.col===c)||icyCell(s,r,c))return false;
+ const prev=s.grid[r][c],spec=getPlant('spore-shroom');
+ if(prev&&(!getPlant(prev.id)?.platform||prev.cover>0))return false;
+ if(!poolTerrain(s,r,spec,prev))return false;
+ const q=createPlant(spec);q.sporeSpawned=true;q.sleeping=false;
+ if(prev)copyPlatform(q,prev);
+ s.grid[r][c]=q;s.solved.add(q.id);particles(s,z.x,z.y-40,'#d98be5',20);return true;
+}
 function shoot(s,p,spec,row,col,burstIndex=null){
+ if(spec.id==='spore-shroom'){shootSporeShroom(s,p,spec,row,col);return;}
  const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;const dense=denseTravel(spec.id);
  const {x,y}=center(s,row,col),count=burstIndex!==null?(dense?Math.min(3,p.stacks||1):1):spec.shots||1;
  const rows=spec.triple?[row-1,row,row+1].filter(r=>r>=0&&r<boardFor(s).rows):[row];
@@ -1389,6 +1407,7 @@ function advanceProjectiles(s,dt){
   if(b.star||b.iceSplit)b.y+=(b.vy||0)*dt;
   if(b.iceSplit)b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));
   if(b.visualKind==='giant-cabbage-shell'){const target=s.zombies.find(z=>z.id===b.giantTarget&&z.hp>0&&!z.dead&&!z.charmed);if(target){b.lobTargetX=target.x;b.lobTargetY=target.y-30;}}
+  if(b.visualKind==='spore-shroom-lob'){const z=s.zombies.find(z=>z.id===b.sporeTarget&&z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.airborne);if(z){b.lobTargetX=z.x;b.lobTargetY=z.y-35;}}
   if(b.lob){
    b.lobElapsed=Math.min(b.lobDuration,b.lobElapsed+dt);
    const t=Math.max(0,Math.min(1,b.lobElapsed/b.lobDuration));
@@ -1396,6 +1415,9 @@ function advanceProjectiles(s,dt){
    b.y=b.originY+((b.lobTargetY??b.originY)-b.originY)*t-4*b.lobHeight*t*(1-t);
   }
   b.life-=dt;
+  if(b.visualKind==='spore-shroom-lob'){
+   if(b.lobElapsed>=b.lobDuration-1e-8){const z=s.zombies.find(z=>z.id===b.sporeTarget&&z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.airborne);if(z){r29Hit(s,z,b.damage);if(z.hp<=0)spawnSporeAtDefeat(s,z);}particles(s,b.x,b.y,'#d78bde',9);b.life=-1;}continue;
+  }
   if(b.visualKind==='giant-melon-shell'||b.visualKind==='giant-cabbage-shell'){
    if(b.lobElapsed>=b.lobDuration-1e-8){
     if(b.visualKind==='giant-melon-shell'){for(const z of s.zombies)if(z.hp>0&&!z.dead&&!z.charmed&&Math.abs(z.row-b.row)<=1&&Math.abs(z.x-b.lobTargetX)<BOARD.cw*1.5)r29Hit(s,z,b.damage);}
