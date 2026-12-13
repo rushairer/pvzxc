@@ -214,4 +214,58 @@ const additions84={
     ]
   ]
 };
-test('R77 approved artwork retained outside explicitly scoped R79–R84 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions84[path]||[])].reverse().concat(additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+const additions86={
+  "src/r53-art.js": [
+    [
+      "import {isPvz2} from './r53-plants.js';\nimport {drawR86Pvz2,drawR86Pvz2Round} from './r86-art.js';",
+      "import {isPvz2} from './r53-plants.js';"
+    ],
+    [
+      "export function drawPvz2Plant(c,p,time=0,reduced=false){if(drawR86Pvz2(c,p,time,reduced))return true;if(!isPvz2(p.id))return false;",
+      "export function drawPvz2Plant(c,p,time=0,reduced=false){if(!isPvz2(p.id))return false;"
+    ],
+    [
+      "export function drawPvz2Round(c,b,t=0){if(drawR86Pvz2Round(c,b,t))return true;if(!isPvz2(b.artPlantId))return false;",
+      "export function drawPvz2Round(c,b,t=0){if(!isPvz2(b.artPlantId))return false;"
+    ]
+  ],
+  "src/render.js": [
+    [
+      "import {isR84Art,drawR84Plant,drawR84Round,drawR84Aura} from './r84-art.js';\nimport {isR86FusionArt,drawR86FusionPlant} from './r86-art.js';",
+      "import {isR84Art,drawR84Plant,drawR84Round,drawR84Aura} from './r84-art.js';"
+    ],
+    [
+      "articulatedBase=isR86FusionArt(p.id)||isR84Art(p.id)",
+      "articulatedBase=isR84Art(p.id)"
+    ],
+    [
+      "const dedicated=drawR86FusionPlant(c,p,time,prefersReducedMotion)||drawR84Plant(c,p,time,prefersReducedMotion)",
+      "const dedicated=drawR84Plant(c,p,time,prefersReducedMotion)"
+    ],
+    [
+      "const cacheable=typeof document!=='undefined'&&(isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)",
+      "const cacheable=typeof document!=='undefined'&&(isR84Art(item.id)"
+    ]
+  ],
+  "src/art-audit.js": [
+    [
+      "const dedicated=new Set(['xc-cherry-chomp-nut',...R84_IDS,",
+      "const dedicated=new Set([...R84_IDS,"
+    ]
+  ],
+  "src/visual-audit.js": [
+    [
+      "const routeChecks=[[86,id=>id==='xc-cherry-chomp-nut'],[84,",
+      "const routeChecks=[[84,"
+    ],
+    [
+      "if(p.id==='xc-cherry-chomp-nut')return Object.freeze({...visual('plant',p.id,p.name,'R86 新刺原创',null,'none',p.desc,defaultMotion),originalVersion:'新刺版原创（无需融合版对照）'});if(R84_IDS.includes(p.id))return",
+      "if(R84_IDS.includes(p.id))return"
+    ],
+    [
+      "R86 十种二代植物：参考可见原版造型的独立矢量重绘与战斗动画；未取得原版逐帧素材，不计相似度",
+      "R54 九种原创独立分层轮廓与战斗动画；未取得原版逐帧素材，不计相似度"
+    ]
+  ]
+};
+test('R77 approved artwork retained outside explicitly scoped R79–R86 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions86[path]||[])].reverse().concat([...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
