@@ -2,12 +2,12 @@ import {classicOutgoing} from './classic-travel.js';
 // Original vector drawings and verified entity identities, provisional frame timings.
 // HP includes destructible equipment, matching the existing engine convention.
 export const LEADER_ZOMBIES=Object.freeze({
- 'obsidian-garg':{name:'究极黑曜石巨人',hp:64000,armor:32000,speed:.08*117,attack:7200,period:1.6,leader:true,approximate:true},
- 'obsidian-imp':{name:'黑曜石小鬼僵尸',hp:1500,speed:.22*117,attack:200,period:.5,approximate:true},
- 'mecha-nut':{name:'机械保龄球僵尸',hp:1350,speed:.56*117,attack:1000,period:1,approximate:true},
+ 'obsidian-garg':{name:'究极黑曜石巨人',hp:60000,armor:30000,speed:.08*117,attack:7200,period:1.6,leader:true,approximate:true},
+ 'obsidian-imp':{name:'黑曜石小鬼僵尸',hp:600,speed:.22*117,attack:200,period:.5,approximate:true},
+ 'mecha-nut':{name:'机械保龄球僵尸',hp:1500,speed:.56*117,attack:1000,period:1,approximate:true},
  'ultimate-mecha-nut':{name:'究极机械保龄球',hp:300000,speed:1.78*117,attack:1000,period:1,leader:true,approximate:true},
- 'football-general':{name:'究极黑橄榄将军',hp:48000,armor:24000,speed:.53*117,attack:200,period:.5,leader:true,approximate:true},
- 'black-football-nut':{name:'黑橄榄高坚果僵尸',hp:15000,armor:12000,speed:36,attack:100,period:.5,approximate:true}
+ 'football-general':{name:'究极黑橄榄将军',hp:50000,bodyShellArt:24000,speed:.53*117,attack:200,period:.5,leader:true,approximate:true},
+ 'black-football-nut':{name:'黑橄榄高坚果僵尸',hp:5000,bodyShellArt:12000,speed:36,attack:100,period:.5,approximate:true}
 });
 export const LEADER_CATALOG=Object.freeze(['究极黑曜石巨人','究极渊海三叉戟','究极机械保龄球','究极黑橄榄将军','究极鱼型裂空机甲','究极舞台巡演车','究极Z教授','究极玩偶匣皇后','究极黑橄榄大帅','机枪黑橄榄大帅','究极小鬼国王','小鬼国王僵尸','究极阿尔法小队','究极万年不化骨','究极古鲸骑士','究极僵尸火红莲','究极超时空撑杆僵尸','究极傀儡师','究极魅惑辣椒矿工','究极雪原女皇','究极重火力D教授']);
 export const leaderActive=(s,type)=>s.zombies.find(z=>z.type===type&&!z.charmed&&z.hp>0&&!z.dead);
@@ -28,7 +28,7 @@ export function advanceLeader(s,z,dt,{B,spawn,getPlant,damagePlant,particles}){
  for(const key of ['leaderThrowFx','leaderGrowthFx'])z[key]=Math.max(0,(z[key]||0)-dt);
  if(z.type==='obsidian-imp'&&z.chargeLeft>0){const d=Math.min(z.chargeLeft,1.48*B.cw*dt,Math.max(0,z.x-B.x+20));z.x-=d;z.chargeLeft=Math.max(0,z.chargeLeft-d);if(z.x<=B.x-20)z.chargeLeft=0;return true;}
  if(z.type==='football-general'&&!(z.frozen>0||z.butter>0)){z.leaderClock=(z.leaderClock||0)+dt;if(z.leaderClock>=3-1e-8){z.leaderClock-=3;z.leaderGrowthFx=.45;z.attack=Math.min(1000000,z.attack*2);const gain=z.armor>0?Math.min(6000,24000-z.armor):0;z.armor+=gain;z.hp=Math.min(z.maxHp,z.hp+gain);z.leaderSpeed=Math.min(3,(z.leaderSpeed||1)+.3);z.speed=LEADER_ZOMBIES[z.type].speed*z.leaderSpeed;}}
- if(z.type==='obsidian-garg'&&!z.thrown&&z.hp-z.armor<16000&&z.x>=B.x+6*B.cw){z.thrown=true;z.leaderThrowFx=.55;spawn(s,z.row,'mecha-nut',z.x-2.96*B.cw);}
+ if(z.type==='obsidian-garg'&&!z.thrown&&z.hp-z.armor<z.maxHp/4&&z.x>=B.x+6*B.cw){z.thrown=true;z.leaderThrowFx=.55;spawn(s,z.row,'mecha-nut',z.x-2.96*B.cw);}
  if(z.frozen>0||z.butter>0)return false;
  if(z.type==='obsidian-garg'){
   const candidates=s.grid[z.row].map((p,c)=>({p,c,x:B.x+(c+.5)*B.cw})).filter(q=>q.p&&q.x<=z.x+12&&z.x-q.x<=1.48*B.cw).sort((a,b)=>b.x-a.x);
@@ -57,7 +57,7 @@ export function drawLeader(c,z,reduced=false){
  limb([-31,-104],[-48,-58-bite*35],18,'#756b86');limb([33,-105],[50,-61],20,'#51475e');
  if(garg){c.save();c.translate(-50,-66);c.rotate(-.2-bite*1.1);limb([0,35],[0,-100],13,'#8a747d');path([[-31,-131],[24,-143],[42,-113],[29,-82],[-31,-82],[-44,-109]],metal);path([[-22,-125],[2,-136],[18,-111],[-3,-95]],'#9a70cc');c.restore();}
  ellipse(0,-149,garg?31:27,34,'#839387');ellipse(-12,-150,8,12,'#e8e3cf');ellipse(8,-150,8,12,'#e8e3cf');ellipse(-14,-149,3,5,'#2a233a');ellipse(6,-149,3,5,'#2a233a');
- if(z.armor>0||imp){path([[-34,-151],[-33,-174],[-12,-187],[18,-182],[32,-165],[29,-142],[16,-149],[10,-164],[-18,-163],[-25,-144]],metal);path([[-23,-174],[-5,-189],[4,-177],[20,-185],[25,-167]],'#c19868');if(!garg&&!imp){path([[-33,-152],[30,-152],[27,-128],[-30,-128]],'#211f2d');limb([-34,-142],[29,-142],3,'#c2a18b');}}
+ if(z.armor>0||imp||(z.bodyShellArt>0&&z.hp>0)){path([[-34,-151],[-33,-174],[-12,-187],[18,-182],[32,-165],[29,-142],[16,-149],[10,-164],[-18,-163],[-25,-144]],metal);path([[-23,-174],[-5,-189],[4,-177],[20,-185],[25,-167]],'#c19868');if(!garg&&!imp){path([[-33,-152],[30,-152],[27,-128],[-30,-128]],'#211f2d');limb([-34,-142],[29,-142],3,'#c2a18b');}}
  ellipse(-4,-133,14,6,'#514040');limb([-12,-132],[1,-132],3,'#ded5b5');
  if(!garg&&!imp){path([[33,-112],[48,-110],[55,-97],[43,-89],[31,-93]],'#947d5c');limb([48,-111],[52,-186],5,'#8d704e');path([[52,-185],[83,-178],[76,-150],[52,-158]],'#7b384d');}
  c.restore();return true;

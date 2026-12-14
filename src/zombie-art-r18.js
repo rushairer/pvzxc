@@ -7,7 +7,7 @@ export const isR18Zombie=id=>ids.has(id);
 export const R18_ZOMBIE_HEIGHT=Object.freeze({zomboss:260,'pea-zombie':163,'iron-pea-zombie':177,'iron-nut-zombie':177,'cherry-nut-zombie':170,'cherry-newspaper':174,'diamond-box':183,'gold-box':180,'silver-box':176});
 const atlas=typeof Image==='undefined'?null:new Image();let ready=false;if(atlas){atlas.onload=()=>{ready=atlas.naturalWidth===1024&&atlas.naturalHeight===1024};atlas.src=new URL('../assets/zombies-16.webp',import.meta.url).href;}
 const clamp=v=>Math.max(0,Math.min(1,v||0));
-export function r18Pose(z={},reduced=false){const stop=reduced||z.frozen>0||z.butter>0||z.rageLeft>0||Number.isFinite(z.deathElapsed);const t=z.anim||0;return {step:stop||z.eating?0:Math.sin(t*5.2)*(z.slow>0?.55:1),head:stop?0:Math.sin(t*3.3),bite:stop?0:clamp(z.biteFx/.24),armor:Math.max(0,z.armor||0),rage:z.type==='cherry-newspaper'&&!(z.armor>0)};}
+export function r18Pose(z={},reduced=false){const stop=reduced||z.frozen>0||z.butter>0||z.rageLeft>0||Number.isFinite(z.deathElapsed);const t=z.anim||0;return {step:stop||z.eating?0:Math.sin(t*5.2)*(z.slow>0?.55:1),head:stop?0:Math.sin(t*3.3),bite:stop?0:clamp(z.biteFx/.24),armor:Math.max(0,z.armor||0,z.bodyShellArt>0?z.bodyShellArt*clamp((z.hp||0)/Math.max(1,z.maxHp||1)):0),rage:z.type==='cherry-newspaper'&&!(z.armor>0)};}
 function grad(c,x,y,r,p){const g=c.createRadialGradient(x-r*.28,y-r*.4,1,x,y,r);g.addColorStop(0,p[0]);g.addColorStop(.61,p[1]);g.addColorStop(1,p[2]);return g;}
 function shape(c,f,fill,edge='#3e4132',w=2.2){c.beginPath();f(c);c.closePath();c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=w;c.lineJoin='round';c.stroke();}}
 function poly(c,pts,fill,edge,w){shape(c,q=>pts.forEach((p,i)=>i?q.lineTo(...p):q.moveTo(...p)),fill,edge,w);}

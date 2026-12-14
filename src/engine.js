@@ -53,16 +53,16 @@ import {ZOMBIE_DEATH_DURATION} from './animation.js';
 import {ZOMBONI_ENTRY_SECONDS,zomboniSpeed,advanceZomboniMotion} from './zomboni-motion.js';
 export const ENDLESS={name:'植物大战僵尸 新刺版',initialSun:500,waveDuration:34,initialSpawn:9,minimumSpawn:1.25};
 // Keep the 26 classic legacy IDs separate from Fusion-specific enemies.
-export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,...LEADER_ZOMBIES,'pea-zombie':{name:'豌豆射手僵尸',hp:270,speed:.16*BOARD.cw,attack:50,period:.5,peaShot:true},
+export const ZOMBIE_TYPES={...CLASSIC_ZOMBIES,...LEADER_ZOMBIES,'pea-zombie':{name:'豌豆射手僵尸',hp:200,speed:.16*BOARD.cw,attack:50,period:.5,peaShot:true},
  'duck-cone':{...CLASSIC_ZOMBIES.cone,name:'鸭子救生圈路障僵尸',speed:.16*BOARD.cw,attack:50,period:.5,water:true},
  'duck-bucket':{...CLASSIC_ZOMBIES.bucket,name:'鸭子救生圈铁桶僵尸',speed:.16*BOARD.cw,attack:50,period:.5,water:true},
- 'diamond-box':{name:'钻石套娃僵尸',hp:5000,armor:3000,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'gold-box'},
- 'gold-box':{name:'黄金套娃僵尸',hp:3350,armor:1350,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'silver-box'},
- 'silver-box':{name:'白银套娃僵尸',hp:2720,armor:720,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'cone'},
- 'cherry-newspaper':{name:'樱桃读报僵尸',hp:1700,armor:200,speed:.13*BOARD.cw,attack:50,period:.5,shootDamage:1000,shootInterval:.75,shootWhenUnarmored:true,cherryShot:true},
- 'iron-pea-zombie':{name:'铁豌豆射手僵尸',hp:1350,speed:.16*BOARD.cw,attack:50,period:.5,shootDamage:80,shootInterval:1.5},
- 'iron-nut-zombie':{name:'铁坚果僵尸',hp:2470,armor:2200,speed:.16*BOARD.cw,attack:50,period:.5,approximate:true},
- 'cherry-nut-zombie':{name:'樱桃坚果僵尸',hp:1370,armor:1100,speed:.16*BOARD.cw,attack:50,period:.5}
+ 'diamond-box':{name:'钻石套娃僵尸',hp:5000,bodyShellArt:3000,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'gold-box'},
+ 'gold-box':{name:'黄金套娃僵尸',hp:3000,bodyShellArt:1350,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'silver-box'},
+ 'silver-box':{name:'白银套娃僵尸',hp:2000,bodyShellArt:720,speed:.13*BOARD.cw,attack:50,period:.5,nextForm:'cone'},
+ 'cherry-newspaper':{name:'樱桃读报僵尸',hp:600,armor:400,speed:.13*BOARD.cw,attack:50,period:.5,shootDamage:1000,shootInterval:.75,shootWhenUnarmored:true,cherryShot:true},
+ 'iron-pea-zombie':{name:'铁豌豆射手僵尸',hp:1000,speed:.16*BOARD.cw,attack:50,period:.5,shootDamage:80,shootInterval:1.5},
+ 'iron-nut-zombie':{name:'铁坚果僵尸',hp:3000,bodyShellArt:2200,speed:.16*BOARD.cw,attack:50,period:.5,approximate:true},
+ 'cherry-nut-zombie':{name:'樱桃坚果僵尸',hp:1000,bodyShellArt:1100,speed:.16*BOARD.cw,attack:50,period:.5}
 };
 const controlImmune=z=>!!ZOMBIE_TYPES[z.type]?.coldAndButterImmune;
 export const ZOMBIE_IDS=Object.freeze(Object.keys(CLASSIC_ZOMBIES));
@@ -769,13 +769,14 @@ export function spawn(s,row,type='normal',x=1418){
   hp:spec.hp,maxHp:spec.hp,speed:isZomboni?zomboniSpeed(BOARD.cw,ZOMBONI_ENTRY_SECONDS):spec.speed,
   baseSpeed:isZomboni?zomboniSpeed(BOARD.cw):spec.speed,
   ...(isZomboni?{zomboniEntryLeft:ZOMBONI_ENTRY_SECONDS}:{}),
-  airborne:!!spec.airborne,charmed:false,armor:spec.armor||0,attack:spec.attack,period:spec.period,
+  airborne:!!spec.airborne,charmed:false,armor:spec.armor||0,...(spec.bodyShellArt?{bodyShellArt:spec.bodyShellArt}:{}),attack:spec.attack,period:spec.period,
   biting:0,slow:0,burn:0,dead:false,anim:rnd(0,6),eating:false,hitFx:0,biteFx:0,specialTimer:spec.bungee?.5:spec.summon?4:spec.catapult?2.6:3,
   ...(spec.peaShot?{peaTimer:1.5}:{}),
   jumped:false,returning:false,thrown:false,summoned:0,iceDamage:0,shield:!!spec.shield}));if(spec.leader)s.hasLeaders=true;
  if(hasR96Trait(s,'极限挑战')&&!s.zombies.at(-1).charmed){const z=s.zombies.at(-1);z.hp*=2;z.maxHp*=2;z.armor*=2;}
 }
-function leaderAwareDamage(s,z,damage){const before=z.hp,n=leaderDamage(s,z,damage*sourceDamageScale(s));z.hp-=n;if(LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-n);recordPlantDamage(s,z,before);}
+function markBodyNestOpened(z){if(z.hp<=0&&!z.charmed&&z.nestOpened!==false&&ZOMBIE_TYPES[z.type]?.nextForm&&!ZOMBIE_TYPES[z.type].armor)z.nestOpened=true;}
+function leaderAwareDamage(s,z,damage){const before=z.hp,n=leaderDamage(s,z,damage*sourceDamageScale(s));z.hp-=n;if(LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-n);markBodyNestOpened(z);recordPlantDamage(s,z,before);}
 function rowFire(s,row,damage){
  for(const p of s.grid[row]||[])if(p?.id==='travel-fire-emperor')p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?6000:3000);
  for(const z of s.zombies)if(z.row===row&&z.hp>0)leaderAwareDamage(s,z,damage);
@@ -1456,7 +1457,7 @@ function cherryImpact(s,r,c,damage,splash=false){
  if(getPlant(p.id)?.explosionImmune&&(splash||!(p.cover>0))){p.hp=Math.min(p.maxHp,p.hp+classicHealing(s,200));return;}
  damagePlantFromSpecial(s,r,c,omni(p)?damage*.5:damage,splash&&!omni(p));
 }
-function r29Hit(s,z,damage){if(z.hp<=0||z.charmed||z.dead)return;const before=z.hp;damage=leaderDamage(s,z,damage*sourceDamageScale(s));z.hitFx=.26;if(ZOMBIE_TYPES[z.type]?.nextForm&&z.armor>0){const n=Math.min(z.armor,damage);z.armor-=n;z.hp-=n;if(z.armor<=0){z.nestOpened=true;z.hp=0;}}else{z.hp-=damage;z.armor=Math.max(0,(z.armor||0)-damage);}recordPlantDamage(s,z,before);}
+function r29Hit(s,z,damage){if(z.hp<=0||z.charmed||z.dead)return;const before=z.hp;damage=leaderDamage(s,z,damage*sourceDamageScale(s));z.hitFx=.26;if(ZOMBIE_TYPES[z.type]?.nextForm&&z.armor>0){const n=Math.min(z.armor,damage);z.armor-=n;z.hp-=n;if(z.armor<=0){z.nestOpened=true;z.hp=0;}}else{z.hp-=damage;z.armor=Math.max(0,(z.armor||0)-damage);}markBodyNestOpened(z);recordPlantDamage(s,z,before);}
 function advanceHostilePea(s,b,dt){
  const oldX=b.x;b.x+=b.speed*dt;b.life-=dt;
  if(b.life<=0)return;
@@ -1596,7 +1597,7 @@ function advanceProjectiles(s,dt){
    if(nest&&z.armor>0){const damage=Math.min(z.armor,hitDamage);z.armor-=damage;z.hp-=damage;
     if(z.armor<=0){z.nestOpened=true;z.hp=0;}
    }else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
-   recordPlantDamage(s,z,beforeHit);
+   markBodyNestOpened(z);recordPlantDamage(s,z,beforeHit);
    if(s.mode==='travel'&&b.artPlantId!==XC_NUT)r31Chain(s,b,z,(z,d)=>r29Hit(s,z,d),boardFor(s));
    if(b.moneyCoin)moneyHit(s,b,z,boardFor(s),(z,d)=>r29Hit(s,z,d));
    if(b.ironRound)ironImpact(s,b,z,boardFor(s));
@@ -1774,6 +1775,7 @@ function advanceZombies(s,dt){
  const alive=[],nested=[];
  for(const z of s.zombies){
   if(z.hp<=0){
+   markBodyNestOpened(z);
    if(z.nestOpened&&ZOMBIE_TYPES[z.type]?.nextForm&&!z.charmed)nested.push({row:z.row,x:z.x,type:ZOMBIE_TYPES[z.type].nextForm});
    s.kills++;if(s.classic&&z.r96KillReward>0&&!z.charmed)s.classic.points=Math.round((s.classic.points+z.r96KillReward)*10000)/10000;
    particles(s,z.x,z.y-35,'#889f7b',8);
