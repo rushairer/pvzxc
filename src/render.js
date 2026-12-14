@@ -1,6 +1,7 @@
 import {isR94Art,drawR94Plant} from './r94-reward-art.js';
 import {drawFivepeater} from './r95-fivepeater-art.js';
 import {isR96Art,drawR96Plant} from './r96-plant-art.js';
+import {drawR104Plant} from './r104-fivepeater-art.js';
 import {drawR93HostileRound} from './r93-hostile-art.js';
 import {drawR83Feedback} from './r83-feedback.js';
 import {isR84Art,drawR84Plant,drawR84Round,drawR84Aura} from './r84-art.js';
@@ -256,6 +257,7 @@ import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';
 import {isMysteryPlant} from './r88-mystery.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  const icon=p.icon||'pea';
+ if(isR96Art(p.id)||p.id==='fivepeater'){c.save();c.translate(x,y);c.scale(scale,scale);const handled=drawR104Plant(c,p,time,prefersReducedMotion);c.restore();if(handled)return;}
  if(isR96Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR96Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id==='fivepeater'){c.save();c.translate(x,y);c.scale(scale,scale);drawFivepeater(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id==='triple-sun'){c.save();c.translate(x,y);c.scale(scale,scale);drawTripleSun(c,p,time,prefersReducedMotion);if(p.sleeping){text(c,'Z',29,-92,20,'#dcf5ff','900','center');text(c,'z',43,-113,14,'#dcf5ff','900','center');}c.restore();return;}
