@@ -1,4 +1,3 @@
-import {isR2_3Art,drawR2_3Plant,drawR2_3Round} from './r2-3-art.js';
 import {isR94Art,drawR94Plant} from './r94-reward-art.js';
 import {drawFivepeater} from './r95-fivepeater-art.js';
 import {isR96Art,drawR96Plant} from './r96-plant-art.js';
@@ -264,7 +263,6 @@ import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';
 import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';
 import {isMysteryPlant} from './r88-mystery.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
- if(isR2_3Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_3Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  const icon=p.icon||'pea';
  if(isR96Art(p.id)||p.id==='fivepeater'){c.save();c.translate(x,y);c.scale(scale,scale);const handled=drawR104Plant(c,p,time,prefersReducedMotion);c.restore();if(handled)return;}
  if(isR96Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR96Plant(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -547,7 +545,7 @@ function cardName(c,name,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(isR2_3Art(item.id)||isR2_2Art(item.id)||isR106Art(item.id)||isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(isR2_2Art(item.id)||isR106Art(item.id)||isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){
@@ -739,7 +737,6 @@ export function drawScene(c,s,options){
     if(giant&&p.giantArmor){c.globalAlpha=.94;paintPlant(c,{id:'armed-pumpkin',icon:'pumpkin',hp:p.cover,maxHp:12000,age:p.age},x,y,plantScale,s.t);}else if(magneticShell(p.shellPlantId)){c.globalAlpha=1;drawR36Shell(c,p.shellPlantId,x,y,p.cover,p.shellPlantId==='travel-omni-pumpkin'?8000:4000,s.t,p.attackFx);}else if(p.shellPlantId==='garlic-pumpkin'){c.globalAlpha=1;drawR43GarlicShell(c,x,y,p.cover,4000,plantScale);}else drawPumpkinCover(c,x,y,p.cover);c.restore();
     if(p.shellPlantId!=='garlic-pumpkin')text(c,'🛡',x+35,y-30,18,'#fff3ca','900','center');
    }
-   if(p.id==='cobcannon')text(c,p.cannonTimer>1e-8?Math.ceil(p.cannonTimer)+'s':'可发射',x,y-107,12,'#fff4ba','900','center');
    if(giant&&p.id==='giant-melon-cannon')text(c,p.giantReload>0?Math.ceil(p.giantReload)+'s':'可发射',x,y-107,12,'#fff4ba','900','center');
    if(p.cover>0){
     const half=giant?70:31,coverMax=plantCoverMax(p,spec,options.getPlant);
@@ -756,7 +753,7 @@ export function drawScene(c,s,options){
   }
    for(const {z,dead} of zombieLayers[row]){c.save();if(!dead&&z.r31Soul)c.globalAlpha*=.48;if(!dead&&s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t,HUD_BOTTOM,B.ch);c.restore();}
   }
-  if(s.giantAim){const q=s.giantAim;box(c,B.x+q.col*B.cw+3,B.y+q.row*B.ch+3,B.cw*(q.kind==='cob'?1:2)-6,B.ch-6,7,'#ffef7330','#ffe586',3);text(c,'点击目标格发射',B.x+B.w/2,B.y-11,17,'#fff1a5','900','center');}
+  if(s.giantAim){const q=s.giantAim;box(c,B.x+q.col*B.cw+3,B.y+q.row*B.ch+3,B.cw*2-6,B.ch-6,7,'#ffef7330','#ffe586',3);text(c,'点击目标格发射',B.x+B.w/2,B.y-11,17,'#fff1a5','900','center');}
   drawR83Feedback(c,s,B,options.r83Aim,prefersReducedMotion);
   // Attack FX is emitted only by actual battle events (not the last target list).
   drawR35Effects(c,s,prefersReducedMotion);
@@ -769,8 +766,7 @@ export function drawScene(c,s,options){
   drawR31Effects(c,s,B,options.getPlant);
   for(const p of s.bullets){
    if(p.delay>0)continue;
-    if(drawR2_3Round(c,p))continue;
-    if(drawR105Spore(c,p,s.t,prefersReducedMotion)||drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;
+   if(drawR105Spore(c,p,s.t,prefersReducedMotion)||drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;
    if(drawR55Round(c,p)||drawPvz2Round(c,p,s.t)||drawR52Round(c,p,s.t)||drawR51Round(c,p)||drawR47Round(c,p)||drawR46Round(c,p)||drawR45Round(c,p)||drawR44Round(c,p,s.t)||drawR43Round(c,p,s.t)||drawR41Round(c,p,s.t)||drawR40Round(c,p,s.t)||drawR39Round(c,p)||drawR38Round(c,p,s.t)||drawR37Round(c,p,s.t)||drawR36Round(c,p)||drawR35Round(c,p,s.t))continue;
    if(p.moneyCoin){const gold=p.moneyCoin==='gold';c.save();c.translate(p.x,p.y);oval(c,0,0,10,12,gold?'#a77824':'#667780');oval(c,-1,-1,8,10,gold?'#f9d666':'#dce9ef');oval(c,-3,-5,3,3,'#fff6d0');c.restore();continue;}
    if(p.visualKind==='solar-emperor-roll'){c.save();c.translate(p.x,p.y);c.rotate(p.x*.04);const r=25+Math.min(5,p.charge||1)*3;oval(c,0,0,r,r,'#885f23');oval(c,-2,-2,r-3,r-3,'#e7b63c');oval(c,-r*.32,-r*.38,r*.31,r*.22,'#fff2a0');line(c,[[-9,-r+5],[2,-5],[-6,6],[4,r-3]],'#9d742b',3);c.restore();continue;}

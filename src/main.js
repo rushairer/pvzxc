@@ -36,10 +36,11 @@ const overlay=$('mainOverlay'),guide=$('guideOverlay'),saveOverlay=$('saveOverla
 const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeAction');
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
 let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
-import {MYSTERY_CHALLENGE,CHERRY_MYSTERY_CHALLENGE,SPIKE_MYSTERY_CHALLENGE} from './levels.js';
+import {MYSTERY_CHALLENGE,CHERRY_MYSTERY_CHALLENGE,SPIKE_MYSTERY_CHALLENGE,SHATTER_MYSTERY_CHALLENGE} from './levels.js';
 import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,mergeMysteryPlants,mysteryAvailable} from './r88-mystery.js';
-const MYSTERY_BUTTONS=[[MYSTERY_KING,'mysteryKing'],[MYSTERY_QUEEN,'mysteryQueen'],[CHERRY_EMPEROR,'mysteryCherryEmperor'],[CHERRY_SPIKE_EMPEROR,'mysterySpikeEmperor']];
-const MYSTERY_TRIAL_BUTTONS=[[MYSTERY_CHALLENGE,'mysteryChallengeStart','mysteryChallengeResume'],[CHERRY_MYSTERY_CHALLENGE,'cherryChallengeStart','cherryChallengeResume'],[SPIKE_MYSTERY_CHALLENGE,'spikeChallengeStart','spikeChallengeResume']];
+import {SHATTER} from './r2-3-combat.js';
+const MYSTERY_BUTTONS=[[MYSTERY_KING,'mysteryKing'],[MYSTERY_QUEEN,'mysteryQueen'],[CHERRY_EMPEROR,'mysteryCherryEmperor'],[CHERRY_SPIKE_EMPEROR,'mysterySpikeEmperor'],[SHATTER,'mysteryShatter']];
+const MYSTERY_TRIAL_BUTTONS=[[MYSTERY_CHALLENGE,'mysteryChallengeStart','mysteryChallengeResume'],[CHERRY_MYSTERY_CHALLENGE,'cherryChallengeStart','cherryChallengeResume'],[SPIKE_MYSTERY_CHALLENGE,'spikeChallengeStart','spikeChallengeResume'],[SHATTER_MYSTERY_CHALLENGE,'shatterChallengeStart','shatterChallengeResume']];
 let layerMode='auto',travelSelection=null,adventureSelection=null,adventureXC=false,specialArmed=false,fusionArmed=null,mysteryArmed=null,fusionListSignature='';
 const AUX_BUTTONS=[['flowerpot','auxFlowerpot','花盆'],['lilypad','auxLily','荷叶'],['umbrella','auxUmbrella','叶子保护伞'],['blover','auxBlover','三叶草'],['plantern','auxPlantern','路灯花'],['gravebuster','auxGravebuster','墓碑吞噬者'],['fusion-potato','auxFusionPotato','融合洋芋']];
 const specialButton=$('specialSlotButton'),specialPanel=$('specialSlotPanel'),mysteryButton=$('mysterySlotButton'),mysteryPanel=$('mysterySlotPanel');

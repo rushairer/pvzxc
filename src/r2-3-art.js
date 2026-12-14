@@ -1,5 +1,5 @@
 // R2-3 original vector artwork for the named squash family and ice-electric fusions.
-export const R2_3_SQUASH_IDS=Object.freeze(['squash','solar-squash','puff-squash','garlic-squash','squash-pumpkin','magnet-squash','melon-squash','squash-torch','doom-squash','v6-chomper-squash','v6-cherry-squash','fire-squash','v10-ice-squash','v10-three-squash','v10-fume-squash','v10-squash-pea','v10-squash-wall','v10-squash-hypno','v10-squash-spike','v10-squash-cactus','v10-squash-blover','v10-squash-star','v10-squash-cabbage','v10-squash-kernel','v10-squash-umbrella','v10-squash-marigold','travel-cat-squash','cherry-emperor-squash']);
+export const R2_3_SQUASH_IDS=Object.freeze(['squash','solar-squash','puff-squash','garlic-squash','squash-pumpkin','magnet-squash','melon-squash','squash-torch','doom-squash','v6-chomper-squash','v6-cherry-squash','fire-squash','v10-ice-squash','v10-three-squash','v10-fume-squash','v10-squash-pea','v10-squash-wall','v10-squash-hypno','v10-squash-spike','v10-squash-cactus','v10-squash-blover','v10-squash-star','v10-squash-cabbage','v10-squash-kernel','v10-squash-umbrella','v10-squash-marigold','travel-cat-squash']);
 export const R2_3_IDS=Object.freeze([...R2_3_SQUASH_IDS,'ice-electric-pea','doom-thunder','shatter-ice-pea']);
 const ids=new Set(R2_3_IDS),TAU=Math.PI*2;
 export const isR2_3Art=id=>ids.has(id);

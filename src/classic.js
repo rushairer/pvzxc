@@ -21,7 +21,7 @@ export const CLASSIC_SEEDS=[
  {id:'cattail',name:'猫尾草',icon:'cattail',cost:225,cooldown:50,hp:300,homing:true,damage:20,shots:2,interval:1.5,antiAir:true,desc:'可以追踪所有行的僵尸，攻击空中目标。'},
  {id:'wintermelon',name:'冰瓜',icon:'wintermelon',cost:200,cooldown:50,hp:300,damage:80,interval:3,lob:true,freezeHit:35,splash:{damage:30,radius:1.25},desc:'溅射冰冻西瓜。'},
  {id:'goldmagnet',name:'吸金磁',icon:'goldmagnet',cost:50,cooldown:50,hp:300,coinVacuum:true,desc:'自动收集场上阳光与掉落的钱币。'},
- {id:'cobcannon',name:'玉米加农炮',icon:'cobcannon',cost:500,cooldown:50,hp:500,cannon:{damage:1800,radius:2.3,interval:18},desc:'手动发射：点击炮体后选择目标格；1800伤害范围炮弹，装填18秒。'},
+ {id:'cobcannon',name:'玉米加农炮',icon:'cobcannon',cost:500,cooldown:50,hp:500,cannon:{damage:1800,radius:2.3,interval:18},desc:'自动瞄准密集尸群发射玉米炮弹。'},
  {id:'imitater',name:'模仿者',icon:'imitater',cost:0,cooldown:7.5,hp:300,imitater:true,desc:'复制最近成功种植的植物，按原卡价格付费。'}
 ];
 
