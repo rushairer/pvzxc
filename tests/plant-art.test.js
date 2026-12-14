@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {SEEDS,RECIPES,createPlant} from '../src/model.js';
 import {PLANT_ATLAS_IDS,resolvePlantRoots,resolvePlantSpriteId,plantTileRect} from '../src/plant-sprites.js';
+import {R2_3_RECIPES} from '../src/r2-3-combat.js';
+const R2_3_RECIPE_IDS=new Set(R2_3_RECIPES.map(p=>p.id));
 
 test('49 basic plants all have distinct raster atlas tiles',()=>{
  assert.equal(SEEDS.length,49);
@@ -12,9 +14,10 @@ test('49 basic plants all have distinct raster atlas tiles',()=>{
  assert.equal(new Set(PLANT_ATLAS_IDS.map(id=>plantTileRect(id).join(','))).size,49);
  for(const item of SEEDS)assert.equal(resolvePlantSpriteId(item),item.id,item.name);
 });
-test('all 450 fusions resolve their source materials into atlas art',()=>{
- assert.equal(RECIPES.length,450);
- for(const spec of RECIPES){
+test('all 450 legacy fusions resolve their source materials into atlas art',()=>{
+ assert.equal(RECIPES.length,453);
+ assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size,450);
+ for(const spec of RECIPES.filter(p=>!R2_3_RECIPE_IDS.has(p.id))){
   const roots=resolvePlantRoots(spec);
   assert.ok(roots.length>=2,'no fusion material for '+spec.id);
   assert.ok(PLANT_ATLAS_IDS.includes(resolvePlantSpriteId(spec)),'no image for '+spec.id);
@@ -47,11 +50,12 @@ test('sprites and fusion branches draw correctly with an image-loaded canvas',as
   };
   for(const spec of SEEDS)assert.equal(sprites.drawPlantSprite(c,spec,1.1),true,spec.id);
   for(const spec of RECIPES){
+   if(R2_3_RECIPE_IDS.has(spec.id))continue;
    const p=createPlant(spec,spec.inputs);
    assert.equal(sprites.drawPlantSprite(c,p,1),true,spec.id);
    assert.equal(sprites.drawFusionSpriteParts(c,p,1),true,spec.id);
   }
-  assert.ok(drawCalls.length>SEEDS.length+RECIPES.length*2);
+  assert.ok(drawCalls.length>SEEDS.length+(RECIPES.length-R2_3_RECIPE_IDS.size)*2);
   assert.ok(drawCalls.every(x=>x.length===9),'all drawImage calls need tile cropping');
  }finally{if(old===undefined)delete globalThis.Image;else globalThis.Image=old;}
 });

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createPlant,getPlant} from '../src/model.js';
 import {R15_IDS,R15_REFERENCE,drawR15Plant,drawR15Payload,r15Pose,r15PayloadPosition} from '../src/plant-art-r15.js';
+import {R2_3_IDS} from '../src/r2-3-art.js';
 import {artCounts,artStatus,artReference} from '../src/art-audit.js';
 import {newGame,spawn,tick} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
@@ -13,7 +14,7 @@ test('all R15 plants are registered and independent; aliases match the same spec
  for(const id of R15_IDS){assert.ok(getPlant(id),id);const p=createPlant(id);p.age=22;p.fireTimer=1;const r=record();assert.ok(drawR15Plant(r.c,p),id);assert.equal(r.depth(),0);assert.ok(r.calls.length>25,id);seen.set(id,JSON.stringify(r.calls));assert.equal(artStatus(id),'redrawn');assert.ok(artReference(id).url);}
  for(const [a,b] of [['melon-ice','wintermelon'],['frost-repeater','ice-repeater'],['v10-ice-repeater','ice-repeater'],['v10-ice-split','ice-split'],['v10-ice-gatling','ice-gatling']]){assert.equal(seen.get(a),seen.get(b),a);seen.delete(a);}
  assert.equal(new Set(seen.values()).size,seen.size);
- assert.equal(artCounts().redrawn,R15_IDS.length+PVZ2_IDS.length);
+ assert.equal(artCounts().redrawn,R15_IDS.length+PVZ2_IDS.length+R2_3_IDS.filter(id=>!R15_IDS.includes(id)&&!PVZ2_IDS.includes(id)).length);
  assert.equal(drawR15Plant(record().c,{id:'unknown'}),false);
 });
 test('pult windup, release, empty basket and recoil are local and deterministic',()=>{
