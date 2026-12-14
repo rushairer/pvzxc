@@ -110,6 +110,8 @@ const protectedR92={
 test('R93 preserves every R92 source module and image except two exact additive render lines',()=>{
  for(const [path,expected] of Object.entries(protectedR92))assert.equal(hash(read(path)),expected,path);
  let r=read('src/render.js').toString('utf8');
+ for(const [added,old] of [["import {isR94Art,drawR94Plant} from './r94-reward-art.js';\n",""],["||drawR94Plant(c,p,time,prefersReducedMotion)",""],["isR94Art(item.id)||",""]]){assert.equal(r.split(added).length,2);r=r.replace(added,old);}
+ assert.equal(hash(Buffer.from(r)),"65965985d8852aab09122c2146daf4119e9bbac5",'R93 renderer preserved');
  for(const line of ["import {drawR93HostileRound} from './r93-hostile-art.js';\n","   if(drawR93HostileRound(c,p))continue;\n"]){assert.equal(r.split(line).length,2);r=r.replace(line,'');}
  assert.equal(hash(Buffer.from(r)),"aa07ea5d07027de4a08cb32159804dc16336b5fb");
 });

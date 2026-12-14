@@ -132,4 +132,8 @@ try{
  })()`);
  assert.deepEqual(shots,{cherry:true,iron:true,pea:true,unchanged:true});
  console.log('R93 real Chromium: all three legacy hostile shots rendered through production drawScene');
+ // R94: production renderer on real canvas; unique visible pixels for all three rewards.
+ const rewards=await evaluate(`(async()=>{const {paintPlant}=await import('./src/render.js'),{createPlant}=await import('./src/model.js');const ids=['lightning-onion','clear-spring-chrysanthemum','ice-blade-snow-lotus'];return ids.map(id=>{const p=createPlant(id),before=JSON.stringify(p),canvas=document.createElement('canvas');canvas.width=260;canvas.height=260;const c=canvas.getContext('2d');paintPlant(c,p,130,210,1.45,0);const d=c.getImageData(0,0,260,260).data;let h=2166136261,n=0;for(let i=0;i<d.length;i++){h=Math.imul(h^d[i],16777619);if(i%4===3&&d[i])n++;}return {h:h>>>0,n,unchanged:before===JSON.stringify(p)};});})()`);
+ assert.equal(new Set(rewards.map(p=>p.h)).size,3);assert.ok(rewards.every(p=>p.n>10000&&p.unchanged));
+ console.log('R94 real Chromium: three independent reward portraits in production paintPlant');
 }finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
