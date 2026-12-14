@@ -8,6 +8,7 @@ import {zombieHealthLayers,plantCoverMax} from './r106-health.js';
 import {drawR107Machine} from './r107-machine-art.js';
 import {drawR108Leader} from './r108-leader-art.js';
 import {drawR2_1Zombie} from './r2-1-zombie-art.js';
+import {drawR2_2Plant,isR2_2Art} from './r2-2-classic-art.js';
 import {drawR93HostileRound} from './r93-hostile-art.js';
 import {drawR83Feedback} from './r83-feedback.js';
 import {isR84Art,drawR84Plant,drawR84Round,drawR84Aura} from './r84-art.js';
@@ -272,6 +273,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  // Render every puff member with its own attack and damage pose.
  if(p.id==='puff'&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
  if(isR106Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR106Plant(c,p,time,prefersReducedMotion);c.restore();return;}
+ if(isR2_2Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_2Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
  const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR86FusionArt(p.id)||isR84Art(p.id)||isR55Art(p.id)||isPvz2(p.id)||isR52Art(p.id)||isR51Art(p.id)||isR48Art(p.id)||isR47Art(p.id)||isR46Art(p.id)||isR45Art(p.id)||isR44Art(p.id)||isR43Art(p.id)||isR42Art(p.id)||isR41Art(p.id)||isR40Art(p.id)||isR39Art(p.id)||isR38Art(p.id)||isR37Art(p.id)||isR36Art(p.id)||isR31Art(p.id)||isR29Art(p.id)||isR27Art(p.id)||isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
@@ -543,7 +545,7 @@ function cardName(c,name,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(isR106Art(item.id)||isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(isR2_2Art(item.id)||isR106Art(item.id)||isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){

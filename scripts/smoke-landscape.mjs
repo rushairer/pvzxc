@@ -244,4 +244,16 @@ try{
  const c=document.createElement('canvas').getContext('2d');for(const id of R2_1_IDS)for(let i=0;i<15;i++)drawR2_1Zombie(c,{type:id,anim:i*.2,hp:100-i,maxHp:100,armor:i%2?10:0,bodyShellArt:10,biteFx:(i%4)*.08,hitFx:(i%4)*.08});
  return {results,cache:r2_1CacheSize()};})()`);
  assert.equal(new Set(art21.results.map(x=>x.idle.h)).size,8);assert.ok(art21.results.every(x=>x.idle.n>1000&&x.idle.h!==x.old.h&&x.active.h!==x.idle.h&&x.idle.unchanged&&x.active.unchanged&&x.idle.bounds[0]>1&&x.idle.bounds[1]>1&&x.idle.bounds[2]<298&&x.idle.bounds[3]<278),JSON.stringify(art21));assert.ok(art21.cache>0&&art21.cache<=40);console.log('R2-1 Chromium: eight special zombie portraits, poses and bounded cache');
+
+ // R2-2: six legacy atlas identities only, using the production painter.
+ const art22=await evaluate(`(async()=>{const {paintPlant}=await import('./src/render.js'),{createPlant}=await import('./src/model.js'),{drawPlantSprite,isPlantAtlasReady}=await import('./src/plant-sprites.js'),{R2_2_IDS,drawR2_2Plant,r2_2CacheSize}=await import('./src/r2-2-classic-art.js');
+ if(!isPlantAtlasReady())throw Error('legacy atlas must load for comparison');
+ const stamp=(id,mode)=>{const p=createPlant(id);p.age=0;if(mode==='active'){p.age=.6;p.attackFx=.3;p.hp=p.maxHp*.25;p.cannonTimer=.2;}const before=JSON.stringify(p),cv=document.createElement('canvas');cv.width=cv.height=300;const c=cv.getContext('2d');if(mode==='old'){c.translate(150,235);c.scale(1.35,1.35);if(!drawPlantSprite(c,p,0))throw Error(id+' legacy draw failed');}else paintPlant(c,p,150,235,1.35,0);
+ const d=c.getImageData(0,0,300,300).data;let h=2166136261,n=0,x0=300,y0=300,x1=0,y1=0;for(let i=0;i<d.length;i++){h=Math.imul(h^d[i],16777619);if(i%4===3&&d[i]>32){n++;const k=(i-3)/4,x=k%300,y=Math.floor(k/300);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}return {h:h>>>0,n,bounds:[x0,y0,x1,y1],unchanged:before===JSON.stringify(p)};};
+ const results=R2_2_IDS.map(id=>({id,idle:stamp(id,'idle'),active:stamp(id,'active'),old:stamp(id,'old')}));
+ const c=document.createElement('canvas').getContext('2d');for(const id of R2_2_IDS)for(let i=0;i<18;i++)drawR2_2Plant(c,{id,age:i*.25,hp:100-i*4,maxHp:100,attackFx:(i%4)*.1,cannonTimer:i%2?.2:6});
+ return {results,cache:r2_2CacheSize()};})()`);
+ assert.equal(new Set(art22.results.map(x=>x.idle.h)).size,6);
+ assert.ok(art22.results.every(x=>x.idle.n>1000&&x.idle.h!==x.old.h&&x.active.h!==x.idle.h&&x.idle.unchanged&&x.active.unchanged&&x.idle.bounds[0]>1&&x.idle.bounds[1]>1&&x.idle.bounds[2]<298&&x.idle.bounds[3]<298),JSON.stringify(art22));
+ assert.ok(art22.cache>0&&art22.cache<=36);console.log('R2-2 Chromium: six original legacy-atlas replacements; previous atlas retained, animated poses and bounded 2x cache');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
