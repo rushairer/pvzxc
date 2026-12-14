@@ -2,6 +2,7 @@ import {isR94Art,drawR94Plant} from './r94-reward-art.js';
 import {drawFivepeater} from './r95-fivepeater-art.js';
 import {isR96Art,drawR96Plant} from './r96-plant-art.js';
 import {drawR104Plant} from './r104-fivepeater-art.js';
+import {drawR105Plant,drawR105Spore,isR105Art} from './r105-mystery-art.js';
 import {drawR93HostileRound} from './r93-hostile-art.js';
 import {drawR83Feedback} from './r83-feedback.js';
 import {isR84Art,drawR84Plant,drawR84Round,drawR84Aura} from './r84-art.js';
@@ -261,6 +262,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  if(isR96Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR96Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id==='fivepeater'){c.save();c.translate(x,y);c.scale(scale,scale);drawFivepeater(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id==='triple-sun'){c.save();c.translate(x,y);c.scale(scale,scale);drawTripleSun(c,p,time,prefersReducedMotion);if(p.sleeping){text(c,'Z',29,-92,20,'#dcf5ff','900','center');text(c,'z',43,-113,14,'#dcf5ff','900','center');}c.restore();return;}
+ if(isR105Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR105Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isMysteryPlant(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMysteryPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  // Render every puff member with its own attack and damage pose.
  if(p.id==='puff'&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
@@ -529,7 +531,7 @@ function cardName(c,name,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){
@@ -744,7 +746,7 @@ export function drawScene(c,s,options){
   drawR31Effects(c,s,B,options.getPlant);
   for(const p of s.bullets){
    if(p.delay>0)continue;
-   if(drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;
+   if(drawR105Spore(c,p,s.t,prefersReducedMotion)||drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;
    if(drawR55Round(c,p)||drawPvz2Round(c,p,s.t)||drawR52Round(c,p,s.t)||drawR51Round(c,p)||drawR47Round(c,p)||drawR46Round(c,p)||drawR45Round(c,p)||drawR44Round(c,p,s.t)||drawR43Round(c,p,s.t)||drawR41Round(c,p,s.t)||drawR40Round(c,p,s.t)||drawR39Round(c,p)||drawR38Round(c,p,s.t)||drawR37Round(c,p,s.t)||drawR36Round(c,p)||drawR35Round(c,p,s.t))continue;
    if(p.moneyCoin){const gold=p.moneyCoin==='gold';c.save();c.translate(p.x,p.y);oval(c,0,0,10,12,gold?'#a77824':'#667780');oval(c,-1,-1,8,10,gold?'#f9d666':'#dce9ef');oval(c,-3,-5,3,3,'#fff6d0');c.restore();continue;}
    if(p.visualKind==='solar-emperor-roll'){c.save();c.translate(p.x,p.y);c.rotate(p.x*.04);const r=25+Math.min(5,p.charge||1)*3;oval(c,0,0,r,r,'#885f23');oval(c,-2,-2,r-3,r-3,'#e7b63c');oval(c,-r*.32,-r*.38,r*.31,r*.22,'#fff2a0');line(c,[[-9,-r+5],[2,-5],[-6,6],[4,r-3]],'#9d742b',3);c.restore();continue;}
