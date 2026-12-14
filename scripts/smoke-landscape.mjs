@@ -10,15 +10,33 @@ import {tmpdir} from 'node:os';
 import {join,resolve,extname,sep} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 const chrome=[process.env.CHROME_PATH,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/opt/google/chrome/chrome'].find(p=>p&&existsSync(p));
-if(!chrome){console.log('R63 browser smoke skipped: Chromium/Chrome unavailable on runner');process.exit(0);}
+if(!chrome)throw Error('Chromium/Chrome is required for the browser smoke test');
 const root=process.cwd(),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'};
 const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname==='/'?'/index.html':new URL(req.url,'http://localhost').pathname));if(!p.startsWith(root+sep))throw Error('outside');res.writeHead(200,{'Content-Type':types[extname(p)]||'application/octet-stream'});res.end(await readFile(p));}catch{if(!res.headersSent)res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const profile=await mkdtemp(join(tmpdir(),'pvzxc-r63-')),browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+let profile,browser,chromeLog='',chromeFailure='';
 let ws,seq=0;const pending=new Map();
 async function until(fn,label,ms=16000){const deadline=Date.now()+ms;let error;while(Date.now()<deadline){try{const value=await fn();if(value)return value;}catch(e){error=e;}await sleep(100);}throw Error(label+(error?': '+error.message:''));}
 try{
- const port=await until(async()=>Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]),'Chrome debug port');
+ let port;
+ for(let attempt=1;attempt<=3;attempt++){
+  profile=await mkdtemp(join(tmpdir(),'pvzxc-r2-1-'));
+  chromeLog='';chromeFailure='';
+  browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+  browser.stderr.on('data',d=>{chromeLog=(chromeLog+d).slice(-6000);});
+  browser.on('error',e=>{chromeFailure=e.message;});
+  try{
+   port=await until(async()=>Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]),'Chrome debug port',25000);
+   break;
+  }catch(e){
+   console.error('Chrome startup attempt '+attempt+': '+e.message+' '+chromeFailure+' '+chromeLog);
+   browser.kill('SIGTERM');await sleep(300);
+   await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});
+   if(attempt===3)throw e;
+  }
+ }
+ if(!port)throw Error('Chrome did not start');
+ console.log('R2-1 actual Chromium CDP connected on port '+port);
  const target=await until(async()=>{const r=await fetch('http://127.0.0.1:'+port+'/json/list');return (await r.json()).find(t=>t.type==='page'&&t.webSocketDebuggerUrl);},'Chrome page target');
  ws=new WebSocket(target.webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
@@ -217,4 +235,13 @@ try{
  const c=document.createElement('canvas').getContext('2d');for(const id of R108_IDS)for(let i=0;i<40;i++)drawR108Leader(c,{type:id,anim:i*.2,hp:100-i,maxHp:100,armor:i%2?10:0,bodyShellArt:10,biteFx:(i%4)*.1,hitFx:(i%4)*.08,leaderGrowthFx:(i%4)*.15});
  return {results,cache:r108CacheSize()};})()`);
  assert.equal(new Set(art108.results.map(x=>x.idle.h)).size,4);assert.ok(art108.results.every(x=>x.idle.n>1000&&x.idle.h!==x.old.h&&x.active.h!==x.idle.h&&x.idle.unchanged&&x.active.unchanged&&x.idle.bounds[0]>1&&x.idle.bounds[1]>1&&x.idle.bounds[2]<318&&x.idle.bounds[3]<298),JSON.stringify(art108));assert.ok(art108.cache>0&&art108.cache<=32);console.log('R108 Chromium: four new leader portraits, armor and action poses, unchanged state, bounded cache');
-}finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
+
+ // Stage 2 revision 1: real Chromium verifies each enhanced character and the
+ // preserved older renderer, pose changes, bounds and absence of state mutation.
+ const art21=await evaluate(`(async()=>{const {paintZombie}=await import('./src/render.js'),{newGame,spawn}=await import('./src/engine.js'),{R2_1_IDS,drawR2_1Zombie,r2_1CacheSize}=await import('./src/r2-1-zombie-art.js'),{drawR18Zombie}=await import('./src/zombie-art-r18.js');
+ const stamp=(type,mode)=>{const s=newGame();spawn(s,2,type,150);const z=s.zombies[0];z.y=245;z.anim=0;if(mode==='active'){z.anim=.3;z.hp=z.maxHp*.3;z.armor=0;z.hitFx=.26;z.biteFx=.24;}const before=JSON.stringify(z),cv=document.createElement('canvas');cv.width=300;cv.height=280;const c=cv.getContext('2d');if(mode==='old'){c.translate(z.x,z.y);drawR18Zombie(c,z,false);}else paintZombie(c,z,0,0,108);const d=c.getImageData(0,0,300,280).data;let h=2166136261,n=0,x0=300,y0=280,x1=0,y1=0;for(let i=0;i<d.length;i++){h=Math.imul(h^d[i],16777619);if(i%4===3&&d[i]>32){n++;const k=(i-3)/4,x=k%300,y=Math.floor(k/300);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}return {h:h>>>0,n,bounds:[x0,y0,x1,y1],unchanged:before===JSON.stringify(z)};};
+ const results=R2_1_IDS.map(id=>({id,idle:stamp(id,'idle'),active:stamp(id,'active'),old:stamp(id,'old')}));
+ const c=document.createElement('canvas').getContext('2d');for(const id of R2_1_IDS)for(let i=0;i<15;i++)drawR2_1Zombie(c,{type:id,anim:i*.2,hp:100-i,maxHp:100,armor:i%2?10:0,bodyShellArt:10,biteFx:(i%4)*.08,hitFx:(i%4)*.08});
+ return {results,cache:r2_1CacheSize()};})()`);
+ assert.equal(new Set(art21.results.map(x=>x.idle.h)).size,8);assert.ok(art21.results.every(x=>x.idle.n>1000&&x.idle.h!==x.old.h&&x.active.h!==x.idle.h&&x.idle.unchanged&&x.active.unchanged&&x.idle.bounds[0]>1&&x.idle.bounds[1]>1&&x.idle.bounds[2]<298&&x.idle.bounds[3]<278),JSON.stringify(art21));assert.ok(art21.cache>0&&art21.cache<=40);console.log('R2-1 Chromium: eight special zombie portraits, poses and bounded cache');
+}finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
