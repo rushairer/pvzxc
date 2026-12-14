@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {normalizeR96} from './r96-protected-edits.js';
 // R77 restores the approved R73 art baseline byte for byte. Change the
 // relevant baseline only after a deliberate, visually reviewed art update.
 const approved=[
@@ -383,4 +384,4 @@ const additions95={
     ]
   ]
 };
-test('R77 approved artwork retained outside explicitly scoped R79–R95 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions95[path]||[])].reverse().concat([...(additions94[path]||[])].reverse(),[...(additions93[path]||[])].reverse(),[...(additions92[path]||[])].reverse(),[...(additions89[path]||[])].reverse(),[...(additions88[path]||[])].reverse(),[...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+test('R77 approved artwork retained outside explicitly scoped R79–R95 additions',()=>{for(const [path,expected] of approved){let source=normalizeR96(path,readFileSync(new URL('../'+path,import.meta.url),'utf8'));for(const [added,old] of [...(additions95[path]||[])].reverse().concat([...(additions94[path]||[])].reverse(),[...(additions93[path]||[])].reverse(),[...(additions92[path]||[])].reverse(),[...(additions89[path]||[])].reverse(),[...(additions88[path]||[])].reverse(),[...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});

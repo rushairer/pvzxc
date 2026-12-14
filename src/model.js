@@ -14,7 +14,7 @@ import { FUSIONS_V8 } from './fusions8.js';
 import { FUSIONS_V9 } from './fusions9.js';
 import { FUSIONS_V10 } from './fusions10.js';
 import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
-import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR} from './r88-mystery.js';
+import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR} from './r88-mystery.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -36,6 +36,10 @@ const cherrySquashStats=FUSIONS_V6.find(p=>p.id==='v6-cherry-squash');
 const threepeaterStats=SEEDS.find(p=>p.id==='threepeater');
 export const RECIPES = Object.freeze([
   f('fivepeater','五线射手',['threepeater','threepeater'],{icon:'fivepeater',hp:threepeaterStats.hp,damage:threepeaterStats.damage,interval:threepeaterStats.interval,cooldown:threepeaterStats.cooldown,laneReach:2,xcOriginal:true,ultimate:false},'新刺版原创普通融合：三线射手＋三线射手，每1.5秒同时向本行及上下各两行发射20伤害豌豆，边界只射击草坪实际存在的行。'),
+  f('ice-fivepeater','寒冰五线射手',['fivepeater','ice-shroom'],{icon:'ice-pea',hp:300,damage:20,interval:1.5,cooldown:7.5,laneReach:2,freezeHit:10,xcOriginal:true,ultimate:false},'普通融合：五线发射20伤害寒冰豌豆，冻结值同寒冰三线射手。'),
+  f('cherry-fivepeater','樱桃五线射手',['fivepeater','cherry'],{icon:'cherry-pea',hp:300,damage:60,interval:1.5,cooldown:7.5,laneReach:2,xcOriginal:true,ultimate:false},'普通融合：每1.5秒五线发射60伤害樱桃子弹，单发效果同樱桃三线射手。'),
+  f('fivepeater-gatling','五线机枪射手',['fivepeater','gatling-pea'],{icon:'pea',hp:300,damage:20,interval:1.5,cooldown:7.5,laneReach:2,shots:4,r96Gatling:true,xcOriginal:true,ultimate:true},'究极融合：每1.5秒五线各连发4颗20伤害豌豆，中路共20发；边缘只射实际存在的线路。'),
+  f(CHERRY_SPIKE_EMPEROR,'樱桃帝刺',['v6-cherry-spikeweed','cherry'],{icon:'cherry-emperor-spike',hp:380,spike:{damage:35,interval:1},low:true,cooldown:30,mystery:true,xcOriginal:true,ultimate:false,spikeCharge:1000,spikeBlast:{damage:1800,radius:1.48},onDeathExplosion:{damage:1100,radius:1.45}},'神秘植物：每秒刺伤35，累计实际刺伤1000触发1800伤害、1.48格范围樱桃爆炸，不自毁；余量继续累计。'),
   f('repeater','双发射手',['pea','pea'],{icon:'pea',hp:300,damage:20,interval:1.5,shots:2},'每轮发射2颗豌豆，20×2/1.5秒。'),
   f('solar-pea','豌豆向日葵',['pea','sun'],{icon:'pea-sun',hp:300,damage:30,interval:1.5,sun:25,sunInterval:25,hitSunEvery:3},'每1.5秒发射30伤害的阳光子弹；每第三次命中产生5阳光，同时自然产光。'),
   f('cherry-shooter','樱桃射手',['pea','cherry'],{icon:'cherry-pea',hp:300,damage:60,interval:1.5},'发射60伤害樱桃子弹。'),
@@ -173,6 +177,6 @@ export function createPlant(source,parts){
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?4:Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
     summonTimer:spec.summonAlly?spec.summonAlly.interval:Infinity,
-    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0,emperorCharge:0,emperorTimer:0,charmCharges:spec.charmCharges||0,r55MagnetLeft:0,r55MagnetStacks:0,...r55State(spec.id),...(spec.id==='travel-steel-rock'?{steelHeal:0}:{}),...(spec.spike&&spec.id.startsWith('travel-')?{spikeTimer:0}:{})};
+    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0,emperorCharge:0,emperorTimer:0,charmCharges:spec.charmCharges||0,r55MagnetLeft:0,r55MagnetStacks:0,...r55State(spec.id),...(spec.id==='travel-steel-rock'?{steelHeal:0}:{}),...(spec.spike&&spec.id.startsWith('travel-')?{spikeTimer:0}:{}),...(spec.spikeCharge?{spikeChargeTotal:0}:{})};
 }
 export function unlockedSeeds(){return SEEDS;}

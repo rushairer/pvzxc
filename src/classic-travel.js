@@ -12,7 +12,7 @@ export const CLASSIC_BRANCHES=Object.freeze([
  {id:'classic-curse',name:'旅行：炼狱诅咒',...common,source:'旅行：炼狱',shopRefreshes:6,enemy:true,scale:.4,roundPoints:2000,spawnScore:2,desc:'每轮增加40%韧性，阳光×4、受伤×2、治疗×0.7、敌方承伤×0.5。'},
  {id:'classic-invest',name:'旅行：投资',...common,source:'3.4版本',points:10000,roundPoints:5000,spawnScore:0,desc:'不再按出怪给积分；每轮结算开放商店，固定理财、完美开局、延迟收益等投资词条（价格/初始积分为预览值）。'}
 ].map(Object.freeze));
-export const SURVIVAL_TRAITS=Object.freeze(['熠熠生辉','至极手速','全息制冷','极速战备','精准打击','致命一击','核能射线','链式反应','无关痛痒','妙手回春','量子护盾','高能射线','临时补种']);
+export const SURVIVAL_TRAITS=Object.freeze(['熠熠生辉','至极手速','全息制冷','极速战备','精准打击','致命一击','核能射线','链式反应','无关痛痒','妙手回春','量子护盾','高能射线','临时补种','双重收获','越战越勇','植物回收','融合治疗','冷却革命','极限挑战']);
 export const INVEST_TRAITS=Object.freeze(['完美开局','固定理财','延迟收益']);
 export const ENEMY_CHOICES=Object.freeze([{id:'obsidian-garg',label:'究极黑曜石巨人'},{id:'football-general',label:'究极黑橄榄将军'},{id:'ultimate-mecha-nut',label:'究极机械保龄球'}].map(Object.freeze));
 const DEFAULT_CARDS=Object.freeze(['sun','pea','wall','cherry','puff','lilypad','flowerpot','gatling-pea','melon','ice-shroom']);
@@ -38,7 +38,9 @@ export function survivalOffers(s,random=Math.random){
  while(pool.length&&choices.length<4)choices.push(pool.splice(Math.min(pool.length-1,Math.floor(random()*pool.length)),1)[0]);
  return choices;
 }
-export function survivalScore(s,z){const cfg=classicConfig(s.levelId);if(s.classic&&z&&cfg.spawnScore)s.classic.points=Math.round((s.classic.points+cfg.spawnScore*Math.min(1.5,z.maxHp/10000))*10000)/10000;}
+export function survivalScore(s,z){const cfg=classicConfig(s.levelId);if(!s.classic||!z)return;
+ if(survivalHas(s,'极限挑战')){z.r96KillReward=2*(cfg.spawnScore?cfg.spawnScore*Math.min(1.5,z.maxHp/20000):1);return;}
+ if(cfg.spawnScore)s.classic.points=Math.round((s.classic.points+cfg.spawnScore*Math.min(1.5,z.maxHp/10000))*10000)/10000;}
 export function settleSurvival(s){if(!s.classic||s.classic.settled)return false;s.classic.settled=true;s.classic.points+=classicConfig(s.levelId).roundPoints;s.classic.offers=survivalOffers(s);return true;}
 export function survivalShop(s){const l=survivalLevel(s.levelId);return !!l&&l.number<l.totalRounds&&(l.branch==='classic-speed'||l.branch==='classic-invest'||l.number%3===0);}
 export const SURVIVAL_TRAIT_PRICE=5000;

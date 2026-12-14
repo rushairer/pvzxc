@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {R95_SOURCE_EDITS} from './r95-protected-edits.js';
+import {normalizeR96} from './r96-protected-edits.js';
 import {createHash} from 'node:crypto';
 import {hostileRoundKind,drawR93HostileRound} from '../src/r93-hostile-art.js';
 const hash=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
@@ -109,7 +110,7 @@ const protectedR92={
  "src/zomboni-motion.js": "7ab45806f6cf1a898f7472e1d506c101624ec56d"
 };
 test('R93 preserves every R92 source module and image except two exact additive render lines',()=>{
- for(const [path,expected] of Object.entries(protectedR92)){let source=read(path);const changes=[...(R95_SOURCE_EDITS[path]||[]),...({
+ for(const [path,expected] of Object.entries(protectedR92)){let source=path.endsWith('.js')?Buffer.from(normalizeR96(path,read(path).toString('utf8'))):read(path);const changes=[...(R95_SOURCE_EDITS[path]||[]),...({
   "src/main.js": [
     [
       "import {XC_NUT,travelDisplay,travelTitle,adventureOriginalDeck} from './r52-data.js';\nimport {adventureCanChoose,adventureCardPool} from './r95-adventure-deck.js';",
@@ -165,7 +166,7 @@ test('R93 preserves every R92 source module and image except two exact additive 
     ]
   ]
 }[path]||[])];if(changes.length){let normalized=source.toString('utf8');for(const [added,old] of changes.reverse()){assert.equal(normalized.split(added).length,2,path+' R95 scoped change');normalized=normalized.replace(added,old);}source=Buffer.from(normalized);}assert.equal(hash(source),expected,path);}
- let r=read('src/render.js').toString('utf8');
+ let r=normalizeR96('src/render.js',read('src/render.js').toString('utf8'));
  for(const [added,old] of [["item.id==='fivepeater'||isR94Art(item.id)||","isR94Art(item.id)||"],["const icon=p.icon||'pea';\n if(p.id==='fivepeater'){c.save();c.translate(x,y);c.scale(scale,scale);drawFivepeater(c,p,time,prefersReducedMotion);c.restore();return;}\n if(p.id==='triple-sun')","const icon=p.icon||'pea';\n if(p.id==='triple-sun')"],["import {isR94Art,drawR94Plant} from './r94-reward-art.js';\nimport {drawFivepeater} from './r95-fivepeater-art.js';","import {isR94Art,drawR94Plant} from './r94-reward-art.js';"]]){assert.equal(r.split(added).length,2);r=r.replace(added,old);}
  for(const [added,old] of [["import {isR94Art,drawR94Plant} from './r94-reward-art.js';\n",""],["||drawR94Plant(c,p,time,prefersReducedMotion)",""],["isR94Art(item.id)||",""]]){assert.equal(r.split(added).length,2);r=r.replace(added,old);}
  assert.equal(hash(Buffer.from(r)),"65965985d8852aab09122c2146daf4119e9bbac5",'R93 renderer preserved');

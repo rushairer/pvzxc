@@ -35,7 +35,7 @@ export const EXTRA_RECIPES = [
   f('charred-three','焦黑三线射手',['threepeater','jalapeno'],{icon:'charred-three',hp:300,damage:40,interval:1.5,triple:true,onPlantRowFire:true},'种下时连续点燃上中下三行。'),
   f('solar-fume','阳光大蘑菇',['sun','fume'],{icon:'solar-fume',hp:300,damage:20,interval:1.5,range:4.5,spray:true,pierce:true,sun:25,sunInterval:25},'贯穿烟雾攻击并产光。'),
   f('solar-squash','阳光窝瓜',['sun','squash'],{icon:'solar-squash',hp:300,squash:{damage:1800,range:1,radius:.37},sunOnExplode:75},'压扁僵尸时产生阳光。'),
-  f('solar-spike','阳光地刺',['sun','spikeweed'],{icon:'solar-spike',hp:300,spike:{damage:20,interval:1},sun:25,sunInterval:25,low:true},'踩踏伤害与持续产光结合。'),
+  f('solar-spike','阳光地刺',['sun','spikeweed'],{icon:'solar-spike',hp:300,spike:{damage:20,interval:1},sunOnSpike:5,low:true},'每次有效刺伤一个僵尸产生5基础阳光，不再定时产光。'),
   f('solar-cabbage','阳光卷心菜投手',['sun','cabbage'],{icon:'solar-cabbage',hp:300,damage:40,interval:3,lob:true,sun:25,sunInterval:25},'卷心菜投掷和阳光生产。'),
   f('puff-pea','豌豆小喷菇',['puff','pea'],{icon:'puff-pea',gloveClass:'dense',hp:300,damage:20,interval:1.5,range:2.5,spore:true},'小喷菇为底座融合豌豆射手。',true),
   f('sun-shroom','阳光菇',['puff','sun'],{icon:'sun-shroom',hp:300,sun:25,sunInterval:20,low:true},'小喷菇融合向日葵，周期性产光。',true),

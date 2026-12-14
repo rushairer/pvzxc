@@ -1,4 +1,7 @@
 import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
+import {newSandbox,sandboxSetCard,spawn,ZOMBIE_TYPES} from './engine.js';
+import {R96_TRAITS,statFor} from './r96-combat.js';
+import {fusionGraph,allR96Plants} from './r96-fusion-tree.js';
 import {XC_NUT,travelDisplay,travelTitle,adventureOriginalDeck} from './r52-data.js';
 import {adventureCanChoose,adventureCardPool} from './r95-adventure-deck.js';
 import {SURVIVAL_ID,CLASSIC_BRANCHES,classicConfig,classicSavePrefix,survivalLevel,survivalShop,refreshSurvival,selectSurvivalTrait,survivalPrice,classicCanContinue,skipSurvivalTrait,ENEMY_CHOICES,selectEnemyTrait} from './classic-travel.js';
@@ -33,10 +36,10 @@ const overlay=$('mainOverlay'),guide=$('guideOverlay'),saveOverlay=$('saveOverla
 const primary=$('primaryAction'),secondary=$('secondaryAction'),free=$('freeAction');
 const heading=$('overlayTitle'),description=$('overlayDescription'),recipeGrid=$('recipeGrid');
 let game=null,scene='menu',last=performance.now(),autosaveElapsed=0,audio=null,saveReturnPause=false,deckChoice=[],drag=null,activeTouch=null;
-import {MYSTERY_CHALLENGE,CHERRY_MYSTERY_CHALLENGE} from './levels.js';
-import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,mergeMysteryPlants,mysteryAvailable} from './r88-mystery.js';
-const MYSTERY_BUTTONS=[[MYSTERY_KING,'mysteryKing'],[MYSTERY_QUEEN,'mysteryQueen'],[CHERRY_EMPEROR,'mysteryCherryEmperor']];
-const MYSTERY_TRIAL_BUTTONS=[[MYSTERY_CHALLENGE,'mysteryChallengeStart','mysteryChallengeResume'],[CHERRY_MYSTERY_CHALLENGE,'cherryChallengeStart','cherryChallengeResume']];
+import {MYSTERY_CHALLENGE,CHERRY_MYSTERY_CHALLENGE,SPIKE_MYSTERY_CHALLENGE} from './levels.js';
+import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,mergeMysteryPlants,mysteryAvailable} from './r88-mystery.js';
+const MYSTERY_BUTTONS=[[MYSTERY_KING,'mysteryKing'],[MYSTERY_QUEEN,'mysteryQueen'],[CHERRY_EMPEROR,'mysteryCherryEmperor'],[CHERRY_SPIKE_EMPEROR,'mysterySpikeEmperor']];
+const MYSTERY_TRIAL_BUTTONS=[[MYSTERY_CHALLENGE,'mysteryChallengeStart','mysteryChallengeResume'],[CHERRY_MYSTERY_CHALLENGE,'cherryChallengeStart','cherryChallengeResume'],[SPIKE_MYSTERY_CHALLENGE,'spikeChallengeStart','spikeChallengeResume']];
 let layerMode='auto',travelSelection=null,adventureSelection=null,adventureXC=false,specialArmed=false,fusionArmed=null,mysteryArmed=null,fusionListSignature='';
 const AUX_BUTTONS=[['flowerpot','auxFlowerpot','花盆'],['lilypad','auxLily','荷叶'],['umbrella','auxUmbrella','叶子保护伞'],['blover','auxBlover','三叶草'],['plantern','auxPlantern','路灯花'],['gravebuster','auxGravebuster','墓碑吞噬者'],['fusion-potato','auxFusionPotato','融合洋芋']];
 const specialButton=$('specialSlotButton'),specialPanel=$('specialSlotPanel'),mysteryButton=$('mysterySlotButton'),mysteryPanel=$('mysterySlotPanel');
@@ -131,8 +134,8 @@ $('campaignTravel').addEventListener('click',()=>selectCampaign('travel'));
 
 function menu(){
  $('classicReward').hidden=true;cancelDrag();
- if(game&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else if(game.mode==='travel')saveTravel(game);else saveGame(game,'auto');}catch{}
- scene='menu';game=null;refreshSleepPlanting();refreshCollectiveGlove();refreshMysterySlot();
+ if(game&&!game.sandbox&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else if(game.mode==='travel')saveTravel(game);else saveGame(game,'auto');}catch{}
+ scene='menu';game=null;refreshSandboxTools();refreshSleepPlanting();refreshCollectiveGlove();refreshMysterySlot();
  heading.textContent='植物大战僵尸 新刺版';
  selectCampaign(campaignMode);
  refreshLevelControls();refreshTravelControls();refreshClassicResume();
@@ -146,16 +149,17 @@ function menu(){
 function start(g=null){
  $('classicReward').hidden=true;if(!g||g.mode==='endless')return;
  cancelDrag();game=g;mergeMysteryPlants(game,readTravelProgress());refreshAutoSun();campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.specialSelected=false;game.dragPreview=null;
- scene='playing';refreshSleepPlanting();refreshCollectiveGlove();refreshMysterySlot();autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
+ scene='playing';refreshSandboxTools();refreshSleepPlanting();refreshCollectiveGlove();refreshMysterySlot();autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);
- notify(game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':game.mode==='travel'?travelTitle(getTravelLevel(game.levelId)):g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
+ notify(game.sandbox?game.sandbox.level.name+' · 不写入正式存档':game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':game.mode==='travel'?travelTitle(getTravelLevel(game.levelId)):g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');
  tone(g?740:610);
 }
 function endScreen(){
  cancelDrag();
  if(!game||scene!=='playing')return;
- scene='result';refreshMysterySlot();game.shake=0;game.screenFlash=0;game.windLeft=0;selectCampaign(game.mode);refreshTravelControls();
+ scene='result';refreshSandboxTools();refreshMysterySlot();game.shake=0;game.screenFlash=0;game.windLeft=0;selectCampaign(game.mode);refreshTravelControls();
+ if(game.sandbox){heading.textContent=game.sandbox.level.name+(game.phase==='won'?' · 通关！':' · 防线失守');description.textContent='击败 '+game.kills+' 只僵尸。本次测试不写入正式存档。';overlay.classList.add('is-visible');return;}
  if(game.classic){try{saveTravel(game);}catch{}showClassicReward();return;}
  if(game.mode==='travel'){
   try{saveTravel(game);}catch{}
@@ -188,7 +192,7 @@ const classicButtons=CLASSIC_BRANCHES.map(c=>({...c,start:c.id===SURVIVAL_ID?'cl
 function refreshClassicResume(){for(const c of classicButtons){try{const s=loadTravel(undefined,c.id),p=JSON.parse(localStorage.getItem(classicSavePrefix(c.id)+'.progress.v1')||'{}');$(c.start).textContent=(p.completed?'🏆 ':'▶ ')+c.name+'（'+c.rounds+'轮）';$(c.resume).disabled=!s||s.phase==='lost'||s.phase==='won'&&survivalLevel(s.levelId).number===c.rounds;$(c.resume).textContent=s?'继续 · 第'+survivalLevel(s.levelId).number+'轮':'继续 · 暂无存档';}catch{$(c.resume).disabled=true;}}}
 function showClassicReward(){
  const el=$('classicReward'),l=survivalLevel(game.levelId),cfg=classicConfig(l.id),won=game.phase==='won',shop=survivalShop(game),final=l.number===l.totalRounds,c=game.classic,picks=cfg.id==='classic-curse'?2:1;el.hidden=false;$('classicTitle').textContent=won?(final?'🏆 '+cfg.name+' · '+l.totalRounds+'轮完成！':'第'+l.number+'轮完成 · '+(c.enemyPending?'选择敌方领袖':shop?'积分商店':'选择词条 '+c.purchased.length+'/'+picks)):'防线失守';$('classicInfo').textContent='当前积分 '+Math.floor(c.points)+' · '+l.sceneName+(shop?' · 词条商店（迁移预览）':'');
- const offers=$('classicOffers');offers.replaceChildren();const add=(label,disabled,fn)=>{const b=document.createElement('button');b.type='button';b.className='action-button';b.textContent=label;b.disabled=disabled;b.addEventListener('click',()=>{if(fn()){saveTravel(game);showClassicReward();}});offers.append(b);};if(won&&!final){if(c.enemyPending){for(const id of c.enemyOffer)add(ENEMY_CHOICES.find(e=>e.id===id)?.label||id,false,()=>selectEnemyTrait(game,id));}else{for(const t of c.offers)add(t+(t==='临时补种'?' · 冷却中双倍阳光种植，冷却不变':'')+(shop?' · '+survivalPrice(game,t)+'积分':''),shop?c.points<survivalPrice(game,t):c.skipped||c.purchased.length>=picks,()=>selectSurvivalTrait(game,t));if(!shop&&!c.skipped&&c.purchased.length<picks)add('放弃剩余词条',false,()=>skipSurvivalTrait(game));}}
+ const offers=$('classicOffers');offers.replaceChildren();const add=(label,disabled,fn)=>{const b=document.createElement('button');b.type='button';b.className='action-button';b.textContent=label;b.disabled=disabled;b.addEventListener('click',()=>{if(fn()){saveTravel(game);showClassicReward();}});offers.append(b);};if(won&&!final){if(c.enemyPending){for(const id of c.enemyOffer)add(ENEMY_CHOICES.find(e=>e.id===id)?.label||id,false,()=>selectEnemyTrait(game,id));}else{for(const t of c.offers)add(t+(R96_TRAITS[t]?' · '+R96_TRAITS[t]:t==='临时补种'?' · 冷却中双倍阳光种植，冷却不变':'')+(shop?' · '+survivalPrice(game,t)+'积分':''),shop?c.points<survivalPrice(game,t):c.skipped||c.purchased.length>=picks,()=>selectSurvivalTrait(game,t));if(!shop&&!c.skipped&&c.purchased.length<picks)add('放弃剩余词条',false,()=>skipSurvivalTrait(game));}}
  $('classicReroll').hidden=!won||final||!!c.enemyPending;$('classicReroll').disabled=c[shop?'shopRefreshes':'refreshes']<=0||!shop&&(c.skipped||c.purchased.length>=picks);$('classicReroll').textContent='刷新 · 剩余 '+c[shop?'shopRefreshes':'refreshes'];$('classicNext').hidden=!won||final;$('classicNext').disabled=!classicCanContinue(game);const refund=survivalSceneRefund(game);$('classicNext').textContent=refund?'进入'+refund.scene+' · 返还 '+refund.sun+' 阳光':'进入下一轮';if(refund)$('classicInfo').textContent+=' · 换场植物全额返还 '+refund.sun+' 阳光';
 }
 for(const c of classicButtons){$(c.start).addEventListener('click',()=>{try{const old=loadTravel(undefined,c.id);if(old&&old.phase!=='lost'&&!window.confirm('已有本模式独立存档，重新开始？'))return;openDeck(survivalLevel(c.id));}catch(e){notify(e.message);}});$(c.resume).addEventListener('click',()=>{try{const s=loadTravel(undefined,c.id);if(s&&s.phase!=='lost'){start(s);if(s.phase==='won')endScreen();}}catch(e){notify(e.message);}});}
@@ -205,6 +209,7 @@ function closeGuide(){
 }
 function saveMessage(message){$('saveMessage').textContent=message;notify(message);}
 function writeSave(slot){
+ if(game?.sandbox){notify('实验室和自定义关卡不写入正式存档');return;}
  if(!game||game.phase!=='playing'){saveMessage('需要先开始一局进行中的游戏');return;}
  try{if(game.mode==='adventure'){saveAdventure(game);tone(810);saveMessage('冒险战场已保存');return;}if(game.mode==='travel'){saveTravel(game);tone(810);saveMessage('旅行战场已保存');return;}saveGame(game,slot);tone(810);saveMessage('已保存 '+slotName(slot)+'：第 '+game.wave+' 波');renderSlots();}
  catch(e){saveMessage('保存失败：'+e.message);}
@@ -472,6 +477,7 @@ $('confirmZipRestore').addEventListener('click',()=>{
  finally{importingZip=false;refreshZipControls();}
 });
 function openSave(){
+ if(game?.sandbox&&scene==='playing'){notify('请先返回主菜单再读取正式存档');return;}
  cancelDrag();
  saveReturnPause=game?.paused||false;
  if(game)game.paused=true;
@@ -511,6 +517,69 @@ $('loadAction').addEventListener('click',openSave);
 $('quickSave').addEventListener('click',()=>{if(scene==='playing')writeSave('slot1');else openSave();});
 $('quickLoad').addEventListener('click',openSave);
 $('toMenu').addEventListener('click',menu);
+
+ // R96 isolated testing controls and fusion tree.
+const sandboxPanel=$('sandboxPanel'),statsPanel=$('plantStatsPanel'),setupPanel=$('sandboxSetup');
+const plantCatalog=allR96Plants();
+function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}
+for(const item of plantCatalog){option($('labPlant'),item.id,item.name);option($('treePlant'),item.id,item.name);}
+for(const [id,z] of Object.entries(ZOMBIE_TYPES)){option($('labZombie'),id,z.name);option($('customEnemies'),id,z.name);}
+for(let n=0;n<10;n++)option($('labCardSlot'),String(n),'卡槽 '+(n+1));
+for(let n=0;n<6;n++)option($('labRow'),String(n),'第 '+(n+1)+' 行');
+let sandboxKind='lab',statsRefresh=0;
+function refreshSandboxTools(){
+ const playing=!!game&&scene==='playing';$('labToolsButton').hidden=!(playing&&game.sandbox?.kind==='lab');
+ $('plantStatsButton').hidden=!playing;
+ if(!playing||!game?.sandbox)sandboxPanel.hidden=true;
+ if(!playing)statsPanel.hidden=true;
+}
+function openSandbox(kind){
+ sandboxKind=kind;setupPanel.hidden=false;$('sandboxSetupTitle').textContent=kind==='lab'?'实验室设置':'自定义关卡设置';
+ $('customFields').hidden=kind==='lab';$('sandboxSetupInfo').textContent=kind==='lab'?'无限阳光、无卡牌冷却；进入后可更换任意卡牌与手动召唤僵尸。':'选择地图、旗帜、僵尸数量、初始阳光与出怪种类；独立战场，不写入正式存档。';
+}
+$('labStart').addEventListener('click',()=>openSandbox('lab'));
+$('customStart').addEventListener('click',()=>openSandbox('custom'));
+$('sandboxSetupClose').addEventListener('click',()=>{setupPanel.hidden=true;});
+$('sandboxBegin').addEventListener('click',()=>{
+ const enemies=Array.from($('customEnemies').options||[]).filter(o=>o.selected).map(o=>o.value);
+ const map=$('sandboxMap').value||'day';
+ const deckIds=['sun','pea','wall','cherry','threepeater','fivepeater','puff','lilypad','flowerpot','ice-shroom'];
+ const s=newSandbox(sandboxKind,{map,flags:Number($('customFlags').value),spawnCount:Number($('customCount').value),interval:Number($('customInterval').value),sun:Number($('customSun').value),enemies,deckIds});
+ setupPanel.hidden=true;start(s);
+ if(sandboxKind==='lab')sandboxPanel.hidden=false;
+});
+$('labToolsButton').addEventListener('click',()=>{sandboxPanel.hidden=!sandboxPanel.hidden;statsPanel.hidden=true;});
+$('labToolsClose').addEventListener('click',()=>{sandboxPanel.hidden=true;});
+$('labPlantSearch').addEventListener('input',()=>{const q=$('labPlantSearch').value.trim();$('labPlant').replaceChildren();for(const p of plantCatalog)if((p.name+' '+p.id).includes(q))option($('labPlant'),p.id,p.name);});
+$('labChangeCard').addEventListener('click',()=>{if(sandboxSetCard(game,$('labPlant').value,Number($('labCardSlot').value)))notify('实验室卡槽已更换：'+getPlant($('labPlant').value).name);});
+$('labSpawn').addEventListener('click',()=>{if(game?.sandbox?.kind!=='lab'||scene!=='playing')return;const row=Math.min(boardFor(game).rows-1,Number($('labRow').value)||0),type=$('labZombie').value,n=Math.max(1,Math.min(20,Number($('labCount').value)||1));for(let i=0;i<n;i++)spawn(game,row,type,Math.min(1600,BOARD.x+boardFor(game).w+20+i*15));notify('实验室已召唤 '+n+' 只 '+ZOMBIE_TYPES[type]?.name);});
+$('labClearZombies').addEventListener('click',()=>{if(game?.sandbox?.kind==='lab'){game.zombies=[];game.deadZombies=[];game.bullets=game.bullets.filter(b=>!b.hostile);}});
+function renderStats(){
+ if(!game||statsPanel.hidden)return;
+ const root=$('plantStatsList'),live=[];
+ const seen=new Set();
+ for(let r=0;r<game.grid.length;r++)for(let c=0;c<game.grid[r].length;c++){const p=game.grid[r][c];if(!p||seen.has(p))continue;seen.add(p);const v=statFor(game,p);live.push('第'+(r+1)+'行 '+(c+1)+'列 · '+p.name+'：伤害 '+Math.round(v.damage)+' / 击杀 '+v.kills+' / 阳光 '+Math.round(v.sun));}
+ const liveIds=new Set([...seen].map(p=>p.r96Id));for(const [id,v] of Object.entries(game.r96Stats||{}))if(!liveIds.has(Number(id))&&(v.damage||v.kills||v.sun))live.push('已离场 · '+(getPlant(v.plantId)?.name||v.plantId)+'：伤害 '+Math.round(v.damage)+' / 击杀 '+v.kills+' / 阳光 '+Math.round(v.sun));
+ const content=live.length?live.join('\n'):'暂无植物';if(root.textContent!==content)root.textContent=content;
+}
+$('plantStatsButton').addEventListener('click',()=>{statsPanel.hidden=!statsPanel.hidden;sandboxPanel.hidden=true;renderStats();});
+$('plantStatsClose').addEventListener('click',()=>{statsPanel.hidden=true;});
+function renderTree(id){
+ const root=$('fusionTreeResults');root.replaceChildren();if(!getPlant(id))return;
+ $('treePlant').value=id;const graph=fusionGraph(id);
+ for(const [title,rows] of [['合成此植物的配方',graph.incoming],['使用此植物的后续融合',graph.outgoing]]){
+  const label=document.createElement('strong');label.textContent=title+'（'+rows.length+'）';root.append(label);
+  if(!rows.length){const a=document.createElement('p');a.textContent='无记录';root.append(a);}
+  for(const row of rows){const entry=document.createElement('div');entry.className='tree-route';
+   const part=(pid)=>{const b=document.createElement('button');b.type='button';b.className='tool-button';b.textContent=getPlant(pid)?.name||pid;b.disabled=!getPlant(pid);b.addEventListener('click',()=>renderTree(pid));return b;};
+   row.inputs.forEach((pid,i)=>{if(i)entry.append(' + ');entry.append(part(pid));});entry.append(' → ',part(row.id));if(row.unavailable)entry.append('（尚未开放）');root.append(entry);
+  }
+ }
+}
+$('treePlant').addEventListener('change',()=>renderTree($('treePlant').value));
+$('treeSearch').addEventListener('input',()=>{const q=$('treeSearch').value.trim();$('treePlant').replaceChildren();for(const p of plantCatalog)if((p.name+' '+p.id).includes(q))option($('treePlant'),p.id,p.name);renderTree($('treePlant').value);});
+$('fusionTreeOpen').addEventListener('click',()=>{$('fusionTreePanel').hidden=!$('fusionTreePanel').hidden;if(!$('fusionTreePanel').hidden)renderTree($('treePlant').value||'pea');});
+
 for(const recipe of RECIPES){
  const card=document.createElement('article');card.className='recipe';
  const label=document.createElement('strong');
@@ -700,7 +769,7 @@ document.addEventListener('keydown',ev=>{
 
 });
 function autosave(){
- if(!game||scene!=='playing'||game.phase!=='playing')return;
+ if(!game||game.sandbox||scene!=='playing'||game.phase!=='playing')return;
  try{if(game.mode==='adventure'){saveAdventure(game);notify('冒险战场自动存档已更新');}else if(game.mode==='travel'){saveTravel(game);notify('旅行战场自动存档已更新');}else{saveGame(game,'auto');notify('自动存档已更新 · 第 '+game.wave+' 波');}}catch(e){notify('自动存档失败：'+e.message);}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){cancelDrag();autosave();}});
@@ -715,7 +784,7 @@ function frame(now){
   }
   if(game.phase==='lost'||game.phase==='won')endScreen();
  }
- if(game&&scene==='playing'){syncSpecialAim();refreshMysterySlot();}
+ if(game&&scene==='playing'){syncSpecialAim();refreshMysterySlot();if(!statsPanel.hidden&&now-statsRefresh>=500){statsRefresh=now;renderStats();}}
  if(!specialPanel.hidden)updateSpecialPanel();
  refreshDrag();
  // Menus/results do not need 60 redraws per second; preserve full-rate active battle and drag preview.

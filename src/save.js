@@ -47,8 +47,9 @@ function worldPlant(p){
    base.platformHp=number(p.platformHp,spec.hp,1,maxHp);
   }
  }
+ if(Number.isInteger(p.r96Id)&&p.r96Id>0)base.r96Id=p.r96Id;
  if(getPlant(base.id)?.scaredy)base.r43Crouch=number(p.r43Crouch,0,0,1);
- base.burstRemaining=(isClusterGun(base.id)||denseTravel(base.id))?integer(p.burstRemaining,0,0,3):0;
+ base.burstRemaining=(isClusterGun(base.id)||denseTravel(base.id)||getPlant(base.id)?.r96Gatling)?integer(p.burstRemaining,0,0,3):0;
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
  base.emperorCharge=['travel-solar-emperor','blastlight-nut-shooter'].includes(base.id)?integer(p.emperorCharge,0,0,3):base.id==='travel-fire-emperor'?integer(p.emperorCharge,0,0,30):base.id==='imitation-solar-emperor'?integer(p.emperorCharge,0,0,5):0;
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
@@ -113,13 +114,14 @@ function restoreProjectile(b){
  return copy;
 }
 export function makeSnapshot(s,now=Date.now()){
- if(!s||!['endless','adventure','travel'].includes(s.mode))throw new Error('无效的战场状态');
+ if(!s||s.sandbox||!['endless','adventure','travel'].includes(s.mode))throw new Error('无效的战场状态（实验室与自定义关卡不写入正式存档）');
  const source={
   ...(s.mode==='adventure'?{xcOriginal:!!s.xcOriginal}:{}),
   mode:s.mode,phase:['lost','won'].includes(s.phase)?s.phase:'playing',
   ...(s.mode==='adventure'||s.mode==='travel'?{levelId:s.levelId,tutorialStep:s.tutorialStep,bonusPeas:s.bonusPeas,temporaryCards:s.temporaryCards||{}}:{}),
   ...(adventureFertilizerAvailable(s)?{fertilizerCount:s.fertilizerCount,fertilizerTimer:s.fertilizerTimer}:{}),
   ...(s.classic?{classic:s.classic}:{}),
+  ...(s.r96Stats?{r96Stats:s.r96Stats,r96Seq:s.r96Seq||0}:{}),
   ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,travelCompletedLevels:s.travelCompletedLevels||[],travelLegacyUnlocks:s.travelLegacyUnlocks||[],magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
   ...(s.mode==='adventure'&&Array.isArray(s.adventureDeckIds)?{adventureDeckIds:s.adventureDeckIds.slice()}:{}),
@@ -222,6 +224,7 @@ export function restoreSnapshot(snapshot,travelProgress={}){
  if(travel&&!s.classic)s.gloveCooldown.plant=0;
  s.glovePickup=null; // pending click sequences must be restarted after loading
  s.record=integer(raw.record,s.wave,0);s.solved=new Set((Array.isArray(raw.solved)?raw.solved:[]).filter(x=>!!getPlant(x)));
+ if(raw.r96Stats&&typeof raw.r96Stats==='object'){s.r96Stats=Object.fromEntries(Object.entries(raw.r96Stats).filter(([id,v])=>/^\d+$/.test(id)&&v&&getPlant(v.plantId)).slice(0,10000).map(([id,v])=>[id,{plantId:v.plantId,damage:number(v.damage,0,0,1e12),kills:integer(v.kills,0,0,1e9),sun:number(v.sun,0,0,1e12)}]));s.r96Seq=Math.max(integer(raw.r96Seq,0,0,1e9),...Object.keys(s.r96Stats).map(Number));}
  s.phase=raw.phase==='lost'?'lost':(adventure||travel)&&raw.phase==='won'?'won':'playing';s.paused=false;s.hover=null;
  s.message='存档已载入 · 第 '+s.wave+' 波';s.messageLeft=4;
  return s;
