@@ -520,10 +520,10 @@ $('toMenu').addEventListener('click',menu);
 
  // R96 isolated testing controls and fusion tree.
 const sandboxPanel=$('sandboxPanel'),statsPanel=$('plantStatsPanel'),setupPanel=$('sandboxSetup');
-const plantCatalog=allR96Plants();
-function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}
-for(const item of plantCatalog){option($('labPlant'),item.id,item.name);option($('treePlant'),item.id,item.name);}
-for(const [id,z] of Object.entries(ZOMBIE_TYPES)){option($('labZombie'),id,z.name);option($('customEnemies'),id,z.name);}
+const plantCatalog=allR96Plants(),sandboxDefaults=['sun','pea','wall','cherry','threepeater','fivepeater','puff','lilypad','flowerpot','ice-shroom'];
+function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);return o;}
+for(const item of plantCatalog){option($('labPlant'),item.id,item.name);option($('treePlant'),item.id,item.name);if(!item.giantProduct)option($('customPlants'),item.id,item.name).selected=sandboxDefaults.includes(item.id);}
+for(const [id,z] of Object.entries(ZOMBIE_TYPES)){option($('labZombie'),id,z.name);option($('customEnemies'),id,z.name).selected=['normal','cone','bucket','garg'].includes(id);}
 for(let n=0;n<10;n++)option($('labCardSlot'),String(n),'卡槽 '+(n+1));
 for(let n=0;n<6;n++)option($('labRow'),String(n),'第 '+(n+1)+' 行');
 let sandboxKind='lab',statsRefresh=0;
@@ -535,7 +535,7 @@ function refreshSandboxTools(){
 }
 function openSandbox(kind){
  sandboxKind=kind;setupPanel.hidden=false;$('sandboxSetupTitle').textContent=kind==='lab'?'实验室设置':'自定义关卡设置';
- $('customFields').hidden=kind==='lab';$('sandboxSetupInfo').textContent=kind==='lab'?'无限阳光、无卡牌冷却；进入后可更换任意卡牌与手动召唤僵尸。':'选择地图、旗帜、僵尸数量、初始阳光与出怪种类；独立战场，不写入正式存档。';
+ $('customFields').hidden=kind==='lab';$('sandboxSetupInfo').textContent=kind==='lab'?'无限阳光、无卡牌冷却；进入后可更换任意卡牌与手动召唤僵尸。':'选择地图、旗帜、僵尸数量、初始阳光、出怪种类及1至10张植物；独立战场，不写入正式存档。';
 }
 $('labStart').addEventListener('click',()=>openSandbox('lab'));
 $('customStart').addEventListener('click',()=>openSandbox('custom'));
@@ -543,7 +543,8 @@ $('sandboxSetupClose').addEventListener('click',()=>{setupPanel.hidden=true;});
 $('sandboxBegin').addEventListener('click',()=>{
  const enemies=Array.from($('customEnemies').options||[]).filter(o=>o.selected).map(o=>o.value);
  const map=$('sandboxMap').value||'day';
- const deckIds=['sun','pea','wall','cherry','threepeater','fivepeater','puff','lilypad','flowerpot','ice-shroom'];
+ const deckIds=sandboxKind==='lab'?sandboxDefaults.slice():Array.from($('customPlants').options||[]).filter(o=>o.selected).map(o=>o.value);
+ if(!deckIds.length||deckIds.length>10){$('sandboxSetupInfo').textContent='请选择1至10张植物卡牌后开始。';return;}
  const s=newSandbox(sandboxKind,{map,flags:Number($('customFlags').value),spawnCount:Number($('customCount').value),interval:Number($('customInterval').value),sun:Number($('customSun').value),enemies,deckIds});
  setupPanel.hidden=true;start(s);
  if(sandboxKind==='lab')sandboxPanel.hidden=false;

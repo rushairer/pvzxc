@@ -135,7 +135,7 @@ export function newSandbox(kind='lab',config={}){
  s.decks=ids.map(getPlant);s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
  s.sun=level.initialSun;s.spawnTimer=level.spawnInterval;s.skyTimer=lab?Infinity:8;s.autoCollectSun=true;s.message=lab?'实验室：无限阳光、无卡牌冷却，自由召唤僵尸':'自定义关卡：独立测试，不影响正式进度';return s;
 }
-export function sandboxSetCard(s,id,index=0){if(!s?.sandbox||s.sandbox.kind!=='lab'||!getPlant(id))return false;const n=Math.max(0,Math.min(s.decks.length,Math.trunc(index)||0)),old=s.decks.findIndex(p=>p.id===id);if(old>=0&&old!==n)s.decks.splice(old,1);s.decks.splice(Math.min(n,s.decks.length),1,getPlant(id));s.decks=s.decks.slice(0,10);s.cooldowns={};return true;}
+export function sandboxSetCard(s,id,index=0){if(!s?.sandbox||s.sandbox.kind!=='lab'||!getPlant(id))return false;const n=Math.max(0,Math.min(9,s.decks.length,Math.trunc(index)||0)),old=s.decks.findIndex(p=>p.id===id);if(old>=0){if(n<s.decks.length)[s.decks[n],s.decks[old]]=[s.decks[old],s.decks[n]];}else s.decks[n]=getPlant(id);s.cooldowns={};return true;}
 // R64: quote the surviving formation at normal catalog prices, including
 // separately purchased layers. The quote is read-only and never credits sun.
 export function survivalSceneRefund(s){
@@ -216,7 +216,7 @@ function copyPlatform(target,source){
  }else{delete target.platformPlantId;delete target.platformMaxHp;}
  target.platformHp=standalone?source.hp:(source.platformHp??getPlant(id).hp);
 }
-function battleCanUse(s,id,forFusion=false){return canUsePlant(s.mode,id)&&travelAllows(s,id,forFusion);}
+function battleCanUse(s,id,forFusion=false){return s.sandbox?.kind==='lab'?!!getPlant(id):canUsePlant(s.mode,id)&&travelAllows(s,id,forFusion);}
 function battleRecipe(s,a,b){const p=recipeForMode(s.mode,a,b);return p&&battleCanUse(s,p.id,true)?p:null;}
 function bodyDamage(p,amount){
  return amount*(getPlant(attachedPlatform(p))?.passengerDamageScale??1);
@@ -362,6 +362,11 @@ function plantHereInternal(s,row,col,id,options={}){
  if(isGiantBody(cur?.id)){
   if(id==='pumpkin'&&cur.giantArmor&&cur.cover>0&&cur.cover<8000&&s.sun>=price){if(options.preview)return true;cur.cover=12000;s.sun-=price;resetCooldown();message(s,'武装南瓜护甲修复');return true;}
   return false;
+ }
+ if(item.giantProduct&&s.sandbox?.kind==='lab'){
+  if(options.preview)return useFusionProduct({...s,fusionCards:{...s.fusionCards,[item.id]:1}},row,col,item.id,options);
+  const old=s.fusionCards[item.id]||0;s.fusionCards[item.id]=old+1;
+  try{return useFusionProduct(s,row,col,item.id,options);}finally{if(old)s.fusionCards[item.id]=old;else delete s.fusionCards[item.id];}
  }
  if(item.giantProduct||!poolTerrain(s,row,item,cur))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
