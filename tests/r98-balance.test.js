@@ -24,3 +24,12 @@ test('R98 actual melon and cabbage attack payloads: 2# direct, melon 2# area',()
   assert.deepEqual(restored.zombies.map(z=>z.hp),id==='melon'?[2920,2960,3000]:[2960,3000,3000]);
  }
 });
+
+test('R99 player-facing catalog uses actual damage numbers',()=>{
+ for(const id of ['melon','cabbage']){
+  const spec=getPlant(id);assert.equal(spec.damage,40);
+  assert.match(spec.desc,/40/);
+  assert.doesNotMatch(spec.desc,/\d\s*#|豌豆伤害血量计算法/);
+ }
+ assert.match(getPlant('melon').desc,/合计80/);
+});
