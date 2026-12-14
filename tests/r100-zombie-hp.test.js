@@ -11,8 +11,8 @@ test('R100 explicit body and equipment health for every confirmed classic zombie
  }
  const restored=restoreSnapshot(makeSnapshot(s));assert.deepEqual(restored.zombies.map(z=>[z.type,z.hp,z.armor]),s.zombies.map(z=>[z.type,z.hp,z.armor]));
 });
-test('R100/R101 unconfirmed zomboss retains its previous independent health',()=>{
- for(const [id,hp,armor] of [["zomboss",12000,0]]){
+test('R102 user-confirmed zomboss health',()=>{
+ for(const [id,hp,armor] of [["zomboss",2000000,0]]){
   assert.equal(ZOMBIE_TYPES[id].hp,hp,id);assert.equal(ZOMBIE_TYPES[id].armor||0,armor,id);
  }
 });

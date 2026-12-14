@@ -52,7 +52,7 @@ export const CLASSIC_ZOMBIES={
  catapult:{name:'投石车僵尸',hp:1200,speed:15,attack:80,period:1,catapult:true},
  garg:{name:'巨人僵尸',hp:3000,speed:13,attack:450,period:1.6,garg:true},
  imp:{name:'小鬼僵尸',hp:60,speed:38,attack:80,period:.8,imp:true},
- zomboss:{name:'僵王博士',hp:12000,speed:7,attack:750,period:2.0,boss:true}
+ zomboss:{name:'僵王博士',hp:2000000,speed:7,attack:750,period:2.0,boss:true}
 };
 
 function recipe(id,name,inputs,stats,desc){

@@ -9,7 +9,7 @@ test('R101 confirmed body and armor values of 14 special zombies survive save',(
  const s=newGame();
  for(const [id,body,armor] of expected){const spec=ZOMBIE_TYPES[id];assert.equal(spec.hp,body+armor,id);assert.equal(spec.armor||0,armor,id);spawn(s,0,id,1200);const z=s.zombies.at(-1);assert.equal(z.hp,body+armor,id);assert.equal(z.maxHp,body+armor,id);assert.equal(z.armor,armor,id);}
  const r=restoreSnapshot(makeSnapshot(s));assert.deepEqual(r.zombies.map(z=>[z.type,z.hp,z.armor,z.bodyShellArt]),s.zombies.map(z=>[z.type,z.hp,z.armor,z.bodyShellArt]));
- assert.equal(ZOMBIE_TYPES.zomboss.hp,12000);
+ assert.equal(ZOMBIE_TYPES.zomboss.hp,2000000);
 });
 test('R101 actual body-health nested chain keeps one layer per lethal impact; mower clears all layers',()=>{
  const s=newGame(),B=boardFor(s);s.spawnTimer=999;s.skyTimer=999;const x=B.x+B.cw*5;
@@ -30,3 +30,5 @@ test('R101 armorless general grows and converts plants without inventing extra a
  const z=s.zombies[0];z.speed=z.baseSpeed=0;z.hp=49000;z.leaderClock=2.99;s.grid[0][4]=createPlant('pea');tick(s,.05);
  assert.equal(z.attack,400);assert.equal(z.armor,0);assert.equal(z.hp,49000);assert.ok(s.zombies.some(q=>q.type==='black-football-nut'&&q.hp===5000&&q.armor===0));
 });
+
+test('R102 Zomboss spawns at two million body HP and restores exactly without altering attack or armor',()=>{const s=newGame();spawn(s,0,'zomboss',1200);const z=s.zombies[0];assert.equal(z.hp,2000000);assert.equal(z.maxHp,2000000);assert.equal(z.armor,0);assert.equal(z.attack,750);assert.equal(z.period,2);z.hp-=12345;const q=restoreSnapshot(makeSnapshot(s)).zombies[0];assert.equal(q.hp,1987655);assert.equal(q.maxHp,2000000);assert.equal(q.armor,0);});
