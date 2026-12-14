@@ -49,8 +49,20 @@ export const R101_EDITS={
       "   recordPlantDamage(s,z,beforeHit);"
     ],
     [
-      "   markBodyNestOpened(z);\n   if(z.nestOpened&&ZOMBIE_TYPES[z.type]?.nextForm&&!z.charmed)nested.push",
-      "   if(z.nestOpened&&ZOMBIE_TYPES[z.type]?.nextForm&&!z.charmed)nested.push"
+      "if(before>0)markBodyNestOpened(z);recordPlantDamage(s,z,before);}\nfunction rowFire",
+      "markBodyNestOpened(z);recordPlantDamage(s,z,before);}\nfunction rowFire"
+    ],
+    [
+      "  tickPvz2Poison(z,dt,(target,d)=>r29Hit(s,target,d));\n  if(z.hp<=0){markBodyNestOpened(z);continue;}",
+      "  tickPvz2Poison(z,dt,(target,d)=>r29Hit(s,target,d));\n  if(z.hp<=0)continue;"
+    ],
+    [
+      "  if(z.hp<=0){markBodyNestOpened(z);continue;}if(rageBlocked)continue;\n  if(z.charmed){",
+      "  if(z.hp<=0||rageBlocked)continue;\n  if(z.charmed){"
+    ],
+    [
+      "enemy.hp-=z.attack;markBodyNestOpened(enemy);enemy.hitFx=.26;",
+      "enemy.hp-=z.attack;enemy.hitFx=.26;"
     ]
   ],
   "src/leader-r33.js": [

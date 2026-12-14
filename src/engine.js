@@ -776,7 +776,7 @@ export function spawn(s,row,type='normal',x=1418){
  if(hasR96Trait(s,'极限挑战')&&!s.zombies.at(-1).charmed){const z=s.zombies.at(-1);z.hp*=2;z.maxHp*=2;z.armor*=2;}
 }
 function markBodyNestOpened(z){if(z.hp<=0&&!z.charmed&&z.nestOpened!==false&&ZOMBIE_TYPES[z.type]?.nextForm&&!ZOMBIE_TYPES[z.type].armor)z.nestOpened=true;}
-function leaderAwareDamage(s,z,damage){const before=z.hp,n=leaderDamage(s,z,damage*sourceDamageScale(s));z.hp-=n;if(LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-n);markBodyNestOpened(z);recordPlantDamage(s,z,before);}
+function leaderAwareDamage(s,z,damage){const before=z.hp,n=leaderDamage(s,z,damage*sourceDamageScale(s));z.hp-=n;if(LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-n);if(before>0)markBodyNestOpened(z);recordPlantDamage(s,z,before);}
 function rowFire(s,row,damage){
  for(const p of s.grid[row]||[])if(p?.id==='travel-fire-emperor')p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?6000:3000);
  for(const z of s.zombies)if(z.row===row&&z.hp>0)leaderAwareDamage(s,z,damage);
@@ -1671,7 +1671,7 @@ function advanceZombies(s,dt){
   tickPvz2VisualStatus(z,dt);
   advanceToxicPoison(z,dt);
   tickPvz2Poison(z,dt,(target,d)=>r29Hit(s,target,d));
-  if(z.hp<=0)continue;
+  if(z.hp<=0){markBodyNestOpened(z);continue;}
   // Advance phase before special-zombie hooks: diggers, pogo jumpers and
   // bungees otherwise skipped gait and status animation indefinitely.
   const shooter=ZOMBIE_TYPES[z.type];
@@ -1705,13 +1705,13 @@ function advanceZombies(s,dt){
   z.butter=Math.max(0,(z.butter||0)-dt);if(!z.butter)z.butterSilent=false;
   if(z.burn>0){z.hp-=7*dt;z.burn=Math.max(0,z.burn-dt);}
   if(z.poison>0){z.hp-=6*dt;z.poison=Math.max(0,z.poison-dt);}
-  if(z.hp<=0||rageBlocked)continue;
+  if(z.hp<=0){markBodyNestOpened(z);continue;}if(rageBlocked)continue;
   if(z.charmed){
    const enemy=s.zombies.find(other=>!other.charmed&&other.hp>0&&other.row===z.row&&Math.abs(other.x-z.x)<44);
    if(enemy){
     z.eating=true;
     z.biting-=dt;
-    if(z.biting<=0){enemy.hp-=z.attack;enemy.hitFx=.26;z.biteFx=.3;z.biting=z.period;}
+    if(z.biting<=0){enemy.hp-=z.attack;markBodyNestOpened(enemy);enemy.hitFx=.26;z.biteFx=.3;z.biting=z.period;}
    }else z.x+=z.speed*dt;
    if(z.x>BOARD.x+boardFor(s).w+170)z.hp=0;
    continue;
@@ -1775,7 +1775,6 @@ function advanceZombies(s,dt){
  const alive=[],nested=[];
  for(const z of s.zombies){
   if(z.hp<=0){
-   markBodyNestOpened(z);
    if(z.nestOpened&&ZOMBIE_TYPES[z.type]?.nextForm&&!z.charmed)nested.push({row:z.row,x:z.x,type:ZOMBIE_TYPES[z.type].nextForm});
    s.kills++;if(s.classic&&z.r96KillReward>0&&!z.charmed)s.classic.points=Math.round((s.classic.points+z.r96KillReward)*10000)/10000;
    particles(s,z.x,z.y-35,'#889f7b',8);
