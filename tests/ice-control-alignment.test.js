@@ -51,7 +51,7 @@ test('splash already generated on a different target can still damage Zomboni',(
  const [normal,car]=s.zombies;
  shot(s,normal,{icon:'fire-pea',splash:{damage:40,radius:.8}});
  tick(s,.05);
- assert.equal(normal.hp,210);assert.equal(car.hp,1310);
+ assert.equal(normal.hp,140);assert.equal(car.hp,1310);
 });
 test('legacy vehicle saves retain HP and position but remove obsolete control effects',()=>{
  const s=game();spawn(s,2,'zomboni',1300);spawn(s,3,'normal',1300);

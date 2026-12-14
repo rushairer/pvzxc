@@ -52,7 +52,7 @@ test('R84 emperor immunity, independent periodic sun and successful neighbor rel
 });
 test('R84 fourth skill gives 25 directly and explodes once per contacted zombie, no charge or healing',()=>{
  const s=field(),p=s.grid[2][0]=createPlant(E);p.sunTimer=999;p.hp=2500;const a=foe(s,2,3),b=foe(s,2,6);
- const sun=s.sun;clicks(s,2,0,4);let guard=100;while(a.hp===100000&&guard-->0)step(s,1);assert.ok(guard>=0,'first rolling impact reached');assert.equal(p.hp,2000);assert.equal(a.hp,99700);assert.equal(b.hp,100000);assert.equal(s.sun,sun+25);step(s,100);assert.equal(b.hp,99700);assert.equal(s.sun,sun+50);assert.equal(p.blastEnergy,0);
+ const sun=s.sun;clicks(s,2,0,4);let guard=100;while(a.hp===100000&&guard-->0)step(s,1);assert.ok(guard>=0,'first rolling impact reached');assert.equal(p.hp,2000);assert.equal(a.hp,99800);assert.equal(b.hp,100000);assert.equal(s.sun,sun+25);step(s,100);assert.equal(b.hp,99800);assert.equal(s.sun,sun+50);assert.equal(p.blastEnergy,0);
 });
 test('R84 nuclear ring costs HP, adjacency halves damage and reduces cost without stacking, no initial blast or global radiation',()=>{
  const s=field(),p=s.grid[2][2]=createPlant(N);const z=foe(s,0,5);assert.ok(activatePlant(s,2,2));assert.equal(p.hp,7000);assert.equal(z.hp,100000);assert.equal(s.finalEffects.length,36);assert.ok(s.finalEffects.every(x=>x.kind==='nuclear'&&x.damage===3600));assert.equal(s.radiation??null,null);

@@ -34,7 +34,7 @@ export const CLASSIC_ZOMBIES={
  bucket:{name:'铁桶僵尸',hp:600,speed:18,attack:100,period:1,armor:400,metal:true},
  newspaper:{name:'读报僵尸',hp:510,speed:16,attack:100,period:1,newspaper:true,armor:240},
  screen:{name:'铁栅门僵尸',hp:1250,speed:16,attack:100,period:1,armor:980,metal:true,shield:true},
- football:{name:'橄榄球僵尸',hp:1670,speed:36,attack:130,period:1,armor:1200,metal:true,football:true},
+ football:{name:'橄榄球僵尸',hp:2200,speed:36,attack:130,period:1,armor:2000,metal:true,football:true},
  dancer:{name:'舞王僵尸',hp:450,speed:20,attack:100,period:1,summon:11},
  backup:{name:'伴舞僵尸',hp:270,speed:19,attack:100,period:1},
  ducky:{name:'鸭子救生圈僵尸',hp:270,speed:20,attack:100,period:1,water:true},

@@ -442,5 +442,5 @@ test('kernel and melon lobbers retain butter and splash payloads',()=>{
  plantHere(melon,2,1,'melon');spawn(melon,2,'normal',650);
  melon.spawnTimer=1e7;melon.skyTimer=1e7;step(melon,.7);
  const fruit=melon.bullets.find(b=>b.lob);
- assert.ok(fruit);assert.deepEqual(fruit.splash,{damage:27,radius:1.1});
+ assert.ok(fruit);assert.equal(fruit.damage,40);assert.deepEqual(fruit.splash,{damage:40,radius:1.1});
 });

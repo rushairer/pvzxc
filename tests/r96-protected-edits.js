@@ -4,4 +4,5 @@ import {R96_ENGINE_EDITS} from './r96-protected-edits-engine.js';
 import {R96_UI_EDITS} from './r96-protected-edits-ui.js';
 import {R96_FIX_EDITS} from './r96-protected-edits-fix.js';
 import {R97_EDITS} from './r97-protected-edits.js';
-export function normalizeR96(path,source){const edits=[...(R96_CORE_EDITS[path]||[]),...(R96_ENGINE_EDITS[path]||[]),...(R96_UI_EDITS[path]||[]),...(R96_FIX_EDITS[path]||[]),...(R97_EDITS[path]||[])];for(const [added,old] of edits.reverse()){assert.equal(source.split(added).length,2,path+' R96 exact scoped insertion');source=source.replace(added,old);}return source;}
+import {R98_EDITS} from './r98-protected-edits.js';
+export function normalizeR96(path,source){const edits=[...(R96_CORE_EDITS[path]||[]),...(R96_ENGINE_EDITS[path]||[]),...(R96_UI_EDITS[path]||[]),...(R96_FIX_EDITS[path]||[]),...(R97_EDITS[path]||[]),...(R98_EDITS[path]||[])];for(const [added,old] of edits.reverse()){assert.equal(source.split(added).length,2,path+' R96 exact scoped insertion');source=source.replace(added,old);}return source;}

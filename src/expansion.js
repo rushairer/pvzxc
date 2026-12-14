@@ -12,8 +12,8 @@ export const EXTRA_SEEDS = [
   {id:'jalapeno',name:'火爆辣椒',icon:'jalapeno',cost:125,cooldown:50,hp:300,instant:{kind:'row',delay:.6,damage:1800},desc:'沿整行形成灼热火墙。'},
   {id:'spikeweed',name:'地刺',icon:'spikeweed',cost:100,cooldown:7.5,hp:50,spike:{damage:20,interval:1},low:true,desc:'不会阻挡僵尸，持续刺伤经过的目标。'},
   {id:'torch',name:'火炬树桩',icon:'torch',cost:175,cooldown:7.5,hp:300,torchBonus:20,desc:'经过的普通豌豆伤害+20并产生溅射。'},
-  {id:'cabbage',name:'卷心菜投手',icon:'cabbage',cost:100,cooldown:7.5,hp:300,damage:40,interval:3,lob:true,desc:'投出卷心菜，越过障碍攻击僵尸。'},
-  {id:'melon',name:'西瓜投手',icon:'melon',cost:300,cooldown:7.5,hp:300,damage:80,interval:3,lob:true,splash:{damage:27,radius:1.1},desc:'大范围投掷，伤害周围僵尸。'}
+  {id:'cabbage',name:'卷心菜投手',icon:'cabbage',cost:100,cooldown:7.5,hp:300,damage:40,interval:3,lob:true,desc:'每3秒投出卷心菜，越过障碍攻击僵尸，单发伤害2#。'},
+  {id:'melon',name:'西瓜投手',icon:'melon',cost:300,cooldown:7.5,hp:300,damage:40,interval:3,lob:true,splash:{damage:40,radius:1.1},desc:'每3秒投掷西瓜，直击2#、半径1.1格范围伤害2#，命中合计4#。'}
 ];
 const f = (id,name,inputs,stats,desc,ordered=false)=>({
   id,name,inputs,icon:stats.icon||id,desc,ordered,...stats

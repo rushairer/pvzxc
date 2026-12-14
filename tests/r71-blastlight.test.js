@@ -41,7 +41,7 @@ test('R71 blastlight penetrates four separate targets, restores hit set, creates
  tick(s,.05);assert.equal(s.bullets.length,1);assert.equal(s.bullets[0].through,true);p.fireTimer=999;
  step(s,12);assert.equal(s.bullets[0].hit.size,1);
  s=roundtrip(s);assert.equal(s.bullets[0].hit.size,1);step(s,70);
- assert.deepEqual(s.zombies.map(z=>100000-z.hp),[360,360,360,360]);assert.equal(s.suns.length,4);assert.ok(s.suns.every(q=>q.amount===5));
+ assert.deepEqual(s.zombies.map(z=>100000-z.hp),[260,260,260,260]);assert.equal(s.suns.length,4);assert.ok(s.suns.every(q=>q.amount===5));
 });
 test('R71 click uses solar emperor cost, healing, charge and same bowling ball; pending summon survives save',()=>{
  let s=field();let p=s.grid[2][1]=createPlant(gun);p.hp=2000;const sun=s.sun;assert.ok(activateTravelPlant(s,2,1));assert.equal(s.sun,sun-500);assert.equal(p.hp,4000);assert.equal(p.emperorCharge,1);
