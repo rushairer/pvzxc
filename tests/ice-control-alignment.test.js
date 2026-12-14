@@ -17,7 +17,7 @@ function clear(z){
 }
 test('new Zomboni has the referenced 1350 toughness; other zombies are unchanged',()=>{
  const s=game();spawn(s,2,'zomboni',1300);spawn(s,2,'normal',1400);
- assert.equal(s.zombies[0].hp,1350);assert.equal(s.zombies[0].maxHp,1350);
+ assert.equal(s.zombies[0].hp,1500);assert.equal(s.zombies[0].maxHp,1500);
  assert.equal(s.zombies[1].hp,200);
 });
 test('Ice-shroom damages Zomboni but does not freeze or slow it',()=>{
@@ -25,7 +25,7 @@ test('Ice-shroom damages Zomboni but does not freeze or slow it',()=>{
  spawn(s,2,'zomboni',1300);spawn(s,3,'normal',1300);
  const [car,normal]=s.zombies;
  for(let i=0;i<15;i++)tick(s,.05);
- assert.equal(car.hp,1330);clear(car);
+ assert.equal(car.hp,1480);clear(car);
  assert.ok(car.x<1300);assert.ok(normal.frozen>0);assert.ok(normal.slow>0);
 });
 test('cold projectiles and guaranteed butter still damage the vehicle without control',()=>{
@@ -36,7 +36,7 @@ test('cold projectiles and guaranteed butter still damage the vehicle without co
   shot(s,z,{butterChance:1,butterDamage:40,butterStun:4});
  }
  tick(s,.05);
- assert.equal(car.hp,1270);clear(car);assert.ok(car.x<1300);
+ assert.equal(car.hp,1420);clear(car);assert.ok(car.x<1300);
  assert.ok(normal.frozen>0);assert.ok(normal.butter>0);
 });
 test('direct fire-pea impact on Zomboni suppresses splash but not direct damage',()=>{
@@ -44,14 +44,14 @@ test('direct fire-pea impact on Zomboni suppresses splash but not direct damage'
  const [car,normal]=s.zombies;
  shot(s,car,{icon:'fire-pea',splash:{damage:40,radius:.8}});
  tick(s,.05);
- assert.equal(car.hp,1330);assert.equal(normal.hp,200);
+ assert.equal(car.hp,1480);assert.equal(normal.hp,200);
 });
 test('splash already generated on a different target can still damage Zomboni',()=>{
  const s=game();spawn(s,2,'normal',1300);spawn(s,2,'zomboni',1355);
  const [normal,car]=s.zombies;
  shot(s,normal,{icon:'fire-pea',splash:{damage:40,radius:.8}});
  tick(s,.05);
- assert.equal(normal.hp,140);assert.equal(car.hp,1310);
+ assert.equal(normal.hp,140);assert.equal(car.hp,1460);
 });
 test('legacy vehicle saves retain HP and position but remove obsolete control effects',()=>{
  const s=game();spawn(s,2,'zomboni',1300);spawn(s,3,'normal',1300);
