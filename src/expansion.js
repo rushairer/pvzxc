@@ -30,7 +30,7 @@ export const EXTRA_RECIPES = [
   f('blaze-torch','火爆树桩',['torch','jalapeno'],{icon:'blaze-torch',hp:300,torchBonus:30,deathRowFire:true},'更强的豌豆点燃，死亡释放整行火焰。'),
   f('solar-torch','火炬向日葵',['sun','torch'],{icon:'solar-torch',hp:300,sun:25,sunInterval:25,torchBonus:20},'生产阳光，并强化穿过的豌豆。'),
   f('three-special','特种三线射手',['threepeater','pea'],{icon:'threepeater',hp:300,damage:30,interval:1.5,triple:true},'三行强化射击。'),
-  f('cherry-three','樱桃三线射手',['threepeater','cherry'],{icon:'cherry-three',hp:300,damage:60,interval:1.5,triple:true},'三行发射樱桃子弹。'),
+  f('cherry-three','樱桃三线射手',['threepeater','cherry'],{icon:'cherry-three',hp:300,damage:80,interval:1.5,triple:true},'三行发射80伤害樱桃子弹。'),
   f('ice-three','寒冰三线射手',['threepeater','ice-shroom'],{icon:'ice-three',hp:300,damage:20,interval:1.5,triple:true,freezeHit:10},'三路寒冰弹叠加冻结值。'),
   f('charred-three','焦黑三线射手',['threepeater','jalapeno'],{icon:'charred-three',hp:300,damage:40,interval:1.5,triple:true,onPlantRowFire:true},'种下时连续点燃上中下三行。'),
   f('solar-fume','阳光大蘑菇',['sun','fume'],{icon:'solar-fume',hp:300,damage:20,interval:1.5,range:4.5,spray:true,pierce:true,sun:25,sunInterval:25},'贯穿烟雾攻击并产光。'),

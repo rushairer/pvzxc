@@ -33,7 +33,7 @@ test('R96 all six classic travel traits are selectable and exercise actual damag
  assert.equal(travelCardCooldown(s,10),5);
  addSun(s,500,500,25,true);assert.equal(s.suns.at(-1).amount,25);addSun(s,500,500,25);assert.equal(s.suns.at(-1).amount,50);
  const p=s.grid[2][2]=createPlant('pea'),stat=statFor(s,p);stat.kills=10;withPlantSource(s,p,()=>assert.equal(sourceDamageScale(s),1.05));stat.kills=200;withPlantSource(s,p,()=>assert.equal(sourceDamageScale(s),2));
- const z0=spawn(s,2,'normal');const z=s.zombies.at(-1);assert.equal(z.maxHp,540);const points=s.classic.points;survivalScore(s,z);assert.equal(s.classic.points,points);const reward=z.r96KillReward;assert.ok(reward>0);z.hp=0;tick(s,.01);assert.equal(s.classic.points,Math.round((points+reward)*10000)/10000);
+ const z0=spawn(s,2,'normal');const z=s.zombies.at(-1);assert.equal(z.maxHp,400);const points=s.classic.points;survivalScore(s,z);assert.equal(s.classic.points,points);const reward=z.r96KillReward;assert.ok(reward>0);z.hp=0;tick(s,.01);assert.equal(s.classic.points,Math.round((points+reward)*10000)/10000);
  s.grid[1][1]=createPlant('wall');setTool(s,'shovel');const before=s.sun;assert.ok(plantHere(s,1,1,null));assert.equal(s.sun,before+25);
  const q=s.grid[1][1]=createPlant('pea');q.hp=1;s.cooldowns={};assert.ok(plantHere(s,1,1,'pea'));assert.equal(s.grid[1][1].hp,s.grid[1][1].maxHp);
  const restored=restoreSnapshot(makeSnapshot(s));assert.equal(restored.classic.traits.length,6);assert.deepEqual(restored.r96Stats,s.r96Stats);

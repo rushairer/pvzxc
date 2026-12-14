@@ -27,11 +27,11 @@ export const CLASSIC_SEEDS=[
 
 // All 26 entries in the classic PvZ1 zombie almanac, including Zomboss.
 export const CLASSIC_ZOMBIES={
- normal:{name:'普通僵尸',hp:270,speed:19,attack:100,period:1},
+ normal:{name:'普通僵尸',hp:200,speed:19,attack:100,period:1},
  flag:{name:'旗帜僵尸',hp:270,speed:24,attack:100,period:1,flag:true},
- cone:{name:'路障僵尸',hp:640,speed:19,attack:100,period:1,armor:370},
+ cone:{name:'路障僵尸',hp:400,speed:19,attack:100,period:1,armor:200},
  pole:{name:'撑杆跳僵尸',hp:340,speed:31,attack:100,period:1,jump:true},
- bucket:{name:'铁桶僵尸',hp:1370,speed:18,attack:100,period:1,armor:1100,metal:true},
+ bucket:{name:'铁桶僵尸',hp:600,speed:18,attack:100,period:1,armor:400,metal:true},
  newspaper:{name:'读报僵尸',hp:510,speed:16,attack:100,period:1,newspaper:true,armor:240},
  screen:{name:'铁栅门僵尸',hp:1250,speed:16,attack:100,period:1,armor:980,metal:true,shield:true},
  football:{name:'橄榄球僵尸',hp:1670,speed:36,attack:130,period:1,armor:1200,metal:true,football:true},
@@ -50,7 +50,7 @@ export const CLASSIC_ZOMBIES={
  bungee:{name:'蹦极僵尸',hp:400,speed:0,attack:0,period:1,bungee:true},
  ladder:{name:'扶梯僵尸',hp:880,speed:24,attack:100,period:1,ladder:true,metal:true},
  catapult:{name:'投石车僵尸',hp:900,speed:15,attack:80,period:1,catapult:true},
- garg:{name:'巨人僵尸',hp:3100,speed:13,attack:450,period:1.6,garg:true},
+ garg:{name:'巨人僵尸',hp:3000,speed:13,attack:450,period:1.6,garg:true},
  imp:{name:'小鬼僵尸',hp:180,speed:38,attack:80,period:.8,imp:true},
  zomboss:{name:'僵王博士',hp:12000,speed:7,attack:750,period:2.0,boss:true}
 };
