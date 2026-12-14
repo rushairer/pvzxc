@@ -1,3 +1,4 @@
+import {R2_3_RECIPES} from './r2-3-combat.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT} from './r84-originals.js';
 import {R82_PLANTS} from './r82-giants.js';
 import {r55State} from './r55-subtypes.js';
@@ -97,7 +98,8 @@ export const RECIPES = Object.freeze([
   ...FUSIONS_ULTIMATE,
   ...FUSIONS_V8,
   ...FUSIONS_V9,
-  ...FUSIONS_V10
+  ...FUSIONS_V10,
+  ...R2_3_RECIPES
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 const recipes=new Map(RECIPES.filter(recipe=>!recipe.ordered).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
