@@ -197,4 +197,15 @@ try{
  const result=R106_IDS.map(id=>({id,idle:stamp(id,false),active:stamp(id,true)}));
  const cv=document.createElement('canvas');cv.width=400;cv.height=60;const c=cv.getContext('2d');drawR106Fumes(c,[{x:20,x2:380,y:30,life:.32,seed:7}]);const a=c.getImageData(0,0,400,60).data;const ends=[30,360].map(x=>{let n=0;for(let y=0;y<60;y++)for(let k=x-10;k<x+10;k++)if(a[(y*400+k)*4+3])n++;return n;});return {result,ends,cache:r106CacheSize()};})()`);
  assert.equal(new Set(art106.result.map(x=>x.idle.h)).size,7);assert.ok(art106.result.every(x=>x.idle.n>1200&&x.idle.h!==x.active.h&&x.idle.unchanged&&x.active.unchanged),JSON.stringify(art106));assert.ok(art106.ends.every(n=>n>10));assert.ok(art106.cache>0&&art106.cache<=48);console.log('R106 Chromium: seven original portraits, pose changes, fixed full-range smoke and bounded cache');
+
+ // R107: production renderer, pixel comparison with preserved prior art and animation.
+ const art107=await evaluate(`(async()=>{const {paintZombie}=await import('./src/render.js'),{newGame,spawn}=await import('./src/engine.js'),{R107_IDS,drawR107Machine,r107CacheSize}=await import('./src/r107-machine-art.js'),{drawR18Zombie}=await import('./src/zombie-art-r18.js'),{drawR38Zombie}=await import('./src/r38-art.js');
+ const stamp=(type,mode)=>{const s=newGame();spawn(s,2,type,165);const z=s.zombies[0];z.y=295;z.anim=0;if(mode==='active'){z.x=149;z.anim=.3;z.hp=z.maxHp*.4;z.hitFx=.26;z.biteFx=.3;}const before=JSON.stringify(z),cv=document.createElement('canvas');cv.width=330;cv.height=330;const c=cv.getContext('2d');if(mode==='old'){c.translate(z.x,z.y);(type==='zomboss'?drawR18Zombie:drawR38Zombie)(c,z,false);}else paintZombie(c,z,0,0,108);
+ const d=c.getImageData(0,0,330,330).data;let h=2166136261,n=0,x0=330,y0=330,x1=0,y1=0;for(let i=0;i<d.length;i++){h=Math.imul(h^d[i],16777619);if(i%4===3&&d[i]>32){n++;const k=(i-3)/4,x=k%330,y=Math.floor(k/330);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}return {h:h>>>0,n,bounds:[x0,y0,x1,y1],unchanged:before===JSON.stringify(z)};};
+ const results=R107_IDS.map(id=>({id,idle:stamp(id,'idle'),active:stamp(id,'active'),old:stamp(id,'old')}));
+ const c=document.createElement('canvas').getContext('2d');for(let i=0;i<100;i++)drawR107Machine(c,{type:'zomboss',x:1200,anim:i*.13,hp:(i%4+1)*250000,maxHp:1000000,biteFx:(i%4)*.1,hitFx:(i%4)*.08});
+ return {results,cache:r107CacheSize()};})()`);
+ assert.equal(new Set(art107.results.map(x=>x.idle.h)).size,3);
+ assert.ok(art107.results.every(x=>x.idle.n>1600&&x.idle.h!==x.old.h&&x.active.h!==x.idle.h&&x.idle.unchanged&&x.active.unchanged&&x.idle.bounds[0]>1&&x.idle.bounds[1]>1&&x.idle.bounds[2]<328&&x.idle.bounds[3]<328),JSON.stringify(art107));assert.ok(art107.cache>0&&art107.cache<=18);
+ console.log('R107 Chromium: three revised mechanical portraits, animation, unclipped idle drawing, unchanged state and bounded cache');
 }finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

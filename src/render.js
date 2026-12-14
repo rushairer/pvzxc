@@ -5,6 +5,7 @@ import {drawR104Plant} from './r104-fivepeater-art.js';
 import {drawR105Plant,drawR105Spore,isR105Art} from './r105-mystery-art.js';
 import {drawR106Plant,isR106Art,drawR106Fumes} from './r106-art.js';
 import {zombieHealthLayers,plantCoverMax} from './r106-health.js';
+import {drawR107Machine} from './r107-machine-art.js';
 import {drawR93HostileRound} from './r93-hostile-art.js';
 import {drawR83Feedback} from './r83-feedback.js';
 import {isR84Art,drawR84Plant,drawR84Round,drawR84Aura} from './r84-art.js';
@@ -377,7 +378,7 @@ export function paintZombie(c,z,t,topLimit=0,rowHeight=108){
  c.scale(fit*(articulated?1:pose.scaleX),fit*(articulated?1-pose.death*.20:pose.scaleY));
  c.globalAlpha*=pose.opacity;
  const step=pose.walking?Math.sin((z.anim||0)*5.2)*6:0;
- const hasIllustration=drawR38Zombie(c,z,prefersReducedMotion)||drawLeader(c,z,prefersReducedMotion)||drawR18Zombie(c,z,prefersReducedMotion)||drawR17Zombie(c,z,prefersReducedMotion)||drawZombieSprite(c,z,t);
+ const hasIllustration=drawR107Machine(c,z,prefersReducedMotion)||drawR38Zombie(c,z,prefersReducedMotion)||drawLeader(c,z,prefersReducedMotion)||drawR18Zombie(c,z,prefersReducedMotion)||drawR17Zombie(c,z,prefersReducedMotion)||drawZombieSprite(c,z,t);
  if(!hasIllustration){
  oval(c,0,7,32,9,'#30492aa3');
  line(c,[[-11,-31],[-14+step,0]],'#464955',14);
