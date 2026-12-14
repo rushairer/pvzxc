@@ -36,6 +36,6 @@ test('R95 custom adventure decks allow unlocked fusions, reject locked mystery a
  const travel=newTravel('travel-2',['wall','solar-nut','travel-solar-emperor',E]);assert.ok(travel.decks.some(p=>p.id===E));
 });
 test('R95 dedicated production painter draws five hollow nozzles, one shared root, and preserves plant state',()=>{
- let depth=0;const ellipses=[],g=()=>({addColorStop(){}}),c=new Proxy({save(){depth++},restore(){depth--},ellipse(...v){ellipses.push(v)},createRadialGradient:g},{get(o,k){return k in o?o[k]:(()=>{})},set(o,k,v){o[k]=v;return true}});
- const p=createPlant(E),before=structuredClone(p);paintPlant(c,p,50,135,1,0);assert.equal(depth,0);assert.equal(ellipses.filter(e=>e[2]===4.5&&e[3]===9).length,5);assert.deepEqual(p,before);assert.equal(drawFivepeater(null,createPlant('threepeater')),false);
+ let depth=0;const ellipses=[],g=()=>({addColorStop(){}}),c=new Proxy({save(){depth++},restore(){depth--},ellipse(...v){ellipses.push(v)},createRadialGradient:g,createLinearGradient:g},{get(o,k){return k in o?o[k]:(()=>{})},set(o,k,v){o[k]=v;return true}});
+ const p=createPlant(E),before=structuredClone(p);paintPlant(c,p,50,135,1,0);assert.equal(depth,0);assert.equal(ellipses.filter(e=>e[2]===5.8&&e[3]===10.1).length,5);assert.deepEqual(p,before);ellipses.length=0;assert.ok(drawFivepeater(c,p,0,false));assert.equal(ellipses.filter(e=>e[2]===4.5&&e[3]===9).length,5);assert.equal(depth,0);assert.deepEqual(p,before);assert.equal(drawFivepeater(null,createPlant('threepeater')),false);
 });
