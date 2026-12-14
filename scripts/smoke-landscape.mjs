@@ -136,4 +136,23 @@ try{
  const rewards=await evaluate(`(async()=>{const {paintPlant}=await import('./src/render.js'),{createPlant}=await import('./src/model.js');const ids=['lightning-onion','clear-spring-chrysanthemum','ice-blade-snow-lotus'];return ids.map(id=>{const p=createPlant(id),before=JSON.stringify(p),canvas=document.createElement('canvas');canvas.width=260;canvas.height=260;const c=canvas.getContext('2d');paintPlant(c,p,130,210,1.45,0);const d=c.getImageData(0,0,260,260).data;let h=2166136261,n=0;for(let i=0;i<d.length;i++){h=Math.imul(h^d[i],16777619);if(i%4===3&&d[i])n++;}return {h:h>>>0,n,unchanged:before===JSON.stringify(p)};});})()`);
  assert.equal(new Set(rewards.map(p=>p.h)).size,3);assert.ok(rewards.every(p=>p.n>10000&&p.unchanged));
  console.log('R94 real Chromium: three independent reward portraits in production paintPlant');
+ // R95: ordinary adventure must actually show the selector and resume its
+ // chosen deck. Use only isolated headless-browser test progress.
+ await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
+ await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'R95 menu initialized');
+ await evaluate(`localStorage.setItem('pvzxc.adventure.progress.v1',JSON.stringify({completedLevels:Array.from({length:20},(_,i)=>'adventure-'+(i+1))}));`);
+ await send('Page.reload');await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'R95 progress loaded');
+ const entry=await evaluate(`(()=>{const b=[...document.querySelectorAll('#adventurePanel button')].find(b=>!b.disabled&&b.textContent.includes('第21关')&&!b.textContent.includes('继续'));if(!b)return false;b.click();return true;})()`);
+ assert.equal(entry,true,'ordinary adventure 21 available');
+ await until(()=>evaluate("document.getElementById('deckTitle').textContent.includes('自选植物')&&document.getElementById('deckOverlay').classList.contains('is-visible')"),'R95 ordinary deck selector');
+ await click('deckClear');assert.equal(await evaluate("document.getElementById('deckConfirm').disabled"),true);
+ const picked=await evaluate(`(()=>{for(const id of ['sun','threepeater','fivepeater','lilypad']){const b=document.querySelector('[data-plant-id="'+id+'"]');if(!b||b.disabled)return false;b.click();}return true;})()`);
+ assert.equal(picked,true,'R95 unlocked fivepeater selectable');await click('deckConfirm');await click('quickSave');
+ const custom=()=>evaluate(`JSON.parse(localStorage.getItem('pvzxc.adventure.battle.v1.adventure-21')).state.deckIds`);
+ assert.deepEqual(await custom(),['sun','threepeater','fivepeater','lilypad']);
+ await send('Page.reload');await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'R95 save reload');
+ const resumed=await evaluate(`(()=>{const b=[...document.querySelectorAll('#adventurePanel button')].find(b=>!b.disabled&&b.textContent.includes('21')&&b.textContent.includes('继续'));if(!b)return false;b.click();return true;})()`);
+ assert.equal(resumed,true);await click('quickSave');assert.deepEqual(await custom(),['sun','threepeater','fivepeater','lilypad']);
+ const five=await evaluate(`(async()=>{const {paintPlant}=await import('./src/render.js'),{createPlant}=await import('./src/model.js');const c=document.createElement('canvas');c.width=260;c.height=260;const ctx=c.getContext('2d');paintPlant(ctx,createPlant('fivepeater'),130,210,1.45,0);return [...ctx.getImageData(0,0,260,260).data].filter((x,i)=>i%4===3&&x>128).length;})()`);
+ assert.ok(five>7000,'R95 production five-headed portrait rendered');console.log('R95 real Chromium: ordinary custom deck selection, save and resume, fivepeater canvas art');
 }finally{if(ws)ws.close();browser.kill('SIGTERM');await sleep(250);server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

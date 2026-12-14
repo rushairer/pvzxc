@@ -351,4 +351,36 @@ const additions92={
 // R93 permits only two additive lines; R92's complete renderer is independently hashed by r93-hostile-art.test.js.
 const additions94={"src/render.js":[["import {isR94Art,drawR94Plant} from './r94-reward-art.js';\n",""],["||drawR94Plant(c,p,time,prefersReducedMotion)",""],["isR94Art(item.id)||",""]]};
 const additions93={"src/render.js":[["import {drawR93HostileRound} from './r93-hostile-art.js';\n",""],["   if(drawR93HostileRound(c,p))continue;\n",""]]};
-test('R77 approved artwork retained outside explicitly scoped R79–R92 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions94[path]||[])].reverse().concat([...(additions93[path]||[])].reverse(),[...(additions92[path]||[])].reverse(),[...(additions89[path]||[])].reverse(),[...(additions88[path]||[])].reverse(),[...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+const additions95={
+  "src/render.js": [
+    [
+      "import {isR94Art,drawR94Plant} from './r94-reward-art.js';\nimport {drawFivepeater} from './r95-fivepeater-art.js';",
+      "import {isR94Art,drawR94Plant} from './r94-reward-art.js';"
+    ],
+    [
+      "const icon=p.icon||'pea';\n if(p.id==='fivepeater'){c.save();c.translate(x,y);c.scale(scale,scale);drawFivepeater(c,p,time,prefersReducedMotion);c.restore();return;}\n if(p.id==='triple-sun')",
+      "const icon=p.icon||'pea';\n if(p.id==='triple-sun')"
+    ],
+    [
+      "item.id==='fivepeater'||isR94Art(item.id)||",
+      "isR94Art(item.id)||"
+    ]
+  ],
+  "src/art-audit.js": [
+    [
+      "const dedicated=new Set(['fivepeater','cherry-emperor-squash'",
+      "const dedicated=new Set(['cherry-emperor-squash'"
+    ]
+  ],
+  "src/visual-audit.js": [
+    [
+      "const routeChecks=[[95,id=>id==='fivepeater'],[92,",
+      "const routeChecks=[[92,"
+    ],
+    [
+      "if(p.id==='fivepeater')return Object.freeze({...visual('plant',p.id,p.name,'R95 新刺原创',null,'none',p.desc,defaultMotion),originalVersion:'新刺版原创（无需融合版对照）'});if(p.id==='cherry-emperor-squash')return Object.freeze",
+      "if(p.id==='cherry-emperor-squash')return Object.freeze"
+    ]
+  ]
+};
+test('R77 approved artwork retained outside explicitly scoped R79–R95 additions',()=>{for(const [path,expected] of approved){let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions95[path]||[])].reverse().concat([...(additions94[path]||[])].reverse(),[...(additions93[path]||[])].reverse(),[...(additions92[path]||[])].reverse(),[...(additions89[path]||[])].reverse(),[...(additions88[path]||[])].reverse(),[...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});

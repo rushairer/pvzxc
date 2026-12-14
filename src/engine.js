@@ -33,6 +33,7 @@ import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry} from './r87-dense.js';
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
+import {validateAdventureDeck} from './r95-adventure-deck.js';
 export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
 export const ADVENTURE_BOARD=Object.freeze({...BOARD,cols:ADVENTURE_ONE.sourceCols,w:BOARD.cw*ADVENTURE_ONE.sourceCols});
 export const POOL_BOARD=Object.freeze({...ADVENTURE_BOARD,rows:6,ch:90});
@@ -76,12 +77,13 @@ export function newGame(deckIds=DEFAULT_DECK){
   kills:0,spawnCount:0,spawnTimer:9,skyTimer:8,wave:1,flags:0,message:'无尽融合开始！本局10张植物卡组已锁定。',messageLeft:5,
   shake:0,uid:0,totalSuns:0,solved:new Set(),waveClock:0,record:0,failed:false};
 }
-export function newAdventure(id=ADVENTURE_ONE.id,xcOriginal=false){
+export function newAdventure(id=ADVENTURE_ONE.id,xcOriginal=false,deckIds=null,progress=null){
  const level=getAdventureLevel(id);if(!level)throw new Error('未知冒险关卡');
  const s=newGame();
  s.mode='adventure';s.levelId=level.id;s.xcOriginal=xcOriginal===true;
  s.grid=Array.from({length:boardFor(s).rows},()=>Array(boardFor(s).cols).fill(null));s.mowers=Array(boardFor(s).rows).fill(true);
- s.decks=adventureOriginalDeck(level,s.xcOriginal).map(id=>{const p=getPlant(id);if(!p)throw new Error('未注册卡牌 '+id);return p;});
+ s.adventureDeckIds=deckIds===null?null:validateAdventureDeck(level,deckIds,s.xcOriginal,progress);
+ s.decks=(s.adventureDeckIds||adventureOriginalDeck(level,s.xcOriginal)).map(id=>{const p=getPlant(id);if(!p)throw new Error('未注册卡牌 '+id);return p;});
  s.temporaryCards={};
  if(level.conveyor){s.conveyorTimer=level.conveyorInterval||3;s.decks=level.number===45?[getPlant('flowerpot')]:[];if(s.xcOriginal)s.decks.push(getPlant(XC_NUT));}
  if(level.number===37)for(let r=0;r<boardFor(s).rows;r++)for(let c=0;c<3;c++)s.grid[r][c]=createPlant('flowerpot');
@@ -151,7 +153,7 @@ export function nextSurvivalRound(s){
  }
  return n;
 }
-export function syncTutorialDeck(s){if(s.mode!=='adventure')return;const ids=adventureOriginalDeck(getAdventureLevel(s.levelId),s.xcOriginal);s.decks=[...ids,...Object.keys(s.temporaryCards||{}).filter(id=>s.temporaryCards[id]>0&&!ids.includes(id))].map(getPlant);}
+export function syncTutorialDeck(s){if(s.mode!=='adventure')return;const ids=s.adventureDeckIds||adventureOriginalDeck(getAdventureLevel(s.levelId),s.xcOriginal);s.decks=[...ids,...Object.keys(s.temporaryCards||{}).filter(id=>s.temporaryCards[id]>0&&!ids.includes(id))].map(getPlant);}
 export function message(s,t,seconds=2.8){s.message=t;s.messageLeft=seconds;}
 function center(s,r,c){return{x:BOARD.x+(c+.5)*BOARD.cw,y:BOARD.y+(r+.55)*boardFor(s).ch};}
 export function addSun(s,x,y,amount=25,sky=false){
@@ -907,7 +909,8 @@ function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.id==='spore-shroom'){shootSporeShroom(s,p,spec,row,col);return;}
  const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;const dense=denseTravel(spec.id);
  const {x,y}=center(s,row,col),count=burstIndex!==null?(dense?Math.min(3,p.stacks||1):1):spec.shots||1;
- const rows=spec.triple?[row-1,row,row+1].filter(r=>r>=0&&r<boardFor(s).rows):[row];
+ const reach=spec.laneReach??(spec.triple?1:0);
+ const rows=Array.from({length:2*reach+1},(_,i)=>row-reach+i).filter(r=>r>=0&&r<boardFor(s).rows);
  const edge=spec.triple&&(row===0||row===boardFor(s).rows-1);
  if(edge&&spec.edgeCompensation==='extra-shot')rows.push(row);
  for(const targetRow of rows)for(let k=0;k<count;k++){
@@ -1367,7 +1370,7 @@ function updatePlant(s,p,r,c,dt){
    const target=spec.star||spec.homing
     ? s.zombies.some(z=>z.hp>0&&!z.charmed)
     : s.zombies.some(z=>!z.dead&&!z.charmed&&
-      (spec.triple?Math.abs(z.row-r)<=1:z.row===r)&&
+      Math.abs(z.row-r)<=(spec.laneReach??(spec.triple?1:0))&&
       (z.x>x+8||spec.backShot&&z.x<x)&&
       (!spec.range||z.x<x+spec.range*BOARD.cw)&&(!z.airborne||spec.antiAir));
    if(!afraid&&(target||(s.mode==='travel'&&spec.lob&&umbrellaTarget(s,r,c,boardFor(s))))){

@@ -28,8 +28,8 @@ test('dense mushrooms display actual individual count and retain distinct attack
  assert.ok(r13Pose({attackFx:.24}).kick>r13Pose({attackFx:0}).kick);
 });
 test('coverage audit lists every current plant without asserting similarity',()=>{
- assert.equal(ART_ROSTER.length,513+PVZ2_IDS.length);assert.equal(new Set(ART_ROSTER.map(p=>p.id)).size,513+PVZ2_IDS.length);
- const counts=artCounts();assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),513+PVZ2_IDS.length);
+ assert.equal(ART_ROSTER.length,514+PVZ2_IDS.length);assert.equal(new Set(ART_ROSTER.map(p=>p.id)).size,514+PVZ2_IDS.length);
+ const counts=artCounts();assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),514+PVZ2_IDS.length);
  assert.ok(counts.redrawn>0);assert.ok(counts.fallback>0);
  assert.equal(artStatus('endoflame'),'dedicated');
 });

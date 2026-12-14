@@ -1,5 +1,6 @@
 import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
-import {XC_NUT,travelDisplay,travelTitle} from './r52-data.js';
+import {XC_NUT,travelDisplay,travelTitle,adventureOriginalDeck} from './r52-data.js';
+import {adventureCanChoose,adventureCardPool} from './r95-adventure-deck.js';
 import {SURVIVAL_ID,CLASSIC_BRANCHES,classicConfig,classicSavePrefix,survivalLevel,survivalShop,refreshSurvival,selectSurvivalTrait,survivalPrice,classicCanContinue,skipSurvivalTrait,ENEMY_CHOICES,selectEnemyTrait} from './classic-travel.js';
 import {nextSurvivalRound,survivalSceneRefund} from './engine.js';
 import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geometry.js';
@@ -36,7 +37,7 @@ import {MYSTERY_CHALLENGE,CHERRY_MYSTERY_CHALLENGE} from './levels.js';
 import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,mergeMysteryPlants,mysteryAvailable} from './r88-mystery.js';
 const MYSTERY_BUTTONS=[[MYSTERY_KING,'mysteryKing'],[MYSTERY_QUEEN,'mysteryQueen'],[CHERRY_EMPEROR,'mysteryCherryEmperor']];
 const MYSTERY_TRIAL_BUTTONS=[[MYSTERY_CHALLENGE,'mysteryChallengeStart','mysteryChallengeResume'],[CHERRY_MYSTERY_CHALLENGE,'cherryChallengeStart','cherryChallengeResume']];
-let layerMode='auto',travelSelection=null,specialArmed=false,fusionArmed=null,mysteryArmed=null,fusionListSignature='';
+let layerMode='auto',travelSelection=null,adventureSelection=null,adventureXC=false,specialArmed=false,fusionArmed=null,mysteryArmed=null,fusionListSignature='';
 const AUX_BUTTONS=[['flowerpot','auxFlowerpot','花盆'],['lilypad','auxLily','荷叶'],['umbrella','auxUmbrella','叶子保护伞'],['blover','auxBlover','三叶草'],['plantern','auxPlantern','路灯花'],['gravebuster','auxGravebuster','墓碑吞噬者'],['fusion-potato','auxFusionPotato','融合洋芋']];
 const specialButton=$('specialSlotButton'),specialPanel=$('specialSlotPanel'),mysteryButton=$('mysterySlotButton'),mysteryPanel=$('mysterySlotPanel');
 function closeMysteryPanel(){mysteryPanel.hidden=true;mysteryButton.setAttribute('aria-expanded','false');}
@@ -239,8 +240,8 @@ function renderChosen(){
   });
   chosen.append(btn);
  }
- $('deckConfirm').disabled=travelSelection?(!travelSelection.required.every(id=>deckChoice.includes(id))||!!travelSelection.classic&&!deckChoice.length):deckChoice.length!==DECK_SIZE;
- $('deckConfirm').textContent=travelSelection?'▶ 开始旅行 · '+deckChoice.length+' 张':deckChoice.length===DECK_SIZE?'▶ 开始无尽 · 10张已就绪':'选满 '+deckChoice.length+' / 10';
+ $('deckConfirm').disabled=adventureSelection?!deckChoice.length:travelSelection?(!travelSelection.required.every(id=>deckChoice.includes(id))||!!travelSelection.classic&&!deckChoice.length):deckChoice.length!==DECK_SIZE;
+ $('deckConfirm').textContent=adventureSelection?'▶ 开始冒险 · '+deckChoice.length+' / 10 张':travelSelection?'▶ 开始旅行 · '+deckChoice.length+' 张':deckChoice.length===DECK_SIZE?'▶ 开始无尽 · 10张已就绪':'选满 '+deckChoice.length+' / 10';
 }
 // Selecting a plant must not recreate the scrolling library: doing so would
 // drop focus and jump players back to the first row on every click.
@@ -257,7 +258,8 @@ function syncLibrarySelection(){
 }
 function renderLibrary(){
  const root=$('deckLibrary');root.replaceChildren();
- const matches=travelSelection?travelCardPool(travelSelection,readTravelProgress()).map(getPlant).filter(p=>p&&(p.name+' '+p.desc).includes($('deckSearch').value)&&($('deckCategory').value==='all'||($('deckCategory').value==='base'?!p.inputs:!!p.inputs))):seedSelection($('deckSearch').value,$('deckCategory').value);
+ const filter=p=>p&&(p.name+' '+p.desc).includes($('deckSearch').value)&&($('deckCategory').value==='all'||($('deckCategory').value==='base'?!p.inputs:!!p.inputs));
+ const matches=adventureSelection?adventureCardPool(adventureSelection,readAdventureProgress(),readTravelProgress(),adventureXC).map(getPlant).filter(filter):travelSelection?travelCardPool(travelSelection,readTravelProgress()).map(getPlant).filter(filter):seedSelection($('deckSearch').value,$('deckCategory').value);
  for(const item of matches){
   const btn=document.createElement('button');btn.type='button';btn.className='library-card';
   btn.dataset.plantId=item.id;
@@ -278,11 +280,16 @@ function renderLibrary(){
  }
  syncLibrarySelection();
 }
-function openDeck(level=null){
- if(level?.id)campaignMode='travel';
- travelSelection=level?.id?level:null;$('deckTitle').textContent=travelSelection?travelTitle(travelSelection)+' · 选择植物':'为本次无尽存档选择10张植物';
- $('deckHint').textContent=travelSelection?'试炼奖励植物须先通关解锁才能融合；本关必带植物临时可用。二代、新刺原创及可直选亚种规则不变。最多10张。':'旧无尽模式：每局选择10张植物。';
- deckChoice=travelSelection?[...travelSelection.deckIds]:[];
+function defaultSelection(){return adventureSelection?adventureOriginalDeck(adventureSelection,adventureXC).filter(id=>adventureCardPool(adventureSelection,readAdventureProgress(),readTravelProgress(),adventureXC).includes(id)).slice(0,DECK_SIZE):travelSelection?[...travelSelection.deckIds]:DEFAULT_DECK.slice();}
+function openDeck(level=null,mode='travel'){
+ adventureSelection=mode==='adventure'?level:null;
+ adventureXC=!!adventureSelection&&$('xcOriginalCard').checked===true;
+ if(level?.id)campaignMode=adventureSelection?'adventure':'travel';
+ travelSelection=!adventureSelection&&level?.id?level:null;
+ $('deckTitle').textContent=adventureSelection?adventureSelection.name+' · 自选植物':travelSelection?travelTitle(travelSelection)+' · 选择植物':'为本次无尽存档选择10张植物';
+ $('deckHint').textContent=adventureSelection?'普通冒险可选择1–10张已解锁或本关可用的普通植物和可融合植物；神秘植物需通关对应挑战。推荐卡可自由移除。':travelSelection?'试炼奖励植物须先通关解锁才能融合；本关必带植物临时可用。二代、新刺原创及可直选亚种规则不变。最多10张。':'旧无尽模式：每局选择10张植物。';
+ $('deckDefault').textContent='推荐卡组';
+ deckChoice=level?defaultSelection():[];
  scene='selecting';deckOverlay.classList.add('is-visible');
  deckOverlay.setAttribute('aria-hidden','false');
  $('deckSearch').value='';$('deckCategory').value='all';
@@ -295,8 +302,10 @@ $('closeDeck').addEventListener('click',()=>{closeDeck();if(scene==='selecting')
 $('deckSearch').addEventListener('input',renderLibrary);
 $('deckCategory').addEventListener('change',renderLibrary);
 $('deckCategory').addEventListener('input',renderLibrary);
-$('deckDefault').addEventListener('click',()=>{deckChoice=travelSelection?[...travelSelection.deckIds]:DEFAULT_DECK.slice();renderChosen();syncLibrarySelection();});
+$('deckDefault').addEventListener('click',()=>{deckChoice=defaultSelection();renderChosen();syncLibrarySelection();});
+$('deckClear').addEventListener('click',()=>{deckChoice=travelSelection?[...travelSelection.required]:[];renderChosen();syncLibrarySelection();});
 $('deckConfirm').addEventListener('click',()=>{
+ if(adventureSelection){try{const s=newAdventure(adventureSelection.id,adventureXC,deckChoice,{adventure:readAdventureProgress(),travel:readTravelProgress()});adventureSelection=null;start(s);}catch(e){notify(e.message);}return;}
  if(travelSelection){try{const s=newTravel(travelSelection.id,deckChoice,readTravelProgress());travelSelection=null;start(s);}catch(e){notify(e.message);}return;}
  // No legacy endless start path.
 });
@@ -482,6 +491,7 @@ saveOverlay.addEventListener('click',ev=>{if(ev.target===saveOverlay)closeSave()
 function startLevel(id){
  if(!canStartAdventure(id,readAdventureProgress()))return;
  try{if(loadAdventure(undefined,id)?.phase==='playing'&&!window.confirm('本关已有存档，确定重新开始？其他关卡及旧无尽存档不受影响。'))return;}catch{notify('现有冒险存档无法读取，请先备份浏览器数据。');return;}
+ const level=getAdventureLevel(id);if(adventureCanChoose(level)){openDeck(level,'adventure');return;}
  start(newAdventure(id,$('xcOriginalCard').checked===true));
 }
 primary.addEventListener('click',()=>startLevel(ADVENTURE_ONE.id));

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {R95_SOURCE_EDITS} from './r95-protected-edits.js';
 import {createHash} from 'node:crypto';
 import {hostileRoundKind,drawR93HostileRound} from '../src/r93-hostile-art.js';
 const hash=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
@@ -108,8 +109,64 @@ const protectedR92={
  "src/zomboni-motion.js": "7ab45806f6cf1a898f7472e1d506c101624ec56d"
 };
 test('R93 preserves every R92 source module and image except two exact additive render lines',()=>{
- for(const [path,expected] of Object.entries(protectedR92))assert.equal(hash(read(path)),expected,path);
+ for(const [path,expected] of Object.entries(protectedR92)){let source=read(path);const changes=[...(R95_SOURCE_EDITS[path]||[]),...({
+  "src/main.js": [
+    [
+      "import {XC_NUT,travelDisplay,travelTitle,adventureOriginalDeck} from './r52-data.js';\nimport {adventureCanChoose,adventureCardPool} from './r95-adventure-deck.js';",
+      "import {XC_NUT,travelDisplay,travelTitle} from './r52-data.js';"
+    ],
+    [
+      "let layerMode='auto',travelSelection=null,adventureSelection=null,adventureXC=false,",
+      "let layerMode='auto',travelSelection=null,"
+    ],
+    [
+      "$('deckConfirm').disabled=adventureSelection?!deckChoice.length:travelSelection?(!travelSelection.required.every(id=>deckChoice.includes(id))||!!travelSelection.classic&&!deckChoice.length):deckChoice.length!==DECK_SIZE;",
+      "$('deckConfirm').disabled=travelSelection?(!travelSelection.required.every(id=>deckChoice.includes(id))||!!travelSelection.classic&&!deckChoice.length):deckChoice.length!==DECK_SIZE;"
+    ],
+    [
+      "$('deckConfirm').textContent=adventureSelection?'▶ 开始冒险 · '+deckChoice.length+' / 10 张':travelSelection?'▶ 开始旅行 · '+deckChoice.length+' 张':",
+      "$('deckConfirm').textContent=travelSelection?'▶ 开始旅行 · '+deckChoice.length+' 张':"
+    ],
+    [
+      "const filter=p=>p&&(p.name+' '+p.desc).includes($('deckSearch').value)&&($('deckCategory').value==='all'||($('deckCategory').value==='base'?!p.inputs:!!p.inputs));\n const matches=adventureSelection?adventureCardPool(adventureSelection,readAdventureProgress(),readTravelProgress(),adventureXC).map(getPlant).filter(filter):travelSelection?travelCardPool(travelSelection,readTravelProgress()).map(getPlant).filter(filter):seedSelection($('deckSearch').value,$('deckCategory').value);",
+      "const matches=travelSelection?travelCardPool(travelSelection,readTravelProgress()).map(getPlant).filter(p=>p&&(p.name+' '+p.desc).includes($('deckSearch').value)&&($('deckCategory').value==='all'||($('deckCategory').value==='base'?!p.inputs:!!p.inputs))):seedSelection($('deckSearch').value,$('deckCategory').value);"
+    ],
+    [
+      "function defaultSelection(){return adventureSelection?adventureOriginalDeck(adventureSelection,adventureXC).filter(id=>adventureCardPool(adventureSelection,readAdventureProgress(),readTravelProgress(),adventureXC).includes(id)).slice(0,DECK_SIZE):travelSelection?[...travelSelection.deckIds]:DEFAULT_DECK.slice();}\nfunction openDeck(level=null,mode='travel'){\n adventureSelection=mode==='adventure'?level:null;\n adventureXC=!!adventureSelection&&$('xcOriginalCard').checked===true;\n if(level?.id)campaignMode=adventureSelection?'adventure':'travel';\n travelSelection=!adventureSelection&&level?.id?level:null;\n $('deckTitle').textContent=adventureSelection?adventureSelection.name+' · 自选植物':travelSelection?travelTitle(travelSelection)+' · 选择植物':'为本次无尽存档选择10张植物';\n $('deckHint').textContent=adventureSelection?'普通冒险可选择1–10张已解锁或本关可用的普通植物和可融合植物；神秘植物需通关对应挑战。推荐卡可自由移除。':travelSelection?'试炼奖励植物须先通关解锁才能融合；本关必带植物临时可用。二代、新刺原创及可直选亚种规则不变。最多10张。':'旧无尽模式：每局选择10张植物。';\n $('deckDefault').textContent='推荐卡组';\n deckChoice=level?defaultSelection():[];",
+      "function openDeck(level=null){\n if(level?.id)campaignMode='travel';\n travelSelection=level?.id?level:null;$('deckTitle').textContent=travelSelection?travelTitle(travelSelection)+' · 选择植物':'为本次无尽存档选择10张植物';\n $('deckHint').textContent=travelSelection?'试炼奖励植物须先通关解锁才能融合；本关必带植物临时可用。二代、新刺原创及可直选亚种规则不变。最多10张。':'旧无尽模式：每局选择10张植物。';\n deckChoice=travelSelection?[...travelSelection.deckIds]:[];"
+    ],
+    [
+      "$('deckDefault').addEventListener('click',()=>{deckChoice=defaultSelection();renderChosen();syncLibrarySelection();});\n$('deckClear').addEventListener('click',()=>{deckChoice=travelSelection?[...travelSelection.required]:[];renderChosen();syncLibrarySelection();});",
+      "$('deckDefault').addEventListener('click',()=>{deckChoice=travelSelection?[...travelSelection.deckIds]:DEFAULT_DECK.slice();renderChosen();syncLibrarySelection();});"
+    ],
+    [
+      "$('deckConfirm').addEventListener('click',()=>{\n if(adventureSelection){try{const s=newAdventure(adventureSelection.id,adventureXC,deckChoice,{adventure:readAdventureProgress(),travel:readTravelProgress()});adventureSelection=null;start(s);}catch(e){notify(e.message);}return;}\n if(travelSelection)",
+      "$('deckConfirm').addEventListener('click',()=>{\n if(travelSelection)"
+    ],
+    [
+      " const level=getAdventureLevel(id);if(adventureCanChoose(level)){openDeck(level,'adventure');return;}\n start(newAdventure(id,$('xcOriginalCard').checked===true));",
+      " start(newAdventure(id,$('xcOriginalCard').checked===true));"
+    ]
+  ],
+  "src/art-audit.js": [
+    [
+      "const dedicated=new Set(['fivepeater','cherry-emperor-squash'",
+      "const dedicated=new Set(['cherry-emperor-squash'"
+    ]
+  ],
+  "src/visual-audit.js": [
+    [
+      "const routeChecks=[[95,id=>id==='fivepeater'],[92,",
+      "const routeChecks=[[92,"
+    ],
+    [
+      "if(p.id==='fivepeater')return Object.freeze({...visual('plant',p.id,p.name,'R95 新刺原创',null,'none',p.desc,defaultMotion),originalVersion:'新刺版原创（无需融合版对照）'});if(p.id==='cherry-emperor-squash')return Object.freeze",
+      "if(p.id==='cherry-emperor-squash')return Object.freeze"
+    ]
+  ]
+}[path]||[])];if(changes.length){let normalized=source.toString('utf8');for(const [added,old] of changes.reverse()){assert.equal(normalized.split(added).length,2,path+' R95 scoped change');normalized=normalized.replace(added,old);}source=Buffer.from(normalized);}assert.equal(hash(source),expected,path);}
  let r=read('src/render.js').toString('utf8');
+ for(const [added,old] of [["item.id==='fivepeater'||isR94Art(item.id)||","isR94Art(item.id)||"],["const icon=p.icon||'pea';\n if(p.id==='fivepeater'){c.save();c.translate(x,y);c.scale(scale,scale);drawFivepeater(c,p,time,prefersReducedMotion);c.restore();return;}\n if(p.id==='triple-sun')","const icon=p.icon||'pea';\n if(p.id==='triple-sun')"],["import {isR94Art,drawR94Plant} from './r94-reward-art.js';\nimport {drawFivepeater} from './r95-fivepeater-art.js';","import {isR94Art,drawR94Plant} from './r94-reward-art.js';"]]){assert.equal(r.split(added).length,2);r=r.replace(added,old);}
  for(const [added,old] of [["import {isR94Art,drawR94Plant} from './r94-reward-art.js';\n",""],["||drawR94Plant(c,p,time,prefersReducedMotion)",""],["isR94Art(item.id)||",""]]){assert.equal(r.split(added).length,2);r=r.replace(added,old);}
  assert.equal(hash(Buffer.from(r)),"65965985d8852aab09122c2146daf4119e9bbac5",'R93 renderer preserved');
  for(const line of ["import {drawR93HostileRound} from './r93-hostile-art.js';\n","   if(drawR93HostileRound(c,p))continue;\n"]){assert.equal(r.split(line).length,2);r=r.replace(line,'');}
