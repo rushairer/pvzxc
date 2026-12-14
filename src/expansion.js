@@ -5,7 +5,7 @@
  */
 export const EXTRA_SEEDS = [
   {id:'puff',gloveClass:'dense',name:'小喷菇',icon:'puff',cost:0,cooldown:7.5,hp:300,damage:20,interval:1.5,range:2.5,spore:true,desc:'零阳光，近程孢子攻击。可在一格密植3株。'},
-  {id:'fume',name:'大喷菇',icon:'fume',cost:75,cooldown:7.5,hp:300,damage:20,interval:1.5,range:4.5,spray:true,pierce:true,desc:'前方4.5格范围内喷射贯穿烟雾。'},
+  {id:'fume',name:'大喷菇',icon:'fume',cost:75,cooldown:7.5,hp:300,damage:20,interval:1.5,range:4.5,spray:true,pierce:true,desc:'每1.5秒在前方4.5格范围内直接生成穿透孢子，同时对范围内所有可攻击僵尸造成20伤害，不发射移动子弹。'},
   {id:'ice-shroom',name:'寒冰菇',icon:'ice-shroom',cost:75,cooldown:50,hp:300,instant:{kind:'ice',delay:.6,damage:20,freeze:4,chill:10},desc:'全屏伤害并冻结敌人4秒。'},
   {id:'squash',name:'窝瓜',icon:'squash',cost:50,cooldown:30,hp:300,squash:{damage:1800,range:1.0,radius:.37},desc:'跳起并压扁附近敌人。'},
   {id:'threepeater',name:'三线射手',icon:'threepeater',cost:275,cooldown:7.5,hp:300,damage:20,interval:1.5,triple:true,edgeCompensation:'extra-shot',desc:'向上中下三行发射豌豆，边路将越界的一发补偿至本行。'},

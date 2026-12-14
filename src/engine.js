@@ -769,11 +769,11 @@ export function spawn(s,row,type='normal',x=1418){
   hp:spec.hp,maxHp:spec.hp,speed:isZomboni?zomboniSpeed(BOARD.cw,ZOMBONI_ENTRY_SECONDS):spec.speed,
   baseSpeed:isZomboni?zomboniSpeed(BOARD.cw):spec.speed,
   ...(isZomboni?{zomboniEntryLeft:ZOMBONI_ENTRY_SECONDS}:{}),
-  airborne:!!spec.airborne,charmed:false,armor:spec.armor||0,...(spec.bodyShellArt?{bodyShellArt:spec.bodyShellArt}:{}),attack:spec.attack,period:spec.period,
+  airborne:!!spec.airborne,charmed:false,armor:spec.armor||0,armorMax:spec.armor||0,...(spec.bodyShellArt?{bodyShellArt:spec.bodyShellArt}:{}),attack:spec.attack,period:spec.period,
   biting:0,slow:0,burn:0,dead:false,anim:rnd(0,6),eating:false,hitFx:0,biteFx:0,specialTimer:spec.bungee?.5:spec.summon?4:spec.catapult?2.6:3,
   ...(spec.peaShot?{peaTimer:1.5}:{}),
   jumped:false,returning:false,thrown:false,summoned:0,iceDamage:0,shield:!!spec.shield}));if(spec.leader)s.hasLeaders=true;
- if(hasR96Trait(s,'极限挑战')&&!s.zombies.at(-1).charmed){const z=s.zombies.at(-1);z.hp*=2;z.maxHp*=2;z.armor*=2;}
+ if(hasR96Trait(s,'极限挑战')&&!s.zombies.at(-1).charmed){const z=s.zombies.at(-1);z.hp*=2;z.maxHp*=2;z.armor*=2;z.armorMax*=2;}
 }
 function markBodyNestOpened(z){if(z.hp<=0&&!z.charmed&&z.nestOpened!==false&&ZOMBIE_TYPES[z.type]?.nextForm&&!ZOMBIE_TYPES[z.type].armor)z.nestOpened=true;}
 function leaderAwareDamage(s,z,damage){const before=z.hp,n=leaderDamage(s,z,damage*sourceDamageScale(s));z.hp-=n;if(LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-n);if(before>0)markBodyNestOpened(z);recordPlantDamage(s,z,before);}
@@ -934,7 +934,20 @@ export function fireCherryEmperorRing(s,row,x,y){
    splash:{...spec.splash},life:4.6,range:Infinity,through:false,hit:new Set(),torchCells:new Set()});
  }
 }
+function fumeTargets(s,row,x,range){
+ return s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&!z.submerged&&!(z.type==='obsidian-imp'&&z.chargeLeft>0)&&z.row===row&&z.x>x+8&&z.x<=x+range);
+}
+function fireFume(s,p,spec,row,col){
+ const B=boardFor(s),{x}=center(s,row,col),reach=spec.range*B.cw,targets=fumeTargets(s,row,x,reach);
+ if(!targets.length)return;
+ for(const z of targets)r29Hit(s,z,spec.damage*r55DamageScale(p)*(z.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));
+ // Damage is instantaneous. These fixed-position spores are purely visual.
+ const scale=B.rows===6?.8:.9;
+ (s.r106Fumes??=[]).push({x:x+34*scale,x2:x+reach,y:B.y+(row+.78)*B.ch-34*scale-(p.platform?8:0),life:.32,seed:(row*31+col*17+Math.round(s.t*100))%97});
+ if(s.r106Fumes.length>80)s.r106Fumes.shift();
+}
 function shoot(s,p,spec,row,col,burstIndex=null){
+ if(spec.id==='fume'){fireFume(s,p,spec,row,col);return;}
  if(spec.id==='spore-shroom'){shootSporeShroom(s,p,spec,row,col);return;}
  const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;const dense=denseTravel(spec.id);
  const {x,y}=center(s,row,col),count=burstIndex!==null?(dense?Math.min(3,p.stacks||1):1):spec.shots||1;
@@ -1397,7 +1410,7 @@ function updatePlant(s,p,r,c,dt){
   p.fireTimer-=dt;
   if(p.fireTimer<=0&&!(p.burstRemaining>0)){
    const afraid=spec.scaredy&&r43Afraid(s,r,x,BOARD.cw);
-   const target=spec.star||spec.homing
+   const target=spec.id==='fume'?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing
     ? s.zombies.some(z=>z.hp>0&&!z.charmed)
     : s.zombies.some(z=>!z.dead&&!z.charmed&&
       Math.abs(z.row-r)<=(spec.laneReach??(spec.triple?1:0))&&
@@ -1806,7 +1819,7 @@ export function tick(s,dt){
  const level=battleLevel(s);
  // Retain above-cap scene refunds until spent, but never raise the temporary ceiling through ordinary income.
  if(s.classic&&s.classic.refundCeiling>0)s.classic.refundCeiling=s.sun>(level?.sunCap??50000)?Math.min(s.classic.refundCeiling,s.sun):0;
- dt=Math.min(.05,Math.max(0,dt));s.t+=dt;r35Prune(s);r83Prune(s);prunePvz2Fx(s,dt);s.messageLeft=Math.max(0,s.messageLeft-dt);
+ dt=Math.min(.05,Math.max(0,dt));s.t+=dt;if(s.r106Fumes){for(const f of s.r106Fumes)f.life-=dt;s.r106Fumes=s.r106Fumes.filter(f=>f.life>0);}r35Prune(s);r83Prune(s);prunePvz2Fx(s,dt);s.messageLeft=Math.max(0,s.messageLeft-dt);
  s.deadZombies??=[];
  for(const z of s.deadZombies)z.deathElapsed+=dt;
  s.deadZombies=s.deadZombies.filter(z=>z.deathElapsed<ZOMBIE_DEATH_DURATION);
@@ -1865,7 +1878,7 @@ export function tick(s,dt){
      if(s.mode==='travel'&&s.levelId==='travel-4'&&flags===1)for(const row of s.grid)for(const p of row)if(p?.id==='hypno-emperor')p.summonTimer=Math.min(p.summonTimer,10);
      message(s,s.mode==='travel'&&level.flagTraits[flags-1]?(level.flagTraits[flags-1]?'解锁词条：'+level.flagTraits[flags-1]:'第 '+flags+' 旗来袭！'):(flags===level.flags?'最后一波僵尸！':'第 '+flags+' 波僵尸来袭！'),4);}
     const final=s.spawnCount===level.spawnCount-1,enemy=s.classic?.enemies?.at(-1);const type=level.classic&&final&&(enemy&&level.number%3===0||[15,18,21].includes(level.number))?(enemy||'obsidian-garg'):s.mode==='travel'?level.enemies[s.spawnCount%level.enemies.length]:adventureEnemy(level,s.spawnCount);
-    spawn(s,s.spawnCount%boardFor(s).rows,type);if(level.classic){const z=s.zombies.at(-1),scale=classicZombieScale(s);z.hp*=scale;z.maxHp*=scale;z.armor*=scale;survivalScore(s,z);}
+    spawn(s,s.spawnCount%boardFor(s).rows,type);if(level.classic){const z=s.zombies.at(-1),scale=classicZombieScale(s);z.hp*=scale;z.maxHp*=scale;z.armor*=scale;z.armorMax*=scale;survivalScore(s,z);}
     s.spawnCount++;s.spawnTimer=level.spawnInterval;
    }
   }

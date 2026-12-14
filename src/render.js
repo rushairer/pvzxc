@@ -3,6 +3,8 @@ import {drawFivepeater} from './r95-fivepeater-art.js';
 import {isR96Art,drawR96Plant} from './r96-plant-art.js';
 import {drawR104Plant} from './r104-fivepeater-art.js';
 import {drawR105Plant,drawR105Spore,isR105Art} from './r105-mystery-art.js';
+import {drawR106Plant,isR106Art,drawR106Fumes} from './r106-art.js';
+import {zombieHealthLayers,plantCoverMax} from './r106-health.js';
 import {drawR93HostileRound} from './r93-hostile-art.js';
 import {drawR83Feedback} from './r83-feedback.js';
 import {isR84Art,drawR84Plant,drawR84Round,drawR84Aura} from './r84-art.js';
@@ -266,6 +268,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  if(isMysteryPlant(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMysteryPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  // Render every puff member with its own attack and damage pose.
  if(p.id==='puff'&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
+ if(isR106Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR106Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
  const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR86FusionArt(p.id)||isR84Art(p.id)||isR55Art(p.id)||isPvz2(p.id)||isR52Art(p.id)||isR51Art(p.id)||isR48Art(p.id)||isR47Art(p.id)||isR46Art(p.id)||isR45Art(p.id)||isR44Art(p.id)||isR43Art(p.id)||isR42Art(p.id)||isR41Art(p.id)||isR40Art(p.id)||isR39Art(p.id)||isR38Art(p.id)||isR37Art(p.id)||isR36Art(p.id)||isR31Art(p.id)||isR29Art(p.id)||isR27Art(p.id)||isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
@@ -483,9 +486,15 @@ export function paintZombie(c,z,t,topLimit=0,rowHeight=108){
  }
  const barY=-(R38_ZOMBIE_HEIGHT[z.type]||R18_ZOMBIE_HEIGHT[z.type]||R17_ZOMBIE_HEIGHT[z.type]||202)-10;
  if(z.frost>0&&!(z.frozen>0)){box(c,-23,barY-10,46,5,2,'#18364d');box(c,-22,barY-9,44*Math.min(1,z.frost/(z.frostMax||100)),3,1,'#9deaff');}
- if(z.hp>0&&z.hp<z.maxHp){
-  box(c,-29,barY,58,7,3,'#3a2b2a');
-  box(c,-28,barY+1,56*Math.max(0,z.hp/z.maxHp),5,2,'#9bce5b');
+ const health=zombieHealthLayers(z);
+ if(z.hp>0&&(health.armorMax>0||z.hp<z.maxHp)){
+  if(health.armorMax>0){
+   box(c,-29,barY,58,7,3,'#233747');
+   if(health.armorRatio>0)box(c,-28,barY+1,56*health.armorRatio,5,2,'#6ed2ed');
+  }
+  const bodyY=barY+(health.armorMax>0?8:0);
+  box(c,-29,bodyY,58,7,3,'#3a2b2a');
+  if(health.bodyRatio>0)box(c,-28,bodyY+1,56*health.bodyRatio,5,2,'#9bce5b');
  }
  c.restore();
 }
@@ -531,7 +540,7 @@ function cardName(c,name,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(isR106Art(item.id)||isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){
@@ -724,12 +733,17 @@ export function drawScene(c,s,options){
     if(p.shellPlantId!=='garlic-pumpkin')text(c,'🛡',x+35,y-30,18,'#fff3ca','900','center');
    }
    if(giant&&p.id==='giant-melon-cannon')text(c,p.giantReload>0?Math.ceil(p.giantReload)+'s':'可发射',x,y-107,12,'#fff4ba','900','center');
+   if(p.cover>0){
+    const half=giant?70:31,coverMax=plantCoverMax(p,spec,options.getPlant);
+    box(c,x-half,y+2,half*2,6,3,'#233747');
+    box(c,x-half+1,y+3,(half*2-2)*Math.min(1,p.cover/coverMax),4,2,'#6ed2ed');
+   }
    if(p.id==='puff'&&puffCount(p)>1){
-    // Always display one real HP bar per living member, including full HP.
+    // Each member keeps its own HP; a shared shell has its own blue bar.
     puffMembers(p).forEach((m,i)=>{const bx=x+(i-(puffCount(p)-1)/2)*25,by=y+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});
-   }else if(p.hp<p.maxHp){
+   }else if(p.cover>0||p.hp<p.maxHp){
     const half=giant?70:31;box(c,x-half,y+10,half*2,6,3,'#30352a');
-    box(c,x-half+1,y+11,(half*2-2)*Math.max(0,p.hp/p.maxHp),4,2,'#b5db76');
+    box(c,x-half+1,y+11,(half*2-2)*Math.max(0,Math.min(1,p.hp/p.maxHp)),4,2,'#b5db76');
    }
   }
    for(const {z,dead} of zombieLayers[row]){c.save();if(!dead&&z.r31Soul)c.globalAlpha*=.48;if(!dead&&s.dragPreview?.pickup?.entity===z)c.globalAlpha*=.42;paintZombie(c,z,s.t,HUD_BOTTOM,B.ch);c.restore();}
@@ -738,6 +752,7 @@ export function drawScene(c,s,options){
   drawR83Feedback(c,s,B,options.r83Aim,prefersReducedMotion);
   // Attack FX is emitted only by actual battle events (not the last target list).
   drawR35Effects(c,s,prefersReducedMotion);
+  drawR106Fumes(c,s.r106Fumes);
   if(s.dragPreview){
    for(const target of s.dragPreview.fusionTargets||[]){const x=B.x+target.col*B.cw,y=B.y+target.row*B.ch;rect(c,x+3,y+3,B.cw-6,B.ch-6,'#ffef7350');c.save();c.strokeStyle='#fff4a8';c.lineWidth=3;c.strokeRect(x+3,y+3,B.cw-6,B.ch-6);c.restore();}
    const d=s.dragPreview,cell=d.cell;

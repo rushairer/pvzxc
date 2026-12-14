@@ -69,6 +69,7 @@ function worldPlant(p){
  if(base.id==='puff'){base.denseExtras=Array.isArray(p.denseExtras)?p.denseExtras.slice(0,2).map(q=>({hp:number(q?.hp,base.maxHp,1,base.maxHp),fireTimer:number(q?.fireTimer,.65,0,30),age:number(q?.age,base.age,0,1e8),attackFx:number(q?.attackFx,0,0,1),hurtFx:number(q?.hurtFx,0,0,1)})):[];normalizePuffs(base);}
  return base;
 }
+import {armorMaxFor} from './r106-health.js';
 function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
  if(!z||typeof z.type!=='string'||!ZOMBIE_TYPES[z.type])return null;
  const spec=ZOMBIE_TYPES[z.type];
@@ -78,7 +79,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   x:number(z.x,1400,-100,1700),y:0,hp:number(z.hp,spec.hp,-1e4,1e7),
   maxHp:number(z.maxHp,spec.hp,1,1e7),speed:number(z.speed,spec.speed,0,Math.max(200,spec.speed||0)),
   attack:number(z.attack,spec.attack,0,spec.leader?1e6:1e4),period:number(z.period,spec.period,.2,30),
-  armor:number(z.armor,0,0,Math.max(2e4,spec.armor||0,Number(z.maxHp)||0)),biting:number(z.biting,0,-1,30),
+  armor:number(z.armor,0,0,Math.max(2e4,spec.armor||0,Number(z.maxHp)||0)),armorMax:armorMaxFor(z,spec),biting:number(z.biting,0,-1,30),
   slow:spec.coldAndButterImmune?0:number(z.slow,0,0,100),frozen:spec.coldAndButterImmune?0:number(z.frozen,0,0,30),
   butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,1000),
   frostMax:spec.coldAndButterImmune?100:integer(z.frostMax,100,100,1000),frostCycle:!spec.coldAndButterImmune&&z.frostCycle===true,
