@@ -51,7 +51,7 @@ export const FUSIONS_V5=[
  // Sun family (5).
  f('solar-hypno','阳光魅惑菇','sun','hypno','sun',{sun:25,sunInterval:23,hypno:true},'产光兼魅惑'),
  f('solar-ice','阳光寒冰菇','sun','ice-shroom','ice-shroom',{sun:25,sunInterval:25,freezeAura:3},'附近减速并持续产光'),
- f('solar-blover','阳光三叶草','sun','blover','blover',{sun:25,sunInterval:20,antiAir:true},'产光的三叶草'),
+ {id:'solar-blover',name:'阳风葵',inputs:['sun','blover'],icon:'solar-blover',hp:300,cooldown:7.5,ultimate:false,xcOriginal:true,desc:'本行前方有僵尸时持续吹风，逐枚消耗21枚花瓣；每枚10伤害、命中产5阳光；耗尽停火，10秒后重新长齐。吹风效果同三叶草。'},
  f('solar-magnet','阳光磁力菇','sun','magnet','magnet',{sun:25,sunInterval:20,magnet:{interval:15,range:3}},'产光与磁力拆甲'),
  f('silver-sun','银向日葵','sun','marigold','sun',{sun:50,sunInterval:20,coinProduction:{interval:21}},'阳光与钱币共生产'),
  // Garlic family (11).
