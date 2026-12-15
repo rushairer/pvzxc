@@ -75,7 +75,7 @@ function body(c,id,p,q){
   oval(c,0,-42,25,31,grad(c,0,-43,40,p),p[3],1.7);
  }else{
   const wide=id==='v10-squash-blover'||id==='v10-squash-umbrella'||id==='v10-squash-marigold';
-  shape(c,k=>{k.moveTo(wide?-42:-32,wide?0:-5);k.bezierCurveTo(wide?-54:-48,-29,wide?-35:-39,-66,-15,-89);k.bezierCurveTo(-4,-111,27,-90,34,-62);k.bezierCurveTo(wide?55:46,-31,wide?42:35,-4);k.quadraticCurveTo(0,12,wide?-42:-32,wide?0:-5);},grad(c,-7,-46,69,p),p[3],2.8);
+  shape(c,k=>{k.moveTo(wide?-42:-32,wide?0:-5);k.bezierCurveTo(wide?-54:-48,-29,wide?-35:-39,-66,-15,-89);k.bezierCurveTo(-4,-111,27,-90,34,-62);k.bezierCurveTo(wide?55:46,-31,wide?42:35,-4,32,-2);k.quadraticCurveTo(0,12,wide?-42:-32,wide?0:-5);},grad(c,-7,-46,69,p),p[3],2.8);
  }
  c.restore();
 }
