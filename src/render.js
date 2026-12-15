@@ -1,3 +1,4 @@
+import {isR2_5SquashArt,drawR2_5SquashPlant} from './r2-5-squash-art.js';
 import {isR2_3Art,drawR2_3Plant,drawR2_3Round} from './r2-3-art.js';
 import {isR94Art,drawR94Plant} from './r94-reward-art.js';
 import {drawFivepeater} from './r95-fivepeater-art.js';
@@ -264,6 +265,7 @@ import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';
 import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';
 import {isMysteryPlant} from './r88-mystery.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
+ if(isR2_5SquashArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_5SquashPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_3Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_3Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  const icon=p.icon||'pea';
  if(isR96Art(p.id)||p.id==='fivepeater'){c.save();c.translate(x,y);c.scale(scale,scale);const handled=drawR104Plant(c,p,time,prefersReducedMotion);c.restore();if(handled)return;}
@@ -547,7 +549,7 @@ function cardName(c,name,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(isR2_3Art(item.id)||isR2_2Art(item.id)||isR106Art(item.id)||isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(isR2_5SquashArt(item.id)||isR2_3Art(item.id)||isR2_2Art(item.id)||isR106Art(item.id)||isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||isPvz2(item.id)||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){
