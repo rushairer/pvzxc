@@ -81,7 +81,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
  return {...asObject(z),id:integer(z.id,index),type:z.type,row:integer(z.row,0,0,board.rows-1),
   x:number(z.x,1400,-100,1700),y:0,hp:number(z.hp,spec.hp,-1e4,1e7),
   maxHp:number(z.maxHp,spec.hp,1,1e7),speed:number(z.speed,spec.speed,0,Math.max(200,spec.speed||0)),
-  attack:number(z.type==='garg'&&(z.attack===400||z.attack===450)?spec.attack:z.attack,spec.attack,0,spec.leader?1e6:1e4),period:number(z.period,spec.period,.2,30),
+  attack:number((z.type==='garg'&&(z.attack===400||z.attack===450)||z.type==='zomboni'&&(z.attack===180||z.attack===400))?spec.attack:z.attack,spec.attack,0,spec.leader?1e6:1e4),period:number(z.period,spec.period,.2,30),
   armor:number(z.armor,0,0,Math.max(2e4,spec.armor||0,Number(z.maxHp)||0)),armorMax:armorMaxFor(z,spec),biting:number(z.biting,0,-1,30),
   slow:spec.coldAndButterImmune?0:number(z.slow,0,0,100),frozen:spec.coldAndButterImmune?0:number(z.frozen,0,0,30),
   butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,1000),
