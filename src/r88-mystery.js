@@ -2,13 +2,14 @@ import {WIND_EMPEROR} from './r2-6-wind-sun.js';
 import {SHATTER} from './r2-3-combat.js';
 export const MYSTERY_CHALLENGE_ID='mystery-scaredy-king';
 export const SHATTER_CHALLENGE_ID='mystery-shatter-ice-pea';
+export const WIND_CHALLENGE_ID='mystery-wind-emperor-sun';
 export const MYSTERY_KING='scaredy-king',MYSTERY_QUEEN='scaredy-queen';
 export const CHERRY_EMPEROR='cherry-emperor-squash',CHERRY_CHALLENGE_ID='mystery-cherry-emperor-squash';
 export const CHERRY_SPIKE_EMPEROR='cherry-emperor-spike',SPIKE_CHALLENGE_ID='mystery-cherry-emperor-spike';
 export const MYSTERY_PLANTS=Object.freeze([MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,SHATTER,WIND_EMPEROR]);
 export const isMysteryPlant=id=>MYSTERY_PLANTS.includes(id);
 export const isMysteryScaredy=id=>id===MYSTERY_KING||id===MYSTERY_QUEEN;
-export function unlockedMysteryPlants(progress){const done=progress?.completedLevels||[];return [...(done.includes(MYSTERY_CHALLENGE_ID)?[MYSTERY_KING,MYSTERY_QUEEN]:[]),...(done.includes(CHERRY_CHALLENGE_ID)?[CHERRY_EMPEROR]:[]),...(done.includes(SPIKE_CHALLENGE_ID)?[CHERRY_SPIKE_EMPEROR]:[]),...(done.includes(SHATTER_CHALLENGE_ID)?[SHATTER]:[])];}
+export function unlockedMysteryPlants(progress){const done=progress?.completedLevels||[];return [...(done.includes(MYSTERY_CHALLENGE_ID)?[MYSTERY_KING,MYSTERY_QUEEN]:[]),...(done.includes(CHERRY_CHALLENGE_ID)?[CHERRY_EMPEROR]:[]),...(done.includes(SPIKE_CHALLENGE_ID)?[CHERRY_SPIKE_EMPEROR]:[]),...(done.includes(SHATTER_CHALLENGE_ID)?[SHATTER]:[]),...(done.includes(WIND_CHALLENGE_ID)?[WIND_EMPEROR]:[])];}
 export const mysteryUnlocked=progress=>unlockedMysteryPlants(progress).length>0;
 export function mergeMysteryPlants(s,progress,legacy=null){
  const saved=Array.isArray(s.mysteryPlants)?s.mysteryPlants:legacy===true||s.mysteryUnlocked===true?[MYSTERY_KING,MYSTERY_QUEEN]:[];

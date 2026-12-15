@@ -74,7 +74,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   el('levelFour').fire('click');el('quickSave').fire('click');
   const fourth=JSON.parse(store.get('pvzxc.adventure.battle.v1.adventure-4')).state;assert.equal(fourth.grid[2][9].id,'twin-sun');assert.equal(fourth.grid[2][5].id,'cherry-nut');
   el('toMenu').fire('click');assert.equal(el('resumeFour').disabled,false);assert.equal(store.get('pvzxc.adventure.battle.v1'),first);
-  assert.equal(el('recipeGrid').children.length,454);assert.ok(el('shatterChallengeStart'));assert.ok(el('shatterChallengeResume'));assert.ok(el('mysteryShatter'));assert.ok(el('mysteryWindEmperor'));assert.equal(el('giantRecipeGrid').children.length,10);assert.ok(el('giantRecipeGrid').children.some(x=>x.children[1].textContent.includes('尚未开放')));
+  assert.equal(el('recipeGrid').children.length,454);assert.ok(el('shatterChallengeStart'));assert.ok(el('shatterChallengeResume'));assert.ok(el('mysteryShatter'));assert.ok(el('mysteryWindEmperor'));assert.ok(el('windChallengeStart'));assert.ok(el('windChallengeResume'));assert.equal(el('giantRecipeGrid').children.length,10);assert.ok(el('giantRecipeGrid').children.some(x=>x.children[1].textContent.includes('尚未开放')));
   assert.equal(el('legacyAction').hidden,true);assert.equal(el('freeAction').hidden,true);
   const raw='{"version":1,"state":{"mode":"endless","wave":3}}';store.set('pvzxc.endless.v1.slot1',raw);
   el('quickLoad').fire('click');assert.equal(el('saveSlots').children.length,4);assert.equal(el('saveCampaignSlots').children.length,3);assert.ok(el('saveCampaignSlots').children.some(x=>x.dataset.saveId==='adventure-1'));assert.ok(el('saveCampaignSlots').children.every(x=>x.children[0].children[1].textContent.includes('阳光')));
@@ -198,6 +198,14 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   el('closeSave').fire('click');el('campaignAdventure').fire('click');el('resumeFour').fire('click');
   assert.equal(el('mainOverlay').classList.contains('is-visible'),false);
   el('quickSave').fire('click');assert.equal(JSON.parse(store.get(importedKey)).state.sun,4321);
+  // Real menu start/resume handlers for the fifth mystery trial.
+  el('toMenu').fire('click');el('campaignTravel').fire('click');el('windChallengeStart').fire('click');
+  assert.equal(el('deckOverlay').classList.contains('is-visible'),true);assert.equal(el('deckConfirm').disabled,false);
+  el('deckConfirm').fire('click');el('quickSave').fire('click');
+  const windKey='pvzxc.travel.battle.v1.mystery-wind-emperor-sun';
+  assert.equal(JSON.parse(store.get(windKey)).state.levelId,'mystery-wind-emperor-sun');
+  el('toMenu').fire('click');assert.equal(el('windChallengeResume').disabled,false);
+  el('windChallengeResume').fire('click');el('quickSave').fire('click');assert.equal(JSON.parse(store.get(windKey)).state.levelId,'mystery-wind-emperor-sun');
 
  }finally{
   for(const key of ['document','window','localStorage','requestAnimationFrame'])delete globalThis[key];

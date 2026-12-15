@@ -6,8 +6,9 @@ import {SURVIVAL_ROUNDS,isSurvival,survivalLevel,survivalHas,classicSavePrefix} 
 // Classic adventure, not the independent 4.2 Parallel Time mode.
 // BWIKI level 1 (2026-06-26) and level 2 (2026-03-29).
 // Exact spawn timing/count/order and level 2 deck/tutorial completion trigger are provisional.
-import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID} from './r88-mystery.js';
+import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID} from './r88-mystery.js';
 import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER} from './r2-3-combat.js';
+import {WIND_SUN,WIND_EMPEROR} from './r2-6-wind-sun.js';
 const day={map:'day',sourceRows:5,sourceCols:10,initialSun:500,sunCap:50000,initialCoins:3000,coinCap:99999,flags:1};
 export const ADVENTURE_ONE=Object.freeze({...day,
  id:'adventure-1',number:1,name:'冒险模式 第1关',reward:'cherry',
@@ -139,7 +140,8 @@ export const MYSTERY_CHALLENGE=Object.freeze({...day,id:MYSTERY_CHALLENGE_ID,num
 export const CHERRY_MYSTERY_CHALLENGE=Object.freeze({...day,id:CHERRY_CHALLENGE_ID,number:2,name:'神秘挑战 · 樱桃帝瓜',mystery:true,tutorial:false,initialSun:4000,flags:3,spawnCount:72,spawnInterval:5,required:Object.freeze([CHERRY_EMPEROR,'v6-cherry-squash']),deckIds:Object.freeze([CHERRY_EMPEROR,'v6-cherry-squash','cherry','squash','second-cherry','sun','triple-sun','wall']),enemies:Object.freeze(['normal','cone','bucket','football','dancer','bucket','garg','cherry-newspaper','normal','bucket']),flagTraits:Object.freeze([]),reward:'mystery-cherry-emperor'});
 export const SPIKE_MYSTERY_CHALLENGE=Object.freeze({...day,id:SPIKE_CHALLENGE_ID,number:3,name:'神秘挑战 · 樱桃帝刺',mystery:true,tutorial:false,initialSun:3500,flags:3,spawnCount:72,spawnInterval:5,required:Object.freeze([CHERRY_SPIKE_EMPEROR,'v6-cherry-spikeweed']),deckIds:Object.freeze([CHERRY_SPIKE_EMPEROR,'v6-cherry-spikeweed','spikeweed','cherry','solar-spike','sun','wall','fivepeater']),enemies:Object.freeze(['normal','cone','bucket','football','dancer','zomboni','garg','bucket']),flagTraits:Object.freeze([]),reward:'mystery-cherry-spike'});
 export const SHATTER_MYSTERY_CHALLENGE=Object.freeze({...day,id:SHATTER_CHALLENGE_ID,number:4,name:'神秘挑战 · 碎冰射手',mystery:true,tutorial:false,map:'night',initialSun:4500,flags:3,spawnCount:72,spawnInterval:4.5,required:Object.freeze([SHATTER,ICE_ELECTRIC,DOOM_THUNDER]),deckIds:Object.freeze([SHATTER,ICE_ELECTRIC,DOOM_THUNDER,'electric-pea','ice-shroom','doom','sun','wall','snowpea','fivepeater']),enemies:Object.freeze(['normal','cone','bucket','football','dancer','zomboni','bobsled','garg','cherry-newspaper','iron-pea-zombie']),flagTraits:Object.freeze([]),reward:'mystery-shatter-ice-pea'});
-export const ALL_TRAVEL_LEVELS=Object.freeze([...TRAVEL_LEVELS,MYSTERY_CHALLENGE,CHERRY_MYSTERY_CHALLENGE,SPIKE_MYSTERY_CHALLENGE,SHATTER_MYSTERY_CHALLENGE]);
+export const WIND_MYSTERY_CHALLENGE=Object.freeze({...day,id:WIND_CHALLENGE_ID,number:5,name:'神秘挑战 · 风皇向日葵',mystery:true,tutorial:false,initialSun:4500,flags:3,spawnCount:72,spawnInterval:4.5,required:Object.freeze([WIND_EMPEROR,WIND_SUN,'blover']),deckIds:Object.freeze([WIND_EMPEROR,WIND_SUN,'blover','sun','triple-sun','wall','fivepeater','snowpea','cherry','spikerock']),enemies:Object.freeze(['normal','balloon','cone','bucket','football','balloon','zomboni','garg','dancer','bucket']),flagTraits:Object.freeze([]),reward:WIND_CHALLENGE_ID});
+export const ALL_TRAVEL_LEVELS=Object.freeze([...TRAVEL_LEVELS,MYSTERY_CHALLENGE,CHERRY_MYSTERY_CHALLENGE,SPIKE_MYSTERY_CHALLENGE,SHATTER_MYSTERY_CHALLENGE,WIND_MYSTERY_CHALLENGE]);
 export const getTravelLevel=id=>ALL_TRAVEL_LEVELS.find(l=>l.id===id)||survivalLevel(id);
 export const TRAVEL_MENU_LEVELS=Object.freeze(TRAVEL_ORDER.map(d=>TRAVEL_LEVELS.find(l=>l.id===d.id)));
 export const canStartTravel=(id,p)=>ALL_TRAVEL_LEVELS.some(l=>l.id===id);
@@ -169,7 +171,7 @@ export function recordTravelVictory(s,storage=globalThis.localStorage){if(s?.mod
 export const GATLING_SHOT_GAP=.09; // provisional intra-burst spacing; exact 4.2 frame timing not yet measured
 export function travelDoomShot(shot,flags){const large=shot%(flags>=2?4:16)===0;return {large,damage:large?1800:300,splash:large?{damage:1800,radius:2.96}:null};}
 export function travelDoomInterval(shot,flags){return flags<1&&shot%16===0?4.5:1.5;}
-export function rewardLabel(level,getPlant){const reward=travelTarget(level.id)||level.reward;return !reward?'无新卡牌':[reward].flat().map(id=>id==='mystery-cherry-spike'?'神秘卡槽（樱桃帝刺）':id==='mystery-cherry-emperor'?'神秘卡槽（樱桃帝瓜）':id==='mystery-slot'?'神秘卡槽（胆小菇王、胆小菇后）':id==='mystery-shatter-ice-pea'?'神秘卡槽（碎冰射手）':id==='glove'?'手套':id==='fertilizer'?'肥料':id==='hammer'?'锤子（工具待迁移）':id==='zombie-gift-box'?'僵尸盲盒（卡牌待迁移）':getPlant(id)?.name||id).join('、');}
+export function rewardLabel(level,getPlant){const reward=travelTarget(level.id)||level.reward;return !reward?'无新卡牌':[reward].flat().map(id=>id==='mystery-cherry-spike'?'神秘卡槽（樱桃帝刺）':id==='mystery-cherry-emperor'?'神秘卡槽（樱桃帝瓜）':id==='mystery-slot'?'神秘卡槽（胆小菇王、胆小菇后）':id==='mystery-shatter-ice-pea'?'神秘卡槽（碎冰射手）':id===WIND_CHALLENGE_ID?'神秘卡槽（风皇向日葵）':id==='glove'?'手套':id==='fertilizer'?'肥料':id==='hammer'?'锤子（工具待迁移）':id==='zombie-gift-box'?'僵尸盲盒（卡牌待迁移）':getPlant(id)?.name||id).join('、');}
 export function adventureGloveAvailable(s){return s?.mode!=='adventure'||getAdventureLevel(s.levelId)?.number>=4;}
 export function getAdventureLevel(id){return ADVENTURE_LEVELS.find(l=>l.id===id)||null;}
 export function adventureEnemy(level,index){
