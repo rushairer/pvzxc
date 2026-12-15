@@ -47,14 +47,6 @@ export const R2_5_EDITS={
     [
       "const routeChecks=[[25,isR2_5SquashArt],[23,id=>R2_3_IDS.includes(id)]",
       "const routeChecks=[[23,id=>R2_3_IDS.includes(id)]"
-    ],
-    [
-      "import {isR2_5SquashArt} from './r2-5-squash-art.js';\nimport {R2_3_IDS} from './r2-3-art.js';",
-      "import {R2_3_IDS} from './r2-3-art.js';"
-    ],
-    [
-      "const routeChecks=[[25,isR2_5SquashArt],[23,id=>R2_3_IDS.includes(id)]",
-      "const routeChecks=[[23,id=>R2_3_IDS.includes(id)]"
     ]
   ],
   "art.html": [
