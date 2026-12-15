@@ -1,4 +1,4 @@
-import {WIND_EMPEROR_SPEC,windState} from './r2-6-wind-sun.js';
+import {WIND_SUN_SPEC,WIND_EMPEROR_SPEC,windState} from './r2-6-wind-sun.js';
 import {R2_3_RECIPES} from './r2-3-combat.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT} from './r84-originals.js';
 import {R82_PLANTS} from './r82-giants.js';
@@ -37,6 +37,7 @@ function f(id,name,inputs,data,desc){
 const cherrySquashStats=FUSIONS_V6.find(p=>p.id==='v6-cherry-squash');
 const threepeaterStats=SEEDS.find(p=>p.id==='threepeater');
 export const RECIPES = Object.freeze([
+  WIND_SUN_SPEC,
   f('fivepeater','五线射手',['threepeater','threepeater'],{icon:'fivepeater',hp:threepeaterStats.hp,damage:threepeaterStats.damage,interval:threepeaterStats.interval,cooldown:threepeaterStats.cooldown,laneReach:2,xcOriginal:true,ultimate:false},'新刺版原创普通融合：三线射手＋三线射手，每1.5秒同时向本行及上下各两行发射20伤害豌豆，边界只射击草坪实际存在的行。'),
   f('ice-fivepeater','寒冰五线射手',['fivepeater','ice-shroom'],{icon:'ice-pea',hp:300,damage:20,interval:1.5,cooldown:7.5,laneReach:2,freezeHit:10,xcOriginal:true,ultimate:false},'普通融合：五线发射20伤害寒冰豌豆，冻结值同寒冰三线射手。'),
   f('cherry-fivepeater','樱桃五线射手',['fivepeater','cherry'],{icon:'cherry-pea',hp:300,damage:80,interval:1.5,cooldown:7.5,laneReach:2,xcOriginal:true,ultimate:false},'普通融合：每1.5秒五线发射80伤害樱桃子弹，单发效果同樱桃三线射手。'),
@@ -101,6 +102,7 @@ export const RECIPES = Object.freeze([
   ...FUSIONS_V9,
   ...FUSIONS_V10,
   ...R2_3_RECIPES,
+  WIND_SUN_SPEC,
   WIND_EMPEROR_SPEC
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}

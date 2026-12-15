@@ -3,6 +3,7 @@ export const WIND_SUN='solar-blover',WIND_EMPEROR='wind-emperor-sun';
 // Counted 21 visible petals on a classic HD sunflower reference illustration.
 export const WIND_PETALS=21,PETAL_DAMAGE=10,PETAL_SUN=5,PETAL_SPEED=325,PETAL_REGROW=10,PETAL_INTERVAL=.25,WAVE_INTERVAL=.12;
 export const isWindSun=id=>id===WIND_SUN||id===WIND_EMPEROR;
+export const WIND_SUN_SPEC=Object.freeze({id:WIND_SUN,name:'阳风葵',inputs:['sun','blover'],icon:WIND_SUN,hp:300,cost:150,cooldown:7.5,ultimate:false,xcOriginal:true,damage:PETAL_DAMAGE,desc:'由向日葵＋三叶草融合。前方本行有僵尸时持续吹风并逐片发射花瓣；每片造成10伤害、命中获得5阳光。花瓣用尽后停止攻击，10秒后重新长满。'});
 export const WIND_EMPEROR_SPEC=Object.freeze({id:WIND_EMPEROR,name:'风皇向日葵',inputs:[WIND_SUN,'blover'],icon:WIND_EMPEROR,hp:300,cooldown:7.5,ultimate:false,mystery:true,xcOriginal:true,desc:'点击消耗150阳光持续刮风，从屏幕左侧逐波发射250枚花瓣，每波5枚；有相邻阳风葵时改为400枚，每波10枚。八格全是阳风葵时，发射期间全场植物减伤90%，自身无敌，周围阳风葵减伤98%且单次伤害最多5。花瓣10伤害，命中产生5阳光。'});
 export const windState=id=>id===WIND_SUN?{windPetals:WIND_PETALS,windRegrow:0,windShootClock:0,windBlowing:false}:id===WIND_EMPEROR?{windRemaining:0,windWave:0,windClock:0,windGuardLeft:0,windBlowing:false}:{};
 const alive=p=>p&&p.hp>0;

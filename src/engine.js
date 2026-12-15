@@ -507,6 +507,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(fusion){
    // Fusion inherits the surviving existing plant's damage and planting age only where appropriate.
    s.solved.add(fusion.id);
+   if(isMysteryPlant(fusion.id)){s.mysteryPlants=[...new Set([...(s.mysteryPlants||[]),fusion.id])];s.mysteryUnlocked=true;s.mysterySeed=fusion.id;}
    message(s,'融合成功：'+fusion.name,3);
  }
  if((fusion||item).coverOnPlant)created.cover=Math.max(created.cover,(fusion||item).coverOnPlant);
