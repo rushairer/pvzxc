@@ -267,7 +267,17 @@ import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';
 import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';
 import {isFullLineArt,drawFullLinePlant,drawFullLineRound} from './r2-11-full-line-art.js';
 import {isMysteryPlant} from './r88-mystery.js';
+import {drawDoomKelp,DOOM_KELP} from './r2-14-kelp-art.js';
+import {drawSpicyKelp,SPICY_KELP} from './r2-15-kelp-art.js';
+import {drawSquashKelp,SQUASH_KELP} from './r2-16-kelp-art.js';
+import {isR2_17MelonArt,drawR2_17Melon} from './r2-17-melon-art.js';
+import {isR2_18GarlicArt,drawR2_18Garlic} from './r2-18-garlic-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
+ if(isR2_18GarlicArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_18Garlic(c,p,time,prefersReducedMotion);c.restore();return;}
+ if(isR2_17MelonArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_17Melon(c,p,time,prefersReducedMotion);c.restore();return;}
+ if(p.id===SQUASH_KELP){c.save();c.translate(x,y);c.scale(scale,scale);drawSquashKelp(c,p,time,prefersReducedMotion);c.restore();return;}
+ if(p.id===SPICY_KELP){c.save();c.translate(x,y);c.scale(scale,scale);drawSpicyKelp(c,p,time,prefersReducedMotion);c.restore();return;}
+ if(p.id===DOOM_KELP){c.save();c.translate(x,y);c.scale(scale,scale);drawDoomKelp(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isFullLineArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawFullLinePlant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isWindSun(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawWindSun(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_5SquashArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_5SquashPlant(c,p,time,prefersReducedMotion);c.restore();return;}

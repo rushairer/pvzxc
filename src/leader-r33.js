@@ -31,12 +31,12 @@ export function advanceLeader(s,z,dt,{B,spawn,getPlant,damagePlant,particles}){
  if(z.type==='obsidian-garg'&&!z.thrown&&z.hp-z.armor<z.maxHp/4&&z.x>=B.x+6*B.cw){z.thrown=true;z.leaderThrowFx=.55;spawn(s,z.row,'mecha-nut',z.x-2.96*B.cw);}
  if(z.frozen>0||z.butter>0)return false;
  if(z.type==='obsidian-garg'){
-  const candidates=s.grid[z.row].map((p,c)=>({p,c,x:B.x+(c+.5)*B.cw})).filter(q=>q.p&&q.x<=z.x+12&&z.x-q.x<=1.48*B.cw).sort((a,b)=>b.x-a.x);
+  const candidates=s.grid[z.row].map((p,c)=>({p,c,x:B.x+(c+.5)*B.cw})).filter(q=>q.p&&(!getPlant(q.p.id)?.crushImmune||q.p.cover>0)&&q.x<=z.x+12&&z.x-q.x<=1.48*B.cw).sort((a,b)=>b.x-a.x);
   if(candidates.length){z.eating=true;z.biting-=dt;if(z.biting<=0){const target=candidates[0],hitPlants=new Set();for(const q of candidates)if(!hitPlants.has(q.p)&&Math.abs(q.x-target.x)<=1.25*B.cw){hitPlants.add(q.p);const rock=q.p.id.includes('rock')||q.p.id==='spikerock-upgrade';damagePlant(s,z.row,q.c,rock?50:Math.max(q.p.hp+q.p.cover,1800));}const count=1+Math.floor(Math.random()*3);for(let i=0;i<count;i++)spawn(s,z.row,'obsidian-imp',target.x+i*10);z.biteFx=.3;z.biting=z.period;particles(s,target.x,z.y-22,'#b38fe6',12);}return true;}
  }
  if(z.type==='mecha-nut'||z.type==='ultimate-mecha-nut'){
   const col=Math.floor((z.x-B.x)/B.cw),cell=z.row*B.cols+col;
-  if(col>=0&&col<B.cols&&z.crushCell!==cell){z.crushCell=cell;damagePlant(s,z.row,col,1000);z.biteFx=.3;}
+  if(col>=0&&col<B.cols&&z.crushCell!==cell){z.crushCell=cell;const p=s.grid[z.row]?.[col];if(!getPlant(p?.id)?.crushImmune||p?.cover>0)damagePlant(s,z.row,col,1000);z.biteFx=.3;}
  }
  return false;
 }
