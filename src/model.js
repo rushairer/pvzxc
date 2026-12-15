@@ -16,7 +16,7 @@ import { FUSIONS_V8 } from './fusions8.js';
 import { FUSIONS_V9 } from './fusions9.js';
 import { FUSIONS_V10 } from './fusions10.js';
 import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
-import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR} from './r88-mystery.js';
+import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,FULL_LINE_SHOOTER} from './r88-mystery.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -38,6 +38,7 @@ const cherrySquashStats=FUSIONS_V6.find(p=>p.id==='v6-cherry-squash');
 const threepeaterStats=SEEDS.find(p=>p.id==='threepeater');
 export const RECIPES = Object.freeze([
   f('fivepeater','五线射手',['threepeater','threepeater'],{icon:'fivepeater',hp:threepeaterStats.hp,damage:threepeaterStats.damage,interval:threepeaterStats.interval,cooldown:threepeaterStats.cooldown,laneReach:2,xcOriginal:true,ultimate:false},'新刺版原创普通融合：三线射手＋三线射手，每1.5秒同时向本行及上下各两行发射20伤害豌豆，边界只射击草坪实际存在的行。'),
+  f(FULL_LINE_SHOOTER,'全线射手',['fivepeater','threepeater'],{icon:FULL_LINE_SHOOTER,hp:threepeaterStats.hp,damage:20,interval:threepeaterStats.interval,cooldown:7.5,fullLine:true,mystery:true,xcOriginal:true,ultimate:false},'神秘植物：五线射手＋三线射手。每1.5秒齐射一整列豌豆，弹体边缘相接，自动覆盖当前5行或6行；每个僵尸每轮最多受到一颗豌豆伤害。'),
   f('ice-fivepeater','寒冰五线射手',['fivepeater','ice-shroom'],{icon:'ice-pea',hp:300,damage:20,interval:1.5,cooldown:7.5,laneReach:2,freezeHit:10,xcOriginal:true,ultimate:false},'普通融合：五线发射20伤害寒冰豌豆，冻结值同寒冰三线射手。'),
   f('cherry-fivepeater','樱桃五线射手',['fivepeater','cherry'],{icon:'cherry-pea',hp:300,damage:80,interval:1.5,cooldown:7.5,laneReach:2,xcOriginal:true,ultimate:false},'普通融合：每1.5秒五线发射80伤害樱桃子弹，单发效果同樱桃三线射手。'),
   f('fivepeater-gatling','五线机枪射手',['fivepeater','gatling-pea'],{icon:'pea',hp:300,damage:20,interval:1.5,cooldown:7.5,laneReach:2,shots:4,r96Gatling:true,xcOriginal:true,ultimate:true},'究极融合：每1.5秒五线各连发4颗20伤害豌豆，中路共20发；边缘只射实际存在的线路。'),

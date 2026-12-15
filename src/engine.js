@@ -34,7 +34,7 @@ import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidate
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry} from './r87-dense.js';
-import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
+import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
 import {validateAdventureDeck} from './r95-adventure-deck.js';
 import {withPlantSource,beginBulletSource,endBulletSource,recordPlantDamage,sourceDamageScale,plantSunAmount,creditPlantSun,hasR96Trait,statFor} from './r96-combat.js';
@@ -965,7 +965,20 @@ function fireFume(s,p,spec,row,col){
  (s.r106Fumes??=[]).push({x:x+34*scale,x2:x+reach,y:B.y+(row+.78)*B.ch-34*scale-(p.platform?8:0),life:.32,seed:(row*31+col*17+Math.round(s.t*100))%97});
  if(s.r106Fumes.length>80)s.r106Fumes.shift();
 }
+function shootFullLine(s,p,spec,row,col){
+ const B=boardFor(s),height=B.ch*B.rows,count=Math.ceil(height/16),spacing=height/count;
+ if(s.bullets.length+count>600)return false;
+ const {x}=center(s,row,col),origin=x+35,volley=s.uid++;
+ for(let i=0;i<count;i++){
+  const y=B.y+(i+.5)*spacing,targetRow=Math.min(B.rows-1,Math.max(0,Math.floor((y-B.y)/B.ch)));
+  const bullet={x:origin,y,originX:origin,originY:y,row:targetRow,damage:spec.damage*r55DamageScale(p),artPlantId:FULL_LINE_SHOOTER,life:4.6,speed:325,icon:'pea',range:Infinity,fullLineVolleyId:volley,hit:new Set(),torchCells:new Set()};
+  s.bullets.push(bullet);
+  if(s.mode==='travel')launchUmbrella(s,bullet,row,col,B);
+ }
+ return true;
+}
 function shoot(s,p,spec,row,col,burstIndex=null){
+ if(spec.fullLine){shootFullLine(s,p,spec,row,col);return;}
  if(spec.id===ICE_ELECTRIC||spec.id===SHATTER){const B=boardFor(s);launchR23(s,p,row,B.x+(col+.5)*B.cw+30,B.y+(row+.55)*B.ch-38);return;}
  if(spec.id==='fume'){fireFume(s,p,spec,row,col);return;}
  if(spec.id==='spore-shroom'){shootSporeShroom(s,p,spec,row,col);return;}
@@ -1442,7 +1455,9 @@ function updatePlant(s,p,r,c,dt){
   p.fireTimer-=dt;
   if(p.fireTimer<=0&&!(p.burstRemaining>0)){
    const afraid=spec.scaredy&&r43Afraid(s,r,x,BOARD.cw);
-   const target=spec.id==='fume'?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing
+   const target=spec.fullLine
+    ? s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.x>x+8)
+    : spec.id==='fume'?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing
     ? s.zombies.some(z=>z.hp>0&&!z.charmed)
     : s.zombies.some(z=>!z.dead&&!z.charmed&&
       Math.abs(z.row-r)<=(spec.laneReach??(spec.triple?1:0))&&
@@ -1629,7 +1644,7 @@ function advanceProjectiles(s,dt){
     : b.star||b.homing||b.radialCherry?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
-   b.hit.add(z.id);z.hitFx=.26;
+   if(b.fullLineVolleyId!==undefined){for(const q of s.bullets)if(q.fullLineVolleyId===b.fullLineVolleyId)q.hit.add(z.id);}else b.hit.add(z.id);z.hitFx=.26;
    if(b.artPlantId==='blastlight-nut-shooter'){
     r29Hit(s,z,b.damage);const {damage,radius}=getPlant('super-cherry').splash;
     for(const other of s.zombies)if(!other.dead&&!other.charmed&&other.hp>0&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<radius*BOARD.cw)r29Hit(s,other,damage);
@@ -1933,7 +1948,7 @@ export function tick(s,dt){
  if(s.sandbox?.kind==='lab'){s.sun=999999;s.cooldowns={};s.specialCooldown=s.mysteryCooldown=0;s.gloveCooldown={plant:0,zombie:0};if(s.phase==='lost'){s.phase='playing';s.zombies=s.zombies.filter(z=>z.x>=BOARD.x-96);s.mowers.fill(true);}}
  if(s.phase==='lost')s.failed=true;
  else if(level&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead&&!z.r31Soul)){
-  autoCollectSuns(s,true);s.phase='won';if(s.levelId===MYSTERY_CHALLENGE_ID||s.levelId===CHERRY_CHALLENGE_ID||s.levelId===SPIKE_CHALLENGE_ID||s.levelId===SHATTER_CHALLENGE_ID||s.levelId===WIND_CHALLENGE_ID)mergeMysteryPlants(s,{completedLevels:[s.levelId]});if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
+  autoCollectSuns(s,true);s.phase='won';if(s.levelId===MYSTERY_CHALLENGE_ID||s.levelId===CHERRY_CHALLENGE_ID||s.levelId===SPIKE_CHALLENGE_ID||s.levelId===SHATTER_CHALLENGE_ID||s.levelId===WIND_CHALLENGE_ID||s.levelId===FULL_LINE_CHALLENGE_ID)mergeMysteryPlants(s,{completedLevels:[s.levelId]});if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
  }
  if(level){if(s.mode==='travel')exchangeOverflow(s,level.coinCap);s.sun=Math.min(Math.max(level.sunCap,s.classic?.refundCeiling||0),s.sun);s.coins=Math.min(level.coinCap,s.coins);if(s.classic&&s.classic.refundCeiling>0)s.classic.refundCeiling=s.sun>level.sunCap?Math.min(s.classic.refundCeiling,s.sun):0;}
  // A stopped simulation cannot decay transient screen effects.
