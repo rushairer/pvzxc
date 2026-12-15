@@ -50,8 +50,20 @@ try{
  function contained(r,w,h,label){assert.ok(r.left>=-2&&r.top>=-2&&r.right<=w+2&&r.bottom<=h+2,label+' '+JSON.stringify(r)+' viewport '+w+'x'+h);}
  function checkLayout(v){contained(v.c,v.w,v.h,'canvas');contained(v.b,v.w,v.h,'toggle');const ratio=v.rotated?v.c.height/v.c.width:v.c.width/v.c.height;assert.ok(Math.abs(ratio-1440/820)<.025,'canvas aspect '+ratio);assert.ok((v.rotated?v.c.width:v.c.height)>v.h*.40||v.rotated,'board usable height');}
  async function drag(x1,y1,x2,y2){const v=await bounds(),p=(x,y)=>v.rotated?{x:v.c.left+v.c.width*(1-y/820),y:v.c.top+v.c.height*x/1440}:{x:v.c.left+v.c.width*x/1440,y:v.c.top+v.c.height*y/820};await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p(x1,y1)]});await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[p(x2,y2)]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
- await viewport(390,844);await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
- await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'game initializes');
+ await viewport(390,844);await send('Runtime.enable');await send('Log.enable');
+ const navigation=await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
+ if(navigation.errorText)throw Error('Game navigation failed: '+navigation.errorText);
+ try{await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'game initializes');}catch(e){console.error('Browser document:',await evaluate("JSON.stringify({title:document.title,url:location.href,text:document.body?.innerText?.slice(0,350)})").catch(()=>'(unavailable)'));throw e;}
+ // R2-13: production canvases for all 31 travel/mystery entries and resume buttons.
+ await click('campaignTravel');
+ const entryCount=await evaluate("(()=>{document.querySelectorAll('#travelPanel details').forEach(d=>d.open=true);return document.querySelectorAll('#travelPanel .level-portraits').length})()");assert.equal(entryCount,62);
+ for(let i=0;i<entryCount;i++){
+  const selector="document.querySelectorAll('#travelPanel .level-portraits')["+i+"]";
+  await evaluate(selector+".scrollIntoView({block:'center',inline:'nearest'})");
+  await until(()=>evaluate("(()=>{const a=[..."+selector+".querySelectorAll('canvas')];return a.length>=2&&a.length<=4&&a.every(c=>c.dataset.portraitReady==='true'&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,j)=>j%4===3&&v>8))})()"),'actual nonempty portrait entry '+i);
+ }
+ console.log('R2-13 actual portrait pixels: 62 travel/mystery start and resume entries');
+ await click('campaignAdventure');
  await click('landscapeToggle');await until(()=>evaluate(cls('landscape-rotated')),'forced landscape');
  await sleep(100);checkLayout(await bounds());
  const menu=await evaluate("document.getElementById('mainOverlay').getBoundingClientRect().toJSON()");contained(menu,390,844,'rotated menu');
@@ -81,6 +93,7 @@ try{
  await click('toMenu');await click('campaignTravel');await click('travelAction');
  const deck=await evaluate("(()=>{const l=document.getElementById('deckLibrary'),r=l.getBoundingClientRect();return {rect:r.toJSON(),scroll:l.scrollHeight,client:l.clientHeight,visible:document.getElementById('deckOverlay').classList.contains('is-visible')};})()");
  assert.ok(deck.visible&&deck.client>30&&deck.scroll>deck.client,'scrollable landscape deck');contained(deck.rect,844,390,'deck list');
+ await until(()=>evaluate("(()=>{const c=document.querySelector('#deckLibrary canvas[data-portrait-id]');return !!c&&c.dataset.portraitReady==='true'&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>8)})()"),'actual selectable plant portrait pixels');
  await click('closeDeck');await click('loadAction');const save=await evaluate("document.getElementById('saveCampaignSlots').children.length");assert.ok(save>0,'original save visible in landscape');
  // R68: download a real ZIP from the browser, then import the same file
  // through the actual file input. Restore a missing setting, keep a conflict,
@@ -265,4 +278,8 @@ try{
  for(let i=0;i<180&&p.windPetals;i++)tick(s,.05);const empty=stamp(p),emptyCount=p.windPetals;s.zombies=[];for(let i=0;i<201;i++)tick(s,.05);const fullCount=p.windPetals;
  const w=newGame();w.spawnTimer=w.skyTimer=999;w.sun=1000;const ep=w.grid[2][3]=createPlant(WIND_EMPEROR);w.grid[1][3]=createPlant(WIND_SUN);const emIdle=stamp(ep);const activated=activatePlant(w,2,3);tick(w,.05);const emFire=stamp(ep);for(let i=0;i<3;i++)tick(w,.05);const rounds=w.bullets.filter(b=>b.windPetal),xs=[...new Set(rounds.map(b=>b.x))].sort((a,b)=>a-b);return {idle,firing,empty,remaining,emptyCount,fullCount,expected:WIND_PETALS,emIdle,emFire,activated,rounds:rounds.length,gap:xs[1]-xs[0],minX:Math.min(...xs),remainingWave:ep.windRemaining};})()`);
  assert.equal(wind26.remaining,wind26.expected-1);assert.equal(wind26.emptyCount,0);assert.equal(wind26.fullCount,wind26.expected);assert.ok(wind26.idle.n>wind26.empty.n);assert.notEqual(wind26.idle.h,wind26.firing.h);assert.notEqual(wind26.firing.h,wind26.empty.h);assert.ok(wind26.activated&&wind26.rounds===20&&wind26.remainingWave===380&&wind26.gap>=30&&wind26.minX<70);assert.notEqual(wind26.emIdle.h,wind26.emFire.h);assert.ok([wind26.idle,wind26.firing,wind26.empty,wind26.emIdle,wind26.emFire].every(x=>x.unchanged));console.log('R2-6 actual Chromium: independent petal loss, regrowth, active crown, 10-round waves and left-origin spacing');
+ // R2-17: four individually drawn melon plants, pose changes and clipping.
+ const art217=await evaluate(`(async()=>{const {paintPlant}=await import('./src/render.js'),{createPlant}=await import('./src/model.js'),{R2_17_MELON_IDS}=await import('./src/r2-17-melon-art.js');
+ const stamp=(id,mode)=>{const p=createPlant(id);p.age=.4;if(mode===1)p.attackFx=.24;if(mode===2)p.hurtFx=.26;const before=JSON.stringify(p),cv=document.createElement('canvas');cv.width=cv.height=300;const c=cv.getContext('2d');paintPlant(c,p,150,218,1.35,.4);const d=c.getImageData(0,0,300,300).data;let h=2166136261,n=0,x0=300,y0=300,x1=0,y1=0;for(let i=0;i<d.length;i++){h=Math.imul(h^d[i],16777619);if(i%4===3&&d[i]>8){n++;const k=(i-3)/4,x=k%300,y=Math.floor(k/300);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}return {h:h>>>0,n,bounds:[x0,y0,x1,y1],unchanged:before===JSON.stringify(p)};};return R2_17_MELON_IDS.map(id=>({id,frames:[0,1,2].map(m=>stamp(id,m))}));})()`);
+ assert.equal(new Set(art217.map(x=>x.frames[0].h)).size,4);assert.ok(art217.every(x=>new Set(x.frames.map(f=>f.h)).size===3&&x.frames.every(f=>f.n>1000&&f.unchanged&&f.bounds[0]>1&&f.bounds[1]>1&&f.bounds[2]<298&&f.bounds[3]<298)),JSON.stringify(art217));console.log('R2-17 Chromium: four unique melon portraits, attack/hurt poses, no clipping or mutation');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

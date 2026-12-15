@@ -15,8 +15,8 @@ test('49 basic plants all have distinct raster atlas tiles',()=>{
  for(const item of SEEDS)assert.equal(resolvePlantSpriteId(item),item.id,item.name);
 });
 test('all 452 non-R2-3 fusions resolve their source materials into atlas art',()=>{
- assert.equal(RECIPES.length,455);
- assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size,452);
+ assert.equal(RECIPES.length,458);
+ assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size,455);
  for(const spec of RECIPES.filter(p=>!R2_3_RECIPE_IDS.has(p.id))){
   const roots=resolvePlantRoots(spec);
   assert.ok(roots.length>=2,'no fusion material for '+spec.id);

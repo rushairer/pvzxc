@@ -1,0 +1,12 @@
+// Native Canvas-only check of the actual menu rasterizer. This does not test
+// browser layout, IntersectionObserver, touch events or storage.
+import {createRequire} from 'node:module';import {fileURLToPath} from 'node:url';import assert from 'node:assert/strict';
+const {Canvas,Image}=createRequire(import.meta.url)('skia-canvas'),images=[];
+globalThis.Image=class extends Image{set src(v){super.src=v.startsWith('file:')?fileURLToPath(v):v;images.push(this);}get src(){return super.src;}get naturalWidth(){return this.width;}get naturalHeight(){return this.height;}};
+globalThis.document={readyState:'complete',createElement(n){assert.equal(n,'canvas');const cv=new Canvas(300,150);cv.dataset={};cv.setAttribute=()=>{};return cv;}};
+const {plantPortrait,representativePlants}=await import('../src/menu-portraits.js'),{VISUAL_AUDIT}=await import('../src/visual-audit.js'),{ALL_TRAVEL_LEVELS}=await import('../src/levels.js'),{CLASSIC_BRANCHES,survivalLevel}=await import('../src/classic-travel.js'),{getPlant}=await import('../src/model.js'),{SPECIAL_SEEDS,ALL_CARDS}=await import('../src/deck.js');
+await Promise.all(images.map(i=>i.decode()));await new Promise(r=>setTimeout(r,100));
+const ids=new Set([...VISUAL_AUDIT.filter(r=>r.kind==='plant').map(r=>r.id),...ALL_CARDS.map(r=>r.id),...SPECIAL_SEEDS]);
+const seen=new Map();function sample(id){const cv=plantPortrait(id);assert.equal(cv.dataset.portraitId,id);assert.equal(cv.dataset.portraitReady,'true',id);const bytes=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0,minX=cv.width,maxX=-1,minY=cv.height,maxY=-1;for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++)if(bytes[(y*cv.width+x)*4+3]>8){n++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}assert.ok(n>100,id+' blank');assert.ok(minX>=2&&minY>=2&&maxX<cv.width-2&&maxY<cv.height-2,id+' clipping '+[minX,minY,maxX,maxY]);return Buffer.from(bytes);}
+for(const id of ids){assert.ok(getPlant(id));seen.set(id,sample(id));}let entries=0;const levels=[...ALL_TRAVEL_LEVELS,...CLASSIC_BRANCHES.map(c=>survivalLevel(c.id))];for(const l of levels){const plants=representativePlants(l);assert.ok(plants.length>=2&&plants.length<=4,l.id);for(const id of plants){assert.ok(seen.has(id),id);assert.ok(sample(id).equals(seen.get(id)),id+' inconsistent cached portrait');}entries+=2;}
+console.log(JSON.stringify({plantPortraits:ids.size,levelEntries:entries,levelCount:levels.length,allNonempty:true,allInsideMargin:true,consistentAcrossCache:true}));

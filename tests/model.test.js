@@ -33,7 +33,7 @@ test('all 26 classic zombie categories are registered',()=>{
  }
 });
 test('455 distinct fusion recipes have resolvable ingredients and products',()=>{
- assert.equal(RECIPES.length,455);
+ assert.equal(RECIPES.length,458);
  const ids=new Set(SEEDS.map(s=>s.id)),recipeIds=RECIPES.map(r=>r.id);
  assert.equal(new Set(recipeIds).size,recipeIds.length);
  assert.equal(recipeIds.filter(x=>ids.has(x)).length,0);
@@ -288,7 +288,7 @@ test('render all 26 enemy visual classes without exceptions',()=>{
 
 test('all 441 recipes can be selected and planted in their permitted modes',()=>{
  for(const recipe of RECIPES){
-  const allowed=canUsePlant('endless',recipe.id);const s=allowed?generous(recipe.id):newTravel('classic-survival',[recipe.id,'sun'],{completedLevels:['travel-16']});s.sun=100000;s.selected=recipe.id;
+  const allowed=canUsePlant('endless',recipe.id);const s=(recipe.doomKelp||recipe.spicyKelp||recipe.squashKelp)?newTravel('travel-8',['cattail','travel-cat-squash','travel-magic-cattail',recipe.id]):allowed?generous(recipe.id):newTravel('classic-survival',[recipe.id,'sun'],{completedLevels:['travel-16']});s.sun=100000;s.selected=recipe.id;
   assert.equal(plantHere(s,2,2,recipe.id),true,recipe.id);
   assert.equal(s.grid[2][2].id,recipe.id);
   assert.ok(s.sun<100000);

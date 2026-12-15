@@ -98,7 +98,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
    const cell=z.row*BOARD.cols+col;
    if(z.crushCell!==cell){
     z.crushCell=cell;
-    if(nearby){
+    if(nearby&&(!getPlant(nearby.id)?.crushImmune||nearby.cover>0)){
      if(windInvincible(s,z.row,col)){z.x+=BOARD.cw*.3;return true;}
      if(windProtection(s,z.row,col).scale<1){damagePlantFromSpecial(s,z.row,col,nearby.cover>0?nearby.cover:nearby.hp);plot(s,z,'#b9d69e',8);return true;}
      if(nearby.id==='fortress-nut'){z.x+=BOARD.cw*.75;plot(s,z,'#b9d69e',16);return true;
