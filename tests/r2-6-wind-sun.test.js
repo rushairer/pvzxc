@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {WIND_SUN,WIND_EMPEROR,WIND_PETALS,windDamage,windNeighbors,windActive} from '../src/r2-6-wind-sun.js';
 import {createPlant,getPlant,recipeFor} from '../src/model.js';
-import {newGame,boardFor,spawn,tick,activatePlant,ZOMBIE_TYPES} from '../src/engine.js';
+import {newGame,boardFor,spawn,tick,activatePlant,plantHere,ZOMBIE_TYPES} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {isMysteryPlant} from '../src/r88-mystery.js';
 const game=()=>{const s=newGame();s.spawnTimer=999;s.skyTimer=999;s.sun=1000;return s;};
