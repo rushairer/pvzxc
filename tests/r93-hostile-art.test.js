@@ -112,11 +112,11 @@ const protectedR92={
 const R19_SOURCE_EDITS={
  "src/engine.js":[
   [
-   "  // A digger that has surfaced at the left edge walks back toward its\\n  // original entrance. Once it leaves the right side, it has escaped the\\n  // lawn and must no longer keep a finite adventure level alive off-screen.\\n  if(z.type==='digger'&&z.returning&&z.x>BOARD.x+boardFor(s).w+170){z.escaped=true;z.hp=0;continue;}\\n",
+   "  // A digger that has surfaced at the left edge walks back toward its\n  // original entrance. Once it leaves the right side, it has escaped the\n  // lawn and must no longer keep a finite adventure level alive off-screen.\n  if(z.type==='digger'&&z.returning&&z.x>BOARD.x+boardFor(s).w+170){z.escaped=true;z.hp=0;continue;}\n",
    ""
   ],
   [
-   "  // Escaped diggers are removed without being counted as player kills or\\n  // retaining a death sprite; they have already left the playable board.\\n  if(z.escaped)continue;\\n",
+   "  // Escaped diggers are removed without being counted as player kills or\n  // retaining a death sprite; they have already left the playable board.\n  if(z.escaped)continue;\n",
    ""
   ]
  ]
