@@ -3,13 +3,13 @@ export const ICE_ELECTRIC='ice-electric-pea',DOOM_THUNDER='doom-thunder',SHATTER
 export const R2_3_RECIPES=Object.freeze([
  {id:ICE_ELECTRIC,name:'冰电射手',inputs:['electric-pea','ice-shroom'],icon:ICE_ELECTRIC,hp:300,cooldown:7.5,damage:20,interval:1.5,pierce:true,ultimate:false,xcOriginal:true,desc:'普通融合：冰电子弹贯穿敌人，继承电能连锁，附加10秒寒冰减速。'},
  {id:DOOM_THUNDER,name:'毁雷菇',inputs:['doom','electric-pea'],icon:DOOM_THUNDER,hp:300,cooldown:50,ultimate:false,xcOriginal:true,manualThunder:true,desc:'普通融合：点击引爆，毁灭菇范围内落雷，当前韧性低于5000秒杀，达到5000造成4000伤害。'},
- {id:SHATTER,name:'碎冰射手',inputs:[ICE_ELECTRIC,DOOM_THUNDER],icon:SHATTER,hp:300,cooldown:50,damage:100,interval:3,mystery:true,ultimate:false,xcOriginal:true,desc:'神秘植物：3秒1发。冻结首敌延迟1秒秒杀；减速首敌延迟1秒扣100+满血25%，然后变为穿透电能弹；普通首敌扣100并向右、右上22.5°、右下22.5°分裂电能弹。'}
+ {id:SHATTER,name:'碎冰射手',inputs:[ICE_ELECTRIC,DOOM_THUNDER],icon:SHATTER,hp:300,cooldown:50,damage:100,interval:3,mystery:true,ultimate:false,xcOriginal:true,desc:'神秘植物：3秒1发，自身及分裂电能弹均不施加寒冰减速。冻结首敌延迟1秒秒杀；减速首敌延迟1秒扣100+满血25%，然后变为穿透电能弹；普通首敌扣100并向右、右上22.5°、右下22.5°分裂电能弹。'}
 ]);
 const live=z=>z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.airborne&&!z.r31Soul&&!(z.type==='obsidian-imp'&&z.chargeLeft>0);
 export const thunderDamage=hp=>hp<5000?hp:4000;
 export function coldState(z){if(z.frozen>0&&(!(z.butter>0)||z.frostCycle||z.r54Frost>0))return 'frozen';if(z.slow>0&&(!(z.r54Shadow>0)||z.r54Frost>0||z.frost>0))return 'slow';return 'normal';}
 export const shatterDamage=(state,hp,maxHp)=>state==='frozen'?hp:state==='slow'?100+maxHp*.25:100;
-function shot(kind,x,y,row,owner,angle=0,hit=[]){const electric=kind!=='shatter';return {x,y,originX:x,originY:y,row,icon:electric?ICE_ELECTRIC:SHATTER,artPlantId:electric?'electric-pea':SHATTER,r23Kind:kind,damage:electric?20:100,life:6,speed:325*Math.cos(angle),vy:325*Math.sin(angle),hit:new Set(hit),torchCells:new Set(),through:electric,r96Owner:owner};}
+function shot(kind,x,y,row,owner,angle=0,hit=[]){const electric=kind!=='shatter';return {x,y,originX:x,originY:y,row,icon:kind==='ice-electric'?ICE_ELECTRIC:electric?'electric-pea':SHATTER,artPlantId:electric?'electric-pea':SHATTER,r23Kind:kind,damage:electric?20:100,life:6,speed:325*Math.cos(angle),vy:325*Math.sin(angle),hit:new Set(hit),torchCells:new Set(),through:electric,r96Owner:owner};}
 export function launchR23(s,p,row,x,y){if(s.bullets.length>=600)return false;s.bullets.push(shot(p.id===ICE_ELECTRIC?'ice-electric':'shatter',x,y,row,p.r96Id));return true;}
 function split(s,b,angles){for(const angle of angles){if(s.bullets.length>=600)break;s.bullets.push(shot('electric',b.x+2,b.y,b.row,b.r96Owner,angle,[...b.hit]));}b.life=-1;}
 export function advanceR23(s,b,dt,B,api){
