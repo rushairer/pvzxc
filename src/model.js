@@ -1,4 +1,4 @@
-import {WIND_SUN_SPEC,WIND_EMPEROR_SPEC,windState} from './r2-6-wind-sun.js';
+import {WIND_EMPEROR_SPEC,windState} from './r2-6-wind-sun.js';
 import {R2_3_RECIPES} from './r2-3-combat.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT} from './r84-originals.js';
 import {R82_PLANTS} from './r82-giants.js';
@@ -101,7 +101,6 @@ export const RECIPES = Object.freeze([
   ...FUSIONS_V9,
   ...FUSIONS_V10,
   ...R2_3_RECIPES,
-  WIND_SUN_SPEC,
   WIND_EMPEROR_SPEC
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}

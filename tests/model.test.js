@@ -32,8 +32,8 @@ test('all 26 classic zombie categories are registered',()=>{
   assert.ok(s.zombies[0].hp>0);
  }
 });
-test('455 distinct fusion recipes have resolvable ingredients and products',()=>{
- assert.equal(RECIPES.length,455);
+test('454 distinct fusion recipes have resolvable ingredients and products',()=>{
+ assert.equal(RECIPES.length,454);
  const ids=new Set(SEEDS.map(s=>s.id)),recipeIds=RECIPES.map(r=>r.id);
  assert.equal(new Set(recipeIds).size,recipeIds.length);
  assert.equal(recipeIds.filter(x=>ids.has(x)).length,0);
