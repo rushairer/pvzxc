@@ -971,7 +971,7 @@ function shootFullLine(s,p,spec,row,col){
  const {x}=center(s,row,col),origin=x+35,volley=s.uid++;
  for(let i=0;i<count;i++){
   const y=B.y+(i+.5)*spacing,targetRow=Math.min(B.rows-1,Math.max(0,Math.floor((y-B.y)/B.ch)));
-  const bullet={x:origin,y,originX:origin,originY:y,row:targetRow,damage:spec.damage*r55DamageScale(p),artPlantId:FULL_LINE_SHOOTER,life:4.6,speed:325,icon:'pea',range:Infinity,fullLineVolleyId:volley,hit:new Set(),torchCells:new Set()};
+  const bullet={x:origin,y,originX:origin,originY:y,row:targetRow,damage:spec.damage*r55DamageScale(p),artPlantId:FULL_LINE_SHOOTER,life:4.6,speed:325,icon:'pea',range:Infinity,fullLineVolleyId:volley,fullLineSpacing:spacing,hit:new Set(),torchCells:new Set()};
   s.bullets.push(bullet);
   if(s.mode==='travel')launchUmbrella(s,bullet,row,col,B);
  }

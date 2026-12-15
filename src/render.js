@@ -265,7 +265,7 @@ export function drawCornPayload(c,kind){
 function getPlantForArt(p){return p.spec||p;}
 import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';
 import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';
-import {isFullLineArt,drawFullLinePlant} from './r2-11-full-line-art.js';
+import {isFullLineArt,drawFullLinePlant,drawFullLineRound} from './r2-11-full-line-art.js';
 import {isMysteryPlant} from './r88-mystery.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  if(isFullLineArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawFullLinePlant(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -776,6 +776,7 @@ export function drawScene(c,s,options){
   drawR31Effects(c,s,B,options.getPlant);
   for(const p of s.bullets){
    if(p.delay>0)continue;
+    if(drawFullLineRound(c,p))continue;
     if(drawWindPetal(c,p,s.t))continue;
      if(drawR2_3Round(c,p))continue;
     if(drawR105Spore(c,p,s.t,prefersReducedMotion)||drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;

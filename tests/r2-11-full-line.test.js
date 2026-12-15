@@ -5,7 +5,7 @@ import {createPlant,getPlant,recipeFor,costFor} from '../src/model.js';
 import {makeSnapshot,restoreSnapshot,saveTravel,listCampaignSaves} from '../src/save.js';
 import {FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,mysteryAvailable,isMysteryPlant} from '../src/r88-mystery.js';
 import {FULL_LINE_MYSTERY_CHALLENGE,readTravelProgress,travelSaveKey,rewardLabel} from '../src/levels.js';
-import {R2_11_IDS,drawFullLinePlant,fullLinePose} from '../src/r2-11-full-line-art.js';
+import {R2_11_IDS,FULL_LINE_BARREL_PORTS,drawFullLinePlant,drawFullLineRound,fullLinePose} from '../src/r2-11-full-line-art.js';
 
 function trace(){
  const calls=[],stack=[],gradient=()=>({addColorStop(){}});
@@ -30,9 +30,23 @@ test('R2-11 registers the fivepeater + threepeater mystery fusion and one-head m
  assert.equal(isMysteryPlant(FULL_LINE_SHOOTER),true);assert.deepEqual(R2_11_IDS,[FULL_LINE_SHOOTER]);
  const p=createPlant(FULL_LINE_SHOOTER),before=structuredClone(p),a=trace();
  assert.ok(drawFullLinePlant(a.c,p,0,false));assert.deepEqual(p,before);assert.equal(a.stack.length,0);
- assert.ok(a.calls.filter(x=>x[0]==='ellipse').length>=23,'one pea head and fifteen visible muzzle bores');
+ assert.equal(FULL_LINE_BARREL_PORTS.length,15);
+ assert.equal(new Set(FULL_LINE_BARREL_PORTS.map(q=>q.x)).size,1,'all 15 barrel mouths share one vertical axis');
+ assert.equal(new Set(FULL_LINE_BARREL_PORTS.map(q=>q.y)).size,15,'all barrel mouths occupy distinct vertical positions');
+ assert.deepEqual(FULL_LINE_BARREL_PORTS.map(q=>q.y),[...FULL_LINE_BARREL_PORTS.map(q=>q.y)].sort((x,y)=>x-y));
+ const ports=a.calls.filter(q=>q[0]==='ellipse'&&Math.abs(q[1]-41)<1e-8&&Math.abs(q[3]-1.65)<1e-8&&Math.abs(q[4]-1.25)<1e-8);
+ assert.equal(ports.length,15,'render exactly fifteen separate ports in one column');
+ assert.equal(new Set(ports.map(q=>q[1])).size,1);
+ assert.equal(new Set(ports.map(q=>q[2])).size,15);
  assert.equal(fullLinePose({attackFx:.24},0,false).attack,1);
  assert.equal(drawFullLinePlant(trace().c,{id:'pea'},0,false),false);
+});
+test('R2-12 renders full-line peas at the exact shared edge-to-edge spacing',()=>{
+ const spacing=540/Math.ceil(540/16),a=trace();
+ assert.ok(drawFullLineRound(a.c,{x:100,y:200,speed:325,fullLineVolleyId:7,fullLineSpacing:spacing}));
+ const body=a.calls.find(q=>q[0]==='ellipse'&&Math.abs(q[3]-8.5)<1e-8&&Math.abs(q[4]-spacing/2)<1e-8);
+ assert.ok(body,'the visible pea has exactly the vertical diameter of one volley interval');
+ assert.equal(drawFullLineRound(trace().c,{x:0,y:0,icon:'pea'}),false);
 });
 test('R2-11 fusion creates the mystery plant and enables its card slot',()=>{
  const s=newGame();s.sun=10000;s.decks=[getPlant('threepeater')];s.grid[2][3]=createPlant('fivepeater');
@@ -44,6 +58,7 @@ for(const rows of [5,6])test('R2-11 full-line volley forms one edge-touching col
  const {s,B}=firingBoard(rows);step(s,.7);
  const volley=s.bullets.filter(b=>b.fullLineVolleyId!==undefined),expected=Math.ceil(B.rows*B.ch/16);
  assert.equal(volley.length,expected);assert.equal(new Set(volley.map(b=>b.fullLineVolleyId)).size,1);
+ assert.ok(volley.every(b=>Math.abs(b.fullLineSpacing-B.ch*B.rows/expected)<1e-8),'each rendered pea stores the exact touching diameter');
  const ordered=[...volley].sort((a,b)=>a.y-b.y);
  assert.ok(ordered.every((b,i)=>i===0||Math.abs((b.y-ordered[i-1].y)-B.rows*B.ch/expected)<1e-6));
  assert.deepEqual([...new Set(ordered.map(b=>b.row))],Array.from({length:rows},(_,i)=>i));

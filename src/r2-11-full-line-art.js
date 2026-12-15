@@ -3,6 +3,7 @@ import {FULL_LINE_SHOOTER} from './r88-mystery.js';
 export const R2_11_IDS=Object.freeze([FULL_LINE_SHOOTER]);
 const IDS=new Set(R2_11_IDS),TAU=Math.PI*2;
 export const isFullLineArt=id=>IDS.has(id);
+export const FULL_LINE_BARREL_PORTS=Object.freeze(Array.from({length:15},(_,i)=>Object.freeze({x:41,y:-83+i*3.4})));
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0));
 function linear(c,x1,y1,x2,y2,colors){const g=c.createLinearGradient(x1,y1,x2,y2);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;}
 function radial(c,x,y,r,colors){const g=c.createRadialGradient(x-r*.25,y-r*.32,0,x,y,r);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;}
@@ -26,24 +27,33 @@ export function drawFullLinePlant(c,p,time=0,reduced=false){
  oval(c,-17,-61,5.5,8,'#f7ffdf','#315a32',1.2);oval(c,-15,-61,2.5,4.4,'#1f3926');
  oval(c,-3,-61,3.4,5.3,'#27442b');oval(c,-4,-63,1.2,1.8,'#f5ffd9');
  line(c,[[-20,-48],[-12,-45],[-4,-48]],'#355c30',2);
- // A single wide, ribbed multi-bore cannon is attached to the mouth.
- shape(c,q=>{q.moveTo(2,-77);q.bezierCurveTo(13,-84,30,-82,39,-75);q.lineTo(42,-42);q.bezierCurveTo(29,-35,12,-38,2,-45);},linear(c,2,-82,42,-38,['#d3dfad','#849e69','#4e6c49','#304b37']),'#2b4934',2.5);
- for(const yy of [-69,-61,-53,-45])line(c,[[8,yy],[34,yy+1]],'rgba(35,66,43,.38)',1.4);
- oval(c,39,-59,12,22,linear(c,28,-78,50,-39,['#d9e8bb','#8ba979','#455f46']),'#294a34',2.3);
- oval(c,39,-59,9.4,19,radial(c,38,-60,21,['#203c2d','#152d25','#0f211e']),'#b2ca8d',1.5);
- // Fifteen distinct bores in a tight 3 x 5 grid, all part of the same muzzle plate.
- for(let r=0;r<5;r++)for(let col=0;col<3;col++){
-  const x=34+col*5,y=-73+r*7;
-  oval(c,x,y,1.65,2.45,a>.55?'#f5f5b1':'#172d22','#91ad79',.55);
-  if(a>.75)oval(c,x-.35,y-.7,.55,.7,'#fff5b4');
+ // One long cannon body ends in a tall muzzle plate. Its 15 ports share one vertical axis.
+ shape(c,q=>{q.moveTo(1,-86);q.bezierCurveTo(11,-93,29,-92,38,-85);q.lineTo(46,-78);q.lineTo(46,-40);q.bezierCurveTo(32,-31,13,-35,1,-43);},linear(c,1,-91,46,-32,['#e0e9c1','#a4b989','#627e5a','#344f3c']),'#2b4934',2.5);
+ for(const xx of [10,18,26,34])line(c,[[xx,-83],[xx+1,-40]],'rgba(35,66,43,.32)',1.35);
+ oval(c,41,-59.2,11.5,29,linear(c,29,-89,53,-30,['#e5efcb','#a4bf8c','#526f50']),'#294a34',2.3);
+ oval(c,41,-59.2,8.8,26.2,radial(c,40,-60,28,['#294633','#172f25','#0f211e']),'#b2ca8d',1.5);
+ // Fifteen separate barrel mouths: one column, not a 3 x 5 matrix.
+ for(const {x,y} of FULL_LINE_BARREL_PORTS){
+  oval(c,x,y,1.65,1.25,'#91ad79','#d0e1b1',.45);
+  oval(c,x,y,1.05,.78,a>.55?'#f5f5b1':'#172d22');
+  if(a>.75)oval(c,x-.28,y-.3,.42,.32,'#fff5b4');
  }
  // One synchronized muzzle flash makes the whole multi-port barrel fire together.
  if(a>.08){
   c.save();c.globalAlpha=.35+.55*a;
-  for(let i=0;i<7;i++){const y=-75+i*5.3;line(c,[[49,y],[57+a*5,y+(i-3)*.45]],'#dfff9a',1.8);}
-  oval(c,54,-59,5+5*a,16+4*a,'rgba(194,255,128,.26)','#dfff9a',1);
+  for(let i=0;i<9;i++){const y=-81+i*5.5;line(c,[[51,y],[59+a*5,y+(i-4)*.35]],'#dfff9a',1.8);}
+  oval(c,55,-59.2,5+5*a,22+4*a,'rgba(194,255,128,.26)','#dfff9a',1);
   c.restore();
  }
  if(pose.asleep){c.fillStyle='#e5f8ff';c.font='bold 18px system-ui';c.fillText('Z',34,-99);c.fillText('z',48,-113);}
+ c.restore();return true;
+}
+
+export function drawFullLineRound(c,b){
+ if(b?.fullLineVolleyId===undefined)return false;
+ const spacing=Number.isFinite(b.fullLineSpacing)?Math.max(1,b.fullLineSpacing):16;
+ c.save();c.translate(b.x,b.y);if((b.speed||0)<0)c.scale(-1,1);
+ oval(c,0,0,8.5,spacing/2,radial(c,-2.5,-3,10,['#e4ffae','#8fc64f','#3b7028']));
+ oval(c,-2.7,-spacing*.22,2.6,Math.max(.8,spacing*.16),'#eaffb0');
  c.restore();return true;
 }
