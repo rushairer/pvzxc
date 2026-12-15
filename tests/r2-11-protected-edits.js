@@ -215,8 +215,16 @@ export const R2_11_EDITS={
   ],
   "tests/plant-art-r13.test.js": [
     [
-      "523+PVZ2_IDS.length",
-      "522+PVZ2_IDS.length"
+      "assert.equal(ART_ROSTER.length,523+PVZ2_IDS.length);",
+      "assert.equal(ART_ROSTER.length,522+PVZ2_IDS.length);"
+    ],
+    [
+      "assert.equal(new Set(ART_ROSTER.map(p=>p.id)).size,523+PVZ2_IDS.length);",
+      "assert.equal(new Set(ART_ROSTER.map(p=>p.id)).size,522+PVZ2_IDS.length);"
+    ],
+    [
+      "const counts=artCounts();assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),523+PVZ2_IDS.length);",
+      "const counts=artCounts();assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),522+PVZ2_IDS.length);"
     ]
   ],
   "tests/plant-art-r15.test.js": [
