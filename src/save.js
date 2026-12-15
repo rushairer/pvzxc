@@ -24,6 +24,7 @@ function asObject(value){return value&&typeof value==='object'&&!Array.isArray(v
 const retiredId=id=>id==='cherry-emperor'?'ultimate-cherry-shooter':id;
 import {normalizePuffs} from './r87-dense.js';
 import {MYSTERY_KING,isMysteryPlant,mergeMysteryPlants} from './r88-mystery.js';
+import {WIND_SUN,WIND_EMPEROR,WIND_PETALS,WAVE_INTERVAL,PETAL_INTERVAL} from './r2-6-wind-sun.js';
 function worldPlant(p){
  if(p?.id==='cherry-emperor'){const spec=getPlant('ultimate-cherry-shooter');p={...p,id:spec.id,name:spec.name,icon:spec.icon,parts:[spec.id],hp:spec.hp*Math.max(0,Math.min(1,(p.hp||0)/(p.maxHp||1000))),maxHp:spec.hp,burstRemaining:0,burstTimer:0};}
  if(!p||!getPlant(p.id))return null;
@@ -55,6 +56,8 @@ function worldPlant(p){
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
  if(base.id===NUCLEAR_NUT)base.nuclearAuraTimer=number(p.nuclearAuraTimer,1,0,1);
  if(base.id===BLAST_EMPEROR){base.blastEnergy=integer(p.blastEnergy,0,0,Number.MAX_SAFE_INTEGER);base.blastCooldown=number(p.blastCooldown,0,0,5);base.blastClicks=base.blastCooldown>0?0:integer(p.blastClicks,0,0,5);base.blastSelectTimer=base.blastClicks?number(p.blastSelectTimer,0,0,1):0;}
+ if(base.id===WIND_SUN){base.windPetals=integer(p.windPetals,WIND_PETALS,0,WIND_PETALS);base.windRegrow=base.windPetals?0:number(p.windRegrow,10,0,10);base.windShootClock=number(p.windShootClock,0,0,PETAL_INTERVAL);}
+ if(base.id===WIND_EMPEROR){base.windRemaining=integer(p.windRemaining,0,0,400);base.windWave=base.windRemaining?(p.windWave===10?10:5):0;base.windClock=number(p.windClock,0,0,WAVE_INTERVAL);base.windGuardLeft=number(p.windGuardLeft,0,0,WAVE_INTERVAL);}
  base.hp=number(p.hp,base.hp,1,base.id==='travel-fire-emperor'?1e8:base.maxHp);
  if(base.id==='travel-ice-pharos'){base.r52Energy=number(p.r52Energy,0,0,40);base.r52Focus=p.r52Focus===true; base.r52Aim=number(p.r52Aim,0,0,6);}
  // Advanced fusion shields can exceed the classic pumpkin's 4000 HP.
@@ -78,7 +81,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
  return {...asObject(z),id:integer(z.id,index),type:z.type,row:integer(z.row,0,0,board.rows-1),
   x:number(z.x,1400,-100,1700),y:0,hp:number(z.hp,spec.hp,-1e4,1e7),
   maxHp:number(z.maxHp,spec.hp,1,1e7),speed:number(z.speed,spec.speed,0,Math.max(200,spec.speed||0)),
-  attack:number(z.attack,spec.attack,0,spec.leader?1e6:1e4),period:number(z.period,spec.period,.2,30),
+  attack:number(z.type==='garg'&&z.attack===450?400:z.attack,spec.attack,0,spec.leader?1e6:1e4),period:number(z.period,spec.period,.2,30),
   armor:number(z.armor,0,0,Math.max(2e4,spec.armor||0,Number(z.maxHp)||0)),armorMax:armorMaxFor(z,spec),biting:number(z.biting,0,-1,30),
   slow:spec.coldAndButterImmune?0:number(z.slow,0,0,100),frozen:spec.coldAndButterImmune?0:number(z.frozen,0,0,30),
   butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,1000),

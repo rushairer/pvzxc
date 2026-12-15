@@ -1,3 +1,4 @@
+import {WIND_EMPEROR_SPEC,windState} from './r2-6-wind-sun.js';
 import {R2_3_RECIPES} from './r2-3-combat.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT} from './r84-originals.js';
 import {R82_PLANTS} from './r82-giants.js';
@@ -99,7 +100,8 @@ export const RECIPES = Object.freeze([
   ...FUSIONS_V8,
   ...FUSIONS_V9,
   ...FUSIONS_V10,
-  ...R2_3_RECIPES
+  ...R2_3_RECIPES,
+  WIND_EMPEROR_SPEC
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 const recipes=new Map(RECIPES.filter(recipe=>!recipe.ordered).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
@@ -173,7 +175,7 @@ export function createPlant(source,parts){
   const spec=typeof source==='string'?getPlant(source):source;
   if(!spec)throw new TypeError('Unknown plant');
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
-    hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:.65,sunTimer:spec.sun?6:Infinity,
+    hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:.65,sunTimer:spec.sun?6:Infinity,...windState(spec.id),
     ...(spec.id===BLAST_EMPEROR?{blastEnergy:0,blastCooldown:0,blastClicks:0,blastSelectTimer:0}:{}),...(spec.id===NUCLEAR_NUT?{nuclearAuraTimer:1}:{}),...(spec.id==='spore-shroom'?{sporeSpawned:false}:{}),...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
     instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,

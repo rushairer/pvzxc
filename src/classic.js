@@ -50,7 +50,7 @@ export const CLASSIC_ZOMBIES={
  bungee:{name:'蹦极僵尸',hp:200,speed:0,attack:0,period:1,bungee:true},
  ladder:{name:'扶梯僵尸',hp:800,armor:600,speed:24,attack:100,period:1,ladder:true,metal:true},
  catapult:{name:'投石车僵尸',hp:1200,speed:15,attack:80,period:1,catapult:true},
- garg:{name:'巨人僵尸',hp:3000,speed:13,attack:450,period:1.6,garg:true},
+ garg:{name:'巨人僵尸',hp:3000,speed:13,attack:400,period:1.6,garg:true},
  imp:{name:'小鬼僵尸',hp:60,speed:38,attack:80,period:.8,imp:true},
  zomboss:{name:'僵王博士',hp:1000000,speed:7,attack:750,period:2.0,boss:true}
 };

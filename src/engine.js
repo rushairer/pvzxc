@@ -1,3 +1,4 @@
+import {WIND_EMPEROR,isWindSun,startWindEmperor,updateWindSun,advanceWindPetal,windDamage,windInvincible} from './r2-6-wind-sun.js';
 import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,launchR23,advanceR23,thunderDamage} from './r2-3-combat.js';
 import {pvz2Fx} from './r53-plants.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT,BLAST_SKILLS,BLAST_COOLDOWN,BLAST_SELECTION_TIME,grantBlastEnergy,notifyEmperorRelease,nuclearNutCost,nuclearNutDamage,canPlaceNuclearNut,NUCLEAR_NUT_DPS} from './r84-originals.js';
@@ -823,7 +824,8 @@ function removePlant(s,r,c,p){
 // Special damage must use the same death path as ordinary bites.
 // A direct hit is intercepted by an existing cover; already-created blast
 // damage is separate. No overflow into the body on the same direct hit.
-function plantHit(s,p,r,c,damage){if(p.id===NUCLEAR_NUT)damage=nuclearNutDamage(s,r,c,damage);if(p.id===BLAST_EMPEROR){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0)grantBlastEnergy(p,1);return actual;}if(p.id==='fortress-nut'){const types=new Set(s.grid.flat().filter(q=>q&&nutLineage(q.id)).map(q=>q.id));types.add(p.id);damage=Math.min(damage,p.maxHp/3)/(1+.1*types.size);}if(p.sleeping)return classicIncoming(s,bodyDamage(p,damage));if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(p.id==='imitation-solar-emperor'){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,getPlant(p.id).sunOnDamage);}return actual;}if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
+function plantHit(s,p,r,c,damage){if(windInvincible(s,r,c))return 0;return windDamage(s,r,c,plantHitCore(s,p,r,c,damage));}
+function plantHitCore(s,p,r,c,damage){if(p.id===NUCLEAR_NUT)damage=nuclearNutDamage(s,r,c,damage);if(p.id===BLAST_EMPEROR){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0)grantBlastEnergy(p,1);return actual;}if(p.id==='fortress-nut'){const types=new Set(s.grid.flat().filter(q=>q&&nutLineage(q.id)).map(q=>q.id));types.add(p.id);damage=Math.min(damage,p.maxHp/3)/(1+.1*types.size);}if(p.sleeping)return classicIncoming(s,bodyDamage(p,damage));if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(p.id==='imitation-solar-emperor'){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,getPlant(p.id).sunOnDamage);}return actual;}if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
 function launchBlastEmperor(s,p,r,c){
  const level=p.blastClicks,skill=BLAST_SKILLS[level-1];
  if(!skill)return false;
@@ -846,6 +848,7 @@ export function activatePlant(s,r,c){const p=s.grid[r]?.[c];return p?withPlantSo
 function activatePlantInternal(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
  if(p.sleeping){p.sleeping=false;plantEntryEffect(s,p,r);message(s,p.name+' 已苏醒');return true;}
+ if(p.id===WIND_EMPEROR){if(!startWindEmperor(s,p,r,c)){message(s,s.sun<150?'阳光不足，需要150':'风皇向日葵正在发射');return false;}windBlow(s,.12);message(s,'风皇向日葵 · '+p.windRemaining+'枚花瓣');return true;}
  if(p.id===BLAST_EMPEROR){
   if(p.blastCooldown>1e-8){message(s,'技能冷却 '+p.blastCooldown.toFixed(1)+' 秒');return false;}
   if(p.blastClicks>=5){message(s,'已选择5级技能');return false;}
@@ -900,14 +903,14 @@ function activateTravelPlantInternal(s,r,c){
  s.sun-=cost;const general=s.hasLeaders?leaderActive(s,'football-general'):null;if(general)general.hp-=Math.min(general.maxHp*.01,(p.maxHp-p.hp)*.1);else p.hp=p.maxHp;p.emperorCharge=Math.min(3,(p.emperorCharge||0)+1);p.emperorTimer=1;p.attackFx=.24;return true;
 }
 function damagePlantFromSpecial(s,r,c,damage,bypassCover=false,explosion=false){
- const p=s.grid[r]?.[c];
+ const p=s.grid[r]?.[c];if(windInvincible(s,r,c))return;
  if(explosion&&p?.giantArmor&&p.cover>0){p.cover=12000;return;}
  if(explosion&&getPlant(p?.id)?.jackImmune)return;
  if(!p||p.hp<=0||explosion&&getPlant(p.id)?.explosionImmune)return;
  if(p.magneticShield>0){const n=Math.min(damage,p.magneticShield);p.magneticShield-=n;damage-=n;}
  p.hurtFx=.26;
  if(!bypassCover&&p.cover>0){
-  p.cover=Math.max(0,p.cover-classicIncoming(s,damage));
+  p.cover=Math.max(0,p.cover-windDamage(s,r,c,classicIncoming(s,damage)));
  }else{
   p.hp-=plantHit(s,p,r,c,damage);
   if(p.hp<=0)removePlant(s,r,c,p);
@@ -1138,6 +1141,7 @@ function updateGiant(s,p,r,c,dt){
   p.fireTimer=.75;p.attackFx=.24;
  }
 }
+function windBlow(s,seconds=2.5){for(const z of s.zombies)if(z.airborne&&z.hp>0&&!z.dead){z.hp=0;particles(s,z.x,z.y-108,'#baf1f6',22);}s.windLeft=Math.max(s.windLeft||0,seconds);if(battleLevel(s)?.map==='fog')s.fogClear=30;}
 function updatePlant(s,p,r,c,dt){
  const spec=getPlant(p.id),{x,y}=center(s,r,c);
  if(!spec)return;
@@ -1151,6 +1155,7 @@ function updatePlant(s,p,r,c,dt){
  }
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
+ if(isWindSun(p.id)){if(p.hp<=0){removePlant(s,r,c,p);return;}updateWindSun(s,p,r,c,dt,boardFor(s),()=>windBlow(s,.1));return;}
  if(spec.giant){updateGiant(s,p,r,c,dt);return;}
  if(p.id==='puff'){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
@@ -1365,8 +1370,7 @@ function updatePlant(s,p,r,c,dt){
        createCrater(s,x,y,spec.instant.crater);s.screenFlash=1;
      }
      if(spec.instant.kind==='wind'){
-       for(const z of s.zombies)if(z.airborne){z.hp=0;particles(s,z.x,z.y-108,'#baf1f6',22);}
-       s.windLeft=2.5;if(battleLevel(s)?.map==='fog')s.fogClear=30;particles(s,x,y-40,'#aee9e7',26);
+       windBlow(s);particles(s,x,y-40,'#aee9e7',26);
      }
      particles(s,x,y,'#b5eef7',24);leavePumpkinShell(s,r,c,p);return;
    }
@@ -1483,7 +1487,7 @@ export function bounceCornRoll(s,b,from){
  b.lobHeight=30+distance*.18;b.speed=distance/b.lobDuration;b.life=Math.max(b.life,b.lobDuration+.1);
  return true;
 }
-function absorbShot(s,row,col,p){const {x,y}=center(s,row,col);p.absorbedShots=(p.absorbedShots||0)+1;p.hp-=200;addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
+function absorbShot(s,row,col,p){const {x,y}=center(s,row,col);p.absorbedShots=(p.absorbedShots||0)+1;p.hp-=windDamage(s,row,col,200);addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
 // Cherry splash prevention is a property of the nut lineage, not HP.
 function nutLineage(id,depth=0){
  if(id==='wall'||id==='tallnut')return true;
@@ -1534,7 +1538,8 @@ function advanceProjectiles(s,dt){
   const previousSource=beginBulletSource(s,b);try{
   if(b.delay>0){b.delay=Math.max(0,b.delay-dt);if(b.delay>0)continue;}
   if(b.hostile){advanceHostilePea(s,b,dt);continue;}
-  if(advanceR23(s,b,dt,boardFor(s),{exact:(z,d)=>r23Exact(s,z,d),hit:(z,d)=>r29Hit(s,z,d),immune:controlImmune,electric:(b,z)=>pvz2Impact(s,b,z,boardFor(s),{hit:(target,d)=>r29Hit(s,target,d),immune:controlImmune,leader:leaderImmune}),fx:(kind,x,y,tx,ty)=>pvz2Fx(s,kind,x,y,tx,ty)}))continue;
+  if(advanceWindPetal(s,b,dt,lanes,(z,d)=>r29Hit(s,z,d),(x,y,a)=>addSun(s,x,y,a)))continue;
+   if(advanceR23(s,b,dt,boardFor(s),{exact:(z,d)=>r23Exact(s,z,d),hit:(z,d)=>r29Hit(s,z,d),immune:controlImmune,electric:(b,z)=>pvz2Impact(s,b,z,boardFor(s),{hit:(target,d)=>r29Hit(s,target,d),immune:controlImmune,leader:leaderImmune}),fx:(kind,x,y,tx,ty)=>pvz2Fx(s,kind,x,y,tx,ty)}))continue;
   const prevX=b.x;
   if(b.homing){
    let target=b.artPlantId==='travel-ice-pharos'?s.zombies.find(z=>z.id===b.r52Target&&z.hp>0&&!z.charmed&&!z.dead):null,best=Infinity;
@@ -1685,7 +1690,7 @@ function advanceProjectiles(s,dt){
   }
   }finally{endBulletSource(s,previousSource);}
  }
- s.bullets=s.bullets.filter(b=>b.life>0&&(b.reboundLeft||b.reflectedPea&&b.x>=12||b.x>70)&&b.x<1480);
+ s.bullets=s.bullets.filter(b=>b.life>0&&(b.windPetal&&b.x>=0||b.reboundLeft||b.reflectedPea&&b.x>=12||b.x>70)&&b.x<1480);
 }
 // Scoped Fusion garlic status: only the two verified toxic-bite plants use
 // this system. Legacy experimental poison remains independent for compatibility.
@@ -1774,11 +1779,11 @@ function advanceZombies(s,dt){
     let hit=garlicContact?Math.min(15,z.attack):z.attack;if(plant.magneticShield>0){const n=Math.min(hit,plant.magneticShield);plant.magneticShield-=n;hit-=n;}
     plant.hurtFx=.26;z.biteFx=.3;
     if(plant.cover>0){
-     plant.cover=Math.max(0,plant.cover-classicIncoming(s,hit));
+     plant.cover=Math.max(0,plant.cover-windDamage(s,z.row,c,classicIncoming(s,hit)));
      particles(s,px,z.y-45,'#ffac5d',4);
     }else{
      const was=plant.hp;
-     if(generalConversion(z,plant,spec)){plant.hp=0;spawn(s,z.row,'black-football-nut',z.x-15);}else plant.hp-=plantHit(s,plant,z.row,c,hit);
+     if(!windInvincible(s,z.row,c)&&generalConversion(z,plant,spec)){plant.hp=0;spawn(s,z.row,'black-football-nut',z.x-15);}else plant.hp-=plantHit(s,plant,z.row,c,hit);
      if(!plant.sleeping&&plant.id==='travel-steel-nut')r29Hit(s,z,100);
      if(!plant.sleeping&&plant.id==='travel-fire-emperor'){r29Hit(s,z,20);if(z.hp>0)applyRedHeat(z);}
      if(!plant.sleeping&&spec.hypno){charmZombie(s,z);if(s.mode==='travel'&&['hypno-emperor','travel-hypno-queen'].includes(plant.id)){plant.hp=was;plant.charmCharges=Math.max(0,(plant.charmCharges??5)-1);if(!plant.charmCharges)plant.hp=0;}else plant.hp=0;}

@@ -1,3 +1,5 @@
+import {isWindSun} from './r2-6-wind-sun.js';
+import {drawWindSun,drawWindPetal} from './r2-6-wind-art.js';
 import {isR2_5SquashArt,drawR2_5SquashPlant} from './r2-5-squash-art.js';
 import {isR2_3Art,drawR2_3Plant,drawR2_3Round} from './r2-3-art.js';
 import {isR94Art,drawR94Plant} from './r94-reward-art.js';
@@ -265,6 +267,7 @@ import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';
 import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';
 import {isMysteryPlant} from './r88-mystery.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
+ if(isWindSun(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawWindSun(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_5SquashArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_5SquashPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_3Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_3Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  const icon=p.icon||'pea';
@@ -771,7 +774,8 @@ export function drawScene(c,s,options){
   drawR31Effects(c,s,B,options.getPlant);
   for(const p of s.bullets){
    if(p.delay>0)continue;
-    if(drawR2_3Round(c,p))continue;
+    if(drawWindPetal(c,p,s.t))continue;
+     if(drawR2_3Round(c,p))continue;
     if(drawR105Spore(c,p,s.t,prefersReducedMotion)||drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;
    if(drawR55Round(c,p)||drawPvz2Round(c,p,s.t)||drawR52Round(c,p,s.t)||drawR51Round(c,p)||drawR47Round(c,p)||drawR46Round(c,p)||drawR45Round(c,p)||drawR44Round(c,p,s.t)||drawR43Round(c,p,s.t)||drawR41Round(c,p,s.t)||drawR40Round(c,p,s.t)||drawR39Round(c,p)||drawR38Round(c,p,s.t)||drawR37Round(c,p,s.t)||drawR36Round(c,p)||drawR35Round(c,p,s.t))continue;
    if(p.moneyCoin){const gold=p.moneyCoin==='gold';c.save();c.translate(p.x,p.y);oval(c,0,0,10,12,gold?'#a77824':'#667780');oval(c,-1,-1,8,10,gold?'#f9d666':'#dce9ef');oval(c,-3,-5,3,3,'#fff6d0');c.restore();continue;}
