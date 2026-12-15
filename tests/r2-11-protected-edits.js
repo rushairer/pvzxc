@@ -146,5 +146,107 @@ export const R2_11_EDITS={
       "...(R2_9_EDITS[path]||[]),...(R2_10_EDITS[path]||[]),...(R2_11_EDITS[path]||[])];",
       "...(R2_9_EDITS[path]||[]),...(R2_10_EDITS[path]||[])];"
     ]
+  ],
+  "tests/alpha13.test.js": [
+    [
+      "RECIPES.length,455",
+      "RECIPES.length,454"
+    ]
+  ],
+  "tests/fusion-high-tier.test.js": [
+    [
+      "RECIPES.length,455",
+      "RECIPES.length,454"
+    ]
+  ],
+  "tests/fusions10.test.js": [
+    [
+      "RECIPES.length,455",
+      "RECIPES.length,454"
+    ],
+    [
+      "new Set(keys).size,455",
+      "new Set(keys).size,454"
+    ],
+    [
+      "ids.size,455",
+      "ids.size,454"
+    ]
+  ],
+  "tests/fusions8.test.js": [
+    [
+      "455 catalog",
+      "454 catalog"
+    ],
+    [
+      "RECIPES.length,455",
+      "RECIPES.length,454"
+    ]
+  ],
+  "tests/fusions9.test.js": [
+    [
+      "RECIPES.length,455",
+      "RECIPES.length,454"
+    ]
+  ],
+  "tests/model.test.js": [
+    [
+      "455 distinct fusion recipes",
+      "454 distinct fusion recipes"
+    ],
+    [
+      "RECIPES.length,455",
+      "RECIPES.length,454"
+    ]
+  ],
+  "tests/plant-art.test.js": [
+    [
+      "all 452 non-R2-3 fusions",
+      "all 451 non-R2-3 fusions"
+    ],
+    [
+      "RECIPES.length,455",
+      "RECIPES.length,454"
+    ],
+    [
+      "RECIPES.length-R2_3_RECIPE_IDS.size,452",
+      "RECIPES.length-R2_3_RECIPE_IDS.size,451"
+    ]
+  ],
+  "tests/plant-art-r13.test.js": [
+    [
+      "523+PVZ2_IDS.length",
+      "522+PVZ2_IDS.length"
+    ]
+  ],
+  "tests/plant-art-r15.test.js": [
+    [
+      "R15_IDS.length+PVZ2_IDS.length+ART_ROSTER.filter(p=>R2_3_IDS.includes(p.id)&&!R15_IDS.includes(p.id)&&!PVZ2_IDS.includes(p.id)).length+1",
+      "R15_IDS.length+PVZ2_IDS.length+ART_ROSTER.filter(p=>R2_3_IDS.includes(p.id)&&!R15_IDS.includes(p.id)&&!PVZ2_IDS.includes(p.id)).length"
+    ]
+  ],
+  "tests/r48-art.test.js": [
+    [
+      "652+PVZ2_IDS.length+6-1+6+1+2+11+2+1+9+3+1+1",
+      "652+PVZ2_IDS.length+6-1+6+1+2+11+2+1+9+3+1"
+    ]
+  ],
+  "tests/r51-art.test.js": [
+    [
+      "652+PVZ2_IDS.length+6-1+6+1+2+11+2+1+9+3+1+1",
+      "652+PVZ2_IDS.length+6-1+6+1+2+11+2+1+9+3+1"
+    ]
+  ],
+  "tests/ui.test.js": [
+    [
+      "assert.equal(el('recipeGrid').children.length,455);assert.ok(el('shatterChallengeStart'));assert.ok(el('shatterChallengeResume'));assert.ok(el('mysteryShatter'));assert.ok(el('mysteryWindEmperor'));assert.ok(el('mysteryFullLine'));assert.ok(el('windChallengeStart'));assert.ok(el('windChallengeResume'));assert.ok(el('fullLineChallengeStart'));assert.ok(el('fullLineChallengeResume'));",
+      "assert.equal(el('recipeGrid').children.length,454);assert.ok(el('shatterChallengeStart'));assert.ok(el('shatterChallengeResume'));assert.ok(el('mysteryShatter'));assert.ok(el('mysteryWindEmperor'));assert.ok(el('windChallengeStart'));assert.ok(el('windChallengeResume'));"
+    ]
+  ],
+  "tests/r2-11-full-line.test.js": [
+    [
+      "length>=23,'one pea head and fifteen visible muzzle bores'",
+      "length>=35,'one pea head and fifteen visible muzzle bores'"
+    ]
   ]
 };

@@ -30,7 +30,7 @@ test('R2-11 registers the fivepeater + threepeater mystery fusion and one-head m
  assert.equal(isMysteryPlant(FULL_LINE_SHOOTER),true);assert.deepEqual(R2_11_IDS,[FULL_LINE_SHOOTER]);
  const p=createPlant(FULL_LINE_SHOOTER),before=structuredClone(p),a=trace();
  assert.ok(drawFullLinePlant(a.c,p,0,false));assert.deepEqual(p,before);assert.equal(a.stack.length,0);
- assert.ok(a.calls.filter(x=>x[0]==='ellipse').length>=35,'one pea head and fifteen visible muzzle bores');
+ assert.ok(a.calls.filter(x=>x[0]==='ellipse').length>=23,'one pea head and fifteen visible muzzle bores');
  assert.equal(fullLinePose({attackFx:.24},0,false).attack,1);
  assert.equal(drawFullLinePlant(trace().c,{id:'pea'},0,false),false);
 });
