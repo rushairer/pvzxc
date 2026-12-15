@@ -109,8 +109,20 @@ const protectedR92={
  "src/zombie-special.js": "670de44d707e7477516cf94a44f062dd94856f94",
  "src/zomboni-motion.js": "7ab45806f6cf1a898f7472e1d506c101624ec56d"
 };
+const R19_SOURCE_EDITS={
+ "src/engine.js":[
+  [
+   "  // A digger that has surfaced at the left edge walks back toward its\\n  // original entrance. Once it leaves the right side, it has escaped the\\n  // lawn and must no longer keep a finite adventure level alive off-screen.\\n  if(z.type==='digger'&&z.returning&&z.x>BOARD.x+boardFor(s).w+170){z.escaped=true;z.hp=0;continue;}\\n",
+   ""
+  ],
+  [
+   "  // Escaped diggers are removed without being counted as player kills or\\n  // retaining a death sprite; they have already left the playable board.\\n  if(z.escaped)continue;\\n",
+   ""
+  ]
+ ]
+};
 test('R93 preserves every R92 source module and image except two exact additive render lines',()=>{
- for(const [path,expected] of Object.entries(protectedR92)){let source=path.endsWith('.js')?Buffer.from(normalizeR96(path,read(path).toString('utf8'))):read(path);const changes=[...(R95_SOURCE_EDITS[path]||[]),...({
+ for(const [path,expected] of Object.entries(protectedR92)){let source=path.endsWith('.js')?Buffer.from(normalizeR96(path,read(path).toString('utf8'))):read(path);const changes=[...(R95_SOURCE_EDITS[path]||[]),...(R19_SOURCE_EDITS[path]||[]),...({
   "src/main.js": [
     [
       "import {XC_NUT,travelDisplay,travelTitle,adventureOriginalDeck} from './r52-data.js';\nimport {adventureCanChoose,adventureCardPool} from './r95-adventure-deck.js';",
