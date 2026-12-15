@@ -1844,6 +1844,10 @@ function advanceZombies(s,dt){
    if(z.type==='zomboni')advanceZomboniMotion(z,dt,BOARD.cw);
    else z.x-=z.speed*(z.slow>0?.5:1)*dt;
   }
+  // A digger that has surfaced at the left edge walks back toward its
+  // original entrance. Once it leaves the right side, it has escaped the
+  // lawn and must no longer keep a finite adventure level alive off-screen.
+  if(z.type==='digger'&&z.returning&&z.x>BOARD.x+boardFor(s).w+170){z.escaped=true;z.hp=0;continue;}
   if(z.x<BOARD.x-30&&s.mowers[z.row]&&!z.charmed){
    s.mowers[z.row]=false;s.shake=16;
    for(const other of s.zombies)if(other.row===z.row){other.hp=0;other.nestOpened=false;}
@@ -1863,6 +1867,9 @@ function advanceZombies(s,dt){
  const heated=new Set();let heatDead;while((heatDead=s.zombies.find(z=>z.hp<=0&&!z.charmed&&z.redHeat&&!heated.has(z)))){heated.add(heatDead);heatBlast(s,heatDead,100);}
  const alive=[],nested=[];
  for(const z of s.zombies){
+  // Escaped diggers are removed without being counted as player kills or
+  // retaining a death sprite; they have already left the playable board.
+  if(z.escaped)continue;
   if(z.hp<=0){
    if(z.nestOpened&&ZOMBIE_TYPES[z.type]?.nextForm&&!z.charmed)nested.push({row:z.row,x:z.x,type:ZOMBIE_TYPES[z.type].nextForm});
    s.kills++;if(s.classic&&z.r96KillReward>0&&!z.charmed)s.classic.points=Math.round((s.classic.points+z.r96KillReward)*10000)/10000;
