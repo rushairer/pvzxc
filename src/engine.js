@@ -419,7 +419,7 @@ function plantHereInternal(s,row,col,id,options={}){
   }
   return true;
  }
- if(price>0&&s.sun<price){message(s,'阳光不足');return false;}
+ if(s.sun<price){message(s,'阳光不足');return false;}
  if(temporary){
   if(cur)return false;if(options.preview)return true;
   s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;return true;
