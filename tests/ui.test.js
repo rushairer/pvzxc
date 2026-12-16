@@ -178,7 +178,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(snapshot().grid[1][1].id,'temp-sun');
   pointer('pointerdown',365,366);assert.equal(snapshot().grid[1][1].hp,3000);
   const tempMenu=el('temporarySlotButton'),tempPanel=el('temporarySlotPanel');
-  tempMenu.fire('click');el('specialSlotButton').fire('click');tempMenu.fire('click');
+  el('specialSlotButton').fire('click');tempMenu.fire('click');
   assert.equal(el('specialSlotPanel').hidden,true);assert.equal(tempPanel.hidden,false);
   assert.equal(tempMenu.attributes['aria-expanded'],'true');
   assert.equal(el('temporaryClip').children[0].dataset.portraitId,'temp-clip');
