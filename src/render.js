@@ -274,6 +274,8 @@ import {isR2_17MelonArt,drawR2_17Melon} from './r2-17-melon-art.js';
 import {isR2_18GarlicArt,drawR2_18Garlic} from './r2-18-garlic-art.js';
 import {isR2_19PuffArt,drawR2_19Puff} from './r2-19-puff-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
+ // Render every dense puff body independently; denseCount is not the projectile stack count.
+ if(isDensePuff(p.id)&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:p.id==='puff'?1:p.stacks,denseCount:1,denseExtras:[]},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
  if(isR2_19PuffArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_19Puff(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_18GarlicArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_18Garlic(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_17MelonArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_17Melon(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -291,8 +293,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  if(p.id==='triple-sun'){c.save();c.translate(x,y);c.scale(scale,scale);drawTripleSun(c,p,time,prefersReducedMotion);if(p.sleeping){text(c,'Z',29,-92,20,'#dcf5ff','900','center');text(c,'z',43,-113,14,'#dcf5ff','900','center');}c.restore();return;}
  if(isR105Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR105Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isMysteryPlant(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMysteryPlant(c,p,time,prefersReducedMotion);c.restore();return;}
- // Render every puff member with its own attack and damage pose.
- if(isDensePuff(p.id)&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
+
  if(isR106Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR106Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_2Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_2Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  c.save();
