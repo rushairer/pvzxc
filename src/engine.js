@@ -31,7 +31,7 @@ import {gunLaunchOffset,isClusterGun} from './r25-gun.js';
 import {magneticShell,shellType,omni,roofTerrain,updateMagneticShell,applyMagneticShield,updateTravelUmbrella,umbrellaUltimate,umbrellaTarget,launchUmbrella,bounceUmbrella} from './r26-fields.js';
 import {ADVENTURE_LEVELS,TRAVEL_LEVELS,ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_FOUR,getAdventureLevel,adventureEnemy,adventureGloveAvailable,rewardLabel,advanceTutorial,tutorialHint,TRAVEL_ONE,battleLevel,travelDoomShot,travelDoomInterval,travelSunValue,travelCardCooldown,temporaryReplant,travelGloveCooldown,GATLING_SHOT_GAP,getTravelLevel,travelDeckIds,travelUnlocks,adventureFertilizerAvailable,ICE_TUTORIAL_CELLS} from './levels.js';
 import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
-import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
+import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor,temporaryQuote} from './model.js';
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,puffBodyScale,isDensePuff} from './r87-dense.js';
@@ -376,7 +376,8 @@ function plantHereInternal(s,row,col,id,options={}){
  if(id!==LOAN_DOOM&&cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater'||imitation.temporaryPlant||imitation.giantProduct||imitation.id===FUSION_POTATO)){message(s,'先成功种植一种植物，再使用模仿者');return false;}
- const item=imitation||selected,temporary=!fromTempSlot&&!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=s.sandbox?.kind==='lab'?0:fromTempSlot||mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
+ const quote=fromTempSlot?temporaryQuote(s,id):null;
+ const item=imitation||selected,temporary=!fromTempSlot&&!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=quote?quote.now:s.sandbox?.kind==='lab'?0:mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
  // Every successful placement branch uses the same policy. Early use never changes the existing timer.
  const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant){const value=travelCardCooldown(s,seconds);if(mystery)s.mysteryCooldown=value;else if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
  if(!battleCanUse(s,item.id))return false;
@@ -411,8 +412,11 @@ function plantHereInternal(s,row,col,id,options={}){
   const {x,y}=center(s,row,col),blast=getPlant('doom').instant;
   withPlantSource(s,createPlant(item),()=>boom(s,x,y,blast.damage,blast.radius));
   s.screenFlash=1;s.shake=20;s.cooldowns[id]=item.cooldown;
-  (s.doomLoans??=[]).push(10);
-  message(s,'贷款毁灭菇 · 10 秒后扣 200，阳光不足则扣 300');
+  if(quote.loan){
+   const {seconds,normal,shortfall}=quote.loan;
+   (s.doomLoans??=[]).push(seconds);
+   message(s,'贷款毁灭菇 · '+seconds+' 秒后扣 '+normal+'，阳光不足则扣 '+shortfall);
+  }
   return true;
  }
  if(price>0&&s.sun<price){message(s,'阳光不足');return false;}

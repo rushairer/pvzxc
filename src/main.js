@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_RECIPES,nextTempSeed,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_RECIPES,temporarySeed,nextTempSeed,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
 import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
 import {newSandbox,sandboxSetCard,spawn,ZOMBIE_TYPES} from './engine.js';
 import {R96_TRAITS,statFor} from './r96-combat.js';
@@ -9,7 +9,7 @@ import {SURVIVAL_ID,CLASSIC_BRANCHES,classicConfig,classicSavePrefix,survivalLev
 import {nextSurvivalRound,survivalSceneRefund} from './engine.js';
 import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geometry.js';
 import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable,readTravelProgress,TRAVEL_LEVELS,TRAVEL_MENU_LEVELS,getTravelLevel,canStartTravel,travelCardPool,temporaryReplant} from './levels.js';
-import {SEEDS,RECIPES,getPlant,recipeFor,costFor} from './model.js';
+import {SEEDS,RECIPES,getPlant,recipeFor,costFor,temporaryQuote} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,r83Targets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit,fireGiantCannon} from './engine.js';
@@ -61,10 +61,13 @@ function refreshTemporaryPanel(){
  const ready=playable(),current=tempSeedId(game),cd=game?.cooldowns?.[LOAN_DOOM]||0;
  const info=!ready?'进入或继续一局游戏后即可使用。':cd>1e-8?'贷款毁灭菇冷却 '+Math.ceil(cd)+' 秒 · 切换不刷新':'选择临时植物，再点击草坪种植。';
  if($('temporarySlotInfo').textContent!==info)$('temporarySlotInfo').textContent=info;
+ const {loan}=temporaryQuote(game,LOAN_DOOM);
+ const note=loan?'贷款毁灭菇种下时不扣费，'+loan.seconds+' 秒后扣 '+loan.normal+' 阳光，到期余额不足 '+loan.normal+' 时扣 '+loan.shortfall+'。':'实验室内种植不扣阳光，贷款毁灭菇也不产生欠款。';
+ if($('temporaryCostInfo').textContent!==note)$('temporaryCostInfo').textContent=note;
  for(const [id,b] of temporaryChoices){
-  const price=costFor(id);
-  labelPlantButton(b,getPlant(id).name+' ☀'+price,id);
-  b.disabled=!ready||(game.sandbox?.kind!=='lab'&&price>0&&game.sun<price)||(game.cooldowns?.[id]||0)>1e-8;
+  const {now,label}=temporaryQuote(game,id);
+  labelPlantButton(b,getPlant(id).name+' '+label,id);
+  b.disabled=!ready||(now>0&&game.sun<now)||(game.cooldowns?.[id]||0)>1e-8;
   b.setAttribute('aria-pressed',String(current===id));
  }
 }
@@ -680,6 +683,17 @@ function refreshDrag(){
  game.dragPreview={x,y,id,kind,cell,valid,pickup,fusionTargets:kind==='seed'?fusionTargets(game,id,options):[]};
  game.hover=null;
 }
+// Capture the transaction before the next frame collects sun or settles pending loans.
+function placeSeed(row,col,id,options){
+ const before=game.sun;
+ if(!plantHere(game,row,col,id,options))return false;
+ if(temporarySeed(id,game)){
+  const {loan}=temporaryQuote(game,id);
+  const detail=loan?'本次扣 0，'+loan.seconds+' 秒后扣 '+loan.normal+' 或 '+loan.shortfall:'实扣 '+(before-game.sun)+' 阳光（'+before+' → '+game.sun+'）';
+  notify(getPlant(id).name+' · '+detail);
+ }
+ return true;
+}
 function canvasAction(x,y,options={}){
  if(!game||scene!=='playing'||guide.classList.contains('is-visible')||saveOverlay.classList.contains('is-visible')||deckOverlay.classList.contains('is-visible'))return;
  if(y>=10&&y<=155&&x>=1096&&x<=1238){clearSpecialAim();game.paused=!game.paused;tone(390);return;}
@@ -700,7 +714,7 @@ function canvasAction(x,y,options={}){
  const {row,col}=cell;
  if(tempArmed){
   const target=seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,tempArmed,options))||cell;
-  if(plantHere(game,target.row,target.col,tempArmed,options)){tone(540);clearSpecialAim();}
+  if(placeSeed(target.row,target.col,tempArmed,options)){tone(540);clearSpecialAim();}
   return;
  }
  if(mysteryArmed){const id=mysteryArmed;if(plantHere(game,row,col,id,{mystery:true})){tone(540);clearSpecialAim();}return;}
@@ -752,7 +766,7 @@ function finishSeedDrag(ev,source,pointerId){
  if(cell&&Math.hypot(x-drag.startX,y-drag.startY)>=12){
   const {row,col}=cell;
   if(drag.kind==='glove'){if(dropGlove(game,drag.pickup,row,col,options))tone(760);}
-  else{const before=game.grid[row][col];if(plantHere(game,row,col,id,options))tone(before?820:540);}
+  else{const before=game.grid[row][col];if(placeSeed(row,col,id,options))tone(before?820:540);}
  }
  cancelDrag();return true;
 }
