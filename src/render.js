@@ -1,4 +1,4 @@
-import {TEMP_CLIP,LOAN_DOOM,tempAtPoint} from './r2-20-temporary.js';
+import {tempSeedId,tempAtPoint} from './r2-20-temporary.js';
 import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';
 import {isWindSun} from './r2-6-wind-sun.js';
 import {drawWindSun,drawWindPetal} from './r2-6-wind-art.js';
@@ -659,14 +659,13 @@ function hud(c,s,options){
  const top=fertilizer?'肥料 ×'+(s.fertilizerCount||0)+(s.tutorialStep<3?' · 点植物':' · '+Math.ceil(s.fertilizerTimer||0)+'s')
   :s?.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'已带 '+cards.length+' 张';
  text(c,top,1330,32,14,'#fff1c5','900','center');
- for(const [id,x] of [[TEMP_CLIP,1252],[LOAN_DOOM,1333]]){
-  const armed=s?.selected===id,loan=id===LOAN_DOOM,cd=s?.cooldowns?.[id]||0;
-  const ready=loan?cd<=1e-8:(s?.sun||0)>=25;
-  box(c,x,56,76,90,8,armed?'#886025':!ready?'#37463f':loan?'#54346f':'#165c4c',armed?'#ffe892':loan?'#edb7fc':'#91c9a2',2);
-  paintPlant(c,{id},x+38,102,.56,s?.t||0);
-  text(c,armed?'点地种植':getPlant(id).name,x+38,112,13,'#fff9d7','900','center');
-  text(c,loan&&cd>1e-8?cd.toFixed(1)+'s':loan?'0 阳光':'25 阳光',x+38,133,14,ready?'#ffe07b':'#ffc1b6','800','center');
- }
+ const temp=getPlant(tempSeedId(s)),armed=s?.selected===temp.id,cd=s?.cooldowns?.[temp.id]||0;
+ const ready=cd<=1e-8&&(!temp.cost||s?.sandbox?.kind==='lab'||(s?.sun||0)>=temp.cost);
+ box(c,1252,56,157,90,8,armed?'#ffe4a3':ready?'#d7dfb4':'#a4ae91',armed?'#fff8bb':'#a0ba84',2);
+ paintPlant(c,{id:temp.id},1283,119,.71,s?.t||0);
+ text(c,temp.name,1356,79,15,'#293e26','900','center');
+ text(c,cd>1e-8?'冷却 '+cd.toFixed(1)+'s':'☀ '+temp.cost,1356,103,14,ready?'#704719':'#832c24','900','center');
+ text(c,armed?'临时卡槽 · 点地种植':'临时卡槽 · 点按切换 / 拖放',1330,132,11,'#35472b','800','center');
  if(s?.doomLoans?.length){
   box(c,20,162,212,32,9,'#3c214aef','#ffd895',1.5);
   text(c,'待扣 '+s.doomLoans.length+' 笔 · 下一笔 '+s.doomLoans[0].toFixed(1)+'s',126,178,15,'#fff1b4','900','center');
@@ -932,7 +931,7 @@ export function drawScene(c,s,options){
  }
  if(s?.hover&&!s.dragPreview){
   const index=seedAtPoint(s.hover.x,s.hover.y);
-  const special=specialSeedAtPoint(s.hover.x,s.hover.y),temp=tempAtPoint(s.hover.x,s.hover.y),seed=temp?getPlant(temp):special?getPlant(specialSeedId(s.specialSeed)):index>=0?s.decks[index]:null;
+  const special=specialSeedAtPoint(s.hover.x,s.hover.y),temp=tempAtPoint(s.hover.x,s.hover.y,s),seed=temp?getPlant(temp):special?getPlant(specialSeedId(s.specialSeed)):index>=0?s.decks[index]:null;
   if(seed){
    const x=temp?1030:special?25:Math.max(220,Math.min(1030,L_DECK_X(index)));
    box(c,x,162,386,79,12,'#233b2df5','#c9bd76',2);

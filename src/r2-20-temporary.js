@@ -9,7 +9,8 @@ export const TEMP_PLANTS=[
 ].map(p=>({...p,icon:p.id,hp:p.id===TEMP_SUN?4000:300,temporaryPlant:true,ultimate:false,xcOriginal:true}));
 export const TEMP_RECIPES=TEMP_PLANTS.filter(p=>p.inputs);
 export const temporarySeed=id=>id===TEMP_CLIP||id===LOAN_DOOM;
-export const tempAtPoint=(x,y)=>x>=1252&&x<=1409&&y>=56&&y<=146?(x<1331?TEMP_CLIP:LOAN_DOOM):null;
+export const tempSeedId=s=>temporarySeed(s?.tempSeed)?s.tempSeed:TEMP_CLIP;
+export const tempAtPoint=(x,y,s)=>x>=1252&&x<=1409&&y>=56&&y<=146?tempSeedId(s):null;
 export function settleLoans(s,dt,notify){
  if(!s.doomLoans?.length)return;
  for(let i=0;i<s.doomLoans.length;i++)s.doomLoans[i]-=dt;
