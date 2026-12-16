@@ -20,5 +20,5 @@ test('temporary selection persists independently without refreshing cooldown or 
  loaded.tempSeed=LOAN_DOOM;assert.equal(plantHere(loaded,2,4,loaded.tempSeed),false);
  assert.deepEqual(loaded.doomLoans,[10]);assert.equal(loaded.cooldowns[LOAN_DOOM],3);
  delete snap.state.tempSeed;assert.equal(tempSeedId(restoreSnapshot(snap)),TEMP_CLIP);
- snap.state.tempSeed='temp-sun';assert.equal(restoreSnapshot(snap).tempSeed,TEMP_CLIP);
+ snap.state.tempSeed='temp-unknown';assert.equal(restoreSnapshot(snap).tempSeed,TEMP_CLIP);
 });

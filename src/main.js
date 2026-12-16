@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_RECIPES,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_RECIPES,tempMaterial,nextTempSeed,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
 import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
 import {newSandbox,sandboxSetCard,spawn,ZOMBIE_TYPES} from './engine.js';
 import {R96_TRAITS,statFor} from './r96-combat.js';
@@ -49,7 +49,7 @@ let layerMode='auto',travelSelection=null,adventureSelection=null,specialArmed=f
 const AUX_BUTTONS=[['flowerpot','auxFlowerpot','花盆'],['lilypad','auxLily','荷叶'],['umbrella','auxUmbrella','叶子保护伞'],['blover','auxBlover','三叶草'],['plantern','auxPlantern','路灯花'],['gravebuster','auxGravebuster','墓碑吞噬者'],['fusion-potato','auxFusionPotato','融合洋芋']];
 const specialButton=$('specialSlotButton'),specialPanel=$('specialSlotPanel'),mysteryButton=$('mysterySlotButton'),mysteryPanel=$('mysterySlotPanel');
 const temporaryButton=$('temporarySlotButton'),temporaryPanel=$('temporarySlotPanel');
-const temporaryChoices=[[TEMP_CLIP,$('temporaryClip')],[LOAN_DOOM,$('temporaryLoan')]];
+const temporaryChoices=[[TEMP_CLIP,$('temporaryClip')],[LOAN_DOOM,$('temporaryLoan')],...TEMP_RECIPES.map(p=>[p.id,$(p.id)])];
 function closeTemporaryPanel(){
  temporaryPanel.hidden=true;temporaryButton.setAttribute('aria-expanded','false');
 }
@@ -62,8 +62,9 @@ function refreshTemporaryPanel(){
  const info=!ready?'进入或继续一局游戏后即可使用。':cd>1e-8?'贷款毁灭菇冷却 '+Math.ceil(cd)+' 秒 · 切换不刷新':'选择临时植物，再点击草坪种植。';
  if($('temporarySlotInfo').textContent!==info)$('temporarySlotInfo').textContent=info;
  for(const [id,b] of temporaryChoices){
-  labelPlantButton(b,getPlant(id).name+' ☀'+costFor(id),id);
-  b.disabled=!ready||(game.sandbox?.kind!=='lab'&&costFor(id)>0&&game.sun<costFor(id))||(game.cooldowns?.[id]||0)>1e-8;
+  const seed=tempMaterial(id),price=costFor(seed);
+  labelPlantButton(b,getPlant(id).name+' ☀'+price,id);
+  b.disabled=!ready||(game.sandbox?.kind!=='lab'&&price>0&&game.sun<price)||(game.cooldowns?.[seed]||0)>1e-8;
   b.setAttribute('aria-pressed',String(current===id));
  }
 }
@@ -627,7 +628,7 @@ for(const recipe of guideRecipes){
  label.textContent=recipe.inputs?recipe.inputs.map(id=>getPlant(id)?.name||id).join(' + ')+' → '+recipe.name:recipe.name+'（关卡专用卡）';
  if(recipe.id===XC_NUT)label.textContent='【新刺原创】'+label.textContent+' / 樱桃射手 + 坚果 / 坚果射手 + 樱桃炸弹';
  if(recipe.id==='gatling-pea')label.textContent+=' / 裂荚射手 + 豌豆射手';
- const detail=document.createElement('small');detail.textContent=(recipe.ultimate?'【究极】 ':'')+(recipe.xcOriginal?'【新刺版原创】 ':recipe.subtype?'【旅行可直选；未携带时需词条：'+recipe.requiresTrait+'】 ':recipe.requiresTrait?'【需要词条：'+recipe.requiresTrait+'】 ':'')+recipe.desc+(recipe.alternateInputs?' 其他配方：'+recipe.alternateInputs.map(pair=>pair.map(id=>getPlant(id)?.name||id).join(' + ')).join('；'):'');
+ const detail=document.createElement('small');detail.textContent=(recipe.ultimate?'【究极】 ':'')+(recipe.xcOriginal&&!recipe.temporaryPlant?'【新刺版原创】 ':recipe.subtype?'【旅行可直选；未携带时需词条：'+recipe.requiresTrait+'】 ':recipe.requiresTrait?'【需要词条：'+recipe.requiresTrait+'】 ':'')+recipe.desc+(recipe.alternateInputs?' 其他配方：'+recipe.alternateInputs.map(pair=>pair.map(id=>getPlant(id)?.name||id).join(' + ')).join('；'):'');
  if(recipe.approximate){const flag=document.createElement('span');flag.className='approx-flag';flag.textContent='近似';label.append(' ',flag);}
  card.dataset.search=[label.textContent,recipe.name,detail.textContent,...recipe.inputs.map(id=>getPlant(id)?.name||id)].join(' ').toLocaleLowerCase('zh-CN');
  card.append(label,detail);recipeGrid.append(card);
@@ -743,7 +744,7 @@ function finishSeedDrag(ev,source,pointerId){
  if(!drag||drag.source!==source||drag.pointerId!==pointerId)return false;
  const {x,y}=point(ev),id=drag.id,options={...layerOptions(ev),special:!!drag.special};
  if(drag.kind==='seed'&&!drag.moved&&tempAtPoint(x,y,game)===id&&playable()){
-  cancelDrag();game.tempSeed=id===TEMP_CLIP?LOAN_DOOM:TEMP_CLIP;
+  cancelDrag();game.tempSeed=nextTempSeed(game);
   notify('临时卡槽 · '+getPlant(game.tempSeed).name+' · 拖放种植');return true;
  }
  if(drag.special&&!drag.moved&&Math.hypot(x-drag.startX,y-drag.startY)<12&&specialSeedAtPoint(x,y)&&playable()){const next=getPlant(cycleSpecialSeed(game));notify('特殊卡槽：'+next.name+' · '+costFor(next.id)*2+' 阳光');cancelDrag();return true;}

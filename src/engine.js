@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,temporarySeed,tempRecipe,settleLoans,updateTemporary} from './r2-20-temporary.js';
 import {WIND_EMPEROR,isWindSun,startWindEmperor,updateWindSun,advanceWindPetal,windDamage,windInvincible} from './r2-6-wind-sun.js';
 import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,launchR23,advanceR23,thunderDamage} from './r2-3-combat.js';
 import {pvz2Fx} from './r53-plants.js';
@@ -326,6 +326,12 @@ function useFusionProduct(s,row,col,id,options){
  const {x,y}=center(s,row,col);particles(s,x,y-35,'#ffe47e',24);message(s,'已使用融合卡：'+spec.name);return true;
 }
 export function plantHere(s,row,col,id,options={}){
+ const target=id&&id===s.tempSeed&&!s.shovel&&tempRecipe(id);
+ if(target){
+  const base=s.grid[row]?.[col]?.id;
+  if(!base||battleRecipe(s,base,TEMP_CLIP)?.id!==target.id)return false;
+  id=TEMP_CLIP;
+ }
  const belt=!temporarySeed(id)&&!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard;
  const refund=!temporarySeed(id)&&s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;
  const previous=s.grid[row]?.[col],previousId=previous?.id,placed=plantHereInternal(s,row,col,id,options);
@@ -584,11 +590,12 @@ export function r83Targets(s,id,options={}){
 }
 export function fusionTargets(s,id,options={}){
  if(id===FUSION_POTATO||options.fusionCard&&giantSpec(id))return r83Targets(s,id,options).map(({row,col})=>({row,col}));
- if(!battleLevel(s)||(s.mode==='adventure'&&getAdventureLevel(s.levelId).number<2)||s.phase!=='playing'||s.paused)return [];
+ const target=id===s.tempSeed&&tempRecipe(id);
+ if((!target&&(!battleLevel(s)||(s.mode==='adventure'&&getAdventureLevel(s.levelId).number<2)))||s.phase!=='playing'||s.paused)return [];
  const targets=[];
  for(let row=0;row<s.grid.length;row++)for(let col=0;col<s.grid[row].length;col++){
   const p=s.grid[row][col];
-  if(p&&(id===FUSION_POTATO||id==='gift-box'||id==='tallnut'||battleRecipe(s,p.id,id))&&canPlantHere(s,row,col,id,options))targets.push({row,col});
+  if(p&&(id===FUSION_POTATO||id==='gift-box'||id==='tallnut'||target||battleRecipe(s,p.id,id))&&canPlantHere(s,row,col,id,options))targets.push({row,col});
  }
  return targets;
 }
