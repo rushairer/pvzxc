@@ -41,3 +41,17 @@ test('R2-19 small-puff variants separate dense bodies from their firing stacks',
   assert.deepEqual(puffMembers(p).map(q=>q.hp),[p.maxHp,120,80]);assert.deepEqual(puffMembers(p).map(q=>q.fireTimer),[.65,.3,.6]);
  }
 });
+
+test('R2-19 dense gatling-puff multiplies volleys without changing its shot-count attribute',()=>{
+ const s=field(),p=s.grid[2][2]=createPlant('frost-gatling-puff'),B=boardFor(s);
+ p.stacks=4;p.fireTimer=0;appendPuff(p,{hp:120,fireTimer:0});
+ spawn(s,2,'normal',B.x+4.5*B.cw);const z=s.zombies.at(-1);z.speed=0;z.attack=0;
+ step(s,1);assert.equal(p.denseCount,2);assert.equal(p.stacks,4);
+ assert.equal(s.bullets.length,8,'two independently firing members each emit the four-shot burst');
+});
+test('R2-19 dense variant body count and each member HP survive save and restore',()=>{
+ let s=field(),p=s.grid[2][2]=createPlant('puff-ice');p.stacks=5;appendPuff(p,{hp:110,fireTimer:.3});appendPuff(p,{hp:70,fireTimer:.6});
+ s=restoreSnapshot(makeSnapshot(s));p=s.grid[2][2];
+ assert.equal(p.stacks,5);assert.equal(p.denseCount,3);assert.deepEqual(puffMembers(p).map(q=>q.hp),[p.maxHp,110,70]);
+ assert.deepEqual(puffMembers(p).map(q=>q.fireTimer),[.65,.3,.6]);
+});
