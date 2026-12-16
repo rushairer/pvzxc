@@ -1,3 +1,4 @@
+import {restoreTemp} from './r2-20-temporary.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT,validateNuclearNutLayout} from './r84-originals.js';
 import {GIANT_PRODUCTS,isGiantBody} from './r82-giants.js';
 import {XC_NUT,adventureOriginalDeck,travelTarget} from './r52-data.js';
@@ -36,6 +37,7 @@ function worldPlant(p){
   }else if(typeof base[key]==='string'&&typeof p[key]==='string')base[key]=p[key];
   else if(typeof base[key]==='boolean')base[key]=p[key]===true;
  }
+ if(getPlant(base.id).temporaryPlant)restoreTemp(base);
  // A platform inherited by its occupant is nullable in createPlant; the generic
  // scalar loop cannot restore it. Keep only recognized legacy platform values.
  if(p.platform==='water'||p.platform==='roof'){

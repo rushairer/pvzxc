@@ -323,4 +323,30 @@ try{
   if(row.enhanced)assert.equal(new Set([row.idle.h,row.attack.h,row.hurt.h]).size,3,row.id);
  }
  console.log('R2-19 Chromium: 15 single and dense families, 8 distinct action portraits, original HD puff and squash preserved');
+ const temporary=await evaluate(`(async()=>{
+  const {TEMP_PLANTS,TEMP_CLIP}=await import('./src/r2-20-temporary.js');
+  const {paintPlant,drawScene}=await import('./src/render.js');
+  const {createPlant,SEEDS,RECIPES,getPlant,recipeFor}=await import('./src/model.js');
+  const {newGame,boardFor,ENDLESS,ZOMBIE_IDS,plantHere,activatePlant,tick,spawn}=await import('./src/engine.js');
+  const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=820;
+  const c=canvas.getContext('2d',{willReadFrequently:true}),s=newGame();s.sun=500;
+  const frames=TEMP_PLANTS.map((v,i)=>{
+   if(v.inputs)s.grid[2][i]=createPlant(v.inputs[0]);
+   if(!plantHere(s,2,i,TEMP_CLIP))throw Error(v.id);
+   const p=s.grid[2][i];p.age=1;
+   c.clearRect(0,0,240,240);paintPlant(c,p,120,200,1.6,.2);
+   const a=c.getImageData(0,0,240,240).data;let n=0,h=0;
+   for(let j=3;j<a.length;j+=4)if(a[j]){n++;h=(Math.imul(h,31)+a[j-2]+j)|0;}
+   return {n,h};
+  });
+  activatePlant(s,2,0);activatePlant(s,2,4);spawn(s,1,'normal',1090);
+  for(let i=0;i<4;i++)tick(s,.05);
+  drawScene(c,s,{SEEDS,RECIPES,BOARD:boardFor(s),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});
+  return {frames,spent:s.grid[2].slice(0,5).map(p=>p.shotsFired),hp:s.grid[2][4].hp,sun:s.sun};
+ })()`);
+ assert.equal(new Set(temporary.frames.map(f=>f.h)).size,5);
+ assert.ok(temporary.frames.every(f=>f.n>1500));
+ assert.deepEqual(temporary.spent,[20,2,2,1,0]);
+ assert.equal(temporary.hp,3000);assert.equal(temporary.sun,375);
+ console.log('R2-20 Chromium: five temporary plants, cost, fusion, actions and battle rendering passed');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

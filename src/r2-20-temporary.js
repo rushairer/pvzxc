@@ -1,0 +1,83 @@
+export const TEMP_CLIP='temp-clip', TEMP_CAT='temp-cattail', TEMP_GUN='temp-gatling', TEMP_MELON='temp-melon', TEMP_SUN='temp-sun';
+export const TEMP_PLANTS=[
+ {id:TEMP_CLIP,name:'临时弹夹',cost:25,cooldown:0,desc:'从临时卡槽种下，点击启动。每 0.15 秒向四周每隔 18° 发射一颗豌豆，共 5 轮。'},
+ {id:TEMP_CAT,name:'猫尾草临时弹夹',inputs:['cattail',TEMP_CLIP],desc:'升空后伸长尾穗，每 0.1 秒自动发射一颗追踪刺，共 100 颗。'},
+ {id:TEMP_GUN,name:'临时机枪弹夹',inputs:['gatling-pea',TEMP_CLIP],desc:'每 0.1 秒发射一颗豌豆，连射 100 颗后自动追加 5 轮环射，每轮 20 颗，间隔 0.15 秒。'},
+ {id:TEMP_MELON,name:'临时西瓜弹夹',inputs:['melon',TEMP_CLIP],desc:'初始 50 能量。每 0.2 秒消耗 1 点，在最靠近家门的敌人身上生成西瓜并溅射。无敌人时每 5 秒回 1 点，最多回到 10 点，正好 10 点改产 5 阳光。耗尽即消失。'},
+ {id:TEMP_SUN,name:'临时阳光补给',inputs:['sun',TEMP_CLIP],desc:'初始 4000 韧性。每次点击消耗 1000 韧性，产出 25 阳光。低于 1000 时不能用，正好 1000 时产出后消失。空闲不产阳光。'}
+].map(p=>({...p,icon:p.id,hp:p.id===TEMP_SUN?4000:300,temporaryPlant:true,ultimate:false,xcOriginal:true}));
+export const TEMP_RECIPES=TEMP_PLANTS.slice(1);
+export const tempAtPoint=(x,y)=>x>=1252&&x<=1409&&y>=80&&y<=146;
+
+export function tempState(id){
+ if(id===TEMP_MELON)return {tempEnergy:50,tempIdle:0,tempClock:0};
+ if(id===TEMP_CLIP)return {tempActive:false,tempRings:5,tempClock:0};
+ if(id===TEMP_CAT||id===TEMP_GUN)return {tempLeft:100,tempRings:id===TEMP_GUN?5:0,tempClock:0};
+ return {};
+}
+export function restoreTemp(p){
+ const defaults=tempState(p.id);
+ for(const key of ['tempEnergy','tempLeft','tempRings']){
+  if(key in defaults)p[key]=Math.min(defaults[key],Math.floor(p[key]));
+ }
+ if(p.id===TEMP_SUN)return;
+ p.tempClock=Math.min(p.tempClock,.2);
+ if(p.id===TEMP_MELON)p.tempIdle=Math.min(5,p.tempIdle);
+}
+function emit(s,p,row,x,y,spec,ring){
+ const count=ring?20:1,homing=p.id===TEMP_CAT;
+ if(s.bullets.length+count>600)return false;
+ const by=y-(homing?54:16);
+ for(let i=0;i<count;i++){
+  const angle=i*Math.PI/10,dx=Math.cos(angle),dy=Math.sin(angle);
+  s.bullets.push({x:x+dx*22,y:by+dy*22,originX:x,originY:by,row,angle,
+   speed:325*dx,vy:325*dy,radialPea:ring,tempThorn:homing,homing,antiAir:homing,damage:spec.damage,
+   icon:spec.icon,artPlantId:spec.id,life:4.6,range:Infinity,through:false,hit:new Set(),torchCells:new Set()});
+ }
+ p.attackFx=.1;p.shotsFired+=count;
+ return true;
+}
+function melon(s,p,dt,x,y,api){
+ if(p.tempEnergy<=0)return true;
+ let target=null;
+ for(const z of s.zombies){
+  if(z.dead||z.charmed||z.hp<=0)continue;
+  if(!target||z.x<target.x)target=z;
+ }
+ if(!target){
+  p.tempClock=0;p.tempIdle+=dt;
+  if(p.tempIdle>=5-1e-8){
+   p.tempIdle=Math.max(0,p.tempIdle-5);
+   if(p.tempEnergy<10)p.tempEnergy++;
+   else if(p.tempEnergy===10)api.addSun(s,x,y-30,5);
+  }
+  return false;
+ }
+ p.tempIdle=0;p.tempClock+=dt;
+ if(p.tempClock<.2-1e-8)return false;
+ p.tempClock=Math.max(0,p.tempClock-.2);p.tempEnergy--;p.attackFx=.15;p.shotsFired++;
+ const spec=api.getPlant('melon'),cx=target.x,cy=target.y;
+ api.hit(s,target,spec.damage);
+ for(const z of s.zombies){
+  if(Math.hypot(z.x-cx,(z.y-cy)*1.22)<spec.splash.radius*api.width)api.hit(s,z,spec.splash.damage);
+ }
+ (s.tempMelons??=[]).push({x:cx,y:cy-38,time:s.t});
+ return p.tempEnergy<=0;
+}
+// tick caps dt at 50 ms. Carry fractional time across ticks and pause at the
+// projectile limit so a ring can never be split or charged for missing peas.
+export function updateTemporary(s,p,row,x,y,dt,api){
+ if(p.id===TEMP_SUN)return false;
+ if(p.id===TEMP_MELON)return melon(s,p,dt,x,y,api);
+ if(p.id===TEMP_CLIP&&!p.tempActive)return false;
+ const ring=!p.tempLeft,delay=ring ? .15 : .1;
+ if(ring&&!p.tempRings)return true;
+ p.tempClock+=dt;
+ if(p.tempClock<delay-1e-8)return false;
+ if(!emit(s,p,row,x,y,api.getPlant(p.id===TEMP_CAT?'cattail':'pea'),ring)){
+  p.tempClock=delay;return false;
+ }
+ p.tempClock=Math.max(0,p.tempClock-delay);
+ if(ring)p.tempRings--;else p.tempLeft--;
+ return !p.tempLeft&&!p.tempRings;
+}

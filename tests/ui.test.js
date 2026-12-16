@@ -76,7 +76,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   el('levelFour').fire('click');el('quickSave').fire('click');
   const fourth=JSON.parse(store.get('pvzxc.adventure.battle.v1.adventure-4')).state;assert.equal(fourth.grid[2][9].id,'twin-sun');assert.equal(fourth.grid[2][5].id,'cherry-nut');
   el('toMenu').fire('click');assert.equal(el('resumeFour').disabled,false);assert.equal(store.get('pvzxc.adventure.battle.v1'),first);
-  assert.equal(el('recipeGrid').children.length,469);assert.ok(el('shatterChallengeStart'));assert.ok(el('shatterChallengeResume'));assert.ok(el('mysteryShatter'));assert.ok(el('mysteryWindEmperor'));assert.ok(el('mysteryFullLine'));assert.ok(el('windChallengeStart'));assert.ok(el('windChallengeResume'));assert.ok(el('fullLineChallengeStart'));assert.ok(el('fullLineChallengeResume'));assert.equal(el('giantRecipeGrid').children.length,10);assert.ok(el('giantRecipeGrid').children.some(x=>x.children[1].textContent.includes('尚未开放')));
+  assert.equal(el('recipeGrid').children.length,473);assert.ok(el('shatterChallengeStart'));assert.ok(el('shatterChallengeResume'));assert.ok(el('mysteryShatter'));assert.ok(el('mysteryWindEmperor'));assert.ok(el('mysteryFullLine'));assert.ok(el('windChallengeStart'));assert.ok(el('windChallengeResume'));assert.ok(el('fullLineChallengeStart'));assert.ok(el('fullLineChallengeResume'));assert.equal(el('giantRecipeGrid').children.length,10);assert.ok(el('giantRecipeGrid').children.some(x=>x.children[1].textContent.includes('尚未开放')));
   assert.equal(el('legacyAction').hidden,true);assert.equal(el('freeAction').hidden,true);
   const raw='{"version":1,"state":{"mode":"endless","wave":3}}';store.set('pvzxc.endless.v1.slot1',raw);
   el('quickLoad').fire('click');assert.equal(el('saveSlots').children.length,4);assert.equal(el('saveCampaignSlots').children.length,3);assert.ok(el('saveCampaignSlots').children.some(x=>x.dataset.saveId==='adventure-1'));assert.ok(el('saveCampaignSlots').children.every(x=>x.children[0].children[1].textContent.includes('阳光')));
@@ -155,6 +155,15 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(state.deckIds.length,6);
   assert.equal(state.grid[1][1].id,'sun');
   assert.equal(state.gloveCooldown.plant,0);
+  // The permanent temporary slot supports both touch drag and tap-to-place.
+  touch('touchstart',[finger(11,1320,106)]);
+  touch('touchmove',[finger(11,365,366)]);touch('touchend',[],[finger(11,365,366)]);
+  assert.equal(snapshot().grid[1][1].id,'temp-sun');
+  pointer('pointerdown',365,366);assert.equal(snapshot().grid[1][1].hp,3000);
+  pointer('pointerdown',1320,106);pointer('pointerup',1320,106);
+  pointer('pointerdown',240,258);assert.equal(snapshot().grid[0][0].id,'temp-clip');
+  pointer('pointerdown',240,258);assert.ok(snapshot().grid[0][0].tempActive);
+  assert.equal(snapshot().sun,initial-100);
   // R61: show actual campaign saves and continue without writing or starting a new field.
   el('toMenu').fire('click');const previous=store.get('pvzxc.travel.battle.v1'),before=Array.from(store.entries());
   assert.equal(elements.has('featuredCherry'),false);

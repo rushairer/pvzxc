@@ -1,3 +1,5 @@
+import {TEMP_CLIP} from './r2-20-temporary.js';
+import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';
 import {isWindSun} from './r2-6-wind-sun.js';
 import {drawWindSun,drawWindPetal} from './r2-6-wind-art.js';
 import {isR2_5SquashArt,drawR2_5SquashPlant} from './r2-5-squash-art.js';
@@ -274,6 +276,7 @@ import {isR2_17MelonArt,drawR2_17Melon} from './r2-17-melon-art.js';
 import {isR2_18GarlicArt,drawR2_18Garlic} from './r2-18-garlic-art.js';
 import {isR2_19PuffArt,drawR2_19Puff} from './r2-19-puff-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
+ if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
  // Render every dense puff body independently; denseCount is not the projectile stack count.
  if(isDensePuff(p.id)&&puffCount(p)>1){
   const offsets=puffOffsets(puffCount(p)),unit=scale*puffBodyScale(p.id);
@@ -651,17 +654,20 @@ function hud(c,s,options){
  box(c,1096,30,142,100,10,'#496847','#a6b785',2);
  text(c,s?.paused?'▶ 继续':'Ⅱ 暂停',1166,68,21,'#f8ebc8','900','center');
  text(c,'SPACE',1166,105,12,'#e0eac8','800','center');
- box(c,1252,30,157,100,9,'#304d37','#7d9c68',2);
- if(adventureFertilizerAvailable(s)){
-  box(c,1252,30,157,100,9,s.tool==='fertilizer'?'#ad8949':'#46653b','#d6b777',2);
-  box(c,1264,48,40,45,6,'#c8aa6c','#846238',2);
-  text(c,'叶',1284,70,19,'#35572a','900','center');
-  text(c,'肥料 ×'+(s.fertilizerCount||0),1353,60,16,'#fff1c5','900','center');
-  text(c,s.tutorialStep<3?'点击植物':'下袋 '+Math.ceil(s.fertilizerTimer||0)+'s',1353,94,12,'#e6edc9','750','center');
+ const fertilizer=adventureFertilizerAvailable(s);
+ box(c,1252,16,157,57,9,fertilizer&&s.tool==='fertilizer'?'#ad8949':'#304d37','#a8b58a',2);
+ if(fertilizer){
+  text(c,'肥料 ×'+(s.fertilizerCount||0),1330,34,17,'#fff1c5','900','center');
+  text(c,s.tutorialStep<3?'点击植物':'下袋 '+Math.ceil(s.fertilizerTimer||0)+'s',1330,56,13,'#e6edc9','750','center');
  }else{
-  text(c,battleLevel(s)?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,59,16,'#fff1c5','900','center');
-  text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,95,14,'#cce1bb','750','center');
+  text(c,battleLevel(s)?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,34,16,'#fff1c5','900','center');
+  text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,56,13,'#cce1bb','750','center');
  }
+ const armed=s?.selected===TEMP_CLIP,ready=(s?.sun||0)>=25;
+ box(c,1252,80,157,66,9,armed?'#886025':ready?'#165c4c':'#37463f',armed?'#ffe892':'#91c9a2',2);
+ paintPlant(c,{id:TEMP_CLIP},1280,135,.62,s?.t||0);
+ text(c,armed?'点地种植':'临时弹夹',1354,101,18,'#fff9d7','900','center');
+ text(c,'临时槽 · 25',1354,126,15,ready?'#ffe07b':'#ffc1b6','800','center');
 }
 function status(c,s){
  box(c,176,754,1076,54,10,'#182d1ee6','#87a666',2);
@@ -761,6 +767,10 @@ export function drawScene(c,s,options){
    }
    c.save();if(s.dragPreview?.pickup?.kind==='plant'&&s.dragPreview.pickup.entity===p)c.globalAlpha*=.42;
    paintPlant(c,{...p,spec,...(p.id==='shadow-pea'?{r53Powered:shadowPowered(s,row,col)}:{})},x,y-(support||giant&&p.giantBases?.some(Boolean)?8:0),plantScale,s.t);c.restore();
+   if(spec?.temporaryPlant){
+    box(c,x-34,y-11,68,20,9,'#153e34ed','#ffde80',1);
+    text(c,temporaryLabel(p),x,y-1,13,'#fff2ae','900','center');
+   }
    if(p.cover>0){
     c.save();c.globalAlpha=.56;
     if(giant&&p.giantArmor){c.globalAlpha=.94;paintPlant(c,{id:'armed-pumpkin',icon:'pumpkin',hp:p.cover,maxHp:12000,age:p.age},x,y,plantScale,s.t);}else if(magneticShell(p.shellPlantId)){c.globalAlpha=1;drawR36Shell(c,p.shellPlantId,x,y,p.cover,p.shellPlantId==='travel-omni-pumpkin'?8000:4000,s.t,p.attackFx);}else if(p.shellPlantId==='garlic-pumpkin'){c.globalAlpha=1;drawR43GarlicShell(c,x,y,p.cover,4000,plantScale);}else drawPumpkinCover(c,x,y,p.cover);c.restore();
@@ -790,6 +800,7 @@ export function drawScene(c,s,options){
   // Attack FX is emitted only by actual battle events (not the last target list).
   drawR35Effects(c,s,prefersReducedMotion);
   drawR106Fumes(c,s.r106Fumes);
+  drawTempMelons(c,s);
   if(s.dragPreview){
    for(const target of s.dragPreview.fusionTargets||[]){const x=B.x+target.col*B.cw,y=B.y+target.row*B.ch;rect(c,x+3,y+3,B.cw-6,B.ch-6,'#ffef7350');c.save();c.strokeStyle='#fff4a8';c.lineWidth=3;c.strokeRect(x+3,y+3,B.cw-6,B.ch-6);c.restore();}
    const d=s.dragPreview,cell=d.cell;
@@ -798,6 +809,10 @@ export function drawScene(c,s,options){
   drawR31Effects(c,s,B,options.getPlant);
   for(const p of s.bullets){
    if(p.delay>0)continue;
+    if(p.tempThorn){
+     c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.visualVY||0,p.visualVX||325));
+     oval(c,-5,0,15,3,'#faffb370');oval(c,0,0,11,4,'#934431');oval(c,1,-1,10,2.3,'#ffd786');c.restore();continue;
+    }
     if(drawFullLineRound(c,p))continue;
     if(drawWindPetal(c,p,s.t))continue;
      if(drawR2_3Round(c,p))continue;

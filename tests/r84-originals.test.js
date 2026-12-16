@@ -59,7 +59,7 @@ test('R84 nuclear ring costs HP, adjacency halves damage and reduces cost withou
  hit(s,2,2,200,true);assert.equal(p.hp,6800);
  s.grid[1][1]=createPlant('cherry-nut');s.grid[3][3]=createPlant('cherry-nut');hit(s,2,2,200);assert.equal(p.hp,6700);
  s.grid[1][3]=createPlant('doom-wall');assert.ok(activatePlant(s,2,2));assert.equal(p.hp,6200);
- p.hp=500;const count=s.finalEffects.length;assert.equal(activatePlant(s,2,2),false);assert.equal(p.hp,500);assert.equal(s.finalEffects.length,count);
+ p.hp=500;const count=s.finalEffects.length;assert.equal(activatePlant(s,2,2),true);assert.equal(p.hp,0);assert.equal(s.grid[2][2],null);assert.equal(s.finalEffects.length,count+36);
 });
 test('R84 nuclear aura is a 3x3 cell area, 600 per second, no global radiation and persisted fractional timer',()=>{
  let s=field(),p=s.grid[2][3]=createPlant(N);
