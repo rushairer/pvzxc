@@ -1946,7 +1946,7 @@ function advanceZombies(s,dt){
      if(!plant.sleeping&&spec.hypno){charmZombie(s,z);if(s.mode==='travel'&&['hypno-emperor','travel-hypno-queen'].includes(plant.id)){plant.hp=was;plant.charmCharges=Math.max(0,(plant.charmCharges??5)-1);if(!plant.charmCharges)plant.hp=0;}else plant.hp=0;}
      if(!plant.sleeping&&spec.sunOnCrack&&Math.floor(was/(plant.maxHp/4))>Math.floor(Math.max(0,plant.hp)/(plant.maxHp/4)))
       addSun(s,px,z.y-55,spec.sunOnCrack);
-     if(plant.hp<=0)removePlant(s,z.row,c,plant);
+     if(plant.hp<=0){if(isDensePuff(plant.id)&&puffCount(plant)>1){takePuff(plant,0);plant.hp=Math.max(1,plant.hp);plant.hurtFx=.26;}else removePlant(s,z.row,c,plant);}
     }
     z.biting=z.period;
     if(spec.waterNut&&!z.charmed){const bonus=applyKelpStack(s,z,false);if(bonus>0&&z.hp>0)leaderAwareDamage(s,z,bonus);if(z.hp<=0)spawnKelpSeedling(s,z);}

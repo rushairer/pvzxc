@@ -272,7 +272,9 @@ import {drawSpicyKelp,SPICY_KELP} from './r2-15-kelp-art.js';
 import {drawSquashKelp,SQUASH_KELP} from './r2-16-kelp-art.js';
 import {isR2_17MelonArt,drawR2_17Melon} from './r2-17-melon-art.js';
 import {isR2_18GarlicArt,drawR2_18Garlic} from './r2-18-garlic-art.js';
+import {isR2_19PuffArt,drawR2_19Puff} from './r2-19-puff-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
+ if(isR2_19PuffArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_19Puff(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_18GarlicArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_18Garlic(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_17MelonArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_17Melon(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id===SQUASH_KELP){c.save();c.translate(x,y);c.scale(scale,scale);drawSquashKelp(c,p,time,prefersReducedMotion);c.restore();return;}
