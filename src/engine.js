@@ -371,7 +371,9 @@ function plantHereInternal(s,row,col,id,options={}){
   const old=s.fusionCards[item.id]||0;s.fusionCards[item.id]=old+1;
   try{return useFusionProduct(s,row,col,item.id,options);}finally{if(old)s.fusionCards[item.id]=old;else delete s.fusionCards[item.id];}
  }
- if(item.giantProduct||!poolTerrain(s,row,item,cur))return false;
+ const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
+ if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
+ if(item.giantProduct||!poolTerrain(s,row,candidate||item,cur))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
  if(s.sun<price){message(s,'阳光不足');return false;}
@@ -408,8 +410,6 @@ function plantHereInternal(s,row,col,id,options={}){
   s.graves=s.graves.filter(g=>g!==grave);s.sun-=price;resetCooldown();s.lastPlanted=id;
   particles(s,center(s,row,col).x,center(s,row,col).y,'#bca17c',24);return true;
  }
- const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
- if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
  const fusion=cur?battleRecipe(s,cur.id,item.id):null;
  if((fusion?.doomKelp||fusion?.spicyKelp||fusion?.squashKelp)&&!waterRow(s,row))return false;
  if(cur&&mysteryForm(cur.id,item.id)&&fusion&&isMysteryPlant(fusion.id)){
@@ -1009,10 +1009,10 @@ function shoot(s,p,spec,row,col,burstIndex=null){
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:shot?shot.splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
-   bouncesLeft:spec.id==='corn-taco'?2:0,lobElapsed:0,lobDuration:flightDuration,lobHeight:spec.lob?Math.min(118,38+distance*.11):0,
+   bouncesLeft:spec.kelpBounce?1:spec.id==='corn-taco'?2:0,lobElapsed:0,lobDuration:flightDuration,lobHeight:spec.lob?Math.min(118,38+distance*.11):0,
    lobTargetX:target?.x??origin+distance,
    butterChance:payload?0:spec.butterChance||0,butterDamage:spec.butterDamage||0,butterStun:spec.butterStun||0,
-   poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,
+   poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,kelpHit:!!spec.kelpHit,kelpLandHit:!!spec.landKelpSpike,kelpSplash:!!spec.kelpSplash,kelpBounce:!!spec.kelpBounce,garlicCactus:!!spec.garlicCactus,
    hitSun:spec.hitSunEvery?{owner:p,row,col,each:spec.hitSunEvery}:null});
   if(s.mode==='travel'&&!spec.cherryBombShot&&spec.id!=='blastlight-nut-shooter')launchUmbrella(s,s.bullets.at(-1),row,col,boardFor(s));
  }
@@ -1275,18 +1275,96 @@ function updatePlant(s,p,r,c,dt){
   for(let i=s.suns.length-1;i>=0;i--){const u=s.suns[i];s.sun+=u.amount;s.totalSuns+=u.amount;s.suns.splice(i,1);}
  }
  if(spec.growAfter&&p.age>spec.growAfter)p.grown=true;
+ if(spec.tangleWaterMine){
+  if(waterRow(s,r)){
+   const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
+   if(victim){
+    if(!leaderImmune(victim)){const before=victim.hp;victim.hp=0;victim.armor=0;markBodyNestOpened(victim);recordPlantDamage(s,victim,before);}
+    boom(s,x,y,600,1.5);leavePumpkinShell(s,r,c,p);return;
+   }
+  }
+  return;
+ }
+ if(spec.tangleLandMine){
+  if(p.age>=((spec.mine?.arm)||9.5)){
+   const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
+   if(victim){
+    if(!leaderImmune(victim)){const before=victim.hp;victim.hp=0;victim.armor=0;markBodyNestOpened(victim);recordPlantDamage(s,victim,before);}
+    boom(s,x,y,600,.74);leavePumpkinShell(s,r,c,p);return;
+   }
+  }
+  return;
+ }
+ if(spec.waterSeedling){
+  const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
+  if(victim){
+   for(let i=0;i<30;i++)s.bullets.push({x:x+22,y:y-24+((i%6)-2.5)*5,row:r,damage:20,life:2.4,speed:325,icon:'pea',artPlantId:p.id,kelpHit:true,hit:new Set(),torchCells:new Set(),range:Infinity});
+   removePlant(s,r,c,p);p.attackFx=.5;particles(s,x,y-28,'#80d8ca',24);
+  }
+  return;
+ }
+ if(spec.kelpBurst){
+  p.kelpBurstTimer=Math.max(0,(p.kelpBurstTimer??1)-dt);
+  if(p.kelpBurstTimer<=1e-8){
+   const targets=s.zombies.filter(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&waterRow(s,z.row)&&z.x>x&&z.x-x<=spec.kelpBurstRange*BOARD.cw);
+   if(targets.length){
+    const phase=p.kelpBurstPhase||0;
+    for(const z of targets){
+     const bonus=applyKelpStack(s,z,false,phase===0?1:0);
+     leaderAwareDamage(s,z,spec.kelpBurstDamage||30);
+     if(phase===1&&z.hp>0)leaderAwareDamage(s,z,5*(z.kelpValue||0));
+     if(phase===2&&z.hp>0)z.x=Math.min(BOARD.x+boardFor(s).w+50,z.x+35);
+     if(bonus>0&&z.hp>0)leaderAwareDamage(s,z,bonus);
+     if(z.hp<=0)spawnKelpSeedling(s,z);
+    }
+    p.kelpBurstPhase=(phase+1)%3;p.kelpBurstTimer=1;p.attackFx=.24;particles(s,x,y-36,'#8ccee0',12);
+   }else{p.kelpBurstPhase=0;p.kelpBurstTimer=.15;}
+  }
+  return;
+ }
+ if(spec.kelpSpike||spec.landKelpSpike){
+  p.kelpSpikeTimer=Math.max(0,(p.kelpSpikeTimer??0)-dt);
+  if(p.kelpSpikeTimer<=1e-8){
+   const hits=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&z.row===r&&Math.abs(z.x-x)<BOARD.cw*.52&&(!spec.kelpSpike||waterRow(s,z.row))&&(!spec.landKelpSpike||!waterRow(s,z.row)));
+   for(const z of hits){
+    const bonus=applyKelpStack(s,z,!!spec.landKelpSpike);
+    leaderAwareDamage(s,z,spec.spike.damage);
+    if(bonus>0&&z.hp>0)leaderAwareDamage(s,z,bonus);
+    if(z.hp<=0)spawnKelpSeedling(s,z);
+    if(spec.kelpSpike&&['zomboni','bobsled'].includes(z.type))p.hp=Math.max(1,p.hp-10);
+    particles(s,z.x,z.y-14,'#8bc9b4',2);
+   }
+   if(hits.length){p.kelpSpikeTimer=spec.spike.interval;p.attackFx=.2;}
+  }
+  return;
+ }
+ if(spec.cactusKelp){
+  p.cactusKelpTimer=Math.max(0,(p.cactusKelpTimer??10)-dt);
+  if(p.cactusKelpTimer<=1e-8){
+   const flyer=s.zombies.find(z=>z.hp>0&&!z.dead&&!z.charmed&&z.airborne&&z.row===r);
+   if(flyer){
+    const maxHp=flyer.maxHp,before=flyer.hp;flyer.hp=0;flyer.airborne=false;recordPlantDamage(s,flyer,before);markBodyNestOpened(flyer);
+    const below=s.zombies.find(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&z.row===r&&Math.abs(z.x-flyer.x)<BOARD.cw*.55);
+    if(below)leaderAwareDamage(s,below,maxHp);
+    particles(s,flyer.x,flyer.y,'#74d8c7',18);
+   }
+   p.cactusKelpTimer=10;
+  }
+ }
  if(spec.squashKelp){
   if(p.hp<=0||p.kelpCharges<=0){removePlant(s,r,c,p);return;}
   p.kelpCooldown=Math.max(0,p.kelpCooldown-dt);
-  if(!waterRow(s,r)||p.kelpCooldown>1e-8)return;
-  const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&!leaderImmune(z)&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
-  if(!victim)return;
-  const hitX=victim.x,before=victim.hp;victim.hp=0;victim.armor=0;markBodyNestOpened(victim);recordPlantDamage(s,victim,before);
-  // Wiki mechanism specifies 21px of the original 135px tile, centered on the drowned target.
-  for(const z of s.zombies)if(z!==victim&&!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-hitX)<=BOARD.cw*21/135)leaderAwareDamage(s,z,600);
-  p.kelpCharges--;p.kelpCooldown=1;p.attackFx=.24;particles(s,hitX,y,'#73d9ce',14);
-  if(!p.kelpCharges)removePlant(s,r,c,p);
-  return;
+  if(!waterRow(s,r)){if(!spec.superKelp)return;}
+  else if(p.kelpCooldown<=1e-8){
+   const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&!leaderImmune(z)&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
+   if(victim){
+    const hitX=victim.x,before=victim.hp;victim.hp=0;victim.armor=0;markBodyNestOpened(victim);recordPlantDamage(s,victim,before);
+    for(const z of s.zombies)if(z!==victim&&!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-hitX)<=BOARD.cw*21/135)leaderAwareDamage(s,z,600);
+    p.kelpCharges--;p.kelpCooldown=1;p.attackFx=.24;particles(s,hitX,y,'#73d9ce',14);
+    if(!p.kelpCharges)removePlant(s,r,c,p);
+   }else if(!spec.superKelp)return;
+  }else if(!spec.superKelp)return;
+  if(!spec.superKelp)return;
  }
  if(spec.doomKelp||spec.spicyKelp){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
@@ -1298,8 +1376,9 @@ function updatePlant(s,p,r,c,dt){
  }
  if(spec.tangle){
   const victim=s.zombies.find(z=>!z.charmed&&z.hp>0&&!leaderImmune(z)&&z.row===r&&Math.abs(z.x-x)<spec.tangle.range*BOARD.cw);
-  if(victim){victim.hp-=spec.tangle.damage;leavePumpkinShell(s,r,c,p);particles(s,x,y,'#73d9ce',14);return;}
+  if(victim){const before=victim.hp;leaderAwareDamage(s,victim,spec.tangle.damage);if(victim.hp<=0)spawnKelpSeedling(s,victim);leavePumpkinShell(s,r,c,p);particles(s,x,y,'#73d9ce',14);return;}
  }
+ if(spec.kelpTorch||spec.cactusKelp)return;
  if(spec.gloom){
   p.gloomTimer=(p.gloomTimer??0)-dt;
   if(p.gloomTimer<=0){
@@ -1413,6 +1492,24 @@ function updatePlant(s,p,r,c,dt){
      particles(s,x,y,'#b5eef7',24);leavePumpkinShell(s,r,c,p);return;
    }
  }
+ if(spec.lightSquash){
+  const level=lightLevel(s,r,c,getPlant),B=boardFor(s);
+  const minX=level>=2?B.x:level===1?x-2*B.cw:x-.24*B.cw;
+  const maxX=level>=2?B.x+B.w:level===1?x+2*B.cw:x+spec.squash.range*B.cw;
+  const enemy=s.zombies.find(z=>z.hp>0&&!z.dead&&!z.charmed&&z.row===r&&z.x>=minX&&z.x<=maxX);
+  if(enemy){
+   p.squashWindup+=dt;
+   if(p.squashWindup>.55){
+    boom(s,enemy.x,y,1800+600*level,spec.squash.radius);
+    if(level>0&&Math.random()<.02*(level+1))s.cooldowns[p.id]=0;
+    leavePumpkinShell(s,r,c,p);return;
+   }
+  }else if(level>0){
+   p.squashWindup+=dt;
+   if(p.squashWindup>.55){s.cooldowns[p.id]=0;leavePumpkinShell(s,r,c,p);return;}
+  }else p.squashWindup=0;
+  return;
+ }
  if(spec.squash){
    const enemy=s.zombies.find(z=>z.hp>0&&!z.dead&&!z.charmed&&z.row===r&&Math.abs(z.x-x)<spec.squash.range*BOARD.cw);
    if(enemy){p.squashWindup+=dt;if(p.squashWindup>.55){boom(s,enemy.x,y,spec.squash.damage,spec.squash.radius);
@@ -1516,7 +1613,7 @@ export function cornMelonSplash(s,b,x,y,primary=null){
 }
 // No.056/057: two additional rightward bounces, at most 1.11 cells per hop.
 export function bounceCornRoll(s,b,from){
- if(!['corn-roll','butter-roll'].includes(b.projectileKind)||!(b.bouncesLeft>0))return false;
+ if(!b.kelpBounce&&!['corn-roll','butter-roll'].includes(b.projectileKind)||!(b.bouncesLeft>0))return false;
  const radius=1.11*BOARD.cw;
  const target=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&z.row===from.row&&!b.hit.has(z.id)&&z.x>from.x&&z.x-from.x<=radius).sort((a,z)=>a.x-z.x)[0];
  if(!target)return false;
@@ -1654,7 +1751,7 @@ function advanceProjectiles(s,dt){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(spec?.id==='travel-money-torch'&&moneyConvert(s,b,b.row,c,boardFor(s),prevX))break;
    if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
-   if(b.x>=tx-7&&b.x<=tx+22){b.torchCells.add(c);b.damage+=spec.torchBonus;if(p.id==='blaze-torch')p.attackFx=.24;
+   if(b.x>=tx-7&&b.x<=tx+22){b.torchCells.add(c);b.damage+=spec.torchBonus;if(p.id==='blaze-torch')p.attackFx=.24;if(spec.kelpTorch){b.kelpHit=true;b.kelpSplash=true;p.kelpTorchCount=(p.kelpTorchCount||0)+1;if(p.kelpTorchCount>=100){const nextCol=c+1;if(nextCol<boardFor(s).cols&&!s.grid[b.row][nextCol]){s.grid[b.row][nextCol]=createPlant('glowing-kelp');p.kelpTorchCount-=100;particles(s,tx+BOARD.cw,b.y,'#f6d77c',16);}}}
      b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);}
   }
   if(b.life<=0)continue;
@@ -1679,7 +1776,7 @@ function advanceProjectiles(s,dt){
     const bomb=getPlant('cherry').explosion;boom(s,z.x,z.y,getPlant(b.artPlantId).damage??bomb.damage,bomb.radius);b.life=-1;break;
    }
    const flying=b.artPlantId==='travel-flying-phoenix',phoenix=b.artPlantId==='travel-phoenix'||flying,heatFlags=phoenixFlags(s);
-   const beforeHit=z.hp,hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(b.artPlantId==='travel-ice-pharos'?(z.frozen>0?4:z.slow>0?2:1):1)*(z.redHeat?(heatFlags>=1?2.5:1.5):1));
+   const beforeHit=z.hp,garlicLevelBefore=z.garlicLevel||0,kelpBonus=b.kelpHit?applyKelpStack(s,z,!!b.kelpLandHit):0,hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(b.garlicCactus?Math.min(5,1+garlicLevelBefore):1)*(b.artPlantId==='travel-ice-pharos'?(z.frozen>0?4:z.slow>0?2:1):1)*(z.redHeat?(heatFlags>=1?2.5:1.5):1));
    if(b.artPlantId==='travel-frost-gatling'&&b.iceTrait>=1&&!b.iceSplit&&b.hit.size<=5&&s.bullets.length<590){for(const d of [-1,1])s.bullets.push({...b,x:b.x+4,originX:b.x,y:b.y,damage:b.damage*(1+.2*b.hit.size),speed:325*Math.cos(Math.PI/12),vy:d*325*Math.sin(Math.PI/12),iceSplit:true,hit:new Set([z.id]),torchCells:new Set(),life:Math.min(3,b.life)});}
    // A direct hit opens the first armor layer, not every nested form at once.
    const nest=ZOMBIE_TYPES[z.type]?.nextForm;
@@ -1687,6 +1784,9 @@ function advanceProjectiles(s,dt){
     if(z.armor<=0){z.nestOpened=true;z.hp=0;}
    }else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
    markBodyNestOpened(z);recordPlantDamage(s,z,beforeHit);
+   if(b.garlicCactus){z.garlicLevel=Math.min(30,garlicLevelBefore+1);if(z.airborne)z.garlicPoisonLeft=Math.max(z.garlicPoisonLeft||0,5);}
+   if(kelpBonus>0&&z.hp>0)leaderAwareDamage(s,z,kelpBonus);
+   if(b.kelpHit&&z.hp<=0)spawnKelpSeedling(s,z);
    if(s.mode==='travel'&&b.artPlantId!==XC_NUT)r31Chain(s,b,z,(z,d)=>r29Hit(s,z,d),boardFor(s));
    if(b.moneyCoin)moneyHit(s,b,z,boardFor(s),(z,d)=>r29Hit(s,z,d));
    if(b.ironRound)ironImpact(s,b,z,boardFor(s));
@@ -1718,11 +1818,14 @@ function advanceProjectiles(s,dt){
     const before=z.hp;leaderAwareDamage(s,z,1800);if(!LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-(before-z.hp));
     for(const other of s.zombies)if(other!==z&&!other.dead&&other.hp>0&&!other.charmed&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<2.96*BOARD.cw)leaderAwareDamage(s,other,1800);
     particles(s,z.x,z.y,'#ba84dd',28);s.shake=12;
-   }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
+   }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash)){
+    if(b.kelpSplash){const victims=s.zombies.filter(q=>q!==z&&q.hp>0&&!q.dead&&!q.charmed&&waterRow(s,q.row)&&Math.hypot(q.x-z.x,(q.y-z.y)*1.22)<b.splash.radius*BOARD.cw).map(q=>[q,applyKelpStack(s,q,false)]);boom(s,z.x,z.y,b.splash.damage,b.splash.radius);for(const [q,bonus] of victims){if(bonus>0&&q.hp>0)leaderAwareDamage(s,q,bonus);if(q.hp<=0)spawnKelpSeedling(s,q);}}
+    else boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
+   }
    if(b.r55SunHit&&b.hit.size<=2)addSun(s,z.x,z.y-38,5);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
    if(bounceCornRoll(s,b,z))break;
-   if(!b.through||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(phoenix&&(flying||heatFlags<2)&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
+   if((!b.through&&!(b.garlicCactus&&garlicLevelBefore>0))||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(phoenix&&(flying||heatFlags<2)&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
   }
   if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
    if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*boardFor(s).ch);
@@ -1737,6 +1840,20 @@ function advanceProjectiles(s,dt){
 function applyToxicBite(z){
  z.garlicLevel=Math.min(30,(z.garlicLevel||0)+1);
  z.garlicPoisonLeft=(z.garlicPoisonLeft||0)+10;
+}
+function spawnKelpSeedling(s,z){
+ if(!z||!waterRow(s,z.row))return false;
+ const B=boardFor(s),col=Math.floor((z.x-BOARD.x)/B.cw);
+ if(col<0||col>=B.cols||s.grid[z.row]?.[col])return false;
+ s.grid[z.row][col]=createPlant('water-seedling');return true;
+}
+function applyKelpStack(s,z,land=false,extra=0){
+ if(!z||z.hp<=0||z.dead||z.charmed||leaderImmune(z))return 0;
+ const aquatic=waterRow(s,z.row);if(!aquatic&&!land)return 0;
+ z.kelpValue=Math.min(30,(z.kelpValue||0)+1+extra);
+ if(!controlImmune(z))z.slow=Math.max(z.slow||0,2);
+ const scale=aquatic?1:1/3;
+ return z.kelpValue>=30?z.maxHp*scale:z.kelpValue>5?z.maxHp*.01*scale:0;
 }
 function advanceToxicPoison(z,dt){
  if(!(z.garlicPoisonLeft>0))return;
@@ -1756,7 +1873,7 @@ function advanceZombies(s,dt){
   if(z.r31Soul||z.hp<=0)continue;
   if(z.type==='imp'&&z.impFlight>0){z.impFlight=Math.max(0,z.impFlight-dt);z.x=z.impFlightStart-2.96*BOARD.cw*(1-z.impFlight/.65);if(z.impFlight<=1e-8){z.impFlight=0;z.airborne=false;}continue;}
   // Normalize obsolete control state even when an old snapshot or future attack supplies it.
-  if(controlImmune(z)){z.slow=0;z.frozen=0;z.butter=0;z.frost=0;}
+  if(controlImmune(z)){z.slow=0;z.frozen=0;z.butter=0;z.frost=0;}else if(z.kelpValue>0)z.slow=Math.max(z.slow||0,2);
   tickPvz2VisualStatus(z,dt);
   advanceToxicPoison(z,dt);
   tickPvz2Poison(z,dt,(target,d)=>r29Hit(s,target,d));
@@ -1832,6 +1949,7 @@ function advanceZombies(s,dt){
      if(plant.hp<=0)removePlant(s,z.row,c,plant);
     }
     z.biting=z.period;
+    if(spec.waterNut&&!z.charmed){const bonus=applyKelpStack(s,z,false);if(bonus>0&&z.hp>0)leaderAwareDamage(s,z,bonus);if(z.hp<=0)spawnKelpSeedling(s,z);}
     if(garlicContact&&!z.charmed){
      if(contact.toxicBite)applyToxicBite(z);
      const newRow=z.row===0?1:z.row===boardFor(s).rows-1?boardFor(s).rows-2:z.row+(Math.random()<.5?-1:1);
