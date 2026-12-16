@@ -1,4 +1,4 @@
-import {tempMaterial,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
+import {tempSeedId,tempAtPoint} from './r2-20-temporary.js';
 import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';
 import {isWindSun} from './r2-6-wind-sun.js';
 import {drawWindSun,drawWindPetal} from './r2-6-wind-art.js';
@@ -659,12 +659,12 @@ function hud(c,s,options){
  const top=fertilizer?'肥料 ×'+(s.fertilizerCount||0)+(s.tutorialStep<3?' · 点植物':' · '+Math.ceil(s.fertilizerTimer||0)+'s')
   :s?.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'已带 '+cards.length+' 张';
  text(c,top,1330,32,14,'#fff1c5','900','center');
- const temp=getPlant(tempSeedId(s)),material=getPlant(tempMaterial(temp.id)),armed=s?.selected===temp.id,cd=s?.cooldowns?.[material.id]||0;
- const ready=cd<=1e-8&&(!material.cost||s?.sandbox?.kind==='lab'||(s?.sun||0)>=material.cost);
+ const temp=getPlant(tempSeedId(s)),price=costFor(temp.id),armed=s?.selected===temp.id,cd=s?.cooldowns?.[temp.id]||0;
+ const ready=cd<=1e-8&&(!price||s?.sandbox?.kind==='lab'||(s?.sun||0)>=price);
  box(c,1252,56,157,90,8,armed?'#ffe4a3':ready?'#d7dfb4':'#a4ae91',armed?'#fff8bb':'#a0ba84',2);
  paintPlant(c,{id:temp.id},1283,119,.71,s?.t||0);
  text(c,temp.name,1356,79,temp.name.length>5?12:15,'#293e26','900','center');
- text(c,cd>1e-8?'冷却 '+cd.toFixed(1)+'s':'☀ '+material.cost,1356,103,14,ready?'#704719':'#832c24','900','center');
+ text(c,cd>1e-8?'冷却 '+cd.toFixed(1)+'s':'☀ '+price,1356,103,14,ready?'#704719':'#832c24','900','center');
  text(c,armed?'临时卡槽 · 点地种植':'临时卡槽 · 点按切换 / 拖放',1330,132,11,'#35472b','800','center');
  if(s?.doomLoans?.length){
   box(c,20,162,212,32,9,'#3c214aef','#ffd895',1.5);
@@ -936,7 +936,7 @@ export function drawScene(c,s,options){
    const x=temp?1030:special?25:Math.max(220,Math.min(1030,L_DECK_X(index)));
    box(c,x,162,386,79,12,'#233b2df5','#c9bd76',2);
    text(c,seed.name,x+15,182,16,'#ffe5a5','900');
-   text(c,'冷却 '+(temp?getPlant(tempMaterial(temp)).cooldown:seed.cooldown??14)+'秒',x+364,182,13,'#f1e1bc','750','right');
+   text(c,'冷却 '+(seed.cooldown??14)+'秒',x+364,182,13,'#f1e1bc','750','right');
    const desc=special?'特殊卡槽：点按切换，拖种双倍阳光。':seed.desc||'按住卡牌拖至草坪种植';
    text(c,desc.length>28?desc.slice(0,27)+'…':desc,x+15,219,13,'#e5f1d3','650');
   }

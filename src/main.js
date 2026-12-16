@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_RECIPES,tempMaterial,nextTempSeed,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_RECIPES,nextTempSeed,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
 import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
 import {newSandbox,sandboxSetCard,spawn,ZOMBIE_TYPES} from './engine.js';
 import {R96_TRAITS,statFor} from './r96-combat.js';
@@ -62,9 +62,9 @@ function refreshTemporaryPanel(){
  const info=!ready?'进入或继续一局游戏后即可使用。':cd>1e-8?'贷款毁灭菇冷却 '+Math.ceil(cd)+' 秒 · 切换不刷新':'选择临时植物，再点击草坪种植。';
  if($('temporarySlotInfo').textContent!==info)$('temporarySlotInfo').textContent=info;
  for(const [id,b] of temporaryChoices){
-  const seed=tempMaterial(id),price=costFor(seed);
+  const price=costFor(id);
   labelPlantButton(b,getPlant(id).name+' ☀'+price,id);
-  b.disabled=!ready||(game.sandbox?.kind!=='lab'&&price>0&&game.sun<price)||(game.cooldowns?.[seed]||0)>1e-8;
+  b.disabled=!ready||(game.sandbox?.kind!=='lab'&&price>0&&game.sun<price)||(game.cooldowns?.[id]||0)>1e-8;
   b.setAttribute('aria-pressed',String(current===id));
  }
 }

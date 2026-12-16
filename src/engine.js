@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,temporarySeed,tempRecipe,settleLoans,updateTemporary} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';
 import {WIND_EMPEROR,isWindSun,startWindEmperor,updateWindSun,advanceWindPetal,windDamage,windInvincible} from './r2-6-wind-sun.js';
 import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,launchR23,advanceR23,thunderDamage} from './r2-3-combat.js';
 import {pvz2Fx} from './r53-plants.js';
@@ -326,14 +326,9 @@ function useFusionProduct(s,row,col,id,options){
  const {x,y}=center(s,row,col);particles(s,x,y-35,'#ffe47e',24);message(s,'已使用融合卡：'+spec.name);return true;
 }
 export function plantHere(s,row,col,id,options={}){
- const target=id&&id===s.tempSeed&&!s.shovel&&tempRecipe(id);
- if(target){
-  const base=s.grid[row]?.[col]?.id;
-  if(!base||battleRecipe(s,base,TEMP_CLIP)?.id!==target.id)return false;
-  id=TEMP_CLIP;
- }
- const belt=!temporarySeed(id)&&!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard;
- const refund=!temporarySeed(id)&&s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;
+ const fromTempSlot=temporarySeed(id,s);
+ const belt=!fromTempSlot&&!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard;
+ const refund=!fromTempSlot&&s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;
  const previous=s.grid[row]?.[col],previousId=previous?.id,placed=plantHereInternal(s,row,col,id,options);
  if(placed&&!options.preview&&previous&&id&&hasR96Trait(s,'融合治疗')){const next=s.grid[row]?.[col],recipe=recipeForMode(s.mode,previousId,id);if(next&&recipe?.id===next.id)next.hp=Math.max(next.hp,next.maxHp);}
  if(placed&&!options.preview&&s.sandbox?.kind==='lab'){s.sun=999999;s.cooldowns={};s.specialCooldown=s.mysteryCooldown=0;}
@@ -372,8 +367,8 @@ function plantHereInternal(s,row,col,id,options={}){
  }
  if(options.fusionCard)return useFusionProduct(s,row,col,id,options);
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
- const selected=getPlant(id),special=options.special===true,mystery=options.mystery===true;
- if(!selected||!battleCanUse(s,id)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!temporarySeed(id)&&(selected.temporaryPlant||!s.decks.some(x=>x.id===id))))return false;
+ const selected=getPlant(id),fromTempSlot=temporarySeed(id,s),special=options.special===true,mystery=options.mystery===true;
+ if(!selected||!battleCanUse(s,id)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!fromTempSlot&&(selected.temporaryPlant||!s.decks.some(x=>x.id===id))))return false;
  if(mystery&&(s.mysteryCooldown||0)>1e-8){message(s,'神秘卡槽尚在冷却');return false;}
  const bonus=!special&&s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
  const replant=!mystery&&temporaryReplant(s,id,special),cd=mystery?s.mysteryCooldown||0:special?s.specialCooldown||0:s.cooldowns[id]||0;
@@ -381,7 +376,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(id!==LOAN_DOOM&&cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater'||imitation.temporaryPlant||imitation.giantProduct||imitation.id===FUSION_POTATO)){message(s,'先成功种植一种植物，再使用模仿者');return false;}
- const item=imitation||selected,temporary=!temporarySeed(id)&&!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=s.sandbox?.kind==='lab'?0:temporarySeed(id)?selected.cost:mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
+ const item=imitation||selected,temporary=!fromTempSlot&&!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=s.sandbox?.kind==='lab'?0:fromTempSlot||mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
  // Every successful placement branch uses the same policy. Early use never changes the existing timer.
  const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant){const value=travelCardCooldown(s,seconds);if(mystery)s.mysteryCooldown=value;else if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
  if(!battleCanUse(s,item.id))return false;
@@ -590,12 +585,11 @@ export function r83Targets(s,id,options={}){
 }
 export function fusionTargets(s,id,options={}){
  if(id===FUSION_POTATO||options.fusionCard&&giantSpec(id))return r83Targets(s,id,options).map(({row,col})=>({row,col}));
- const target=id===s.tempSeed&&tempRecipe(id);
- if((!target&&(!battleLevel(s)||(s.mode==='adventure'&&getAdventureLevel(s.levelId).number<2)))||s.phase!=='playing'||s.paused)return [];
+ if(!battleLevel(s)||(s.mode==='adventure'&&getAdventureLevel(s.levelId).number<2)||s.phase!=='playing'||s.paused)return [];
  const targets=[];
  for(let row=0;row<s.grid.length;row++)for(let col=0;col<s.grid[row].length;col++){
   const p=s.grid[row][col];
-  if(p&&(id===FUSION_POTATO||id==='gift-box'||id==='tallnut'||target||battleRecipe(s,p.id,id))&&canPlantHere(s,row,col,id,options))targets.push({row,col});
+  if(p&&(id===FUSION_POTATO||id==='gift-box'||id==='tallnut'||battleRecipe(s,p.id,id))&&canPlantHere(s,row,col,id,options))targets.push({row,col});
  }
  return targets;
 }

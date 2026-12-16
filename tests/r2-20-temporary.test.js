@@ -19,7 +19,7 @@ function foe(s,r,x){
  spawn(s,r,'normal',x);
  return Object.assign(s.zombies.at(-1),{hp:10000,maxHp:10000,armor:0,baseSpeed:0,speed:0,attack:0});
 }
-test('independent temporary slot charges 25, has no recipe and cannot directly plant products',()=>{
+test('independent temporary slot charges 25, has no recipe and cannot plant unselected products',()=>{
  const s=newGame(),deck=s.decks.slice();s.sun=24;
  assert.equal(plantHere(s,2,3,TEMP_CLIP),false);
  s.sun=25;assert.ok(canPlantHere(s,2,3,TEMP_CLIP));assert.equal(s.grid[2][3],null);

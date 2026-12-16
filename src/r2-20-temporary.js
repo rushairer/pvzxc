@@ -6,15 +6,13 @@ export const TEMP_PLANTS=[
  {id:TEMP_MELON,name:'临时西瓜弹夹',inputs:['melon',TEMP_CLIP],desc:'初始 50 能量。每 0.2 秒消耗 1 点，在最靠近家门的敌人身上生成西瓜并溅射。无敌人时每 5 秒回 1 点，最多回到 10 点，正好 10 点改产 5 阳光。耗尽即消失。'},
  {id:TEMP_SUN,name:'临时阳光补给',inputs:['sun',TEMP_CLIP],desc:'初始 4000 韧性。每次点击消耗 1000 韧性，产出 25 阳光。低于 1000 时不能用，正好 1000 时产出后消失。空闲不产阳光。'},
  {id:LOAN_DOOM,name:'贷款毁灭菇',cost:0,cooldown:3,desc:'种下立刻爆炸，不留弹坑。10 秒后阳光至少 200 时扣 200，否则扣 300，可欠至负数。每次独立结算。'}
-].map(p=>({...p,icon:p.id,hp:p.id===TEMP_SUN?4000:300,temporaryPlant:true,ultimate:false,xcOriginal:true}));
+].map(p=>({...p,icon:p.id,hp:p.id===TEMP_SUN?4000:300,temporaryPlant:true,cooldown:p.cooldown??0,ultimate:false,xcOriginal:true}));
 export const TEMP_RECIPES=TEMP_PLANTS.filter(p=>p.inputs);
-export const temporarySeed=id=>id===TEMP_CLIP||id===LOAN_DOOM;
-// Product choices target an existing plant with a clip. They are never standalone seeds.
 export const TEMP_SLOT_IDS=[TEMP_CLIP,LOAN_DOOM,...TEMP_RECIPES.map(p=>p.id)];
 export const tempSeedId=s=>TEMP_SLOT_IDS.includes(s?.tempSeed)?s.tempSeed:TEMP_CLIP;
 export const nextTempSeed=s=>TEMP_SLOT_IDS[(TEMP_SLOT_IDS.indexOf(tempSeedId(s))+1)%TEMP_SLOT_IDS.length];
-export const tempMaterial=id=>temporarySeed(id)?id:TEMP_CLIP;
-export const tempRecipe=id=>TEMP_RECIPES.find(p=>p.id===id);
+// Fusion products can be bought only through the selected temporary slot.
+export const temporarySeed=(id,s)=>id===TEMP_CLIP||id===LOAN_DOOM||(id===s?.tempSeed&&TEMP_SLOT_IDS.includes(id));
 export const tempAtPoint=(x,y,s)=>x>=1252&&x<=1409&&y>=56&&y<=146?tempSeedId(s):null;
 export function settleLoans(s,dt,notify){
  if(!s.doomLoans?.length)return;
