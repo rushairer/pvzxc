@@ -372,8 +372,8 @@ function plantHereInternal(s,row,col,id,options={}){
  if(mystery&&(s.mysteryCooldown||0)>1e-8){message(s,'神秘卡槽尚在冷却');return false;}
  const bonus=!special&&s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
  const replant=!mystery&&temporaryReplant(s,id,special),cd=mystery?s.mysteryCooldown||0:special?s.specialCooldown||0:s.cooldowns[id]||0;
- if(id===LOAN_DOOM&&cd>1e-8){if(!options.preview)message(s,'贷款毁灭菇冷却中');return false;}
- if(id!==LOAN_DOOM&&cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}
+ if(cd>1e-8&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){if(!options.preview)message(s,'植物尚在冷却');return false;}
+ if(s.sun<price){if(!options.preview)message(s,'阳光不足');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater'||imitation.temporaryPlant||imitation.giantProduct||imitation.id===FUSION_POTATO)){message(s,'先成功种植一种植物，再使用模仿者');return false;}
  const quote=fromTempSlot?temporaryQuote(s,id):null;
@@ -422,7 +422,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(s.sun<price){message(s,'阳光不足');return false;}
  if(temporary){
   if(cur)return false;if(options.preview)return true;
-  s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;return true;
+  s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;resetCooldown(item.cooldown);s.sun-=price;return true;
  }
  if((s.mode==='adventure'&&['tallnut','spikerock'].includes(id))||(s.mode==='travel'&&id==='spikerock')){
   if(cur?.id!==(id==='tallnut'?'wall':'spikeweed'))return false;if(options.preview)return true;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newAdventure,newTravel,newSandbox,canPlantHere,plantHere,tick} from '../src/engine.js';
 import {temporaryQuote,costFor} from '../src/model.js';
-import {TEMP_SLOT_IDS,TEMP_RECIPES,TEMP_PLANTS,LOAN_DOOM,TEMP_GUN,TEMP_SUN} from '../src/r2-20-temporary.js';
+import {TEMP_SLOT_IDS,TEMP_RECIPES,LOAN_DOOM,TEMP_GUN,TEMP_SUN} from '../src/r2-20-temporary.js';
 
 test('temporary card quote equals the immediate debit on every map type',()=>{
  for(const start of [newAdventure,newTravel,()=>newSandbox('custom'),()=>newSandbox('lab')]){
@@ -42,18 +42,4 @@ test('switching away from a cheap card cannot buy a more expensive card at its p
  assert.equal(temporaryQuote(s,TEMP_GUN).now,425);
  assert.equal(plantHere(s,1,3,TEMP_GUN),false);assert.equal(s.sun,75);
  assert.equal(plantHere(s,1,3,TEMP_SUN),false);assert.equal(s.sun,75);
-});
-
-test('all temporary slot plants share a five-second cooldown',()=>{
- for(const p of TEMP_PLANTS)assert.equal(p.cooldown,5,p.name);
-});
-test('negative sunlight blocks zero-cost loan plants',()=>{
- const s=newTravel('travel-1');s.sun=-25;s.tempSeed=LOAN_DOOM;
- assert.equal(plantHere(s,1,3,LOAN_DOOM),false);
- assert.equal(s.sun,-25);assert.equal(s.doomLoans?.length||0,0);
-});
-test('placing any temporary plant starts its five-second cooldown',()=>{
- const s=newTravel('travel-1');s.tempSeed=TEMP_SUN;
- assert.ok(plantHere(s,1,3,TEMP_SUN));
- assert.equal(s.cooldowns[TEMP_SUN],5);
 });

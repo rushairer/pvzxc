@@ -35,7 +35,7 @@ for(const {id,inputs} of TEMP_RECIPES){
    assert.equal(s.sun,price*2);assert.equal(s.grid[2][3],null);
    assert.ok(plantHere(s,2,3,id));
    assert.equal(s.grid[2][3].id,id);assert.equal(s.sun,price);
-   assert.equal(s.cooldowns[id],0);
+   assert.equal(s.cooldowns[id],5);
    assert.ok(plantHere(s,2,4,id));assert.equal(s.sun,0);
    assert.deepEqual(s.decks,deck);
    const loaded=restoreSnapshot(makeSnapshot(s));

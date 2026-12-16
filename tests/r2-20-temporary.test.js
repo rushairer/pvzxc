@@ -116,7 +116,7 @@ test('loan doom is free and immediate with normal blast radius, no crater or del
  assert.ok(canPlantHere(s,2,2,LOAN_DOOM));assert.equal(z.hp,10000);assert.equal(s.doomLoans,undefined);
  assert.ok(plantHere(s,2,2,LOAN_DOOM));assert.equal(z.hp,8200);assert.equal(far.hp,10000);
  assert.equal(s.sun,0);assert.equal(s.grid[2][2],null);assert.deepEqual(s.craters,[]);
- assert.deepEqual(s.doomLoans,[10]);assert.equal(s.cooldowns[LOAN_DOOM],3);
+ assert.deepEqual(s.doomLoans,[10]);assert.equal(s.cooldowns[LOAN_DOOM],5);
  s.sun=25;assert.ok(plantHere(s,2,2,TEMP_CLIP));advance(s,60);
  assert.equal(plantHere(s,2,2,LOAN_DOOM),false);assert.equal(s.doomLoans.length,1);
 });
