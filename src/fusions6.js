@@ -141,6 +141,12 @@ const BASE={
 };
 function build(row){
  const [id,name,base,ingredient,icon]=row;
+ if(id==='v6-wall-tangle')return {id,name:'水草坚果',inputs:['tangle','wall'],ordered:true,icon,
+  hp:4000,cost:75,cooldown:30,waterPreferred:true,crushImmune:true,jackImmune:true,explosionImmune:true,waterNut:true,
+  source:'wiki-formula',desc:'有序融合：缠绕水草为底座。4000韧性；被啃咬或碾压时向攻击者附加水草值。'};
+ if(id==='v6-potato-tangle')return {id,name:'缠绕地雷',inputs:['potato','tangle'],ordered:true,icon,
+  hp:300,cost:50,cooldown:30,low:true,mine:{arm:9.5,damage:600,radius:.74},tangleLandMine:true,
+  source:'wiki-formula',desc:'有序融合：土豆雷为底座。出土后触发，非领袖目标溺死并造成600范围伤害。'};
  // Fusion Wiki Seed.1311: a defensive carrier, not a shooting Wall-nut.
  if(id==='v6-wall-flowerpot')return {id,name,inputs:['flowerpot','wall'],ordered:true,icon,
   hp:300,cost:75,cooldown:30,platform:'roof',low:true,passengerDamageScale:.8,
