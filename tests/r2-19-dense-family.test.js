@@ -57,7 +57,8 @@ test('R2-19 travel volleys resume at their own clocks with no duplicate or missi
   assert.deepEqual(clocks(t.grid[1][1]),clocks(p));
   assert.deepEqual(puffMembers(t.grid[1][1]).map(m=>m.shotsFired),[4,4,4]);
   assert.ok(t.bullets.every(b=>b.artPlantId===id&&b.damage===20));
-  assert.ok(new Set(t.bullets.map(b=>b.originY)).size>=3);
+  const ports=new Set(t.bullets.map(b=>[b.originX+(b.visualLaunchX||0),b.originY+(b.visualLaunchY||0)].join(',')));
+  assert.equal(ports.size,id==='travel-sun-gatling'?3:12);
   if(id==='travel-frost-gatling')assert.ok(t.bullets.every(b=>b.freezeHit===5));
   if(id==='travel-sun-gatling')assert.ok(t.bullets.every(b=>b.r55SunHit&&b.r29HitLimit===3));
  }

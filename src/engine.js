@@ -33,7 +33,7 @@ import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
-import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,isDensePuff} from './r87-dense.js';
+import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,puffBodyScale,isDensePuff} from './r87-dense.js';
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
 import {validateAdventureDeck} from './r95-adventure-deck.js';
@@ -1222,13 +1222,20 @@ function updatePlant(s,p,r,c,dt){
    if(updatePlantAction(s,m,spec,r,c,dt,x,y,true))spent.push(i);
    if(s.bullets.length>start){
     const g=puffGeometry(p,B,r,c,i);
-    const y0=B.y+(r+.78)*B.ch-(p.platform?8:0),scale=members.length===1?1:.76;
+    const y0=B.y+(r+.78)*B.ch-(p.platform?8:0),scale=members.length===1?1:puffBodyScale(p.id);
     for(let j=start;j<s.bullets.length;j++){
      const b=s.bullets[j];
      if(b.artPlantId!==p.id)continue;
      // Project each body's own ports using the same transform as paintPlant.
-     const dx=b.r35X!=null?b.r35X-x:b.visualLaunchX!=null?b.x+b.visualLaunchX-x:32*g.scale/scale;
-     const dy=b.r35Y!=null?b.r35Y-y0:b.visualLaunchY!=null?b.y+b.visualLaunchY-y0:-31*g.scale/scale;
+     if(b.visualLaunchX!=null&&b.visualLaunchY!=null){
+      // Travel bursts interpolate from their individual ports to a common
+      // collision lane. Preserve that lane and rescale only the visual offset.
+      b.visualLaunchX=g.x+(b.x+b.visualLaunchX-x)*scale-b.x;
+      b.visualLaunchY=g.y+(b.y+b.visualLaunchY-y0)*scale-b.y;
+      continue;
+     }
+     const dx=b.r35X!=null?b.r35X-x:32*g.scale/scale;
+     const dy=b.r35Y!=null?b.r35Y-y0:-31*g.scale/scale;
      b.x=b.originX=g.x+dx*scale;
      b.y=b.originY=g.y+dy*scale+(spec.shots>1&&!denseTravel(p.id)?(j-start-(spec.shots-1)/2)*9:0);
      b.visualLaunchX=0;b.visualLaunchY=0;

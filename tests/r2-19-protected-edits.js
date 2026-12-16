@@ -12,7 +12,7 @@ export const R2_19_EDITS={
   ],
   "src/engine.js": [
     [
-      "storical endless saves.\nimport {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,isDensePuff} from './r87-dense.js';\nimport {MYSTERY_CHALLENG",
+      "storical endless saves.\nimport {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,puffBodyScale,isDensePuff} from './r87-dense.js';\nimport {MYSTERY_CHALLENG",
       "storical endless saves.\nimport {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry} from './r87-dense.js';\nimport {MYSTERY_CHALLENG"
     ],
     [
@@ -108,7 +108,7 @@ export const R2_19_EDITS={
       ";i<members.length;i++){\n   const m=members[i];if(i){m.age+=dt;m.attackFx=Math.max(0,(m.attackFx||0)-dt);m.hurtFx=Math.max(0,(m.hurtFx||0)-dt);}\n   m.fireTimer=Math.max(0,(m.fireTimer||0)-dt);\n   if(!target||m.fireTimer>1e-8||s.bullets.length>=600)continue;\n   const before=s.bullets.length;shoot(s,p,spec,r,c);\n   const g=puffGeometry(p,B,r,c,i);\n   for(let j=before;j<s.bullets.length;j++){\n    const b=s.bullets[j];b.x=b.originX=g.x+32*g.scale;b.y=b.originY=g.y-31*g.scale;\n   }\n   m.attackFx=.24;m"
     ],
     [
-      "p.r55MagnetStacks;\n   }\n   const start=s.bullets.length;\n   if(updatePlantAction(s,m,spec,r,c,dt,x,y,true))spent.push(i);\n   if(s.bullets.length>start){\n    const g=puffGeometry(p,B,r,c,i);\n    const y0=B.y+(r+.78)*B.ch-(p.platform?8:0),scale=members.length===1?1:.76;\n    for(let j=start;j<s.bullets.length;j++){\n     const b=s.bullets[j];\n     if(b.artPlantId!==p.id)continue;\n     // Project each body's own ports using the same transform as paintPlant.\n     const dx=b.r35X!=null?b.r35X-x:b.visualLaunchX!=null?b.x+b.visualLaunchX-x:32*g.scale/scale;\n     const dy=b.r35Y!=null?b.r35Y-y0:b.visualLaunchY!=null?b.y+b.visualLaunchY-y0:-31*g.scale/scale;\n     b.x=b.originX=g.x+dx*scale;\n     b.y=b.originY=g.y+dy*scale+(spec.shots>1&&!denseTravel(p.id)?(j-start-(spec.shots-1)/2)*9:0);\n     b.visualLaunchX=0;b.visualLaunchY=0;\n     if(b.r35X!=null){b.r35X=b.x;b.r35Y=b.y;}\n    }\n   }\n  }\n  return;\n }\n if(p.i",
+      "p.r55MagnetStacks;\n   }\n   const start=s.bullets.length;\n   if(updatePlantAction(s,m,spec,r,c,dt,x,y,true))spent.push(i);\n   if(s.bullets.length>start){\n    const g=puffGeometry(p,B,r,c,i);\n    const y0=B.y+(r+.78)*B.ch-(p.platform?8:0),scale=members.length===1?1:puffBodyScale(p.id);\n    for(let j=start;j<s.bullets.length;j++){\n     const b=s.bullets[j];\n     if(b.artPlantId!==p.id)continue;\n     // Project each body's own ports using the same transform as paintPlant.\n     if(b.visualLaunchX!=null&&b.visualLaunchY!=null){\n      // Travel bursts interpolate from their individual ports to a common\n      // collision lane. Preserve that lane and rescale only the visual offset.\n      b.visualLaunchX=g.x+(b.x+b.visualLaunchX-x)*scale-b.x;\n      b.visualLaunchY=g.y+(b.y+b.visualLaunchY-y0)*scale-b.y;\n      continue;\n     }\n     const dx=b.r35X!=null?b.r35X-x:32*g.scale/scale;\n     const dy=b.r35Y!=null?b.r35Y-y0:-31*g.scale/scale;\n     b.x=b.originX=g.x+dx*scale;\n     b.y=b.originY=g.y+dy*scale+(spec.shots>1&&!denseTravel(p.id)?(j-start-(spec.shots-1)/2)*9:0);\n     b.visualLaunchX=0;b.visualLaunchY=0;\n     if(b.r35X!=null){b.r35X=b.x;b.r35Y=b.y;}\n    }\n   }\n  }\n  return;\n }\n if(p.i",
       "p.r55MagnetStacks;\n   }\n   m.attackFx=.24;m.fireTimer=(spec.interval||1.5)*(p.boostLeft>0?.55:1);\n  }\n  return;\n }\n if(p.i"
     ],
     [
@@ -256,13 +256,17 @@ export const R2_19_EDITS={
       "ath.trunc(index)||0))];\n return {...p,...memberState(p,m),stacks:1,denseExtras:[],parts:[...p.parts]};\n}\nexport function puffOf"
     ],
     [
-      ",parts:[...p.parts]};\n}\nconst offsets=[[],[[0,0]],[[-22,-13],[22,2]],[[-22,-19],[23,-18],[0,9]]];\nexport function puffOffsets(n){return offsets[n]||offsets[1];}\nexport function puffGeom",
+      ",parts:[...p.parts]};\n}\nconst offsets=[[],[[0,0]],[[-22,-13],[22,2]],[[-22,-19],[23,-18],[0,9]]];\nexport function puffOffsets(n){return offsets[n]||offsets[1];}\n// Taller artwork needs extra room in a three-member tile. Use one scale\n// for the renderer, the glove hit test and each projectile origin.\nexport function puffBodyScale(id){\n if(id==='puff-squash')return .55;\n if(id==='travel-sun-gatling')return .59;\n return .76;\n}\nexport function puffGeom",
       ",parts:[...p.parts]};\n}\nexport function puffOffsets(n){return n===3?[[-22,-19],[23,-18],[0,9]]:n===2?[[-22,-13],[22,2]]:[[0,0]];}\nexport function puffGeom"
+    ],
+    [
+      "try(p,B,row,col,index){\n const n=puffCount(p),[dx,dy]=puffOffsets(n)[index]||[0,0],scale=B.rows===6?.8:.9,unitScale=n>1?puffBodyScale(p.id):1;\n return {x:B.x+(col+.5)*",
+      "try(p,B,row,col,index){\n const n=puffCount(p),[dx,dy]=puffOffsets(n)[index]||[0,0],scale=B.rows===6?.8:.9,unitScale=n>1?.76:1;\n return {x:B.x+(col+.5)*"
     ]
   ],
   "src/render.js": [
     [
-      "t(p){return p.spec||p;}\nimport {puffCount,puffMembers,singlePuff,puffOffsets,isDensePuff} from './r87-dense.js';\nimport {drawMysteryPlant",
+      "t(p){return p.spec||p;}\nimport {puffCount,puffMembers,singlePuff,puffOffsets,puffBodyScale,isDensePuff} from './r87-dense.js';\nimport {drawMysteryPlant",
       "t(p){return p.spec||p;}\nimport {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';\nimport {drawMysteryPlant"
     ],
     [
@@ -270,7 +274,7 @@ export const R2_19_EDITS={
       "./r2-18-garlic-art.js';\nexport function paintPla"
     ],
     [
-      ",p,x,y,scale=1,time=0){\n // Render every dense puff body independently; denseCount is not the projectile stack count.\n if(isDensePuff(p.id)&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1,denseCount:1,denseExtras:[]},x+dx*scale,y+dy*scale,scale*.76,time);});return;}\n if(isR2_19PuffArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_19Puff(c,p,time,prefersReducedMotion);c.restore();return;}\n if(isR2_18GarlicArt(p.i",
+      ",p,x,y,scale=1,time=0){\n // Render every dense puff body independently; denseCount is not the projectile stack count.\n if(isDensePuff(p.id)&&puffCount(p)>1){\n  const offsets=puffOffsets(puffCount(p)),unit=scale*puffBodyScale(p.id);\n  puffMembers(p).forEach((m,i)=>{\n   const [dx,dy]=offsets[i];\n   paintPlant(c,{...p,...m,stacks:1,denseCount:1,denseExtras:[]},x+dx*scale,y+dy*scale,unit,time);\n  });\n  return;\n }\n if(isR2_19PuffArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_19Puff(c,p,time,prefersReducedMotion);c.restore();return;}\n if(isR2_18GarlicArt(p.i",
       ",p,x,y,scale=1,time=0){\n if(isR2_18GarlicArt(p.i"
     ],
     [

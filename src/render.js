@@ -263,7 +263,7 @@ export function drawCornPayload(c,kind){
  c.restore();return true;
 }
 function getPlantForArt(p){return p.spec||p;}
-import {puffCount,puffMembers,singlePuff,puffOffsets,isDensePuff} from './r87-dense.js';
+import {puffCount,puffMembers,singlePuff,puffOffsets,puffBodyScale,isDensePuff} from './r87-dense.js';
 import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';
 import {isFullLineArt,drawFullLinePlant,drawFullLineRound} from './r2-11-full-line-art.js';
 import {isMysteryPlant} from './r88-mystery.js';
@@ -275,7 +275,14 @@ import {isR2_18GarlicArt,drawR2_18Garlic} from './r2-18-garlic-art.js';
 import {isR2_19PuffArt,drawR2_19Puff} from './r2-19-puff-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  // Render every dense puff body independently; denseCount is not the projectile stack count.
- if(isDensePuff(p.id)&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1,denseCount:1,denseExtras:[]},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
+ if(isDensePuff(p.id)&&puffCount(p)>1){
+  const offsets=puffOffsets(puffCount(p)),unit=scale*puffBodyScale(p.id);
+  puffMembers(p).forEach((m,i)=>{
+   const [dx,dy]=offsets[i];
+   paintPlant(c,{...p,...m,stacks:1,denseCount:1,denseExtras:[]},x+dx*scale,y+dy*scale,unit,time);
+  });
+  return;
+ }
  if(isR2_19PuffArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_19Puff(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_18GarlicArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_18Garlic(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_17MelonArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_17Melon(c,p,time,prefersReducedMotion);c.restore();return;}

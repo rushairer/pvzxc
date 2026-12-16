@@ -71,8 +71,15 @@ export function singlePuff(p,index=0){
 }
 const offsets=[[],[[0,0]],[[-22,-13],[22,2]],[[-22,-19],[23,-18],[0,9]]];
 export function puffOffsets(n){return offsets[n]||offsets[1];}
+// Taller artwork needs extra room in a three-member tile. Use one scale
+// for the renderer, the glove hit test and each projectile origin.
+export function puffBodyScale(id){
+ if(id==='puff-squash')return .55;
+ if(id==='travel-sun-gatling')return .59;
+ return .76;
+}
 export function puffGeometry(p,B,row,col,index){
- const n=puffCount(p),[dx,dy]=puffOffsets(n)[index]||[0,0],scale=B.rows===6?.8:.9,unitScale=n>1?.76:1;
+ const n=puffCount(p),[dx,dy]=puffOffsets(n)[index]||[0,0],scale=B.rows===6?.8:.9,unitScale=n>1?puffBodyScale(p.id):1;
  return {x:B.x+(col+.5)*B.cw+dx*scale,y:B.y+(row+.78)*B.ch+dy*scale-(p.platform?8:0),scale:scale*unitScale};
 }
 export function pickPuffMember(p,B,row,col,x,y){
