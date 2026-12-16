@@ -156,14 +156,20 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(state.grid[1][1].id,'sun');
   assert.equal(state.gloveCooldown.plant,0);
   el('temporarySlotButton').fire('click');
-  for(const id of ['temp-sun','temp-cattail','temp-gatling','temp-melon']){
+  for(const [id,price] of [['temp-sun',75],['temp-cattail',250],['temp-gatling',425],['temp-melon',325]]){
    assert.equal(el(id).children[0].dataset.portraitId,id);
-   assert.ok(el(id).textContent.endsWith(' ☀25'));
+   assert.ok(el(id).textContent.endsWith(' ☀'+price));
   }
   el('temp-sun').fire('click');
-  pointer('pointerdown',595,258);assert.equal(snapshot().grid[0][3],null);
+  pointer('pointerdown',480,258);assert.equal(snapshot().grid[0][2].id,'temp-sun');
+  assert.equal(snapshot().sun,initial-125);
   assert.equal(snapshot().tempSeed,'temp-sun');
   // The permanent temporary slot supports both touch drag and tap-to-place.
+  touch('touchstart',[finger(12,1320,106)]);
+  touch('touchmove',[finger(12,825,258)]);touch('touchend',[],[finger(12,825,258)]);
+  assert.equal(snapshot().grid[0][5].id,'temp-sun');
+  assert.equal(snapshot().sun,initial-200);
+  el('temporarySlotButton').fire('click');el('temporaryClip').fire('click');
   touch('touchstart',[finger(11,1320,106)]);
   touch('touchmove',[finger(11,365,366)]);touch('touchend',[],[finger(11,365,366)]);
   assert.equal(snapshot().grid[1][1].id,'temp-sun');
@@ -179,7 +185,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.ok(tempPanel.hidden);assert.equal(tempMenu.attributes['aria-pressed'],'true');
   pointer('pointerdown',240,258);assert.equal(snapshot().grid[0][0].id,'temp-clip');
   pointer('pointerdown',240,258);assert.ok(snapshot().grid[0][0].tempActive);
-  assert.equal(snapshot().sun,initial-100);
+  assert.equal(snapshot().sun,initial-250);
   assert.equal(tempMenu.attributes['aria-pressed'],'false');
   pointer('pointerdown',1370,98);pointer('pointerup',1370,98);
   assert.equal(snapshot().tempSeed,'temp-loan-doom');

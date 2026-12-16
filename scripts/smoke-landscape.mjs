@@ -98,10 +98,13 @@ try{
  contained(tempPicker,844,390,'temporary picker');assert.ok(tempPicker.width>200);
  await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===6"),'temporary portraits');
  const choices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
- assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 ☀0','猫尾草临时弹夹 ☀25','临时机枪弹夹 ☀25','临时西瓜弹夹 ☀25','临时阳光补给 ☀25']);
- await click('temp-sun');await drag(595,258,595,258);await click('quickSave');
- const attempted=(await saved()).state;
- assert.equal(attempted.tempSeed,'temp-sun');assert.equal(attempted.grid[0][3],null);
+ assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 ☀0','猫尾草临时弹夹 ☀250','临时机枪弹夹 ☀425','临时西瓜弹夹 ☀325','临时阳光补给 ☀75']);
+ assert.ok(await evaluate("document.getElementById('temp-gatling').disabled"));
+ await click('temp-sun');await drag(480,258,480,258);await click('quickSave');
+ const direct=(await saved()).state;
+ assert.equal(direct.tempSeed,'temp-sun');assert.equal(direct.grid[0][2]?.id,'temp-sun');
+ assert.equal(direct.sun,after.sun-75);assert.equal(direct.grid[0][2].hp,4000);
+ console.log('R2-23 Chromium: direct temporary planting and all six prices passed');
  await click('temporarySlotButton');await click('temporaryClip');
  assert.ok(await evaluate("document.getElementById('temporarySlotPanel').hidden"));
  await drag(595,258,595,258);await click('quickSave');
