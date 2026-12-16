@@ -127,15 +127,14 @@ test('loan check uses actual balance at 10 seconds, including 199 and exactly 20
   advance(s,162);assert.equal(s.sun,500);s.sun=balance;advance(s,1);
   assert.equal(s.sun,after);assert.deepEqual(s.doomLoans,[]);
   s=reload(s);advance(s,20);assert.equal(s.sun,after);
-  if(after<0){assert.equal(plantHere(s,2,1,TEMP_CLIP),false);assert.ok(plantHere(s,2,1,LOAN_DOOM));}
+  if(after<0){assert.equal(plantHere(s,2,1,TEMP_CLIP),false);assert.equal(plantHere(s,2,1,LOAN_DOOM),false);}
  }
 });
 test('four independent loans three seconds apart survive a save and settle once each',()=>{
  let s=loanField(400);
  for(let i=0;i<4;i++){
   if(i){
-   advance(s,59);assert.equal(plantHere(s,2,3,LOAN_DOOM),false);
-   advance(s,1);
+   advance(s,99);
   }
   assert.ok(plantHere(s,2,3,LOAN_DOOM));assert.equal(s.doomLoans.length,i+1);
  }

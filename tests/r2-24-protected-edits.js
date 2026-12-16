@@ -31,6 +31,10 @@ export const R2_24_EDITS={
   ],
   "src/engine.js": [
     [
+      "if(cd>1e-8&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){if(!options.preview)message(s,'植物尚在冷却');return false;}\n if(id!==LOAN_DOOM&&cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}\n if(s.sun<price){if(!options.preview)message(s,'阳光不足');return false;}",
+      "if(id===LOAN_DOOM&&cd>1e-8){if(!options.preview)message(s,'贷款毁灭菇冷却中');return false;}\n if(id!==LOAN_DOOM&&cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}"
+    ],
+    [
       "cle} from './frost.js';\nimport {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor,temporaryQuote} from './model.js';\nimport {deckFromIds,DEFA",
       "cle} from './frost.js';\nimport {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';\nimport {deckFromIds,DEFA"
     ],

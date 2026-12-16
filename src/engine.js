@@ -422,7 +422,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(s.sun<price){message(s,'阳光不足');return false;}
  if(temporary){
   if(cur)return false;if(options.preview)return true;
-  s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;resetCooldown(item.cooldown);s.sun-=price;return true;
+  s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;return true;
  }
  if((s.mode==='adventure'&&['tallnut','spikerock'].includes(id))||(s.mode==='travel'&&id==='spikerock')){
   if(cur?.id!==(id==='tallnut'?'wall':'spikeweed'))return false;if(options.preview)return true;
