@@ -33,7 +33,7 @@ import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
-import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry} from './r87-dense.js';
+import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,puffBodyScale,isDensePuff} from './r87-dense.js';
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
 import {validateAdventureDeck} from './r95-adventure-deck.js';
@@ -47,7 +47,18 @@ const SIX_BOARD=Object.freeze({...ADVENTURE_BOARD,rows:6,ch:90});
 const levelBoards=new Map([...ADVENTURE_LEVELS,...ALL_TRAVEL_LEVELS,...CLASSIC_ROUNDS].map(l=>[l.id,l.map==='roof'?(l.sourceRows===5?ROOF_FIVE_BOARD:ROOF_BOARD):['pool','fog'].includes(l.map)?POOL_BOARD:l.sourceRows===6?SIX_BOARD:ADVENTURE_BOARD]));
 export function boardFor(s){if(s?.sandbox){const map=s.sandbox.level.map;return map==='roof'?ROOF_FIVE_BOARD:map==='pool'||map==='fog'?POOL_BOARD:ADVENTURE_BOARD;}return s&&(s.mode==='adventure'||s.mode==='travel')?(levelBoards.get(s.levelId)||BOARD):BOARD;}
 export const waterRow=(s,row)=>boardFor(s)===POOL_BOARD&&(row===2||row===3);
-function poolTerrain(s,row,item,cur){if((item.doomKelp||item.spicyKelp||item.squashKelp)&&!waterRow(s,row))return false;if(boardFor(s).terrain==='roof')return roofTerrain(item,cur);if(boardFor(s)!==POOL_BOARD)return true;if(s.mode==='travel'&&['travel-ice-rock','travel-fire-rock','travel-steel-rock','travel-magic-cattail'].includes(item.id)&&waterRow(s,row))return false;const aquatic=item.platform==='water'||item.waterPreferred;if(!waterRow(s,row))return !aquatic;if(aquatic)return item.platform!=='water'||!cur;return item.platform!=='roof'&&!!cur&&(cur.platform==='water'||getPlant(cur.id)?.waterPreferred);}
+// A land mine or spike can absorb aquatic kelp as an ingredient on dry ground.
+// Other recipes must still validate the incoming card (including pot upgrades).
+function landKelp(spec){return !!(spec?.tangleLandMine||spec?.landKelpSpike);}
+function kelpTerrain(s,row,spec){
+ if(landKelp(spec))return !waterRow(s,row);
+ if(spec?.waterOnly||spec?.doomKelp||spec?.spicyKelp||spec?.squashKelp)return waterRow(s,row);
+ return true;
+}
+function materialTerrain(s,row,item,cur,recipe){
+ return poolTerrain(s,row,item.id==='tangle'&&landKelp(recipe)?recipe:item,cur);
+}
+function poolTerrain(s,row,item,cur){if(!kelpTerrain(s,row,item))return false;if(boardFor(s).terrain==='roof')return roofTerrain(item,cur);if(boardFor(s)!==POOL_BOARD)return true;if(s.mode==='travel'&&['travel-ice-rock','travel-fire-rock','travel-steel-rock','travel-magic-cattail'].includes(item.id)&&waterRow(s,row))return false;const aquatic=item.platform==='water'||item.waterPreferred;if(!waterRow(s,row))return !aquatic;if(aquatic)return item.platform!=='water'||!cur;return item.platform!=='roof'&&!!cur&&(cur.platform==='water'||getPlant(cur.id)?.waterPreferred);}
 function zombieTerrain(s,row,type){return boardFor(s)!==POOL_BOARD||!!ZOMBIE_TYPES[type]?.water===waterRow(s,row)||!!ZOMBIE_TYPES[type]?.airborne;}
 import {TRAVEL_RECIPE_IDS,travelAllows,denseTravel,emperorCost,emperorDamage,frostTravelFlags,travelRock,steelDamage,steelIncoming,magicDamage} from './travel-r21.js';
 import {CLASSIC_ZOMBIES} from './classic.js';
@@ -151,7 +162,7 @@ export function survivalSceneRefund(s){
   if(!p||seen.has(p))continue;seen.add(p);
   if(isGiantBody(p.id)){if(p.hp>0)sun+=costFor(p.id);for(const base of p.giantBases||[])if(base?.hp>0)sun+=costFor(base.id);if(p.giantArmor&&p.cover>0)sun+=costFor('armed-pumpkin');continue;}
   if(p.hp>0&&getPlant(p.id)){
-   sun+=(p.id==='spore-shroom'&&p.sporeSpawned?0:costFor(p.id))*(denseTravel(p.id)?Math.max(1,Math.min(3,Math.floor(p.stacks||1))):1);
+   sun+=(p.id==='spore-shroom'&&p.sporeSpawned?0:costFor(p.id))*puffCount(p);
   }
   const platform=attachedPlatform(p);
   if(platform&&(p.platformHp??getPlant(platform)?.hp??0)>0)sun+=costFor(platform);
@@ -323,6 +334,20 @@ export function plantHere(s,row,col,id,options={}){
  if(belt&&placed&&!options.preview){const i=s.decks.findIndex(p=>p.id===id);if(i>=0)s.decks.splice(i,1);delete s.cooldowns[id];}
  return placed;
 }
+function inheritDensity(source,result){
+ if(!source||!isDensePuff(source.id))return;
+ if(!isDensePuff(result.id)){
+  // Iron squad consumes three members to create a single new unit.
+  if(result.id==='sun-shroom')result.stacks=puffCount(source);
+  return;
+ }
+ const [first,...rest]=puffMembers(source);
+ // Converting a healthy mushroom to the armoured variant must give it
+ // its new max HP. Carry the fraction already missing on each body.
+ const inherit=m=>({hp:Math.max(1,Math.round(result.maxHp*m.hp/source.maxHp)),fireTimer:m.fireTimer});
+ Object.assign(result,inherit(first));
+ for(const m of rest)appendPuff(result,inherit(m));
+}
 function plantHereInternal(s,row,col,id,options={}){
  if(s.phase!=='playing'||s.paused)return false;
  if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>=boardFor(s).rows||col<0||col>=boardFor(s).cols)return false;
@@ -371,7 +396,9 @@ function plantHereInternal(s,row,col,id,options={}){
   const old=s.fusionCards[item.id]||0;s.fusionCards[item.id]=old+1;
   try{return useFusionProduct(s,row,col,item.id,options);}finally{if(old)s.fusionCards[item.id]=old;else delete s.fusionCards[item.id];}
  }
- if(item.giantProduct||!poolTerrain(s,row,item,cur))return false;
+ const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
+ if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
+ if(item.giantProduct||!materialTerrain(s,row,item,cur,candidate))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
  if(s.sun<price){message(s,'阳光不足');return false;}
@@ -388,7 +415,7 @@ function plantHereInternal(s,row,col,id,options={}){
   const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id,true)&&poolTerrain(s,row,p,cur)&&(p.id!==NUCLEAR_NUT||canPlaceNuclearNut(s,row,col)));
   if(!candidates.length)return false;if(options.preview)return true;
   const result=candidates[Math.floor(Math.random()*candidates.length)],next=createPlant(result);
-  if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);next.stacks=cur.stacks||1;s.solved.add(result.id);}
+  if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);inheritDensity(cur,next);s.solved.add(result.id);}
   s.grid[row][col]=next;s.sun-=price;resetCooldown();s.lastPlanted=result.id;
   message(s,'礼盒：'+result.name);return true;
  }
@@ -396,7 +423,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(selected.coffee){
   if(!cur){message(s,'咖啡豆需要种在植物上');return false;}
  if(options.preview)return true;
-  cur.boostLeft=16;cur.fireTimer=0;cur.sunTimer=Math.min(cur.sunTimer||8,2);
+  cur.boostLeft=16;cur.fireTimer=0;if(isDensePuff(cur.id))for(const m of cur.denseExtras||[])m.fireTimer=0;cur.sunTimer=Math.min(cur.sunTimer||8,2);
   s.sun-=price;resetCooldown();s.lastPlanted=id;
   particles(s,center(s,row,col).x,center(s,row,col).y-40,'#dcac77',12);return true;
  }
@@ -408,10 +435,8 @@ function plantHereInternal(s,row,col,id,options={}){
   s.graves=s.graves.filter(g=>g!==grave);s.sun-=price;resetCooldown();s.lastPlanted=id;
   particles(s,center(s,row,col).x,center(s,row,col).y,'#bca17c',24);return true;
  }
- const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
- if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
  const fusion=cur?battleRecipe(s,cur.id,item.id):null;
- if((fusion?.doomKelp||fusion?.spicyKelp||fusion?.squashKelp)&&!waterRow(s,row))return false;
+ if(!kelpTerrain(s,row,fusion))return false;
  if(cur&&mysteryForm(cur.id,item.id)&&fusion&&isMysteryPlant(fusion.id)){
   if(options.preview)return true;
   // Switch in place, preserving HP, supports, armor, age and firing timer.
@@ -487,9 +512,12 @@ function plantHereInternal(s,row,col,id,options={}){
    const {x,y}=center(s,row,col);particles(s,x,y,'#ffba6c',18);
    message(s,'南瓜护甲装配完成');return true;
  }
- if(cur&&cur.id===item.id&&(cur.id==='puff'||denseTravel(cur.id))&&cur.stacks<3){
- if(options.preview)return true;
-  if(cur.id==='puff')appendPuff(cur);else cur.stacks++;if(denseTravel(cur.id)||replant)s.sun-=price;resetCooldown();s.lastPlanted=id;message(s,'小喷菇密植 '+cur.stacks+'/3');return true;
+ if(cur&&cur.id===item.id&&isDensePuff(cur.id)){
+  if(puffCount(cur)>=3)return false;
+  if(options.preview)return true;
+  appendPuff(cur);
+  s.sun-=price;resetCooldown();s.lastPlanted=id;
+  message(s,'密植 '+puffCount(cur)+'/3');return true;
  }
  if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item,waterRow(s,row))))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
  if(options.preview)return true;
@@ -504,7 +532,7 @@ function plantHereInternal(s,row,col,id,options={}){
  const created=createPlant(fusion||item,cur?[...cur.parts,item.id]:(item.inputs||[item.id]));
  if(cur?.pumpkinShell&&cur.cover>0)copyShell(created,cur);
  if(attachedPlatform(cur))copyPlatform(created,cur);
- if(cur&&(cur.id==='puff'||denseTravel(cur.id))&&fusion)created.stacks=cur.stacks||1;
+ if(fusion)inheritDensity(cur,created);
  if(fusion){
    // Fusion inherits the surviving existing plant's damage and planting age only where appropriate.
    s.solved.add(fusion.id);
@@ -626,7 +654,7 @@ export function gloveAction(s,row,col,options={}){
   }
   const other=s.grid[row][col];
   const collective=pickup.collective??s.gloveCollective===true;
-  const split=!collective&&source.id==='puff'&&puffCount(source)>1;
+  const split=!collective&&isDensePuff(source.id)&&puffCount(source)>1;
   const memberIndex=Math.max(0,Math.min(puffCount(source)-1,Math.trunc(pickup.memberIndex)||0));
   const plant=split?singlePuff(source,memberIndex):source;
   const movingSpec=getPlant(plant.id);
@@ -650,21 +678,21 @@ export function gloveAction(s,row,col,options={}){
    clearGiant(s,pickup.row,plant);putGiant(s,row,anchor,plant,bases);s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'巨型植物整体搬运完成');return true;
   }
   if(isGiantBody(other?.id))return false;
-  if(!poolTerrain(s,row,movingSpec,other))return false;
-  if(plant.id==='puff'&&other?.id==='puff'){
+  const proposed=other?recipeForMode(s.mode,other.id,plant.id):null;
+  if(!materialTerrain(s,row,movingSpec,other,proposed))return false;
+  if(isDensePuff(plant.id)&&other?.id===plant.id){
    if(puffCount(other)>=3)return false;
    if(options.preview)return true;
    appendPuff(other,plant);
    if(split)takePuff(source,memberIndex);else s.grid[pickup.row][pickup.col]=residualLayers(plant);
    s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10/3);s.glovePickup=null;
-   message(s,'小喷菇密植 '+other.stacks+'/3');if(s.mode==='adventure')advanceTutorial(s);return true;
+   message(s,'密植 '+puffCount(other)+'/3');if(s.mode==='adventure')advanceTutorial(s);return true;
   }
-  const proposed=other?recipeForMode(s.mode,other.id,plant.id):null;
   if(proposed&&!battleCanUse(s,proposed.id,true)){if(!options.preview)message(s,'尚未解锁：'+proposed.name+'，无法融合');return false;}
   const bodyRecipe=other?battleRecipe(s,other.id,plant.id):null;
   const emptyBody=vacantBody(other,movingSpec,waterRow(s,row))&&!options.forceFusion&&!magneticShell(bodyRecipe?.id);
   const recipe=other&&!emptyBody?battleRecipe(s,other.id,plant.id):null;
-  if((recipe?.doomKelp||recipe?.spicyKelp||recipe?.squashKelp)&&!waterRow(s,row))return false;
+  if(!kelpTerrain(s,row,recipe))return false;
   if((plant.id===NUCLEAR_NUT||recipe?.id===NUCLEAR_NUT)&&!canPlaceNuclearNut(s,row,col,plant)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
   if(!ironFusionAllowed(recipe,other,plant))return false;
   const barePlatform=other&&getPlant(other.id)?.platform;
@@ -689,6 +717,7 @@ export function gloveAction(s,row,col,options={}){
    particles(s,x,y-45,'#ffcf78',24);
   }else if(recipe){
    const result=createPlant(recipe,[...other.parts,...plant.parts]);
+   inheritDensity(other,result);
    if(attachedPlatform(other))copyPlatform(result,other);
    if(other.pumpkinShell&&other.cover>0)copyShell(result,other);
    result.cover=Math.max(result.cover,recipe.coverOnPlant||0);
@@ -812,7 +841,8 @@ function leavePumpkinShell(s,r,c,p){
 }
 function removePlant(s,r,c,p){
  const {x,y}=center(s,r,c),spec=getPlant(p.id);
- if(p.id==='puff'&&puffCount(p)>1&&!s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)){
+ if(isDensePuff(p.id)&&puffCount(p)>1&&!s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)){
+  if(!p.sleeping&&spec.onDeathExplosion)boom(s,x,y,spec.onDeathExplosion.damage,spec.onDeathExplosion.radius);
   takePuff(p,0);particles(s,x,y,'#c4dc88',10);return;
  }
  if(p.sleeping){particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);return;}
@@ -985,8 +1015,8 @@ function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.id===ICE_ELECTRIC||spec.id===SHATTER){const B=boardFor(s);launchR23(s,p,row,B.x+(col+.5)*B.cw+30,B.y+(row+.55)*B.ch-38);return;}
  if(spec.id==='fume'){fireFume(s,p,spec,row,col);return;}
  if(spec.id==='spore-shroom'){shootSporeShroom(s,p,spec,row,col);return;}
- const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;const dense=denseTravel(spec.id);
- const {x,y}=center(s,row,col),count=burstIndex!==null?(dense?Math.min(3,p.stacks||1):1):spec.shots||1;
+ const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;
+ const {x,y}=center(s,row,col),count=burstIndex!==null?1:spec.shots||1;
  const reach=spec.laneReach??(spec.triple?1:0);
  const rows=Array.from({length:2*reach+1},(_,i)=>row-reach+i).filter(r=>r>=0&&r<boardFor(s).rows);
  const edge=spec.triple&&(row===0||row===boardFor(s).rows-1);
@@ -1009,10 +1039,10 @@ function shoot(s,p,spec,row,col,burstIndex=null){
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
    hit:new Set(),torchCells:new Set(),splash:shot?shot.splash:spec.splash,lob:!!spec.lob,antiAir:!!spec.antiAir,
-   bouncesLeft:spec.id==='corn-taco'?2:0,lobElapsed:0,lobDuration:flightDuration,lobHeight:spec.lob?Math.min(118,38+distance*.11):0,
+   bouncesLeft:spec.kelpBounce?1:spec.id==='corn-taco'?2:0,lobElapsed:0,lobDuration:flightDuration,lobHeight:spec.lob?Math.min(118,38+distance*.11):0,
    lobTargetX:target?.x??origin+distance,
    butterChance:payload?0:spec.butterChance||0,butterDamage:spec.butterDamage||0,butterStun:spec.butterStun||0,
-   poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,
+   poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,kelpHit:!!spec.kelpHit,kelpLandHit:!!spec.landKelpSpike,kelpSplash:!!spec.kelpSplash,kelpBounce:!!spec.kelpBounce,garlicCactus:!!spec.garlicCactus,
    hitSun:spec.hitSunEvery?{owner:p,row,col,each:spec.hitSunEvery}:null});
   if(s.mode==='travel'&&!spec.cherryBombShot&&spec.id!=='blastlight-nut-shooter')launchUmbrella(s,s.bullets.at(-1),row,col,boardFor(s));
  }
@@ -1174,25 +1204,53 @@ function updatePlant(s,p,r,c,dt){
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(isWindSun(p.id)){if(p.hp<=0){removePlant(s,r,c,p);return;}updateWindSun(s,p,r,c,dt,boardFor(s),()=>windBlow(s,.1));return;}
  if(spec.giant){updateGiant(s,p,r,c,dt);return;}
- if(p.id==='puff'){
+ if(isDensePuff(p.id)&&!spec.instant&&(p.id==='puff'||puffCount(p)>1)){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
-  if(!Array.isArray(p.denseExtras)||p.denseExtras.length!==puffCount(p)-1)normalizePuffs(p);
-  const members=puffMembers(p),B=boardFor(s);
-  p.boostLeft=Math.max(0,(p.boostLeft||0)-dt);
-  const target=s.zombies.some(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&!z.submerged&&z.row===r&&z.x>x+8&&z.x<x+spec.range*B.cw);
+  if(!Array.isArray(p.denseExtras)||p.denseExtras.length!==puffCount(p)-1||p.stacks!==1)normalizePuffs(p);
+  const members=puffMembers(p),B=boardFor(s),boost=p.boostLeft;
+  const spent=[];
   for(let i=0;i<members.length;i++){
-   const m=members[i];if(i){m.age+=dt;m.attackFx=Math.max(0,(m.attackFx||0)-dt);m.hurtFx=Math.max(0,(m.hurtFx||0)-dt);}
-   m.fireTimer=Math.max(0,(m.fireTimer||0)-dt);
-   if(!target||m.fireTimer>1e-8||s.bullets.length>=600)continue;
-   const before=s.bullets.length;shoot(s,p,spec,r,c);
-   const g=puffGeometry(p,B,r,c,i);
-   for(let j=before;j<s.bullets.length;j++){
-    const b=s.bullets[j];b.x=b.originX=g.x+32*g.scale;b.y=b.originY=g.y-31*g.scale;
+   const m=members[i];
+   if(i){
+    m.age+=dt;m.attackFx=Math.max(0,m.attackFx-dt);m.hurtFx=Math.max(0,m.hurtFx-dt);
+    // The original combat modules read these tile properties, while their
+    // action clocks live on the member. Never update armour/buffs twice.
+    m.id=p.id;m.stacks=1;m.platform=p.platform;m.boostLeft=boost;
+    m.r55MagnetLeft=p.r55MagnetLeft;m.r55MagnetStacks=p.r55MagnetStacks;
    }
-   m.attackFx=.24;m.fireTimer=(spec.interval||1.5)*(p.boostLeft>0?.55:1);
+   const start=s.bullets.length;
+   if(updatePlantAction(s,m,spec,r,c,dt,x,y,true))spent.push(i);
+   if(s.bullets.length>start){
+    const g=puffGeometry(p,B,r,c,i);
+    const y0=B.y+(r+.78)*B.ch-(p.platform?8:0),scale=members.length===1?1:puffBodyScale(p.id);
+    for(let j=start;j<s.bullets.length;j++){
+     const b=s.bullets[j];
+     if(b.artPlantId!==p.id)continue;
+     // Project each body's own ports using the same transform as paintPlant.
+     if(b.visualLaunchX!=null&&b.visualLaunchY!=null){
+      // Travel bursts interpolate from their individual ports to a common
+      // collision lane. Preserve that lane and rescale only the visual offset.
+      b.visualLaunchX=g.x+(b.x+b.visualLaunchX-x)*scale-b.x;
+      b.visualLaunchY=g.y+(b.y+b.visualLaunchY-y0)*scale-b.y;
+      continue;
+     }
+     const dx=b.r35X!=null?b.r35X-x:32*g.scale/scale;
+     const dy=b.r35Y!=null?b.r35Y-y0:-31*g.scale/scale;
+     b.x=b.originX=g.x+dx*scale;
+     b.y=b.originY=g.y+dy*scale+(spec.shots>1&&!denseTravel(p.id)?(j-start-(spec.shots-1)/2)*9:0);
+     b.visualLaunchX=0;b.visualLaunchY=0;
+     if(b.r35X!=null){b.r35X=b.x;b.r35Y=b.y;}
+    }
+   }
   }
+  for(let i=spent.length-1;i>=0;i--)if(!takePuff(p,spent[i]))leavePumpkinShell(s,r,c,p);
   return;
  }
+ updatePlantAction(s,p,spec,r,c,dt,x,y,false);
+}
+// Run the original action (including travel traits, timed bursts, chewing,
+// and mine triggers) once per body. A consumed member leaves its neighbours.
+function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
  if(p.id===NUCLEAR_NUT){
   p.nuclearAuraTimer=(p.nuclearAuraTimer??1)-dt;
   while(p.nuclearAuraTimer<=1e-8){p.nuclearAuraTimer+=1;
@@ -1275,18 +1333,101 @@ function updatePlant(s,p,r,c,dt){
   for(let i=s.suns.length-1;i>=0;i--){const u=s.suns[i];s.sun+=u.amount;s.totalSuns+=u.amount;s.suns.splice(i,1);}
  }
  if(spec.growAfter&&p.age>spec.growAfter)p.grown=true;
+ if(spec.tangleWaterMine){
+  if(waterRow(s,r)){
+   const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
+   if(victim){
+    if(!leaderImmune(victim)){const before=victim.hp;victim.hp=0;victim.armor=0;markBodyNestOpened(victim);recordPlantDamage(s,victim,before);}
+    boom(s,x,y,600,1.5);leavePumpkinShell(s,r,c,p);return;
+   }
+  }
+  return;
+ }
+ if(spec.tangleLandMine){
+  if(p.age>=((spec.mine?.arm)||9.5)){
+   const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
+   if(victim){
+    if(!leaderImmune(victim)){const before=victim.hp;victim.hp=0;victim.armor=0;markBodyNestOpened(victim);recordPlantDamage(s,victim,before);}
+    boom(s,x,y,600,.74);leavePumpkinShell(s,r,c,p);return;
+   }
+  }
+  return;
+ }
+ if(spec.waterSeedling){
+  const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
+  if(victim){
+   // A target directly on the seedling can already be behind its tip.
+   const originX=Math.min(x+22,victim.x-8);
+   for(let i=0;i<30&&s.bullets.length<600;i++){
+    const originY=y-24+((i%6)-2.5)*5;
+    s.bullets.push({x:originX,y:originY,originX,originY,row:r,damage:20,life:2.4,speed:325,icon:'pea',artPlantId:p.id,kelpHit:true,hit:new Set(),torchCells:new Set(),range:Infinity});
+   }
+   removePlant(s,r,c,p);p.attackFx=.5;particles(s,x,y-28,'#80d8ca',24);
+  }
+  return;
+ }
+ if(spec.kelpBurst){
+  p.kelpBurstTimer=Math.max(0,(p.kelpBurstTimer??1)-dt);
+  if(p.kelpBurstTimer<=1e-8){
+   const targets=s.zombies.filter(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&waterRow(s,z.row)&&z.x>x&&z.x-x<=spec.kelpBurstRange*BOARD.cw);
+   if(targets.length){
+    const phase=p.kelpBurstPhase||0;
+    for(const z of targets){
+     const bonus=applyKelpStack(s,z,false,phase===0?1:0);
+     leaderAwareDamage(s,z,spec.kelpBurstDamage||30);
+     if(phase===1&&z.hp>0)leaderAwareDamage(s,z,5*(z.kelpValue||0));
+     if(phase===2&&z.hp>0)z.x=Math.min(BOARD.x+boardFor(s).w+50,z.x+35);
+     if(bonus>0&&z.hp>0)leaderAwareDamage(s,z,bonus);
+     if(z.hp<=0)spawnKelpSeedling(s,z);
+    }
+    p.kelpBurstPhase=(phase+1)%3;p.kelpBurstTimer=1;p.attackFx=.24;particles(s,x,y-36,'#8ccee0',12);
+   }else{p.kelpBurstPhase=0;p.kelpBurstTimer=.15;}
+  }
+  return;
+ }
+ if(spec.kelpSpike||spec.landKelpSpike){
+  p.kelpSpikeTimer=Math.max(0,(p.kelpSpikeTimer??0)-dt);
+  if(p.kelpSpikeTimer<=1e-8){
+   const hits=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&z.row===r&&Math.abs(z.x-x)<BOARD.cw*.52&&(!spec.kelpSpike||waterRow(s,z.row))&&(!spec.landKelpSpike||!waterRow(s,z.row)));
+   for(const z of hits){
+    const bonus=applyKelpStack(s,z,!!spec.landKelpSpike);
+    leaderAwareDamage(s,z,spec.spike.damage);
+    if(bonus>0&&z.hp>0)leaderAwareDamage(s,z,bonus);
+    if(z.hp<=0)spawnKelpSeedling(s,z);
+    if(spec.kelpSpike&&['zomboni','bobsled'].includes(z.type))p.hp=Math.max(1,p.hp-10);
+    particles(s,z.x,z.y-14,'#8bc9b4',2);
+   }
+   if(hits.length){p.kelpSpikeTimer=spec.spike.interval;p.attackFx=.2;}
+  }
+  return;
+ }
+ if(spec.cactusKelp){
+  p.cactusKelpTimer=Math.max(0,(p.cactusKelpTimer??10)-dt);
+  if(p.cactusKelpTimer<=1e-8){
+   const flyer=s.zombies.find(z=>z.hp>0&&!z.dead&&!z.charmed&&z.airborne&&z.row===r);
+   if(flyer){
+    const maxHp=flyer.maxHp,before=flyer.hp;flyer.hp=0;flyer.airborne=false;recordPlantDamage(s,flyer,before);markBodyNestOpened(flyer);
+    const below=s.zombies.find(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&z.row===r&&Math.abs(z.x-flyer.x)<BOARD.cw*.55);
+    if(below)leaderAwareDamage(s,below,maxHp);
+    particles(s,flyer.x,flyer.y,'#74d8c7',18);
+   }
+   p.cactusKelpTimer=10;
+  }
+ }
  if(spec.squashKelp){
   if(p.hp<=0||p.kelpCharges<=0){removePlant(s,r,c,p);return;}
   p.kelpCooldown=Math.max(0,p.kelpCooldown-dt);
-  if(!waterRow(s,r)||p.kelpCooldown>1e-8)return;
-  const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&!leaderImmune(z)&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
-  if(!victim)return;
-  const hitX=victim.x,before=victim.hp;victim.hp=0;victim.armor=0;markBodyNestOpened(victim);recordPlantDamage(s,victim,before);
-  // Wiki mechanism specifies 21px of the original 135px tile, centered on the drowned target.
-  for(const z of s.zombies)if(z!==victim&&!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-hitX)<=BOARD.cw*21/135)leaderAwareDamage(s,z,600);
-  p.kelpCharges--;p.kelpCooldown=1;p.attackFx=.24;particles(s,hitX,y,'#73d9ce',14);
-  if(!p.kelpCharges)removePlant(s,r,c,p);
-  return;
+  if(!waterRow(s,r)){if(!spec.superKelp)return;}
+  else if(p.kelpCooldown<=1e-8){
+   const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&!leaderImmune(z)&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
+   if(victim){
+    const hitX=victim.x,before=victim.hp;victim.hp=0;victim.armor=0;markBodyNestOpened(victim);recordPlantDamage(s,victim,before);
+    for(const z of s.zombies)if(z!==victim&&!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-hitX)<=BOARD.cw*21/135)leaderAwareDamage(s,z,600);
+    p.kelpCharges--;p.kelpCooldown=1;p.attackFx=.24;particles(s,hitX,y,'#73d9ce',14);
+    if(!p.kelpCharges){removePlant(s,r,c,p);return;}
+   }else if(!spec.superKelp)return;
+  }else if(!spec.superKelp)return;
+  if(!spec.superKelp)return;
  }
  if(spec.doomKelp||spec.spicyKelp){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
@@ -1298,8 +1439,9 @@ function updatePlant(s,p,r,c,dt){
  }
  if(spec.tangle){
   const victim=s.zombies.find(z=>!z.charmed&&z.hp>0&&!leaderImmune(z)&&z.row===r&&Math.abs(z.x-x)<spec.tangle.range*BOARD.cw);
-  if(victim){victim.hp-=spec.tangle.damage;leavePumpkinShell(s,r,c,p);particles(s,x,y,'#73d9ce',14);return;}
+  if(victim){leaderAwareDamage(s,victim,spec.tangle.damage);leavePumpkinShell(s,r,c,p);particles(s,x,y,'#73d9ce',14);return;}
  }
+ if(spec.kelpTorch||spec.cactusKelp)return;
  if(spec.gloom){
   p.gloomTimer=(p.gloomTimer??0)-dt;
   if(p.gloomTimer<=0){
@@ -1393,7 +1535,7 @@ function updatePlant(s,p,r,c,dt){
        if(spec.instant.sunOnHit)for(const z of targets)addSun(s,z.x,z.y-40,spec.instant.sunOnHit);
      }
      if(spec.instant.kind==='doom'||spec.instant.kind==='ice-doom'){
-       boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7);
+       for(let member=0;member<puffCount(p);member++)boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7);
        if(spec.instant.kind==='ice-doom')for(const z of s.zombies){
         if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,spec.instant.freeze||4);z.slow=Math.max(z.slow,8);}
        }
@@ -1413,11 +1555,30 @@ function updatePlant(s,p,r,c,dt){
      particles(s,x,y,'#b5eef7',24);leavePumpkinShell(s,r,c,p);return;
    }
  }
+ if(spec.lightSquash){
+  const level=lightLevel(s,r,c,getPlant),B=boardFor(s);
+  const minX=level>=2?B.x:level===1?x-2*B.cw:x-.24*B.cw;
+  const maxX=level>=2?B.x+B.w:level===1?x+2*B.cw:x+spec.squash.range*B.cw;
+  const enemy=s.zombies.find(z=>z.hp>0&&!z.dead&&!z.charmed&&z.row===r&&z.x>=minX&&z.x<=maxX);
+  if(enemy){
+   p.squashWindup+=dt;
+   if(p.squashWindup>.55){
+    boom(s,enemy.x,y,1800+600*level,spec.squash.radius);
+    if(level>0&&Math.random()<.02*(level+1))s.cooldowns[p.id]=0;
+    leavePumpkinShell(s,r,c,p);return;
+   }
+  }else if(level>0){
+   p.squashWindup+=dt;
+   if(p.squashWindup>.55){s.cooldowns[p.id]=0;leavePumpkinShell(s,r,c,p);return;}
+  }else p.squashWindup=0;
+  return;
+ }
  if(spec.squash){
    const enemy=s.zombies.find(z=>z.hp>0&&!z.dead&&!z.charmed&&z.row===r&&Math.abs(z.x-x)<spec.squash.range*BOARD.cw);
    if(enemy){p.squashWindup+=dt;if(p.squashWindup>.55){boom(s,enemy.x,y,spec.squash.damage,spec.squash.radius);
      if(p.id===CHERRY_EMPEROR)fireCherryEmperorRing(s,r,enemy.x,y);
      if(spec.sunOnExplode)addSun(s,x,y-38,spec.sunOnExplode);
+     if(denseMember)return true;
      leavePumpkinShell(s,r,c,p);return;}}
    else p.squashWindup=0;
  }
@@ -1454,6 +1615,7 @@ function updatePlant(s,p,r,c,dt){
     }
    }
    if(spec.sunOnExplode)addSun(s,x,y-40,spec.sunOnExplode);
+   if(denseMember)return true;
    leavePumpkinShell(s,r,c,p);return;
   }
  }
@@ -1477,13 +1639,13 @@ function updatePlant(s,p,r,c,dt){
  }
  if(spec.damage){
   p.fireTimer-=dt;
-  if(p.fireTimer<=0&&!(p.burstRemaining>0)){
+  if(p.fireTimer<=(denseMember?1e-8:0)&&!(p.burstRemaining>0)&&(!denseMember||s.bullets.length<600)){
    const afraid=spec.scaredy&&r43Afraid(s,r,x,BOARD.cw);
    const target=spec.fullLine
     ? s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.x>x+8)
     : spec.id==='fume'?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing
     ? s.zombies.some(z=>z.hp>0&&!z.charmed)
-    : s.zombies.some(z=>!z.dead&&!z.charmed&&
+    : s.zombies.some(z=>!z.dead&&!z.charmed&&(!denseMember||(z.hp>0&&!z.submerged))&&
       Math.abs(z.row-r)<=(spec.laneReach??(spec.triple?1:0))&&
       (z.x>x+8||spec.backShot&&z.x<x)&&
       (!spec.range||z.x<x+spec.range*BOARD.cw)&&(!z.airborne||spec.antiAir));
@@ -1516,7 +1678,7 @@ export function cornMelonSplash(s,b,x,y,primary=null){
 }
 // No.056/057: two additional rightward bounces, at most 1.11 cells per hop.
 export function bounceCornRoll(s,b,from){
- if(!['corn-roll','butter-roll'].includes(b.projectileKind)||!(b.bouncesLeft>0))return false;
+ if(!b.kelpBounce&&!['corn-roll','butter-roll'].includes(b.projectileKind)||!(b.bouncesLeft>0))return false;
  const radius=1.11*BOARD.cw;
  const target=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&z.row===from.row&&!b.hit.has(z.id)&&z.x>from.x&&z.x-from.x<=radius).sort((a,z)=>a.x-z.x)[0];
  if(!target)return false;
@@ -1654,7 +1816,7 @@ function advanceProjectiles(s,dt){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(spec?.id==='travel-money-torch'&&moneyConvert(s,b,b.row,c,boardFor(s),prevX))break;
    if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
-   if(b.x>=tx-7&&b.x<=tx+22){b.torchCells.add(c);b.damage+=spec.torchBonus;if(p.id==='blaze-torch')p.attackFx=.24;
+   if(b.x>=tx-7&&b.x<=tx+22){b.torchCells.add(c);b.damage+=spec.torchBonus;if(p.id==='blaze-torch')p.attackFx=.24;if(spec.kelpTorch){b.kelpHit=true;b.kelpSplash=true;p.kelpTorchCount=(p.kelpTorchCount||0)+1;if(p.kelpTorchCount>=100){const nextCol=c+1;if(nextCol<boardFor(s).cols&&!s.grid[b.row][nextCol]){s.grid[b.row][nextCol]=createPlant('glowing-kelp');p.kelpTorchCount-=100;particles(s,tx+BOARD.cw,b.y,'#f6d77c',16);}}}
      b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);}
   }
   if(b.life<=0)continue;
@@ -1679,7 +1841,7 @@ function advanceProjectiles(s,dt){
     const bomb=getPlant('cherry').explosion;boom(s,z.x,z.y,getPlant(b.artPlantId).damage??bomb.damage,bomb.radius);b.life=-1;break;
    }
    const flying=b.artPlantId==='travel-flying-phoenix',phoenix=b.artPlantId==='travel-phoenix'||flying,heatFlags=phoenixFlags(s);
-   const beforeHit=z.hp,hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(b.artPlantId==='travel-ice-pharos'?(z.frozen>0?4:z.slow>0?2:1):1)*(z.redHeat?(heatFlags>=1?2.5:1.5):1));
+   const beforeHit=z.hp,garlicLevelBefore=z.garlicLevel||0,kelpBonus=b.kelpHit?applyKelpStack(s,z,!!b.kelpLandHit):0,hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(b.garlicCactus?Math.min(5,1+garlicLevelBefore):1)*(b.artPlantId==='travel-ice-pharos'?(z.frozen>0?4:z.slow>0?2:1):1)*(z.redHeat?(heatFlags>=1?2.5:1.5):1));
    if(b.artPlantId==='travel-frost-gatling'&&b.iceTrait>=1&&!b.iceSplit&&b.hit.size<=5&&s.bullets.length<590){for(const d of [-1,1])s.bullets.push({...b,x:b.x+4,originX:b.x,y:b.y,damage:b.damage*(1+.2*b.hit.size),speed:325*Math.cos(Math.PI/12),vy:d*325*Math.sin(Math.PI/12),iceSplit:true,hit:new Set([z.id]),torchCells:new Set(),life:Math.min(3,b.life)});}
    // A direct hit opens the first armor layer, not every nested form at once.
    const nest=ZOMBIE_TYPES[z.type]?.nextForm;
@@ -1687,6 +1849,9 @@ function advanceProjectiles(s,dt){
     if(z.armor<=0){z.nestOpened=true;z.hp=0;}
    }else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
    markBodyNestOpened(z);recordPlantDamage(s,z,beforeHit);
+   if(b.garlicCactus){z.garlicLevel=Math.min(30,garlicLevelBefore+1);if(z.airborne)z.garlicPoisonLeft=Math.max(z.garlicPoisonLeft||0,5);}
+   if(kelpBonus>0&&z.hp>0)leaderAwareDamage(s,z,kelpBonus);
+   if(b.kelpHit&&z.hp<=0)spawnKelpSeedling(s,z);
    if(s.mode==='travel'&&b.artPlantId!==XC_NUT)r31Chain(s,b,z,(z,d)=>r29Hit(s,z,d),boardFor(s));
    if(b.moneyCoin)moneyHit(s,b,z,boardFor(s),(z,d)=>r29Hit(s,z,d));
    if(b.ironRound)ironImpact(s,b,z,boardFor(s));
@@ -1718,11 +1883,14 @@ function advanceProjectiles(s,dt){
     const before=z.hp;leaderAwareDamage(s,z,1800);if(!LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-(before-z.hp));
     for(const other of s.zombies)if(other!==z&&!other.dead&&other.hp>0&&!other.charmed&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<2.96*BOARD.cw)leaderAwareDamage(s,other,1800);
     particles(s,z.x,z.y,'#ba84dd',28);s.shake=12;
-   }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash))boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
+   }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash)){
+    if(b.kelpSplash){const victims=s.zombies.filter(q=>q!==z&&q.hp>0&&!q.dead&&!q.charmed&&waterRow(s,q.row)&&Math.hypot(q.x-z.x,(q.y-z.y)*1.22)<b.splash.radius*BOARD.cw).map(q=>[q,applyKelpStack(s,q,false)]);boom(s,z.x,z.y,b.splash.damage,b.splash.radius);for(const [q,bonus] of victims){if(bonus>0&&q.hp>0)leaderAwareDamage(s,q,bonus);if(q.hp<=0)spawnKelpSeedling(s,q);}}
+    else boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
+   }
    if(b.r55SunHit&&b.hit.size<=2)addSun(s,z.x,z.y-38,5);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
    if(bounceCornRoll(s,b,z))break;
-   if(!b.through||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(phoenix&&(flying||heatFlags<2)&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
+   if((!b.through&&!(b.garlicCactus&&garlicLevelBefore>0))||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(phoenix&&(flying||heatFlags<2)&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
   }
   if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
    if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*boardFor(s).ch);
@@ -1737,6 +1905,20 @@ function advanceProjectiles(s,dt){
 function applyToxicBite(z){
  z.garlicLevel=Math.min(30,(z.garlicLevel||0)+1);
  z.garlicPoisonLeft=(z.garlicPoisonLeft||0)+10;
+}
+function spawnKelpSeedling(s,z){
+ if(!z||!waterRow(s,z.row))return false;
+ const B=boardFor(s),col=Math.floor((z.x-BOARD.x)/B.cw);
+ if(col<0||col>=B.cols||s.grid[z.row]?.[col])return false;
+ s.grid[z.row][col]=createPlant('water-seedling');return true;
+}
+function applyKelpStack(s,z,land=false,extra=0){
+ if(!z||z.hp<=0||z.dead||z.charmed||leaderImmune(z))return 0;
+ const aquatic=waterRow(s,z.row);if(!aquatic&&!land)return 0;
+ z.kelpValue=Math.min(30,(z.kelpValue||0)+1+extra);
+ if(!controlImmune(z))z.slow=Math.max(z.slow||0,2);
+ const scale=aquatic?1:1/3;
+ return z.kelpValue>=30?z.maxHp*scale:z.kelpValue>5?z.maxHp*.01*scale:0;
 }
 function advanceToxicPoison(z,dt){
  if(!(z.garlicPoisonLeft>0))return;
@@ -1756,7 +1938,7 @@ function advanceZombies(s,dt){
   if(z.r31Soul||z.hp<=0)continue;
   if(z.type==='imp'&&z.impFlight>0){z.impFlight=Math.max(0,z.impFlight-dt);z.x=z.impFlightStart-2.96*BOARD.cw*(1-z.impFlight/.65);if(z.impFlight<=1e-8){z.impFlight=0;z.airborne=false;}continue;}
   // Normalize obsolete control state even when an old snapshot or future attack supplies it.
-  if(controlImmune(z)){z.slow=0;z.frozen=0;z.butter=0;z.frost=0;}
+  if(controlImmune(z)){z.slow=0;z.frozen=0;z.butter=0;z.frost=0;}else if(z.kelpValue>0)z.slow=Math.max(z.slow||0,2);
   tickPvz2VisualStatus(z,dt);
   advanceToxicPoison(z,dt);
   tickPvz2Poison(z,dt,(target,d)=>r29Hit(s,target,d));
@@ -1832,6 +2014,7 @@ function advanceZombies(s,dt){
      if(plant.hp<=0)removePlant(s,z.row,c,plant);
     }
     z.biting=z.period;
+    if(contact?.waterNut&&!z.charmed){const bonus=applyKelpStack(s,z,false);if(bonus>0&&z.hp>0)leaderAwareDamage(s,z,bonus);if(z.hp<=0)spawnKelpSeedling(s,z);}
     if(garlicContact&&!z.charmed){
      if(contact.toxicBite)applyToxicBite(z);
      const newRow=z.row===0?1:z.row===boardFor(s).rows-1?boardFor(s).rows-2:z.row+(Math.random()<.5?-1:1);

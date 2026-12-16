@@ -282,4 +282,45 @@ try{
  const art217=await evaluate(`(async()=>{const {paintPlant}=await import('./src/render.js'),{createPlant}=await import('./src/model.js'),{R2_17_MELON_IDS}=await import('./src/r2-17-melon-art.js');
  const stamp=(id,mode)=>{const p=createPlant(id);p.age=.4;if(mode===1)p.attackFx=.24;if(mode===2)p.hurtFx=.26;const before=JSON.stringify(p),cv=document.createElement('canvas');cv.width=cv.height=300;const c=cv.getContext('2d');paintPlant(c,p,150,218,1.35,.4);const d=c.getImageData(0,0,300,300).data;let h=2166136261,n=0,x0=300,y0=300,x1=0,y1=0;for(let i=0;i<d.length;i++){h=Math.imul(h^d[i],16777619);if(i%4===3&&d[i]>8){n++;const k=(i-3)/4,x=k%300,y=Math.floor(k/300);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}return {h:h>>>0,n,bounds:[x0,y0,x1,y1],unchanged:before===JSON.stringify(p)};};return R2_17_MELON_IDS.map(id=>({id,frames:[0,1,2].map(m=>stamp(id,m))}));})()`);
  assert.equal(new Set(art217.map(x=>x.frames[0].h)).size,4);assert.ok(art217.every(x=>new Set(x.frames.map(f=>f.h)).size===3&&x.frames.every(f=>f.n>1000&&f.unchanged&&f.bounds[0]>1&&f.bounds[1]>1&&f.bounds[2]<298&&f.bounds[3]<298)),JSON.stringify(art217));console.log('R2-17 Chromium: four unique melon portraits, attack/hurt poses, no clipping or mutation');
+ // R2-19: inspect the production canvas rather than trusting the routing table.
+ const family219=await evaluate(`(async()=>{
+  const {paintPlant}=await import('./src/render.js'),{createPlant}=await import('./src/model.js');
+  const {R2_19_PUFF_IDS}=await import('./src/r2-19-puff-art.js');
+  const {DENSE_PUFF_IDS,appendPuff}=await import('./src/r87-dense.js');
+  const {drawR106Plant}=await import('./src/r106-art.js'),{drawR2_5SquashPlant}=await import('./src/r2-5-squash-art.js');
+  const cv=document.createElement('canvas');cv.width=cv.height=300;
+  const c=cv.getContext('2d',{willReadFrequently:true});
+  function stamp(p,original){
+   const before=JSON.stringify(p);
+   c.clearRect(0,0,300,300);c.save();
+   if(original){c.translate(150,215);c.scale(1.4,1.4);original(c,p,.4,matchMedia('(prefers-reduced-motion: reduce)').matches);}
+   else paintPlant(c,p,150,215,1.4,.4);
+   c.restore();
+   const data=c.getImageData(0,0,300,300).data;
+   let h=2166136261,n=0,clipped=false;
+   for(let i=0;i<data.length;i++){
+    h=Math.imul(h^data[i],16777619);
+    if(i%4===3&&data[i]>8){const k=(i-3)/4;n++;if(k%300<2||k%300>297||k<600||k>=89400)clipped=true;}
+   }
+   return {h:h>>>0,n,clipped,intact:before===JSON.stringify(p)};
+  }
+  const rows=DENSE_PUFF_IDS.map(id=>{
+   const p=createPlant(id);p.age=.4;
+   const idle=stamp(p),direct=id==='puff'?stamp(p,drawR106Plant):id==='puff-squash'?stamp(p,drawR2_5SquashPlant):null;
+   const attack=stamp({...p,attackFx:.24}),hurt=stamp({...p,hurtFx:.26});
+   appendPuff(p,{hp:150,age:.1});appendPuff(p,{hp:75,age:.2});
+   return {id,idle,direct,attack,hurt,trio:stamp(p),enhanced:R2_19_PUFF_IDS.includes(id)};
+  });
+  return rows;
+ })()`);
+ assert.equal(family219.length,15);
+ const enhanced219=family219.filter(row=>row.enhanced);
+ assert.equal(new Set(enhanced219.map(row=>row.idle.h)).size,8);
+ for(const row of family219){
+  for(const f of [row.idle,row.attack,row.hurt,row.trio])assert.ok(f.n>750&&f.intact&&!f.clipped,JSON.stringify(row));
+  assert.notEqual(row.idle.h,row.trio.h,row.id);
+  if(row.direct)assert.equal(row.idle.h,row.direct.h,row.id);
+  if(row.enhanced)assert.equal(new Set([row.idle.h,row.attack.h,row.hurt.h]).size,3,row.id);
+ }
+ console.log('R2-19 Chromium: 15 single and dense families, 8 distinct action portraits, original HD puff and squash preserved');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

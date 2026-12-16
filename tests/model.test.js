@@ -32,8 +32,8 @@ test('all 26 classic zombie categories are registered',()=>{
   assert.ok(s.zombies[0].hp>0);
  }
 });
-test('455 distinct fusion recipes have resolvable ingredients and products',()=>{
- assert.equal(RECIPES.length,458);
+test('469 distinct fusion recipes have resolvable ingredients and products',()=>{
+ assert.equal(RECIPES.length,469);
  const ids=new Set(SEEDS.map(s=>s.id)),recipeIds=RECIPES.map(r=>r.id);
  assert.equal(new Set(recipeIds).size,recipeIds.length);
  assert.equal(recipeIds.filter(x=>ids.has(x)).length,0);
@@ -271,7 +271,7 @@ test('corrupt or incompatible snapshots reject cleanly',()=>{
  assert.throws(()=>loadGame('slot1',storage),/读取失败/);
  assert.throws(()=>restoreSnapshot({version:SAVE_VERSION+1,state:{}}),/不受支持/);
 });
-test('render all 49 base plants and 441 fusion species without exceptions',()=>{
+test('render all 49 base plants and 469 fusion species without exceptions',()=>{
  const all=[...SEEDS,...RECIPES],ctx=mockCtx();
  for(let i=0;i<all.length;i+=45){
   const s=newGame();for(let n=0;n<45&&i+n<all.length;n++){
@@ -286,9 +286,9 @@ test('render all 26 enemy visual classes without exceptions',()=>{
  assert.doesNotThrow(()=>drawScene(ctx,s,renderOptions));
 });
 
-test('all 441 recipes can be selected and planted in their permitted modes',()=>{
+test('all 469 recipes can be selected and planted in their permitted modes',()=>{
  for(const recipe of RECIPES){
-  const allowed=canUsePlant('endless',recipe.id);const s=(recipe.doomKelp||recipe.spicyKelp||recipe.squashKelp)?newTravel('travel-8',['cattail','travel-cat-squash','travel-magic-cattail',recipe.id]):allowed?generous(recipe.id):newTravel('classic-survival',[recipe.id,'sun'],{completedLevels:['travel-16']});s.sun=100000;s.selected=recipe.id;
+  const allowed=canUsePlant('endless',recipe.id);const s=(recipe.waterOnly||recipe.doomKelp||recipe.spicyKelp||recipe.squashKelp)?newTravel('travel-8',['cattail','travel-cat-squash','travel-magic-cattail',recipe.id]):allowed?generous(recipe.id):newTravel('classic-survival',[recipe.id,'sun'],{completedLevels:['travel-16']});s.sun=100000;s.selected=recipe.id;
   assert.equal(plantHere(s,2,2,recipe.id),true,recipe.id);
   assert.equal(s.grid[2][2].id,recipe.id);
   assert.ok(s.sun<100000);
@@ -405,7 +405,7 @@ test('new fusion family has 89 unique resolvable recipe pairs',async()=>{
 test('every new fusion is playable from the ten-card pre-game selection',async()=>{
  const {FUSIONS_V6}=await import('../src/fusions6.js');
  for(const recipe of FUSIONS_V6){
-  const game=generous(recipe.id);
+  const game=recipe.waterOnly?newTravel('travel-8',['cattail','travel-cat-squash','travel-magic-cattail',recipe.id]):generous(recipe.id);
   assert.equal(plantHere(game,2,2,recipe.id),true,recipe.id);
   assert.equal(game.grid[2][2].id,recipe.id);
   game.spawnTimer=1e7;game.skyTimer=1e7;

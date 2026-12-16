@@ -22,7 +22,7 @@ const clonePlain=(value)=>JSON.parse(JSON.stringify(value));
 const safeId=(slot)=>SAVE_SLOTS.includes(slot)?slot:null;
 function asObject(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}
 const retiredId=id=>id==='cherry-emperor'?'ultimate-cherry-shooter':id;
-import {normalizePuffs} from './r87-dense.js';
+import {normalizePuffs,isDensePuff} from './r87-dense.js';
 import {MYSTERY_KING,isMysteryPlant,mergeMysteryPlants} from './r88-mystery.js';
 import {WIND_SUN,WIND_EMPEROR,WIND_PETALS,WAVE_INTERVAL,PETAL_INTERVAL} from './r2-6-wind-sun.js';
 function worldPlant(p){
@@ -54,7 +54,7 @@ function worldPlant(p){
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
  base.emperorCharge=['travel-solar-emperor','blastlight-nut-shooter'].includes(base.id)?integer(p.emperorCharge,0,0,3):base.id==='travel-fire-emperor'?integer(p.emperorCharge,0,0,30):base.id==='imitation-solar-emperor'?integer(p.emperorCharge,0,0,5):0;
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
- if(base.id==='squash-kelp'){base.kelpCharges=integer(p.kelpCharges,3,0,3);base.kelpCooldown=number(p.kelpCooldown,0,0,1);}
+ if(getPlant(base.id)?.squashKelp){base.kelpCharges=integer(p.kelpCharges,3,0,3);base.kelpCooldown=number(p.kelpCooldown,0,0,1);}
  if(base.id===NUCLEAR_NUT)base.nuclearAuraTimer=number(p.nuclearAuraTimer,1,0,1);
  if(base.id===BLAST_EMPEROR){base.blastEnergy=integer(p.blastEnergy,0,0,Number.MAX_SAFE_INTEGER);base.blastCooldown=number(p.blastCooldown,0,0,5);base.blastClicks=base.blastCooldown>0?0:integer(p.blastClicks,0,0,5);base.blastSelectTimer=base.blastClicks?number(p.blastSelectTimer,0,0,1):0;}
  if(base.id===WIND_SUN){base.windPetals=integer(p.windPetals,WIND_PETALS,0,WIND_PETALS);base.windRegrow=base.windPetals?0:number(p.windRegrow,10,0,10);base.windShootClock=number(p.windShootClock,0,0,PETAL_INTERVAL);}
@@ -70,7 +70,11 @@ function worldPlant(p){
  base.magneticShield=number(p.magneticShield,0,0,1e7);base.ultimateTimer=number(p.ultimateTimer,0,0,7.5);base.umbrellaTimer=number(p.umbrellaTimer,0,0,1);
  for(const [k,cap] of [['r31Rest',30],['r31Count',2],['r31Breath',43],['r31Clock',.02],['r31Pulse',43],['r31Power',400],['r29PotTimer',25],['r29Energy',20000],['r29Rest',5],['r29Heal',2],['r29Blast',6],['ironBurst',3],['ironGap',.09],['ironAir',2],['ironSnipe',7.5],['r35Shot',.12],['r35Air',.24],['r35Snipe',.24],['magnetCount',5],['magnetWait',15],['magnetThrow',3]])if(Number.isFinite(p[k]))base[k]=number(p[k],0,0,cap);
  if(Array.isArray(p.magnetQueue))base.magnetQueue=p.magnetQueue.slice(0,24).filter(q=>q&&Number.isInteger(q.row)&&Number.isFinite(q.x)&&Number.isFinite(q.left)).map(q=>({row:integer(q.row,0,0,5),x:number(q.x,0,0,1700),left:number(q.left,0,0,3)}));
- if(base.id==='puff'){base.denseExtras=Array.isArray(p.denseExtras)?p.denseExtras.slice(0,2).map(q=>({hp:number(q?.hp,base.maxHp,1,base.maxHp),fireTimer:number(q?.fireTimer,.65,0,30),age:number(q?.age,base.age,0,1e8),attackFx:number(q?.attackFx,0,0,1),hurtFx:number(q?.hurtFx,0,0,1)})):[];normalizePuffs(base);}
+ if(isDensePuff(base.id)){
+  base.denseCount=integer(p.denseCount,integer(p.stacks,1,1,3),1,3);
+  base.denseExtras=Array.isArray(p.denseExtras)?p.denseExtras.slice(0,2):[];
+  normalizePuffs(base);
+ }
  return base;
 }
 import {armorMaxFor} from './r106-health.js';
@@ -90,7 +94,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   redHeat:z.redHeat===true,burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
   ...(Number.isFinite(z.r54Frost)?{r54Frost:spec.coldAndButterImmune?0:number(z.r54Frost,0,0,8)}:{}),...(Number.isFinite(z.r54Shadow)?{r54Shadow:spec.coldAndButterImmune?0:number(z.r54Shadow,0,0,5)}:{}),
   ...(Array.isArray(z.r53Poison)?{r53Poison:z.r53Poison.filter(Number.isFinite).map(v=>number(v,0,0,5)).filter(v=>v>0).slice(-5)}:{}),
-  garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),
+  garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),kelpValue:integer(z.kelpValue,0,0,30),
   ...(spec.peaShot?{peaTimer:number(z.peaTimer,1.5,0,1.5)}:{}),
   ...(z.type==='cherry-newspaper'&&z.armor<=0?{rageLeft:number(z.rageLeft,0,0,2),shootTimer:number(z.shootTimer,.75,0,.75)}:{}),
   specialTimer:number(z.specialTimer,2,-5,60),anim:number(z.anim,0,0,1e7),

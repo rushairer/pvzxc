@@ -33,3 +33,25 @@ test('R87 collective glove moves entire tile with all HP, cooldowns, platform an
  s.grid[1][1]=createPlant('wall');assert.ok(gloveAction(s,2,2));assert.equal(gloveAction(s,1,1),false);assert.equal(s.grid[2][2],p);assert.equal(s.gloveCooldown.plant,0);
  const before=JSON.stringify(p);assert.ok(gloveAction(s,1,2));assert.equal(s.grid[2][2],null);assert.equal(s.grid[1][2],p);assert.equal(JSON.stringify(p),before);
 });
+
+test('R2-19 small-puff variants separate dense bodies from their firing stacks',()=>{
+ for(const id of ['puff-pea','puff-ice','puff-fume','doom-puff','frost-gatling-puff']){
+  const p=createPlant(id);p.stacks=1;assert.equal(appendPuff(p,{hp:120,fireTimer:.3}),true);assert.equal(appendPuff(p,{hp:80,fireTimer:.6}),true);
+  assert.equal(p.stacks,1,id+' projectile stack field remains independent');assert.equal(p.denseCount,3,id+' dense body count');
+  assert.deepEqual(puffMembers(p).map(q=>q.hp),[p.maxHp,120,80]);assert.deepEqual(puffMembers(p).map(q=>q.fireTimer),[.65,.3,.6]);
+ }
+});
+
+test('R2-19 dense gatling-puff multiplies volleys without changing its shot-count attribute',()=>{
+ const s=field(),p=s.grid[2][2]=createPlant('frost-gatling-puff'),B=boardFor(s);
+ p.fireTimer=0;appendPuff(p,{hp:120,fireTimer:0});
+ spawn(s,2,'normal',B.x+4.5*B.cw);const z=s.zombies.at(-1);z.speed=0;z.attack=0;
+ step(s,1);assert.equal(p.denseCount,2);assert.equal(getPlant('frost-gatling-puff').shots,4);
+ assert.equal(s.bullets.length,8,'two independently firing members each emit the four-shot burst');
+});
+test('R2-19 dense variant body count and each member HP survive save and restore',()=>{
+ let s=field(),p=s.grid[2][2]=createPlant('puff-ice');appendPuff(p,{hp:110,fireTimer:.3});appendPuff(p,{hp:70,fireTimer:.6});
+ s=restoreSnapshot(makeSnapshot(s));p=s.grid[2][2];
+ assert.equal(p.stacks,1);assert.equal(p.denseCount,3);assert.deepEqual(puffMembers(p).map(q=>q.hp),[p.maxHp,110,70]);
+ assert.deepEqual(puffMembers(p).map(q=>q.fireTimer),[.65,.3,.6]);
+});
