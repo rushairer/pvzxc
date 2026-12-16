@@ -1,5 +1,5 @@
 
-export const DENSE_PUFF_IDS=Object.freeze(['puff','puff-pea','puff-ice','puff-fume','doom-puff','frost-gatling-puff','travel-gatling-puff','travel-frost-gatling','travel-iron-puff']);
+export const DENSE_PUFF_IDS=Object.freeze(['puff','puff-pea','puff-ice','puff-fume','doom-puff','frost-gatling-puff']);
 const denseIds=new Set(DENSE_PUFF_IDS);
 export const isDensePuff=id=>denseIds.has(id);
 export const puffCount=p=>isDensePuff(p?.id)?Math.max(1,Math.min(3,Math.trunc(p.denseCount??p.stacks)||1)):1;

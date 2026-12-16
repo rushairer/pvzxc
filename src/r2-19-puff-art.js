@@ -1,5 +1,5 @@
 // R2-19: dedicated scalable vector portraits for small puff-shroom variants.
-export const R2_19_PUFF_IDS=Object.freeze(['puff','puff-pea','puff-nut','puff-ice','puff-squash','doom-puff','puff-fume','v6-chomper-puff','v6-cherry-puff','v6-potato-puff','frost-gatling-puff','travel-gatling-puff','travel-frost-gatling','travel-iron-puff']);
+export const R2_19_PUFF_IDS=Object.freeze(['puff','puff-pea','puff-nut','puff-ice','puff-squash','doom-puff','puff-fume','v6-chomper-puff','v6-cherry-puff','v6-potato-puff','frost-gatling-puff']);
 const IDS=new Set(R2_19_PUFF_IDS);
 export const isR2_19PuffArt=id=>IDS.has(id);
 const palettes={
