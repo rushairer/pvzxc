@@ -155,6 +155,14 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(state.deckIds.length,6);
   assert.equal(state.grid[1][1].id,'sun');
   assert.equal(state.gloveCooldown.plant,0);
+  el('temporarySlotButton').fire('click');
+  for(const id of ['temp-sun','temp-cattail','temp-gatling','temp-melon']){
+   assert.equal(el(id).children[0].dataset.portraitId,id);
+   assert.ok(el(id).textContent.endsWith(' ☀25'));
+  }
+  el('temp-sun').fire('click');
+  pointer('pointerdown',595,258);assert.equal(snapshot().grid[0][3],null);
+  assert.equal(snapshot().tempSeed,'temp-sun');
   // The permanent temporary slot supports both touch drag and tap-to-place.
   touch('touchstart',[finger(11,1320,106)]);
   touch('touchmove',[finger(11,365,366)]);touch('touchend',[],[finger(11,365,366)]);

@@ -9,7 +9,12 @@ export const TEMP_PLANTS=[
 ].map(p=>({...p,icon:p.id,hp:p.id===TEMP_SUN?4000:300,temporaryPlant:true,ultimate:false,xcOriginal:true}));
 export const TEMP_RECIPES=TEMP_PLANTS.filter(p=>p.inputs);
 export const temporarySeed=id=>id===TEMP_CLIP||id===LOAN_DOOM;
-export const tempSeedId=s=>temporarySeed(s?.tempSeed)?s.tempSeed:TEMP_CLIP;
+// Product choices target an existing plant with a clip. They are never standalone seeds.
+export const TEMP_SLOT_IDS=[TEMP_CLIP,LOAN_DOOM,...TEMP_RECIPES.map(p=>p.id)];
+export const tempSeedId=s=>TEMP_SLOT_IDS.includes(s?.tempSeed)?s.tempSeed:TEMP_CLIP;
+export const nextTempSeed=s=>TEMP_SLOT_IDS[(TEMP_SLOT_IDS.indexOf(tempSeedId(s))+1)%TEMP_SLOT_IDS.length];
+export const tempMaterial=id=>temporarySeed(id)?id:TEMP_CLIP;
+export const tempRecipe=id=>TEMP_RECIPES.find(p=>p.id===id);
 export const tempAtPoint=(x,y,s)=>x>=1252&&x<=1409&&y>=56&&y<=146?tempSeedId(s):null;
 export function settleLoans(s,dt,notify){
  if(!s.doomLoans?.length)return;

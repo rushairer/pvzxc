@@ -96,8 +96,13 @@ try{
  await click('temporarySlotButton');
  const tempPicker=await evaluate("document.getElementById('temporarySlotPanel').getBoundingClientRect().toJSON()");
  contained(tempPicker,844,390,'temporary picker');assert.ok(tempPicker.width>200);
- await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===2"),'temporary portraits');
- await click('temporaryClip');
+ await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===6"),'temporary portraits');
+ const choices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
+ assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 ☀0','猫尾草临时弹夹 ☀25','临时机枪弹夹 ☀25','临时西瓜弹夹 ☀25','临时阳光补给 ☀25']);
+ await click('temp-sun');await drag(595,258,595,258);await click('quickSave');
+ const attempted=(await saved()).state;
+ assert.equal(attempted.tempSeed,'temp-sun');assert.equal(attempted.grid[0][3],null);
+ await click('temporarySlotButton');await click('temporaryClip');
  assert.ok(await evaluate("document.getElementById('temporarySlotPanel').hidden"));
  await drag(595,258,595,258);await click('quickSave');
  const tempPlaced=(await saved()).state;
