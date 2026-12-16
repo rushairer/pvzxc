@@ -98,9 +98,11 @@ try{
  contained(tempPicker,844,390,'temporary picker');assert.ok(tempPicker.width>200);
  await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===6"),'temporary portraits');
  const choices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
- assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 ☀0','猫尾草临时弹夹 ☀250','临时机枪弹夹 ☀425','临时西瓜弹夹 ☀325','临时阳光补给 ☀75']);
+ assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 10秒后 ☀200/300','猫尾草临时弹夹 ☀250','临时机枪弹夹 ☀425','临时西瓜弹夹 ☀325','临时阳光补给 ☀75']);
  assert.ok(await evaluate("document.getElementById('temp-gatling').disabled"));
- await click('temp-sun');await drag(480,258,480,258);await click('quickSave');
+ await click('temp-sun');await drag(480,258,480,258);
+ assert.ok(await evaluate("document.getElementById('saveIndicator').textContent.includes('实扣 75 阳光')"));
+ await click('quickSave');
  const direct=(await saved()).state;
  assert.equal(direct.tempSeed,'temp-sun');assert.equal(direct.grid[0][2]?.id,'temp-sun');
  assert.equal(direct.sun,after.sun-75);assert.equal(direct.grid[0][2].hp,4000);
@@ -223,6 +225,11 @@ try{
  await click('sandboxBegin');await until(()=>evaluate("!document.getElementById('labToolsButton').hidden"),'R96 lab game started');
  await evaluate("document.getElementById('labPlant').value='fivepeater-gatling';document.getElementById('labCardSlot').value='0';");await click('labChangeCard');
  await evaluate("document.getElementById('labZombie').value='normal';document.getElementById('labRow').value='2';");await click('labSpawn');await click('labToolsClose');
+ await click('temporarySlotButton');
+ const labPrices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
+ assert.equal(labPrices.length,6);assert.ok(labPrices.every(t=>t.endsWith(' ☀0')));
+ await click('temp-gatling');await drag(480,258,480,258);
+ assert.ok(await evaluate("document.getElementById('saveIndicator').textContent.includes('实扣 0 阳光')"));
  await click('plantStatsButton');assert.equal(await evaluate("document.getElementById('plantStatsPanel').hidden"),false);await click('plantStatsClose');await click('quickSave');await click('toMenu');
  assert.equal(await evaluate("JSON.stringify(Object.entries(localStorage).sort())"),savedBeforeLab,'lab must not write formal saves');
  await click('customStart');await evaluate("document.getElementById('sandboxMap').value='pool';document.getElementById('customFlags').value='2';document.getElementById('customSun').value='1234';document.getElementById('customCount').value='12';");await click('sandboxBegin');await until(()=>evaluate("!document.getElementById('plantStatsButton').hidden"),'R96 custom game started');
@@ -354,6 +361,34 @@ try{
   if(row.enhanced)assert.equal(new Set([row.idle.h,row.attack.h,row.hurt.h]).size,3,row.id);
  }
  console.log('R2-19 Chromium: 15 single and dense families, 8 distinct action portraits, original HD puff and squash preserved');
+ // Compare the production canvas text to the balance on both sides of a placement.
+ const receipts=await evaluate(`(async()=>{
+  const {TEMP_SLOT_IDS}=await import('./src/r2-20-temporary.js');
+  const {SEEDS,RECIPES,getPlant,recipeFor}=await import('./src/model.js');
+  const {newAdventure,newTravel,newSandbox,boardFor,ENDLESS,ZOMBIE_IDS,plantHere}=await import('./src/engine.js');
+  const {drawScene}=await import('./src/render.js');
+  const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=820;
+  const c=canvas.getContext('2d'),fill=c.fillText.bind(c),rows=[];
+  let balance,label;
+  c.fillText=(t,x,y,...args)=>{if(x===128&&y===37)balance=Number(t);if(x===1356&&y===103)label=t;fill(t,x,y,...args);};
+  for(const create of [newAdventure,newTravel,()=>newSandbox('custom'),()=>newSandbox('lab')]){
+   for(const id of TEMP_SLOT_IDS){
+    const s=create();s.tempSeed=id;
+    const draw=()=>{balance=label=null;drawScene(c,s,{SEEDS,RECIPES,BOARD:boardFor(s),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});};
+    draw();const before=balance,price=label;
+    if(!plantHere(s,1,3,id))throw Error(s.levelId+' '+id);
+    draw();rows.push([price,before,balance,s.sun]);
+   }
+  }
+  return rows;
+ })()`);
+ assert.equal(receipts.length,24);
+ receipts.forEach(([label,before,after,actual],i)=>{
+  const cost=i>=18?0:[25,0,250,425,325,75][i%6];
+  assert.equal(label,i<18&&i%6===1?'10秒后 ☀200/300':'☀'+cost);
+  assert.equal(after,actual);assert.equal(before-after,cost);
+ });
+ console.log('R2-24 Chromium: 24 temporary card HUD prices and balance changes verified');
  const temporary=await evaluate(`(async()=>{
   const {TEMP_PLANTS,TEMP_CLIP,LOAN_DOOM}=await import('./src/r2-20-temporary.js');
   const {paintPlant,drawScene}=await import('./src/render.js');

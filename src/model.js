@@ -1,4 +1,4 @@
-import {TEMP_PLANTS,TEMP_RECIPES,tempState} from './r2-20-temporary.js';
+import {TEMP_PLANTS,TEMP_RECIPES,tempState,LOAN_DOOM,DOOM_LOAN} from './r2-20-temporary.js';
 import {WIND_EMPEROR_SPEC,windState} from './r2-6-wind-sun.js';
 import {R2_3_RECIPES} from './r2-3-combat.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT} from './r84-originals.js';
@@ -177,6 +177,15 @@ export function costFor(id,depth=0){
  if(typeof item.cost==='number')return item.cost;
  if(Array.isArray(item.inputs))return item.inputs.reduce((sum,part)=>sum+costFor(part,depth+1),0);
  return 0;
+}
+
+// Keep the price charged at placement separate from a balance-dependent future loan.
+export function temporaryQuote(s,id){
+ const lab=s?.sandbox?.kind==='lab';
+ const now=lab?0:costFor(id);
+ const loan=!lab&&id===LOAN_DOOM?DOOM_LOAN:null;
+ const label=loan?loan.seconds+'秒后 ☀'+loan.normal+'/'+loan.shortfall:'☀'+now;
+ return {now,loan,label};
 }
 
 export function createPlant(source,parts){

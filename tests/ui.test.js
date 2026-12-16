@@ -161,12 +161,15 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
    assert.ok(el(id).textContent.endsWith(' ☀'+price));
   }
   el('temp-sun').fire('click');
-  pointer('pointerdown',480,258);assert.equal(snapshot().grid[0][2].id,'temp-sun');
+  pointer('pointerdown',480,258);
+  assert.equal(el('saveIndicator').textContent,'临时阳光补给 · 实扣 75 阳光（'+(initial-50)+' → '+(initial-125)+'）');
+  assert.equal(snapshot().grid[0][2].id,'temp-sun');
   assert.equal(snapshot().sun,initial-125);
   assert.equal(snapshot().tempSeed,'temp-sun');
   // The permanent temporary slot supports both touch drag and tap-to-place.
   touch('touchstart',[finger(12,1320,106)]);
   touch('touchmove',[finger(12,825,258)]);touch('touchend',[],[finger(12,825,258)]);
+  assert.ok(el('saveIndicator').textContent.includes('实扣 75 阳光'));
   assert.equal(snapshot().grid[0][5].id,'temp-sun');
   assert.equal(snapshot().sun,initial-200);
   el('temporarySlotButton').fire('click');el('temporaryClip').fire('click');
@@ -192,6 +195,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   tempMenu.fire('click');assert.equal(el('temporaryLoan').attributes['aria-pressed'],'true');
   el('temporaryLoan').fire('click');
   pointer('pointerdown',595,258);
+  assert.ok(el('saveIndicator').textContent.includes('本次扣 0，10 秒后扣 200 或 300'));
   assert.deepEqual(snapshot().doomLoans,[10]);assert.equal(snapshot().grid[0][3],null);
   assert.equal(snapshot().cooldowns['temp-loan-doom'],3);
   tempMenu.fire('click');assert.ok(el('temporaryLoan').disabled);assert.equal(el('temporaryClip').disabled,false);

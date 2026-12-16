@@ -1,4 +1,5 @@
 export const TEMP_CLIP='temp-clip', TEMP_CAT='temp-cattail', TEMP_GUN='temp-gatling', TEMP_MELON='temp-melon', TEMP_SUN='temp-sun', LOAN_DOOM='temp-loan-doom';
+export const DOOM_LOAN=Object.freeze({seconds:10,normal:200,shortfall:300});
 export const TEMP_PLANTS=[
  {id:TEMP_CLIP,name:'临时弹夹',cost:25,cooldown:0,desc:'从临时卡槽种下，点击启动。每 0.15 秒向四周每隔 18° 发射一颗豌豆，共 5 轮。'},
  {id:TEMP_CAT,name:'猫尾草临时弹夹',inputs:['cattail',TEMP_CLIP],desc:'升空后伸长尾穗，每 0.1 秒自动发射一颗追踪刺，共 100 颗。'},
@@ -19,7 +20,7 @@ export function settleLoans(s,dt,notify){
  for(let i=0;i<s.doomLoans.length;i++)s.doomLoans[i]-=dt;
  while(s.doomLoans[0]<=1e-8){
   s.doomLoans.shift();
-  const amount=s.sun>=200?200:300;
+  const amount=s.sun>=DOOM_LOAN.normal?DOOM_LOAN.normal:DOOM_LOAN.shortfall;
   s.sun-=amount;notify(s,'贷款毁灭菇到期 · 扣除 '+amount+' 阳光');
  }
 }
