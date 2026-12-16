@@ -162,7 +162,7 @@ export function survivalSceneRefund(s){
   if(!p||seen.has(p))continue;seen.add(p);
   if(isGiantBody(p.id)){if(p.hp>0)sun+=costFor(p.id);for(const base of p.giantBases||[])if(base?.hp>0)sun+=costFor(base.id);if(p.giantArmor&&p.cover>0)sun+=costFor('armed-pumpkin');continue;}
   if(p.hp>0&&getPlant(p.id)){
-   sun+=(p.id==='spore-shroom'&&p.sporeSpawned?0:costFor(p.id))*(denseTravel(p.id)?Math.max(1,Math.min(3,Math.floor(p.stacks||1))):1);
+   sun+=(p.id==='spore-shroom'&&p.sporeSpawned?0:costFor(p.id))*puffCount(p);
   }
   const platform=attachedPlatform(p);
   if(platform&&(p.platformHp??getPlant(platform)?.hp??0)>0)sun+=costFor(platform);
@@ -335,13 +335,18 @@ export function plantHere(s,row,col,id,options={}){
  return placed;
 }
 function inheritDensity(source,result){
- if(!source)return;
- if(isDensePuff(result.id)&&puffCount(source)>1){
-  const [first,...rest]=puffMembers(source);
-  result.hp=Math.min(result.maxHp,first.hp);
-  result.fireTimer=first.fireTimer;
-  for(const member of rest)appendPuff(result,member);
- }else if(denseTravel(source.id)||isDensePuff(source.id))result.stacks=isDensePuff(source.id)?puffCount(source):source.stacks||1;
+ if(!source||!isDensePuff(source.id))return;
+ if(!isDensePuff(result.id)){
+  // Iron squad consumes three members to create a single new unit.
+  if(result.id==='sun-shroom')result.stacks=puffCount(source);
+  return;
+ }
+ const [first,...rest]=puffMembers(source);
+ // Converting a healthy mushroom to the armoured variant must give it
+ // its new max HP. Carry the fraction already missing on each body.
+ const inherit=m=>({hp:Math.max(1,Math.round(result.maxHp*m.hp/source.maxHp)),fireTimer:m.fireTimer});
+ Object.assign(result,inherit(first));
+ for(const m of rest)appendPuff(result,inherit(m));
 }
 function plantHereInternal(s,row,col,id,options={}){
  if(s.phase!=='playing'||s.paused)return false;
@@ -410,7 +415,7 @@ function plantHereInternal(s,row,col,id,options={}){
   const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id,true)&&poolTerrain(s,row,p,cur)&&(p.id!==NUCLEAR_NUT||canPlaceNuclearNut(s,row,col)));
   if(!candidates.length)return false;if(options.preview)return true;
   const result=candidates[Math.floor(Math.random()*candidates.length)],next=createPlant(result);
-  if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);next.stacks=cur.stacks||1;inheritDensity(cur,next);s.solved.add(result.id);}
+  if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);inheritDensity(cur,next);s.solved.add(result.id);}
   s.grid[row][col]=next;s.sun-=price;resetCooldown();s.lastPlanted=result.id;
   message(s,'礼盒：'+result.name);return true;
  }
@@ -418,7 +423,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(selected.coffee){
   if(!cur){message(s,'咖啡豆需要种在植物上');return false;}
  if(options.preview)return true;
-  cur.boostLeft=16;cur.fireTimer=0;cur.sunTimer=Math.min(cur.sunTimer||8,2);
+  cur.boostLeft=16;cur.fireTimer=0;if(isDensePuff(cur.id))for(const m of cur.denseExtras||[])m.fireTimer=0;cur.sunTimer=Math.min(cur.sunTimer||8,2);
   s.sun-=price;resetCooldown();s.lastPlanted=id;
   particles(s,center(s,row,col).x,center(s,row,col).y-40,'#dcac77',12);return true;
  }
@@ -507,11 +512,12 @@ function plantHereInternal(s,row,col,id,options={}){
    const {x,y}=center(s,row,col);particles(s,x,y,'#ffba6c',18);
    message(s,'南瓜护甲装配完成');return true;
  }
- if(cur&&cur.id===item.id&&(isDensePuff(cur.id)||denseTravel(cur.id))&&(isDensePuff(cur.id)?puffCount(cur):cur.stacks)<3){
- if(options.preview)return true;
-  if(isDensePuff(cur.id))appendPuff(cur);else cur.stacks++;
+ if(cur&&cur.id===item.id&&isDensePuff(cur.id)){
+  if(puffCount(cur)>=3)return false;
+  if(options.preview)return true;
+  appendPuff(cur);
   s.sun-=price;resetCooldown();s.lastPlanted=id;
-  message(s,'密植 '+(isDensePuff(cur.id)?puffCount(cur):cur.stacks)+'/3');return true;
+  message(s,'密植 '+puffCount(cur)+'/3');return true;
  }
  if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item,waterRow(s,row))))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
  if(options.preview)return true;
@@ -836,6 +842,7 @@ function leavePumpkinShell(s,r,c,p){
 function removePlant(s,r,c,p){
  const {x,y}=center(s,r,c),spec=getPlant(p.id);
  if(isDensePuff(p.id)&&puffCount(p)>1&&!s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)){
+  if(!p.sleeping&&spec.onDeathExplosion)boom(s,x,y,spec.onDeathExplosion.damage,spec.onDeathExplosion.radius);
   takePuff(p,0);particles(s,x,y,'#c4dc88',10);return;
  }
  if(p.sleeping){particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);return;}
@@ -1008,8 +1015,8 @@ function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.id===ICE_ELECTRIC||spec.id===SHATTER){const B=boardFor(s);launchR23(s,p,row,B.x+(col+.5)*B.cw+30,B.y+(row+.55)*B.ch-38);return;}
  if(spec.id==='fume'){fireFume(s,p,spec,row,col);return;}
  if(spec.id==='spore-shroom'){shootSporeShroom(s,p,spec,row,col);return;}
- const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;const dense=denseTravel(spec.id);
- const {x,y}=center(s,row,col),count=burstIndex!==null?(dense?Math.min(3,p.stacks||1):1):spec.shots||1;
+ const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;
+ const {x,y}=center(s,row,col),count=burstIndex!==null?1:spec.shots||1;
  const reach=spec.laneReach??(spec.triple?1:0);
  const rows=Array.from({length:2*reach+1},(_,i)=>row-reach+i).filter(r=>r>=0&&r<boardFor(s).rows);
  const edge=spec.triple&&(row===0||row===boardFor(s).rows-1);
@@ -1197,25 +1204,46 @@ function updatePlant(s,p,r,c,dt){
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(isWindSun(p.id)){if(p.hp<=0){removePlant(s,r,c,p);return;}updateWindSun(s,p,r,c,dt,boardFor(s),()=>windBlow(s,.1));return;}
  if(spec.giant){updateGiant(s,p,r,c,dt);return;}
- if(p.id==='puff'||(isDensePuff(p.id)&&!spec.instant&&puffCount(p)>1)){
+ if(isDensePuff(p.id)&&!spec.instant&&(p.id==='puff'||puffCount(p)>1)){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
-  if(!Array.isArray(p.denseExtras)||p.denseExtras.length!==puffCount(p)-1)normalizePuffs(p);
-  const members=puffMembers(p),B=boardFor(s);
-  p.boostLeft=Math.max(0,(p.boostLeft||0)-dt);
-  const target=s.zombies.some(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&!z.submerged&&z.row===r&&z.x>x+8&&(!spec.range||z.x<x+spec.range*B.cw));
+  if(!Array.isArray(p.denseExtras)||p.denseExtras.length!==puffCount(p)-1||p.stacks!==1)normalizePuffs(p);
+  const members=puffMembers(p),B=boardFor(s),boost=p.boostLeft;
+  const spent=[];
   for(let i=0;i<members.length;i++){
-   const m=members[i];if(i){m.age+=dt;m.attackFx=Math.max(0,(m.attackFx||0)-dt);m.hurtFx=Math.max(0,(m.hurtFx||0)-dt);}
-   m.fireTimer=Math.max(0,(m.fireTimer||0)-dt);
-   if(!target||m.fireTimer>1e-8||s.bullets.length>=600)continue;
-   const before=s.bullets.length;shoot(s,p,spec,r,c);
-   const g=puffGeometry(p,B,r,c,i);
-   for(let j=before;j<s.bullets.length;j++){
-    const b=s.bullets[j];b.x=b.originX=g.x+32*g.scale;b.y=b.originY=g.y-31*g.scale;
+   const m=members[i];
+   if(i){
+    m.age+=dt;m.attackFx=Math.max(0,m.attackFx-dt);m.hurtFx=Math.max(0,m.hurtFx-dt);
+    // The original combat modules read these tile properties, while their
+    // action clocks live on the member. Never update armour/buffs twice.
+    m.id=p.id;m.stacks=1;m.platform=p.platform;m.boostLeft=boost;
+    m.r55MagnetLeft=p.r55MagnetLeft;m.r55MagnetStacks=p.r55MagnetStacks;
    }
-   m.attackFx=.24;m.fireTimer=(spec.interval||1.5)*(p.boostLeft>0?.55:1);
+   const start=s.bullets.length;
+   if(updatePlantAction(s,m,spec,r,c,dt,x,y,true))spent.push(i);
+   if(s.bullets.length>start){
+    const g=puffGeometry(p,B,r,c,i);
+    const y0=B.y+(r+.78)*B.ch-(p.platform?8:0),scale=members.length===1?1:.76;
+    for(let j=start;j<s.bullets.length;j++){
+     const b=s.bullets[j];
+     if(b.artPlantId!==p.id)continue;
+     // Project each body's own ports using the same transform as paintPlant.
+     const dx=b.r35X!=null?b.r35X-x:b.visualLaunchX!=null?b.x+b.visualLaunchX-x:32*g.scale/scale;
+     const dy=b.r35Y!=null?b.r35Y-y0:b.visualLaunchY!=null?b.y+b.visualLaunchY-y0:-31*g.scale/scale;
+     b.x=b.originX=g.x+dx*scale;
+     b.y=b.originY=g.y+dy*scale+(spec.shots>1&&!denseTravel(p.id)?(j-start-(spec.shots-1)/2)*9:0);
+     b.visualLaunchX=0;b.visualLaunchY=0;
+     if(b.r35X!=null){b.r35X=b.x;b.r35Y=b.y;}
+    }
+   }
   }
+  for(let i=spent.length-1;i>=0;i--)if(!takePuff(p,spent[i]))leavePumpkinShell(s,r,c,p);
   return;
  }
+ updatePlantAction(s,p,spec,r,c,dt,x,y,false);
+}
+// Run the original action (including travel traits, timed bursts, chewing,
+// and mine triggers) once per body. A consumed member leaves its neighbours.
+function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
  if(p.id===NUCLEAR_NUT){
   p.nuclearAuraTimer=(p.nuclearAuraTimer??1)-dt;
   while(p.nuclearAuraTimer<=1e-8){p.nuclearAuraTimer+=1;
@@ -1321,7 +1349,12 @@ function updatePlant(s,p,r,c,dt){
  if(spec.waterSeedling){
   const victim=s.zombies.find(z=>!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-x)<BOARD.cw);
   if(victim){
-   for(let i=0;i<30;i++)s.bullets.push({x:x+22,y:y-24+((i%6)-2.5)*5,row:r,damage:20,life:2.4,speed:325,icon:'pea',artPlantId:p.id,kelpHit:true,hit:new Set(),torchCells:new Set(),range:Infinity});
+   // A target directly on the seedling can already be behind its tip.
+   const originX=Math.min(x+22,victim.x-8);
+   for(let i=0;i<30&&s.bullets.length<600;i++){
+    const originY=y-24+((i%6)-2.5)*5;
+    s.bullets.push({x:originX,y:originY,originX,originY,row:r,damage:20,life:2.4,speed:325,icon:'pea',artPlantId:p.id,kelpHit:true,hit:new Set(),torchCells:new Set(),range:Infinity});
+   }
    removePlant(s,r,c,p);p.attackFx=.5;particles(s,x,y-28,'#80d8ca',24);
   }
   return;
@@ -1538,6 +1571,7 @@ function updatePlant(s,p,r,c,dt){
    if(enemy){p.squashWindup+=dt;if(p.squashWindup>.55){boom(s,enemy.x,y,spec.squash.damage,spec.squash.radius);
      if(p.id===CHERRY_EMPEROR)fireCherryEmperorRing(s,r,enemy.x,y);
      if(spec.sunOnExplode)addSun(s,x,y-38,spec.sunOnExplode);
+     if(denseMember)return true;
      leavePumpkinShell(s,r,c,p);return;}}
    else p.squashWindup=0;
  }
@@ -1574,6 +1608,7 @@ function updatePlant(s,p,r,c,dt){
     }
    }
    if(spec.sunOnExplode)addSun(s,x,y-40,spec.sunOnExplode);
+   if(denseMember)return true;
    leavePumpkinShell(s,r,c,p);return;
   }
  }
@@ -1597,13 +1632,13 @@ function updatePlant(s,p,r,c,dt){
  }
  if(spec.damage){
   p.fireTimer-=dt;
-  if(p.fireTimer<=0&&!(p.burstRemaining>0)){
+  if(p.fireTimer<=(denseMember?1e-8:0)&&!(p.burstRemaining>0)&&(!denseMember||s.bullets.length<600)){
    const afraid=spec.scaredy&&r43Afraid(s,r,x,BOARD.cw);
    const target=spec.fullLine
     ? s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.x>x+8)
     : spec.id==='fume'?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing
     ? s.zombies.some(z=>z.hp>0&&!z.charmed)
-    : s.zombies.some(z=>!z.dead&&!z.charmed&&
+    : s.zombies.some(z=>!z.dead&&!z.charmed&&(!denseMember||(z.hp>0&&!z.submerged))&&
       Math.abs(z.row-r)<=(spec.laneReach??(spec.triple?1:0))&&
       (z.x>x+8||spec.backShot&&z.x<x)&&
       (!spec.range||z.x<x+spec.range*BOARD.cw)&&(!z.airborne||spec.antiAir));

@@ -12,7 +12,7 @@ export const R30_VARIANTS=Object.freeze([
 export const R30_REWARDS=Object.freeze(['travel-iron-team','travel-magnet-king']);
 export const isR30Art=id=>R30_VARIANTS.some(p=>p.id===id);
 export function r30Recipe(a,b){return R30_VARIANTS.find(p=>p.inputs&&(p.inputs[0]===a&&p.inputs[1]===b||!p.ordered&&p.inputs[0]===b&&p.inputs[1]===a))?.id||null;}
-export const ironFusionAllowed=(fusion,cur,item)=>fusion?.id!=='travel-iron-team'||(cur?.id==='travel-iron-puff'&&cur.stacks===3&&item?.id==='magnet');
+export const ironFusionAllowed=(fusion,cur,item)=>fusion?.id!=='travel-iron-team'||(cur?.id==='travel-iron-puff'&&(cur.denseCount??cur.stacks)===3&&item?.id==='magnet');
 const trait=(s,n,f)=>s.levelId==='travel-'+n&&s.flags>=f;
 const delay=(p,k,dt)=>p[k]=Math.max(0,(p[k]||0)-dt);
 function shot(s,p,r,c,B,x,y,damage,round='pea',barrel=0){if(s.bullets.length>=600)return;const at=r35Anchor(p,B,r,c,'shot',barrel);s.bullets.push({x:x+32,y:y-24,originX:x+32,r35X:at.x,r35Y:at.y,row:r,icon:round==='cherry'?'super-cherry':'pea',artPlantId:p.id,damage:damage*r55DamageScale(p),speed:325,life:4.6,ironRound:round==='pea',hit:new Set(),torchCells:new Set(),...(round==='cherry'?{splash:{damage,radius:1.11}}:{})});p.attackFx=.24;p.r35Shot=.12;}
@@ -23,7 +23,7 @@ function strip(z,hit){const damage=z.armor;hit(z,damage);z.armor=0;if(z.type==='
 export function updateR30Plant(s,p,r,c,dt,B,getPlant,hit){if(!isR30Art(p.id))return false;const x=B.x+(c+.5)*B.cw,y=B.y+(r+.55)*B.ch;
  for(const k of ['r35Shot','r35Air','r35Snipe'])delay(p,k,dt);
  const targets=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.submerged),lane=targets.filter(z=>z.row===r&&z.x>=x&&!z.airborne).sort((a,b)=>a.x-b.x);
- if(p.id==='travel-iron-puff'){delay(p,'fireTimer',dt);if(!p.fireTimer&&lane.length){for(let i=0;i<Math.min(3,p.stacks||1);i++)shot(s,p,r,c,B,x,y,80,'pea',i);p.fireTimer=2.25;}return true;}
+ if(p.id==='travel-iron-puff'){delay(p,'fireTimer',dt);if(!p.fireTimer&&lane.length){shot(s,p,r,c,B,x,y,80,'pea');p.fireTimer=2.25;}return true;}
  if(p.id==='travel-iron-team'){delay(p,'fireTimer',dt);delay(p,'ironAir',dt);delay(p,'ironSnipe',dt);
   if(p.ironBurst>0){p.ironGap-=dt;while(p.ironBurst>0&&p.ironGap<=1e-8){shot(s,p,r,c,B,x,y,80,'pea',4-p.ironBurst);p.ironBurst--;p.ironGap+=.09;}}
   if(!p.fireTimer&&!p.ironBurst&&lane.length){shot(s,p,r,c,B,x,y,80);p.ironBurst=3;p.ironGap=.09;p.fireTimer=1;}

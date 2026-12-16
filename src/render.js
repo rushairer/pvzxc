@@ -275,7 +275,7 @@ import {isR2_18GarlicArt,drawR2_18Garlic} from './r2-18-garlic-art.js';
 import {isR2_19PuffArt,drawR2_19Puff} from './r2-19-puff-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  // Render every dense puff body independently; denseCount is not the projectile stack count.
- if(isDensePuff(p.id)&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:p.id==='puff'?1:p.stacks,denseCount:1,denseExtras:[]},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
+ if(isDensePuff(p.id)&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1,denseCount:1,denseExtras:[]},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
  if(isR2_19PuffArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_19Puff(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_18GarlicArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_18Garlic(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_17MelonArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_17Melon(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -768,7 +768,9 @@ export function drawScene(c,s,options){
    }
    if(isDensePuff(p.id)&&puffCount(p)>1){
     // Each member keeps its own HP; a shared shell has its own blue bar.
-    puffMembers(p).forEach((m,i)=>{const bx=x+(i-(puffCount(p)-1)/2)*25,by=y+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});
+    // Bars follow the same left-to-right order as the visible bodies.
+    const members=puffMembers(p),order=members.length===3?[0,2,1]:[0,1];
+    order.forEach((index,i)=>{const m=members[index],bx=x+(i-(members.length-1)/2)*25,by=y+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});
    }else if(p.cover>0||p.hp<p.maxHp){
     const half=giant?70:31;box(c,x-half,y+10,half*2,6,3,'#30352a');
     box(c,x-half+1,y+11,(half*2-2)*Math.max(0,Math.min(1,p.hp/p.maxHp)),4,2,'#b5db76');

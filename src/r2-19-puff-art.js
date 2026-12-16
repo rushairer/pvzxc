@@ -1,48 +1,110 @@
-// R2-19: dedicated scalable vector portraits for small puff-shroom variants.
-export const R2_19_PUFF_IDS=Object.freeze(['puff','puff-pea','puff-nut','puff-ice','puff-squash','doom-puff','puff-fume','v6-chomper-puff','v6-cherry-puff','v6-potato-puff','frost-gatling-puff']);
-const IDS=new Set(R2_19_PUFF_IDS);
-export const isR2_19PuffArt=id=>IDS.has(id);
-const palettes={
- puff:['#e9e1c8','#b8a7ce','#786b9d','#4c466d'],
- pea:['#d9edaa','#83b75a','#4f8d45','#315b38'],
- nut:['#ead1a0','#b88a54','#80532f','#543b2b'],
- ice:['#efffff','#a9e1ed','#5eabc5','#326e8c'],
- squash:['#e7f3a1','#9ac45e','#5f923f','#3c6938'],
- doom:['#d5d0dc','#797080','#3d354c','#282331'],
- fume:['#eee3f4','#bca2cb','#80658f','#554267'],
- chomp:['#e8d7f0','#a88cba','#6f587d','#42364d'],
- cherry:['#ffe3df','#e97970','#ae3d4b','#702c3a'],
- mine:['#e8d4a4','#b18b58','#7b5c36','#4a3d2b'],
- steel:['#e7f0ed','#94b9b1','#537d7b','#355354']
-};
-function oval(c,x,y,rx,ry,fill,stroke='#354b43',w=1.8){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke();}}
-function path(c,pts,fill,stroke='#354b43',w=1.8){c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke();}}
-function leaf(c,side,y,color){c.save();c.translate(side*7,y);c.rotate(side*.45);path(c,[[0,0],[-side*18,-12],[-side*28,-3],[-side*19,7]],color,'#3e7045',1.3);c.restore();}
+// Extend the project's layered portraits. Keep the dedicated R106, R19,
+// R2-5 and travel renderers in control of their original subjects.
+import {drawR13Plant,r13Pose} from './plant-art-r13.js';
+import {drawR37Plant} from './travel-r37-art.js';
+
+export const R2_19_PUFF_IDS=Object.freeze([
+ 'puff-nut','puff-ice','doom-puff','puff-fume','v6-chomper-puff',
+ 'v6-cherry-puff','v6-potato-puff','frost-gatling-puff'
+]);
+const ids=new Set(R2_19_PUFF_IDS);
+export const isR2_19PuffArt=id=>ids.has(id);
+const clamp=n=>Math.max(0,Math.min(1,n||0));
+
+function dot(c,x,y,rx,ry,fill,angle=0,edge){
+ c.beginPath();c.ellipse(x,y,rx,ry,angle,0,2*Math.PI);c.fillStyle=fill;c.fill();
+ if(edge){c.lineWidth=1.3;c.strokeStyle=edge;c.stroke();}
+}
+function rim(c,x,y,cx,cy,tx,ty,colour,width=1.4){
+ c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(cx,cy,tx,ty);
+ c.lineWidth=width;c.strokeStyle=colour;c.stroke();
+}
+function shard(c,x,y,len,tilt){
+ c.save();c.translate(x,y);c.rotate(tilt);
+ c.beginPath();c.moveTo(-4,0);c.lineTo(-3,-len*.65);c.lineTo(0,-len);
+ c.lineTo(4,-len*.45);c.lineTo(3,0);c.closePath();
+ c.fillStyle='#7de4ff';c.fill();c.lineWidth=1.4;c.strokeStyle='#2e7898';c.stroke();
+ rim(c,-2,-1,0,-4,0,-len+2,'#f2ffff',1.6);
+ c.restore();
+}
+function pearl(c,x,y,r,fill,edge){
+ dot(c,x,y,r,r*.91,fill,-.25,edge);
+ dot(c,x-r*.3,y-r*.39,r*.41,r*.2,'#fff9ecda',-.48);
+}
+
+function detail(c,id,p,fire,t){
+ switch(id){
+ case 'puff-nut':{
+  // Shell ridges reveal deeper fissures as this particular member is hit.
+  for(const side of [-1,1]){
+   rim(c,side*12,-63,side*29,-50,side*18,-28,'#905732',2.2);
+   rim(c,side*11,-61,side*25,-50,side*17,-31,'#ffe5a7',1.2);
+  }
+  for(const [x,y] of [[-15,-51],[-10,-57],[12,-55]])dot(c,x,y,2.2,1.3,'#925831',-.52);
+  if(p.hp<p.maxHp*.66)rim(c,3,-68,-3,-62,4,-59,'#633d2a',2.4);
+  if(p.hp<p.maxHp*.33)rim(c,4,-59,10,-58,6,-52,'#633d2a',2.1);
+  break;
+ }
+ case 'puff-ice':
+  for(const [x,y,h,a] of [[-26,-36,13,-.84],[-18,-44,11,-.52],[0,-48,16,.06],[22,-41,12,.64]])shard(c,x,y,h+fire*3,a);
+  rim(c,-23,-30,-9,-22,20,-27,'#f1ffff',2.2);
+  for(const x of [-17,-5,14])dot(c,x,-29,2,1.6,'#65a8cf');
+  break;
+ case 'puff-fume':
+  for(let i=0;i<4;i++){
+   const phase=(t*.56+i*.25)%1;
+   dot(c,-24+8*i+Math.sin(phase*6+i)*3,-47-phase*18,3.2-phase,3.2-phase,'#a076cb99');
+  }
+  for(const [x,y,r] of [[-18,-39,4.5],[-5,-46,5],[8,-38,3.6]])pearl(c,x,y,r,'#9850ab','#68377f');
+  rim(c,26,-50,37,-49,37,-40,'#f6ddff',1.8);
+  break;
+ case 'doom-puff':{
+  const heat=clamp(1-(p.instantTimer??.8)/.8);
+  for(const side of [-1,1]){
+   rim(c,side*4,-34,side*12,-33,side*25,-39,'#ef7451',1.8+heat*1.4);
+   rim(c,side*12,-34,side*15,-29,side*21,-30,'#ffc264',1.5);
+  }
+  dot(c,0,-46,5+heat*3,7+heat*2,'#ff864571');
+  dot(c,0,-46,1.6+heat,3.6,'#fff6ab');
+  break;
+ }
+ case 'v6-chomper-puff':
+  rim(c,-19,-49,-10,-59,8,-56,'#f3d8ff',2);
+  for(const [x,y,r] of [[-20,-41,3.2],[-11,-47,4],[0,-51,2.6]])dot(c,x,y,r,r*.72,'#f8dbfe',-.26);
+  if(p.digestTimer>0)dot(c,-5,-35,8,4,'#ed94b099');
+  break;
+ case 'v6-cherry-puff':
+  rim(c,-14,-51,-12,-65,3,-67,'#446336',2.7);
+  pearl(c,-15,-52,8,'#de3243','#712332');
+  pearl(c,-3,-55,7,'#fc5b42','#8f252f');
+  rim(c,8,-35,17,-32,24,-40,'#ffaf89',1.8);
+  break;
+ case 'v6-potato-puff':{
+  const ready=(p.age||0)>=(p.armedAt||9.5);
+  for(const [x,y] of [[-24,-26],[-13,-35],[14,-32],[23,-24]])dot(c,x,y,3.1,1.8,'#986345',-.4);
+  if(ready)dot(c,0,-54,13+Math.sin(t*6)*1.2,13,'#ff974945');
+  pearl(c,0,-54,6,ready?'#ff4030':'#eaa447','#703b30');
+  break;
+ }
+ }
+}
 export function drawR2_19Puff(c,p,time=0,reduced=false){
  if(!isR2_19PuffArt(p?.id))return false;
- const id=p.id,key=id==='puff'?'puff':id==='puff-pea'?'pea':id==='puff-nut'?'nut':id==='puff-ice'||id==='frost-gatling-puff'||id==='travel-frost-gatling'?'ice':id==='puff-squash'?'squash':id==='doom-puff'?'doom':id==='puff-fume'?'fume':id==='v6-chomper-puff'?'chomp':id==='v6-cherry-puff'?'cherry':id==='v6-potato-puff'?'mine':id==='travel-iron-puff'?'steel':'pea';
- const [hi,mid,low,ink]=palettes[key],sway=reduced?0:Math.sin((p.age??time)*2.8)*1.5,attack=Math.max(0,Math.min(1,(p.attackFx||0)/.24)),hurt=Math.max(0,Math.min(1,(p.hurtFx||0)/.26));
- c.save();oval(c,0,5,27,6,'rgba(25,54,42,.22)',null);c.translate(sway,-attack*2+hurt*2);
- leaf(c,-1,-2,'#74a95d');leaf(c,1,0,'#8bbd67');
- if(key==='mine'){oval(c,0,-16,24,16,mid,ink,2);for(let i=-2;i<=2;i++)oval(c,i*7,-23,3,3,hi,null);}
- else{
-  path(c,[[-9,1],[-10,-22],[-6,-42],[7,-42],[12,-21],[9,1]],mid,ink,2);
-  oval(c,0,-45,key==='nut'?22:24,key==='ice'?20:18,hi,ink,2);
-  path(c,[[-22,-46],[-15,-60],[-2,-66],[14,-60],[23,-47],[13,-38],[-14,-38]],mid,ink,1.7);
-  oval(c,-10,-49,6,3,'rgba(255,255,255,.42)',null);
+ const id=p.id,pose=r13Pose(p,time,reduced),hurt=clamp(p.hurtFx/.26);
+ const fire=clamp(p.attackFx/.24),t=reduced?0:pose.t;
+ c.save();c.lineCap='round';c.lineJoin='round';
+ dot(c,0,5,30,6,'#243c3660');
+ if(hurt&&!reduced)c.translate(-1.7*hurt,1.5*hurt);
+ if(id==='frost-gatling-puff'){
+  drawR37Plant(c,{...p,id:'travel-frost-gatling',stacks:1},time,reduced);
+  for(const [x,y,h,a] of [[-28,-40,18,-.8],[-21,-50,15,-.48],[-10,-54,20,-.26]])shard(c,x,y,h+fire*2,a);
+  for(const [x,y] of [[35,-40],[43,-31],[35,-22],[27,-31]])dot(c,x,y,2.5,3.4,fire>.1?'#faffff':'#175278');
+ }else{
+  drawR13Plant(c,p,time,reduced);
+  c.save();c.translate(-pose.kick,pose.bob);c.rotate(pose.tilt);
+  c.scale(1+pose.kick*.018,pose.squash);detail(c,id,p,fire,t);c.restore();
  }
- if(key==='doom'){oval(c,0,-46,6,5,'#f2b45c','#6a4432',1.2);oval(c,0,-46,2,2,'#4b2830',null);}
- else if(key==='fume'){oval(c,0,-48,13,8,'#eadcf0',ink,1.2);for(let i=0;i<3;i++)oval(c,-7+i*7,-48,2,2,'#6d567c',null);}
- else if(key==='chomp'){path(c,[[-13,-48],[-7,-58],[0,-47],[7,-58],[14,-48],[9,-36],[-9,-36]],'#d4a8cb',ink,1.5);path(c,[[-8,-39],[0,-31],[8,-39]],'#fff0c8',ink,1);}
- else if(key==='cherry'){oval(c,-8,-48,6,5,'#c63e4a',ink,1);oval(c,8,-48,6,5,'#c63e4a',ink,1);line(c,[[0,-57],[4,-67]],'#54894d',2);}
- else{
-  oval(c,-8,-47,4,5,'#fff9e8',ink,1);oval(c,8,-47,4,5,'#fff9e8',ink,1);
-  oval(c,-7,-46,1.8,2.6,ink,null);oval(c,9,-46,1.8,2.6,ink,null);
-  c.beginPath();c.moveTo(-4,-36);c.quadraticCurveTo(0,-32,5,-36);c.strokeStyle=ink;c.lineWidth=1.6;c.stroke();
- }
- if(key==='ice'){path(c,[[-16,-60],[-8,-72],[0,-63],[8,-76],[17,-60]],'#c8f7ff','#5f9fb7',1.3);}
- if(key==='steel'){for(let i=0;i<4;i++)path(c,[[-18+i*12,-41],[-13+i*12,-49],[-8+i*12,-41]],'#d9e9df','#517d78',1);}
- if(hurt)oval(c,0,-43,28,24,'rgba(255,255,255,.2)',null);
- c.restore();return true;
+ if(hurt){c.save();c.globalAlpha*=hurt*.32;dot(c,-6,-39,23,12,'#fff9dd',-.23);c.restore();}
+ c.restore();
+ return true;
 }
-function line(c,pts,color,w){c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.strokeStyle=color;c.lineWidth=w;c.stroke();}
