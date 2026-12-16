@@ -303,6 +303,17 @@ html.pvz-landscape,html.pvz-landscape body{margin:0;overflow:hidden;overscroll-b
 .aux-options button .menu-portrait,#fusionCardList button .menu-portrait{display:inline-block;width:32px;height:32px;vertical-align:middle;margin-left:3px}
 
 
+#temporarySlotPanel .aux-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+#temporarySlotPanel .aux-options button{display:flex;align-items:center;justify-content:center;gap:4px}
+#temporarySlotPanel .menu-portrait{order:-1;margin:0}
+.site-head .wordmark{min-width:0;overflow:hidden;white-space:nowrap}
+.site-head .header-right{flex-shrink:0;gap:clamp(4px,1vw,12px)}
+@media(max-width:1040px){.site-head .version{display:none}}
+@media(max-width:620px) and (orientation:portrait){
+ .site-head:not(.landscape-layout .site-head) .header-right{flex-wrap:wrap;justify-content:flex-end;max-width:100%;gap:3px}
+ .site-head:not(.landscape-layout .site-head){height:auto;min-height:32px;flex-basis:auto}
+ .site-head .aux-entry{font-size:11px;padding:4px}
+}
 /* R2-18: keep selected-card portraits compact so the landscape picker retains a usable scroll area. */
 .landscape-layout .deck-selected{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,46px);grid-auto-rows:46px;gap:3px;margin:3px 0 5px;flex:0 0 auto}
 .landscape-layout .chosen-card{display:grid;grid-template-columns:24px minmax(0,1fr);grid-template-rows:1fr auto;align-items:center;gap:1px;height:46px;min-height:46px;max-height:46px;padding:2px 4px;overflow:hidden}

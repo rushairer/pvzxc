@@ -90,6 +90,29 @@ try{
  await drag(108,110,108,110);await click('quickSave');assert.equal((await saved()).state.specialSeed,'blover');assert.ok((await saved()).state.specialCooldown>0,'switching retains the cooldown');
  console.log('R67 real Chromium: visible auxiliary entry, seven-card selector, tap placement, independent deck and cooldown passed');
 
+ // Verify the same auxiliary picker flow on the temporary slot in landscape.
+ const tempEntry=await evaluate("document.getElementById('temporarySlotButton').getBoundingClientRect().toJSON()");
+ contained(tempEntry,844,390,'temporary entry');assert.ok(tempEntry.width>40&&tempEntry.height>20);
+ await click('temporarySlotButton');
+ const tempPicker=await evaluate("document.getElementById('temporarySlotPanel').getBoundingClientRect().toJSON()");
+ contained(tempPicker,844,390,'temporary picker');assert.ok(tempPicker.width>200);
+ await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===2"),'temporary portraits');
+ await click('temporaryClip');
+ assert.ok(await evaluate("document.getElementById('temporarySlotPanel').hidden"));
+ await drag(595,258,595,258);await click('quickSave');
+ const tempPlaced=(await saved()).state;
+ assert.equal(tempPlaced.grid[0][3]?.id,'temp-clip');
+ assert.deepEqual(tempPlaced.deckIds,pre.deckIds);
+ await drag(1320,106,1320,106);await click('quickSave');
+ assert.equal((await saved()).state.tempSeed,'temp-loan-doom');
+ await click('temporarySlotButton');await click('temporaryLoan');
+ await drag(710,258,710,258);await click('quickSave');
+ assert.equal((await saved()).state.doomLoans.length,1);
+ await click('temporarySlotButton');
+ assert.ok(await evaluate("document.getElementById('temporaryLoan').disabled&&!document.getElementById('temporaryClip').disabled"));
+ await click('temporarySlotClose');
+ console.log('R2-21 Chromium: temporary slot portraits, touch, switching and cooldown passed');
+
  await click('toMenu');await click('campaignTravel');await click('travelAction');
  const deck=await evaluate("(()=>{const l=document.getElementById('deckLibrary'),r=l.getBoundingClientRect();return {rect:r.toJSON(),scroll:l.scrollHeight,client:l.clientHeight,visible:document.getElementById('deckOverlay').classList.contains('is-visible')};})()");
  assert.ok(deck.visible&&deck.client>30&&deck.scroll>deck.client,'scrollable landscape deck');contained(deck.rect,844,390,'deck list');
