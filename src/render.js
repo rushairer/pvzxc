@@ -893,7 +893,7 @@ export function drawScene(c,s,options){
  c.restore();
  hud(c,s,options);status(c,s);
  if(s?.dragPreview){
-  const d=s.dragPreview,entity=d.pickup?.entity,seed=d.kind==='glove'?(entity?.id==='puff'&&!d.pickup.collective?singlePuff(entity,d.pickup.memberIndex):entity):options.getPlant(d.id);
+  const d=s.dragPreview,entity=d.pickup?.entity,seed=d.kind==='glove'?(isDensePuff(entity?.id)&&!d.pickup.collective?singlePuff(entity,d.pickup.memberIndex):entity):options.getPlant(d.id);
   if(seed){c.save();c.globalAlpha=d.valid?.90:.60;
    if(d.pickup?.kind==='zombie')paintZombie(c,{...entity,x:d.x,y:d.y+70},s.t);
    else{

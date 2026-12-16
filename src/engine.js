@@ -47,7 +47,18 @@ const SIX_BOARD=Object.freeze({...ADVENTURE_BOARD,rows:6,ch:90});
 const levelBoards=new Map([...ADVENTURE_LEVELS,...ALL_TRAVEL_LEVELS,...CLASSIC_ROUNDS].map(l=>[l.id,l.map==='roof'?(l.sourceRows===5?ROOF_FIVE_BOARD:ROOF_BOARD):['pool','fog'].includes(l.map)?POOL_BOARD:l.sourceRows===6?SIX_BOARD:ADVENTURE_BOARD]));
 export function boardFor(s){if(s?.sandbox){const map=s.sandbox.level.map;return map==='roof'?ROOF_FIVE_BOARD:map==='pool'||map==='fog'?POOL_BOARD:ADVENTURE_BOARD;}return s&&(s.mode==='adventure'||s.mode==='travel')?(levelBoards.get(s.levelId)||BOARD):BOARD;}
 export const waterRow=(s,row)=>boardFor(s)===POOL_BOARD&&(row===2||row===3);
-function poolTerrain(s,row,item,cur){if((item.doomKelp||item.spicyKelp||item.squashKelp)&&!waterRow(s,row))return false;if(boardFor(s).terrain==='roof')return roofTerrain(item,cur);if(boardFor(s)!==POOL_BOARD)return true;if(s.mode==='travel'&&['travel-ice-rock','travel-fire-rock','travel-steel-rock','travel-magic-cattail'].includes(item.id)&&waterRow(s,row))return false;const aquatic=item.platform==='water'||item.waterPreferred;if(!waterRow(s,row))return !aquatic;if(aquatic)return item.platform!=='water'||!cur;return item.platform!=='roof'&&!!cur&&(cur.platform==='water'||getPlant(cur.id)?.waterPreferred);}
+// A land mine or spike can absorb aquatic kelp as an ingredient on dry ground.
+// Other recipes must still validate the incoming card (including pot upgrades).
+function landKelp(spec){return !!(spec?.tangleLandMine||spec?.landKelpSpike);}
+function kelpTerrain(s,row,spec){
+ if(landKelp(spec))return !waterRow(s,row);
+ if(spec?.waterOnly||spec?.doomKelp||spec?.spicyKelp||spec?.squashKelp)return waterRow(s,row);
+ return true;
+}
+function materialTerrain(s,row,item,cur,recipe){
+ return poolTerrain(s,row,item.id==='tangle'&&landKelp(recipe)?recipe:item,cur);
+}
+function poolTerrain(s,row,item,cur){if(!kelpTerrain(s,row,item))return false;if(boardFor(s).terrain==='roof')return roofTerrain(item,cur);if(boardFor(s)!==POOL_BOARD)return true;if(s.mode==='travel'&&['travel-ice-rock','travel-fire-rock','travel-steel-rock','travel-magic-cattail'].includes(item.id)&&waterRow(s,row))return false;const aquatic=item.platform==='water'||item.waterPreferred;if(!waterRow(s,row))return !aquatic;if(aquatic)return item.platform!=='water'||!cur;return item.platform!=='roof'&&!!cur&&(cur.platform==='water'||getPlant(cur.id)?.waterPreferred);}
 function zombieTerrain(s,row,type){return boardFor(s)!==POOL_BOARD||!!ZOMBIE_TYPES[type]?.water===waterRow(s,row)||!!ZOMBIE_TYPES[type]?.airborne;}
 import {TRAVEL_RECIPE_IDS,travelAllows,denseTravel,emperorCost,emperorDamage,frostTravelFlags,travelRock,steelDamage,steelIncoming,magicDamage} from './travel-r21.js';
 import {CLASSIC_ZOMBIES} from './classic.js';
@@ -323,6 +334,15 @@ export function plantHere(s,row,col,id,options={}){
  if(belt&&placed&&!options.preview){const i=s.decks.findIndex(p=>p.id===id);if(i>=0)s.decks.splice(i,1);delete s.cooldowns[id];}
  return placed;
 }
+function inheritDensity(source,result){
+ if(!source)return;
+ if(isDensePuff(result.id)&&puffCount(source)>1){
+  const [first,...rest]=puffMembers(source);
+  result.hp=Math.min(result.maxHp,first.hp);
+  result.fireTimer=first.fireTimer;
+  for(const member of rest)appendPuff(result,member);
+ }else if(denseTravel(source.id)||isDensePuff(source.id))result.stacks=isDensePuff(source.id)?puffCount(source):source.stacks||1;
+}
 function plantHereInternal(s,row,col,id,options={}){
  if(s.phase!=='playing'||s.paused)return false;
  if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>=boardFor(s).rows||col<0||col>=boardFor(s).cols)return false;
@@ -373,7 +393,7 @@ function plantHereInternal(s,row,col,id,options={}){
  }
  const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
  if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
- if(item.giantProduct||!poolTerrain(s,row,candidate||item,cur))return false;
+ if(item.giantProduct||!materialTerrain(s,row,item,cur,candidate))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
  if(s.sun<price){message(s,'阳光不足');return false;}
@@ -390,7 +410,7 @@ function plantHereInternal(s,row,col,id,options={}){
   const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id,true)&&poolTerrain(s,row,p,cur)&&(p.id!==NUCLEAR_NUT||canPlaceNuclearNut(s,row,col)));
   if(!candidates.length)return false;if(options.preview)return true;
   const result=candidates[Math.floor(Math.random()*candidates.length)],next=createPlant(result);
-  if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);next.stacks=cur.stacks||1;s.solved.add(result.id);}
+  if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);next.stacks=cur.stacks||1;inheritDensity(cur,next);s.solved.add(result.id);}
   s.grid[row][col]=next;s.sun-=price;resetCooldown();s.lastPlanted=result.id;
   message(s,'礼盒：'+result.name);return true;
  }
@@ -411,7 +431,7 @@ function plantHereInternal(s,row,col,id,options={}){
   particles(s,center(s,row,col).x,center(s,row,col).y,'#bca17c',24);return true;
  }
  const fusion=cur?battleRecipe(s,cur.id,item.id):null;
- if((fusion?.doomKelp||fusion?.spicyKelp||fusion?.squashKelp)&&!waterRow(s,row))return false;
+ if(!kelpTerrain(s,row,fusion))return false;
  if(cur&&mysteryForm(cur.id,item.id)&&fusion&&isMysteryPlant(fusion.id)){
   if(options.preview)return true;
   // Switch in place, preserving HP, supports, armor, age and firing timer.
@@ -489,7 +509,9 @@ function plantHereInternal(s,row,col,id,options={}){
  }
  if(cur&&cur.id===item.id&&(isDensePuff(cur.id)||denseTravel(cur.id))&&(isDensePuff(cur.id)?puffCount(cur):cur.stacks)<3){
  if(options.preview)return true;
-  if(isDensePuff(cur.id))appendPuff(cur);else cur.stacks++;if(denseTravel(cur.id)||replant)s.sun-=price;resetCooldown();s.lastPlanted=id;message(s,'密植 '+(isDensePuff(cur.id)?puffCount(cur):cur.stacks)+'/3');return true;
+  if(isDensePuff(cur.id))appendPuff(cur);else cur.stacks++;
+  s.sun-=price;resetCooldown();s.lastPlanted=id;
+  message(s,'密植 '+(isDensePuff(cur.id)?puffCount(cur):cur.stacks)+'/3');return true;
  }
  if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item,waterRow(s,row))))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
  if(options.preview)return true;
@@ -504,7 +526,7 @@ function plantHereInternal(s,row,col,id,options={}){
  const created=createPlant(fusion||item,cur?[...cur.parts,item.id]:(item.inputs||[item.id]));
  if(cur?.pumpkinShell&&cur.cover>0)copyShell(created,cur);
  if(attachedPlatform(cur))copyPlatform(created,cur);
- if(cur&&(cur.id==='puff'||denseTravel(cur.id))&&fusion)created.stacks=cur.stacks||1;
+ if(fusion)inheritDensity(cur,created);
  if(fusion){
    // Fusion inherits the surviving existing plant's damage and planting age only where appropriate.
    s.solved.add(fusion.id);
@@ -650,21 +672,21 @@ export function gloveAction(s,row,col,options={}){
    clearGiant(s,pickup.row,plant);putGiant(s,row,anchor,plant,bases);s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'巨型植物整体搬运完成');return true;
   }
   if(isGiantBody(other?.id))return false;
-  if(!poolTerrain(s,row,movingSpec,other))return false;
-  if(plant.id==='puff'&&other?.id==='puff'){
+  const proposed=other?recipeForMode(s.mode,other.id,plant.id):null;
+  if(!materialTerrain(s,row,movingSpec,other,proposed))return false;
+  if(isDensePuff(plant.id)&&other?.id===plant.id){
    if(puffCount(other)>=3)return false;
    if(options.preview)return true;
    appendPuff(other,plant);
    if(split)takePuff(source,memberIndex);else s.grid[pickup.row][pickup.col]=residualLayers(plant);
    s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10/3);s.glovePickup=null;
-   message(s,'小喷菇密植 '+other.stacks+'/3');if(s.mode==='adventure')advanceTutorial(s);return true;
+   message(s,'密植 '+puffCount(other)+'/3');if(s.mode==='adventure')advanceTutorial(s);return true;
   }
-  const proposed=other?recipeForMode(s.mode,other.id,plant.id):null;
   if(proposed&&!battleCanUse(s,proposed.id,true)){if(!options.preview)message(s,'尚未解锁：'+proposed.name+'，无法融合');return false;}
   const bodyRecipe=other?battleRecipe(s,other.id,plant.id):null;
   const emptyBody=vacantBody(other,movingSpec,waterRow(s,row))&&!options.forceFusion&&!magneticShell(bodyRecipe?.id);
   const recipe=other&&!emptyBody?battleRecipe(s,other.id,plant.id):null;
-  if((recipe?.doomKelp||recipe?.spicyKelp||recipe?.squashKelp)&&!waterRow(s,row))return false;
+  if(!kelpTerrain(s,row,recipe))return false;
   if((plant.id===NUCLEAR_NUT||recipe?.id===NUCLEAR_NUT)&&!canPlaceNuclearNut(s,row,col,plant)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
   if(!ironFusionAllowed(recipe,other,plant))return false;
   const barePlatform=other&&getPlant(other.id)?.platform;
@@ -689,6 +711,7 @@ export function gloveAction(s,row,col,options={}){
    particles(s,x,y-45,'#ffcf78',24);
   }else if(recipe){
    const result=createPlant(recipe,[...other.parts,...plant.parts]);
+   inheritDensity(other,result);
    if(attachedPlatform(other))copyPlatform(result,other);
    if(other.pumpkinShell&&other.cover>0)copyShell(result,other);
    result.cover=Math.max(result.cover,recipe.coverOnPlant||0);
@@ -812,7 +835,7 @@ function leavePumpkinShell(s,r,c,p){
 }
 function removePlant(s,r,c,p){
  const {x,y}=center(s,r,c),spec=getPlant(p.id);
- if(p.id==='puff'&&puffCount(p)>1&&!s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)){
+ if(isDensePuff(p.id)&&puffCount(p)>1&&!s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)){
   takePuff(p,0);particles(s,x,y,'#c4dc88',10);return;
  }
  if(p.sleeping){particles(s,x,y,'#c4dc88',10);leavePumpkinShell(s,r,c,p);return;}
@@ -1174,12 +1197,12 @@ function updatePlant(s,p,r,c,dt){
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(isWindSun(p.id)){if(p.hp<=0){removePlant(s,r,c,p);return;}updateWindSun(s,p,r,c,dt,boardFor(s),()=>windBlow(s,.1));return;}
  if(spec.giant){updateGiant(s,p,r,c,dt);return;}
- if(isDensePuff(p.id)&&puffCount(p)>1){
+ if(p.id==='puff'||(isDensePuff(p.id)&&!spec.instant&&puffCount(p)>1)){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
   if(!Array.isArray(p.denseExtras)||p.denseExtras.length!==puffCount(p)-1)normalizePuffs(p);
   const members=puffMembers(p),B=boardFor(s);
   p.boostLeft=Math.max(0,(p.boostLeft||0)-dt);
-  const target=s.zombies.some(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&!z.submerged&&z.row===r&&z.x>x+8&&z.x<x+spec.range*B.cw);
+  const target=s.zombies.some(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.airborne&&!z.submerged&&z.row===r&&z.x>x+8&&(!spec.range||z.x<x+spec.range*B.cw));
   for(let i=0;i<members.length;i++){
    const m=members[i];if(i){m.age+=dt;m.attackFx=Math.max(0,(m.attackFx||0)-dt);m.hurtFx=Math.max(0,(m.hurtFx||0)-dt);}
    m.fireTimer=Math.max(0,(m.fireTimer||0)-dt);
@@ -1361,7 +1384,7 @@ function updatePlant(s,p,r,c,dt){
     const hitX=victim.x,before=victim.hp;victim.hp=0;victim.armor=0;markBodyNestOpened(victim);recordPlantDamage(s,victim,before);
     for(const z of s.zombies)if(z!==victim&&!z.charmed&&!z.dead&&!z.airborne&&z.hp>0&&z.row===r&&Math.abs(z.x-hitX)<=BOARD.cw*21/135)leaderAwareDamage(s,z,600);
     p.kelpCharges--;p.kelpCooldown=1;p.attackFx=.24;particles(s,hitX,y,'#73d9ce',14);
-    if(!p.kelpCharges)removePlant(s,r,c,p);
+    if(!p.kelpCharges){removePlant(s,r,c,p);return;}
    }else if(!spec.superKelp)return;
   }else if(!spec.superKelp)return;
   if(!spec.superKelp)return;
@@ -1376,7 +1399,7 @@ function updatePlant(s,p,r,c,dt){
  }
  if(spec.tangle){
   const victim=s.zombies.find(z=>!z.charmed&&z.hp>0&&!leaderImmune(z)&&z.row===r&&Math.abs(z.x-x)<spec.tangle.range*BOARD.cw);
-  if(victim){const before=victim.hp;leaderAwareDamage(s,victim,spec.tangle.damage);if(victim.hp<=0)spawnKelpSeedling(s,victim);leavePumpkinShell(s,r,c,p);particles(s,x,y,'#73d9ce',14);return;}
+  if(victim){leaderAwareDamage(s,victim,spec.tangle.damage);leavePumpkinShell(s,r,c,p);particles(s,x,y,'#73d9ce',14);return;}
  }
  if(spec.kelpTorch||spec.cactusKelp)return;
  if(spec.gloom){
@@ -1472,7 +1495,7 @@ function updatePlant(s,p,r,c,dt){
        if(spec.instant.sunOnHit)for(const z of targets)addSun(s,z.x,z.y-40,spec.instant.sunOnHit);
      }
      if(spec.instant.kind==='doom'||spec.instant.kind==='ice-doom'){
-       boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7);
+       for(let member=0;member<puffCount(p);member++)boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7);
        if(spec.instant.kind==='ice-doom')for(const z of s.zombies){
         if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,spec.instant.freeze||4);z.slow=Math.max(z.slow,8);}
        }
@@ -1946,10 +1969,10 @@ function advanceZombies(s,dt){
      if(!plant.sleeping&&spec.hypno){charmZombie(s,z);if(s.mode==='travel'&&['hypno-emperor','travel-hypno-queen'].includes(plant.id)){plant.hp=was;plant.charmCharges=Math.max(0,(plant.charmCharges??5)-1);if(!plant.charmCharges)plant.hp=0;}else plant.hp=0;}
      if(!plant.sleeping&&spec.sunOnCrack&&Math.floor(was/(plant.maxHp/4))>Math.floor(Math.max(0,plant.hp)/(plant.maxHp/4)))
       addSun(s,px,z.y-55,spec.sunOnCrack);
-     if(plant.hp<=0){if(isDensePuff(plant.id)&&puffCount(plant)>1){takePuff(plant,0);plant.hp=Math.max(1,plant.hp);plant.hurtFx=.26;}else removePlant(s,z.row,c,plant);}
+     if(plant.hp<=0)removePlant(s,z.row,c,plant);
     }
     z.biting=z.period;
-    if(spec.waterNut&&!z.charmed){const bonus=applyKelpStack(s,z,false);if(bonus>0&&z.hp>0)leaderAwareDamage(s,z,bonus);if(z.hp<=0)spawnKelpSeedling(s,z);}
+    if(contact?.waterNut&&!z.charmed){const bonus=applyKelpStack(s,z,false);if(bonus>0&&z.hp>0)leaderAwareDamage(s,z,bonus);if(z.hp<=0)spawnKelpSeedling(s,z);}
     if(garlicContact&&!z.charmed){
      if(contact.toxicBite)applyToxicBite(z);
      const newRow=z.row===0?1:z.row===boardFor(s).rows-1?boardFor(s).rows-2:z.row+(Math.random()<.5?-1:1);

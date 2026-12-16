@@ -1,7 +1,8 @@
 // R2-19 source-verified missing recipes from the Fusion BWIKI.
 // Ordered inputs preserve the base-plant direction. Derived plants are not selectable.
 const r=(id,name,inputs,data,desc)=>Object.freeze({
- id,name,icon:data.icon||id,inputs:Object.freeze(inputs.slice()),...data,desc
+ id,name,icon:data.icon||id,inputs:Object.freeze(inputs.slice()),
+ ...(data.waterPreferred?{ordered:true,waterOnly:true}:{}),...data,desc
 });
 export const R2_19_RECIPES=Object.freeze([
  r('water-seedling','水草苗',['tangle','puff'],{cost:25,cooldown:30,hp:300,waterPreferred:true,low:true,crushImmune:true,jackImmune:true,explosionImmune:true,waterSeedling:true,kelpSeedlingShots:30},'有序融合：缠绕水草为底座。水草值攻击击杀水中僵尸后也会在原地生成；靠近敌人时爆发30枚水草弹。'),

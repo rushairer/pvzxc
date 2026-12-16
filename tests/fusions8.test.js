@@ -7,9 +7,9 @@ import {newGame,plantHere,tick} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {DEFAULT_DECK} from '../src/deck.js';
 
-test('23 remaining Alpha 1.1 recipes are playable, unique and present in the 455 catalog',()=>{
+test('23 remaining Alpha 1.1 recipes are playable, unique and present in the 469-recipe catalog',()=>{
  assert.equal(FUSIONS_V8.length,23);
- assert.equal(RECIPES.length,458);
+ assert.equal(RECIPES.length,469);
  const keys=new Set(),ids=new Set();
  for(const r of FUSIONS_V8){
   const k=fusionKey(...r.inputs);

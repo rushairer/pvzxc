@@ -54,7 +54,7 @@ function worldPlant(p){
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
  base.emperorCharge=['travel-solar-emperor','blastlight-nut-shooter'].includes(base.id)?integer(p.emperorCharge,0,0,3):base.id==='travel-fire-emperor'?integer(p.emperorCharge,0,0,30):base.id==='imitation-solar-emperor'?integer(p.emperorCharge,0,0,5):0;
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
- if(base.id==='squash-kelp'){base.kelpCharges=integer(p.kelpCharges,3,0,3);base.kelpCooldown=number(p.kelpCooldown,0,0,1);}
+ if(getPlant(base.id)?.squashKelp){base.kelpCharges=integer(p.kelpCharges,3,0,3);base.kelpCooldown=number(p.kelpCooldown,0,0,1);}
  if(base.id===NUCLEAR_NUT)base.nuclearAuraTimer=number(p.nuclearAuraTimer,1,0,1);
  if(base.id===BLAST_EMPEROR){base.blastEnergy=integer(p.blastEnergy,0,0,Number.MAX_SAFE_INTEGER);base.blastCooldown=number(p.blastCooldown,0,0,5);base.blastClicks=base.blastCooldown>0?0:integer(p.blastClicks,0,0,5);base.blastSelectTimer=base.blastClicks?number(p.blastSelectTimer,0,0,1):0;}
  if(base.id===WIND_SUN){base.windPetals=integer(p.windPetals,WIND_PETALS,0,WIND_PETALS);base.windRegrow=base.windPetals?0:number(p.windRegrow,10,0,10);base.windShootClock=number(p.windShootClock,0,0,PETAL_INTERVAL);}
