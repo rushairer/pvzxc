@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_CAT,TEMP_GUN,TEMP_MELON,TEMP_SUN} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_CAT,TEMP_GUN,TEMP_MELON,TEMP_SUN,LOAN_DOOM} from './r2-20-temporary.js';
 
 const tau=Math.PI*2,ink='#193f35';
 function oval(c,x,y,w,h,color,a=0,edge=null){
@@ -71,6 +71,18 @@ function reed(c,p,t,fx){
  curve(c,ink,2,-4,-34,-2,-30,2,-30,4,-34);
  for(let i=0;i<3;i++)oval(c,0,-6+i*5,14-i*3,1,'#d7fff6b0');
 }
+function loanCap(c){
+ oval(c,0,-18,16,20,tint(c,-18,20,'#fff9ce','#d3b4d7','#8566ad'),0,'#3d294d');
+ oval(c,0,-38,36,13,'#744b94',0,'#3d294d');
+ c.beginPath();c.moveTo(-35,-39);c.bezierCurveTo(-26,-90,23,-86,35,-39);
+ c.bezierCurveTo(19,-30,-20,-30,-35,-39);c.fillStyle=tint(c,-55,23,'#dfafff','#8842bc','#442066');
+ c.fill();c.lineWidth=3;c.strokeStyle='#392151';c.stroke();
+ for(const i of [-1,1])oval(c,i*21,-50,4,7,'#e9b7ff',i*.45);
+ oval(c,0,-49,15,15,'#ffc34c',0,'#743955');
+ oval(c,0,-49,11,11,'#904e52',0,'#ffef95');
+ curve(c,'#fff2a5',3,0,-56,0,-52,0,-51,0,-49);curve(c,'#fff2a5',3,0,-49,2,-47,3,-46,6,-45);
+ for(const i of [-1,1])oval(c,i*6,-18,3,5,'#43284e',i*.34);
+}
 function solar(c,p,fx){
  c.save();c.translate(0,-42);c.rotate(fx*.2);
  const gold=tint(c,-23,13,'#fffeb3','#ffca30','#e4841d');
@@ -88,7 +100,8 @@ export function drawTemporary(c,p,x,y,scale,t){
  else{
   c.translate(0,Math.sin(t*3)*1.5);
   leaf(c,0,-4,3.65,40);leaf(c,0,-4,-.5,40);
-  if(p.id===TEMP_SUN)solar(c,p,fx);
+  if(p.id===LOAN_DOOM)loanCap(c);
+  else if(p.id===TEMP_SUN)solar(c,p,fx);
   else if(p.id===TEMP_MELON){
    fruit(c,0,-40-fx*5,1.08);
    for(let i=-1;i<=1;i++)oval(c,i*11,-24,6,6,'#ff665c',0,'#f9ffbf');

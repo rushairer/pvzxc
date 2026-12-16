@@ -164,6 +164,10 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   pointer('pointerdown',240,258);assert.equal(snapshot().grid[0][0].id,'temp-clip');
   pointer('pointerdown',240,258);assert.ok(snapshot().grid[0][0].tempActive);
   assert.equal(snapshot().sun,initial-100);
+  pointer('pointerdown',1370,98);pointer('pointerup',1370,98);
+  pointer('pointerdown',595,258);
+  assert.deepEqual(snapshot().doomLoans,[10]);assert.equal(snapshot().grid[0][3],null);
+  assert.equal(snapshot().cooldowns['temp-loan-doom'],3);
   // R61: show actual campaign saves and continue without writing or starting a new field.
   el('toMenu').fire('click');const previous=store.get('pvzxc.travel.battle.v1'),before=Array.from(store.entries());
   assert.equal(elements.has('featuredCherry'),false);

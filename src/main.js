@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_SUN,TEMP_RECIPES,tempAtPoint} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_RECIPES,tempAtPoint} from './r2-20-temporary.js';
 import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
 import {newSandbox,sandboxSetCard,spawn,ZOMBIE_TYPES} from './engine.js';
 import {R96_TRAITS,statFor} from './r96-combat.js';
@@ -661,13 +661,13 @@ function canvasAction(x,y,options={}){
    tone(350);return;
   }
   if(x>=982&&x<=1087){setTool(game,'shovel');tone(330);return;}
-  if(x>=1252&&x<=1409&&y<80&&adventureFertilizerAvailable(game)){setTool(game,'fertilizer');tone(420);return;}
+  if(x>=1252&&x<=1409&&y<56&&adventureFertilizerAvailable(game)){setTool(game,'fertilizer');tone(420);return;}
  }
  const cell=game.tool==='fertilizer'?(visualPlantCell(game,boardFor(game),x,y)||boardCell(x,y)):boardCell(x,y);if(!cell)return;
  const {row,col}=cell;
  if(tempArmed){
-  const target=seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,TEMP_CLIP,options))||cell;
-  if(plantHere(game,target.row,target.col,TEMP_CLIP,options)){tone(540);clearSpecialAim();}
+  const target=seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,tempArmed,options))||cell;
+  if(plantHere(game,target.row,target.col,tempArmed,options)){tone(540);clearSpecialAim();}
   return;
  }
  if(mysteryArmed){const id=mysteryArmed;if(plantHere(game,row,col,id,{mystery:true})){tone(540);clearSpecialAim();}return;}
@@ -682,7 +682,7 @@ function canvasAction(x,y,options={}){
 // so a touch must be claimed at touchstart, not only during its motion.
 function beginSeedDrag(ev,source,id){
  if(drag)return false;
- const {x,y}=point(ev),special=specialSeedAtPoint(x,y),index=seedAtPoint(x,y),seed=tempAtPoint(x,y)?getPlant(TEMP_CLIP):special?getPlant(specialSeedId(game?.specialSeed)):index>=0&&game?.decks[index];
+ const {x,y}=point(ev),special=specialSeedAtPoint(x,y),index=seedAtPoint(x,y),temp=tempAtPoint(x,y),seed=temp?getPlant(temp):special?getPlant(specialSeedId(game?.specialSeed)):index>=0&&game?.decks[index];
  if(!playable())return false;
  const options={...layerOptions(ev),special};
  if(seed){
@@ -710,9 +710,9 @@ function moveSeedDrag(ev,source,id){
 function finishSeedDrag(ev,source,pointerId){
  if(!drag||drag.source!==source||drag.pointerId!==pointerId)return false;
  const {x,y}=point(ev),id=drag.id,options={...layerOptions(ev),special:!!drag.special};
- if(drag.kind==='seed'&&id===TEMP_CLIP&&!drag.moved&&tempAtPoint(x,y)&&playable()){
-  const arm=!drag.wasTemp;cancelDrag();
-  if(arm){tempArmed=true;game.selected=id;notify('选择空地或叠在猫尾草、机枪射手、西瓜投手、向日葵上');}
+ if(drag.kind==='seed'&&!drag.moved&&tempAtPoint(x,y)===id&&playable()){
+  const arm=drag.wasTemp!==id;cancelDrag();
+  if(arm){tempArmed=id;game.selected=id;notify(id===LOAN_DOOM?'选空地立即爆炸，10 秒后扣 200，阳光不足扣 300':'选择空地或叠在猫尾草、机枪射手、西瓜投手、向日葵上');}
   return true;
  }
  if(drag.special&&!drag.moved&&Math.hypot(x-drag.startX,y-drag.startY)<12&&specialSeedAtPoint(x,y)&&playable()){const next=getPlant(cycleSpecialSeed(game));notify('特殊卡槽：'+next.name+' · '+costFor(next.id)*2+' 阳光');cancelDrag();return true;}

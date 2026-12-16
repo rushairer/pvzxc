@@ -1,4 +1,4 @@
-import {TEMP_CLIP} from './r2-20-temporary.js';
+import {TEMP_CLIP,LOAN_DOOM,tempAtPoint} from './r2-20-temporary.js';
 import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';
 import {isWindSun} from './r2-6-wind-sun.js';
 import {drawWindSun,drawWindPetal} from './r2-6-wind-art.js';
@@ -635,7 +635,7 @@ function hud(c,s,options){
  box(c,10,8,1420,150,10,grad,'#d0a36c',3);c.restore();
  box(c,25,18,178,55,9,'#345337','#a2bc73',2);
  circle(c,49,43,17,'#f4cb61');text(c,'☀',49,44,21,'#ffefae','900','center');
- text(c,String(s?.sun??500),128,37,25,'#f9e29d','900','center');
+ text(c,String(s?.sun??500),128,37,25,s?.sun<0?'#ffafa0':'#f9e29d','900','center');
  text(c,battleLevel(s)?.conveyor?'传送带免费 · 特殊付费':s?.autoCollectSun?'阳光 · 自动':'阳光',128,59,10,'#d9e6c7','800','center');
  specialCard(c,s);
  const cards=s?.decks??options.SEEDS.slice(0,10),L=DECK_LAYOUT;
@@ -655,19 +655,22 @@ function hud(c,s,options){
  text(c,s?.paused?'▶ 继续':'Ⅱ 暂停',1166,68,21,'#f8ebc8','900','center');
  text(c,'SPACE',1166,105,12,'#e0eac8','800','center');
  const fertilizer=adventureFertilizerAvailable(s);
- box(c,1252,16,157,57,9,fertilizer&&s.tool==='fertilizer'?'#ad8949':'#304d37','#a8b58a',2);
- if(fertilizer){
-  text(c,'肥料 ×'+(s.fertilizerCount||0),1330,34,17,'#fff1c5','900','center');
-  text(c,s.tutorialStep<3?'点击植物':'下袋 '+Math.ceil(s.fertilizerTimer||0)+'s',1330,56,13,'#e6edc9','750','center');
- }else{
-  text(c,battleLevel(s)?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,34,16,'#fff1c5','900','center');
-  text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,56,13,'#cce1bb','750','center');
+ box(c,1252,14,157,36,8,fertilizer&&s.tool==='fertilizer'?'#ad8949':'#304d37','#a8b58a',2);
+ const top=fertilizer?'肥料 ×'+(s.fertilizerCount||0)+(s.tutorialStep<3?' · 点植物':' · '+Math.ceil(s.fertilizerTimer||0)+'s')
+  :s?.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'已带 '+cards.length+' 张';
+ text(c,top,1330,32,14,'#fff1c5','900','center');
+ for(const [id,x] of [[TEMP_CLIP,1252],[LOAN_DOOM,1333]]){
+  const armed=s?.selected===id,loan=id===LOAN_DOOM,cd=s?.cooldowns?.[id]||0;
+  const ready=loan?cd<=1e-8:(s?.sun||0)>=25;
+  box(c,x,56,76,90,8,armed?'#886025':!ready?'#37463f':loan?'#54346f':'#165c4c',armed?'#ffe892':loan?'#edb7fc':'#91c9a2',2);
+  paintPlant(c,{id},x+38,102,.56,s?.t||0);
+  text(c,armed?'点地种植':getPlant(id).name,x+38,112,13,'#fff9d7','900','center');
+  text(c,loan&&cd>1e-8?cd.toFixed(1)+'s':loan?'0 阳光':'25 阳光',x+38,133,14,ready?'#ffe07b':'#ffc1b6','800','center');
  }
- const armed=s?.selected===TEMP_CLIP,ready=(s?.sun||0)>=25;
- box(c,1252,80,157,66,9,armed?'#886025':ready?'#165c4c':'#37463f',armed?'#ffe892':'#91c9a2',2);
- paintPlant(c,{id:TEMP_CLIP},1280,135,.62,s?.t||0);
- text(c,armed?'点地种植':'临时弹夹',1354,101,18,'#fff9d7','900','center');
- text(c,'临时槽 · 25',1354,126,15,ready?'#ffe07b':'#ffc1b6','800','center');
+ if(s?.doomLoans?.length){
+  box(c,20,162,212,32,9,'#3c214aef','#ffd895',1.5);
+  text(c,'待扣 '+s.doomLoans.length+' 笔 · 下一笔 '+s.doomLoans[0].toFixed(1)+'s',126,178,15,'#fff1b4','900','center');
+ }
 }
 function status(c,s){
  box(c,176,754,1076,54,10,'#182d1ee6','#87a666',2);
@@ -929,12 +932,12 @@ export function drawScene(c,s,options){
  }
  if(s?.hover&&!s.dragPreview){
   const index=seedAtPoint(s.hover.x,s.hover.y);
-  const special=specialSeedAtPoint(s.hover.x,s.hover.y),seed=special?getPlant(specialSeedId(s.specialSeed)):index>=0?s.decks[index]:null;
+  const special=specialSeedAtPoint(s.hover.x,s.hover.y),temp=tempAtPoint(s.hover.x,s.hover.y),seed=temp?getPlant(temp):special?getPlant(specialSeedId(s.specialSeed)):index>=0?s.decks[index]:null;
   if(seed){
-   const x=special?25:Math.max(220,Math.min(1030,L_DECK_X(index)));
+   const x=temp?1030:special?25:Math.max(220,Math.min(1030,L_DECK_X(index)));
    box(c,x,162,386,79,12,'#233b2df5','#c9bd76',2);
    text(c,seed.name,x+15,182,16,'#ffe5a5','900');
-   text(c,'冷却 '+(seed.cooldown||14)+'秒',x+364,182,13,'#f1e1bc','750','right');
+   text(c,'冷却 '+(seed.cooldown??14)+'秒',x+364,182,13,'#f1e1bc','750','right');
    const desc=special?'特殊卡槽：点按切换，拖种双倍阳光。':seed.desc||'按住卡牌拖至草坪种植';
    text(c,desc.length>28?desc.slice(0,27)+'…':desc,x+15,219,13,'#e5f1d3','650');
   }

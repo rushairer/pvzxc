@@ -1,7 +1,7 @@
 export const R2_20_EDITS={
   "src/main.js": [
     [
-      "import {TEMP_CLIP,TEMP_SUN,TEMP_RECIPES,tempAtPoint} from './r2-20-temporary.js';\nimport {GIANT_RECIPES,fu",
+      "import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_RECIPES,tempAtPoint} from './r2-20-temporary.js';\nimport {GIANT_RECIPES,fu",
       "import {GIANT_RECIPES,fu"
     ],
     [
@@ -25,11 +25,11 @@ export const R2_20_EDITS={
       ".search.includes(term);\n $('recipeCount').textContent=count+' / '+RECIPES.length+' 条';\n});\nfunction point(ev){\n"
     ],
     [
-      "el');tone(330);return;}\n  if(x>=1252&&x<=1409&&y<80&&adventureFertilizerAvailable(game)){setTool(game,'fertilizer');tone(420);return;}\n }\n const cell=game.tool",
+      "el');tone(330);return;}\n  if(x>=1252&&x<=1409&&y<56&&adventureFertilizerAvailable(game)){setTool(game,'fertilizer');tone(420);return;}\n }\n const cell=game.tool",
       "el');tone(330);return;}\n  if(x>=1252&&x<=1409&&adventureFertilizerAvailable(game)){setTool(game,'fertilizer');tone(420);return;}\n }\n const cell=game.tool"
     ],
     [
-      "\n const {row,col}=cell;\n if(tempArmed){\n  const target=seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,TEMP_CLIP,options))||cell;\n  if(plantHere(game,target.row,target.col,TEMP_CLIP,options)){tone(540);clearSpecialAim();}\n  return;\n }\n if(mysteryArmed){const ",
+      "\n const {row,col}=cell;\n if(tempArmed){\n  const target=seedDropCell(game,boardFor(game),x,y,(p,r,c)=>canPlantHere(game,r,c,tempArmed,options))||cell;\n  if(plantHere(game,target.row,target.col,tempArmed,options)){tone(540);clearSpecialAim();}\n  return;\n }\n if(mysteryArmed){const ",
       "\n const {row,col}=cell;\n if(mysteryArmed){const "
     ],
     [
@@ -37,7 +37,7 @@ export const R2_20_EDITS={
       ".tool==='glove')return;\n if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>p.sleeping||specialPotId(p)==='travel-silver-pot'||['xc-blastlight-emperor','xc-nuclear-nut','giant-melon-cannon','cobcannon','doom-thunder',WIND_EMPEROR,'imitation-solar-emperor','third-cherry','fourth-cherry','fifth-cherry','blastlight-chomper','cherry-split','travel-grim-chomper','travel-solar-emperor','blastlight-nut-shooter','travel-fire-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activatePlant(game,target.row,target.col)||activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}\n}\n// Mouse and pen use P"
     ],
     [
-      "\n if(drag)return false;\n const {x,y}=point(ev),special=specialSeedAtPoint(x,y),index=seedAtPoint(x,y),seed=tempAtPoint(x,y)?getPlant(TEMP_CLIP):special?getPlant(specialSeedId(game?.specialSeed)):index>=0&&game?.decks[index];\n if(!playable())return f",
+      "\n if(drag)return false;\n const {x,y}=point(ev),special=specialSeedAtPoint(x,y),index=seedAtPoint(x,y),temp=tempAtPoint(x,y),seed=temp?getPlant(temp):special?getPlant(specialSeedId(game?.specialSeed)):index>=0&&game?.decks[index];\n if(!playable())return f",
       "\n if(drag)return false;\n const {x,y}=point(ev),special=specialSeedAtPoint(x,y),index=seedAtPoint(x,y),seed=special?getPlant(specialSeedId(game?.specialSeed)):index>=0&&game?.decks[index];\n if(!playable())return f"
     ],
     [
@@ -45,14 +45,18 @@ export const R2_20_EDITS={
       "v),special};\n if(seed){\n  clearSpecialAim();game.selected=seed.id;game.specialSelected=special;game.shovel=false;game.tool='seed';game.glovePickup=null;\n  drag={kind:'seed',source,pointerId:id,id:seed.id,x,y,startX:x,startY:y,special,moved:false,options};\n }else if(game.tool==='g"
     ],
     [
-      "pecial:!!drag.special};\n if(drag.kind==='seed'&&id===TEMP_CLIP&&!drag.moved&&tempAtPoint(x,y)&&playable()){\n  const arm=!drag.wasTemp;cancelDrag();\n  if(arm){tempArmed=true;game.selected=id;notify('选择空地或叠在猫尾草、机枪射手、西瓜投手、向日葵上');}\n  return true;\n }\n if(drag.special&&!drag.",
+      "pecial:!!drag.special};\n if(drag.kind==='seed'&&!drag.moved&&tempAtPoint(x,y)===id&&playable()){\n  const arm=drag.wasTemp!==id;cancelDrag();\n  if(arm){tempArmed=id;game.selected=id;notify(id===LOAN_DOOM?'选空地立即爆炸，10 秒后扣 200，阳光不足扣 300':'选择空地或叠在猫尾草、机枪射手、西瓜投手、向日葵上');}\n  return true;\n }\n if(drag.special&&!drag.",
       "pecial:!!drag.special};\n if(drag.special&&!drag."
     ]
   ],
   "src/engine.js": [
     [
-      "import {TEMP_CLIP,TEMP_SUN,updateTemporary} from './r2-20-temporary.js';\nimport {WIND_EMPEROR,isW",
+      "import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';\nimport {WIND_EMPEROR,isW",
       "import {WIND_EMPEROR,isW"
+    ],
+    [
+      "ontinue(s))return null;\n const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.sun=s.sun;n.doomLoans=[...(s.doomLoans||[])];n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};n.gloveCollective=s.gloveCollective===true;n.mysteryUnlocked=s.mysteryUnlocked===true;n.mysteryPlants=[...(s.mysteryPlants||[])];n.mysterySeed=s.mysterySeed;n.mysteryCooldown=s.mysteryCooldown||0;n.r96Stats=s.r96Stats;n.r96Seq=s.r96Seq||0;\n // The formation is pre",
+      "ontinue(s))return null;\n const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.sun=s.sun;n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};n.gloveCollective=s.gloveCollective===true;n.mysteryUnlocked=s.mysteryUnlocked===true;n.mysteryPlants=[...(s.mysteryPlants||[])];n.mysterySeed=s.mysterySeed;n.mysteryCooldown=s.mysteryCooldown||0;n.r96Stats=s.r96Stats;n.r96Seq=s.r96Seq||0;\n // The formation is pre"
     ],
     [
       "+.55)*boardFor(s).ch};}\nexport function addSun(s,x,y,amount=25,sky=false,fixed=false){\n if(survivalLevel(s.leve",
@@ -67,7 +71,7 @@ export const R2_20_EDITS={
       ":11,phase:rnd(0,5)});\n}\nexport const MAX_EFFECTS"
     ],
     [
-      "row,col,id,options={}){\n const belt=id!==TEMP_CLIP&&!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard;\n const refund=id!==TEMP_CLIP&&s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;\n const previous=s.grid[r",
+      "row,col,id,options={}){\n const belt=!temporarySeed(id)&&!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard;\n const refund=!temporarySeed(id)&&s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;\n const previous=s.grid[r",
       "row,col,id,options={}){\n const belt=!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard;\n const refund=s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;\n const previous=s.grid[r"
     ],
     [
@@ -75,12 +79,20 @@ export const R2_20_EDITS={
       "n=s.mysteryCooldown=0;}\n if(placed&&!options.preview&&id&&id!==FUSION_POTATO&&!options.fusionCard&&s.sleepPlanting&&s.grid[row]?.[col]&&s.grid[row][col]!==previous)s.grid[row][col].sleeping=true;\n if(refund&&placed&&!opt"
     ],
     [
-      "options.mystery===true;\n if(!selected||!battleCanUse(s,id)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):id!==TEMP_CLIP&&(selected.temporaryPlant||!s.decks.some(x=>x.id===id))))return false;\n if(mystery&&(s.mysteryC",
+      "options.mystery===true;\n if(!selected||!battleCanUse(s,id)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!temporarySeed(id)&&(selected.temporaryPlant||!s.decks.some(x=>x.id===id))))return false;\n if(mystery&&(s.mysteryC",
       "options.mystery===true;\n if(!selected||!battleCanUse(s,id)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!s.decks.some(x=>x.id===id)))return false;\n if(mystery&&(s.mysteryC"
     ],
     [
-      "nt(s.lastPlanted):null;\n if(id==='imitater'&&(!imitation||imitation.id==='imitater'||imitation.temporaryPlant||imitation.giantProduct||imitation.id===FUSION_POTATO)){message(s,'先成功种植一种植物，再使用模仿者');return false;}\n const item=imitation||selected,temporary=id!==TEMP_CLIP&&!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=s.sandbox?.kind==='lab'?0:id===TEMP_CLIP?selected.cost:mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);\n // Every successful pla",
+      "||0:s.cooldowns[id]||0;\n if(id===LOAN_DOOM&&cd>1e-8){if(!options.preview)message(s,'贷款毁灭菇冷却中');return false;}\n if(id!==LOAN_DOOM&&cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}\n const imitation=id==='i",
+      "||0:s.cooldowns[id]||0;\n if(cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}\n const imitation=id==='i"
+    ],
+    [
+      "nt(s.lastPlanted):null;\n if(id==='imitater'&&(!imitation||imitation.id==='imitater'||imitation.temporaryPlant||imitation.giantProduct||imitation.id===FUSION_POTATO)){message(s,'先成功种植一种植物，再使用模仿者');return false;}\n const item=imitation||selected,temporary=!temporarySeed(id)&&!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=s.sandbox?.kind==='lab'?0:temporarySeed(id)?selected.cost:mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);\n // Every successful pla",
       "nt(s.lastPlanted):null;\n if(id==='imitater'&&(!imitation||imitation.id==='imitater'||imitation.giantProduct||imitation.id===FUSION_POTATO)){message(s,'先成功种植一种植物，再使用模仿者');return false;}\n const item=imitation||selected,temporary=!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=s.sandbox?.kind==='lab'?0:mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);\n // Every successful pla"
+    ],
+    [
+      "吞噬者清理！');return false;}\n if(id===LOAN_DOOM){\n  if(cur&&!vacantBody(cur,item,waterRow(s,row)))return false;\n  if(options.preview)return true;\n  const {x,y}=center(s,row,col),blast=getPlant('doom').instant;\n  withPlantSource(s,createPlant(item),()=>boom(s,x,y,blast.damage,blast.radius));\n  s.screenFlash=1;s.shake=20;s.cooldowns[id]=item.cooldown;\n  (s.doomLoans??=[]).push(10);\n  message(s,'贷款毁灭菇 · 10 秒后扣 200，阳光不足则扣 300');\n  return true;\n }\n if(price>0&&s.sun<price){message(s,'阳光不足');return false;}\n if(temporary){\n  if(cur",
+      "吞噬者清理！');return false;}\n if(s.sun<price){message(s,'阳光不足');return false;}\n if(temporary){\n  if(cur"
     ],
     [
       "s,cur.id,item.id):null;\n if(cur?.id===TEMP_CLIP&&cur.tempActive&&fusion?.temporaryPlant)return false;\n if(!kelpTerrain(s,row,f",
@@ -131,13 +143,13 @@ export const R2_20_EDITS={
       "55)*boardFor(s).ch))<58\n    : b.star||b.homing||b.radialCherry?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35\n    :Math.abs(z.x-b.x)<2"
     ],
     [
-      "refundCeiling,s.sun):0;\n dt=Math.min(.05,Math.max(0,dt));s.t+=dt;\n if(s.tempMelons?.length)s.tempMelons=s.tempMelons.filter(m=>s.t-m.time<.24);\n if(s.r106Fumes){for(const f of s.r106Fumes)f.life-=dt;s.r106Fumes=s.r106Fumes.filter(f=>f.life>0);}r35Prune(s);r83Prune(s);prunePvz2Fx(s,dt);s.messageLeft=Math.max(0,s.messageLeft-dt);\n s.deadZombies??=[];\n fo",
+      "refundCeiling,s.sun):0;\n dt=Math.min(.05,Math.max(0,dt));s.t+=dt;\n settleLoans(s,dt,message);\n if(s.tempMelons?.length)s.tempMelons=s.tempMelons.filter(m=>s.t-m.time<.24);\n if(s.r106Fumes){for(const f of s.r106Fumes)f.life-=dt;s.r106Fumes=s.r106Fumes.filter(f=>f.life>0);}r35Prune(s);r83Prune(s);prunePvz2Fx(s,dt);s.messageLeft=Math.max(0,s.messageLeft-dt);\n s.deadZombies??=[];\n fo",
       "refundCeiling,s.sun):0;\n dt=Math.min(.05,Math.max(0,dt));s.t+=dt;if(s.r106Fumes){for(const f of s.r106Fumes)f.life-=dt;s.r106Fumes=s.r106Fumes.filter(f=>f.life>0);}r35Prune(s);r83Prune(s);prunePvz2Fx(s,dt);s.messageLeft=Math.max(0,s.messageLeft-dt);\n s.deadZombies??=[];\n fo"
     ]
   ],
   "src/render.js": [
     [
-      "import {TEMP_CLIP} from './r2-20-temporary.js';\nimport {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';\nimport {isWindSun} from ",
+      "import {TEMP_CLIP,LOAN_DOOM,tempAtPoint} from './r2-20-temporary.js';\nimport {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';\nimport {isWindSun} from ",
       "import {isWindSun} from "
     ],
     [
@@ -145,16 +157,12 @@ export const R2_20_EDITS={
       ",p,x,y,scale=1,time=0){\n // Render every dense p"
     ],
     [
-      "0eac8','800','center');\n const fertilizer=adventureFertilizerAvailable(s);\n box(c,1252,16,157,57,9,fertilizer&&s.tool==='fertilizer'?'#ad8949':'#304d37','#a8b58a',2);\n if(fertilizer){\n  text(c,'肥料 ×'+(s.fertilizerCount||0),1330,34,17,'#fff1c5','900','center');\n  text(c,s.tutorialStep<3?'点击植物':'下袋 '+Math.ceil(s.fertilizerTimer||0)+'s',1330,56,13,'#e6edc9','750','center');\n }else{\n  text(c,battleL",
-      "0eac8','800','center');\n box(c,1252,30,157,100,9,'#304d37','#7d9c68',2);\n if(adventureFertilizerAvailable(s)){\n  box(c,1252,30,157,100,9,s.tool==='fertilizer'?'#ad8949':'#46653b','#d6b777',2);\n  box(c,1264,48,40,45,6,'#c8aa6c','#846238',2);\n  text(c,'叶',1284,70,19,'#35572a','900','center');\n  text(c,'肥料 ×'+(s.fertilizerCount||0),1353,60,16,'#fff1c5','900','center');\n  text(c,s.tutorialStep<3?'点击植物':'下袋 '+Math.ceil(s.fertilizerTimer||0)+'s',1353,94,12,'#e6edc9','750','center');\n }else{\n  text(c,battleL"
+      "fefae','900','center');\n text(c,String(s?.sun??500),128,37,25,s?.sun<0?'#ffafa0':'#f9e29d','900','center');\n text(c,battleLevel(s)?.",
+      "fefae','900','center');\n text(c,String(s?.sun??500),128,37,25,'#f9e29d','900','center');\n text(c,battleLevel(s)?."
     ],
     [
-      "750','center');\n }else{\n  text(c,battleLevel(s)?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,34,16,'#fff1c5','900','center');\n  text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,56,13,'#cce1bb','750','center');\n }\n}\nfunction status(c,s",
-      "750','center');\n }else{\n  text(c,battleLevel(s)?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,59,16,'#fff1c5','900','center');\n  text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,95,14,'#cce1bb','750','center');\n }\n}\nfunction status(c,s"
-    ],
-    [
-      "bb','750','center');\n }\n const armed=s?.selected===TEMP_CLIP,ready=(s?.sun||0)>=25;\n box(c,1252,80,157,66,9,armed?'#886025':ready?'#165c4c':'#37463f',armed?'#ffe892':'#91c9a2',2);\n paintPlant(c,{id:TEMP_CLIP},1280,135,.62,s?.t||0);\n text(c,armed?'点地种植':'临时弹夹',1354,101,18,'#fff9d7','900','center');\n text(c,'临时槽 · 25',1354,126,15,ready?'#ffe07b':'#ffc1b6','800','center');\n}\nfunction status(c,s){\n",
-      "bb','750','center');\n }\n}\nfunction status(c,s){\n"
+      "0eac8','800','center');\n const fertilizer=adventureFertilizerAvailable(s);\n box(c,1252,14,157,36,8,fertilizer&&s.tool==='fertilizer'?'#ad8949':'#304d37','#a8b58a',2);\n const top=fertilizer?'肥料 ×'+(s.fertilizerCount||0)+(s.tutorialStep<3?' · 点植物':' · '+Math.ceil(s.fertilizerTimer||0)+'s')\n  :s?.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'已带 '+cards.length+' 张';\n text(c,top,1330,32,14,'#fff1c5','900','center');\n for(const [id,x] of [[TEMP_CLIP,1252],[LOAN_DOOM,1333]]){\n  const armed=s?.selected===id,loan=id===LOAN_DOOM,cd=s?.cooldowns?.[id]||0;\n  const ready=loan?cd<=1e-8:(s?.sun||0)>=25;\n  box(c,x,56,76,90,8,armed?'#886025':!ready?'#37463f':loan?'#54346f':'#165c4c',armed?'#ffe892':loan?'#edb7fc':'#91c9a2',2);\n  paintPlant(c,{id},x+38,102,.56,s?.t||0);\n  text(c,armed?'点地种植':getPlant(id).name,x+38,112,13,'#fff9d7','900','center');\n  text(c,loan&&cd>1e-8?cd.toFixed(1)+'s':loan?'0 阳光':'25 阳光',x+38,133,14,ready?'#ffe07b':'#ffc1b6','800','center');\n }\n if(s?.doomLoans?.length){\n  box(c,20,162,212,32,9,'#3c214aef','#ffd895',1.5);\n  text(c,'待扣 '+s.doomLoans.length+' 笔 · 下一笔 '+s.doomLoans[0].toFixed(1)+'s',126,178,15,'#fff1b4','900','center');\n }\n}\nfunction status(c,s",
+      "0eac8','800','center');\n box(c,1252,30,157,100,9,'#304d37','#7d9c68',2);\n if(adventureFertilizerAvailable(s)){\n  box(c,1252,30,157,100,9,s.tool==='fertilizer'?'#ad8949':'#46653b','#d6b777',2);\n  box(c,1264,48,40,45,6,'#c8aa6c','#846238',2);\n  text(c,'叶',1284,70,19,'#35572a','900','center');\n  text(c,'肥料 ×'+(s.fertilizerCount||0),1353,60,16,'#fff1c5','900','center');\n  text(c,s.tutorialStep<3?'点击植物':'下袋 '+Math.ceil(s.fertilizerTimer||0)+'s',1353,94,12,'#e6edc9','750','center');\n }else{\n  text(c,battleLevel(s)?'携带 '+s.decks.length+' 张':'携带 10 / 10',1330,59,16,'#fff1c5','900','center');\n  text(c,s?.mode==='adventure'&&s.bonusPeas>0?'赠送豌豆 ×'+s.bonusPeas:'5列 × 2行',1330,95,14,'#cce1bb','750','center');\n }\n}\nfunction status(c,s"
     ],
     [
       "Scale,s.t);c.restore();\n   if(spec?.temporaryPlant){\n    box(c,x-34,y-11,68,20,9,'#153e34ed','#ffde80',1);\n    text(c,temporaryLabel(p),x,y-1,13,'#fff2ae','900','center');\n   }\n   if(p.cover>0){\n    c.",
@@ -167,6 +175,18 @@ export const R2_20_EDITS={
     [
       " if(p.delay>0)continue;\n    if(p.tempThorn){\n     c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.visualVY||0,p.visualVX||325));\n     oval(c,-5,0,15,3,'#faffb370');oval(c,0,0,11,4,'#934431');oval(c,1,-1,10,2.3,'#ffd786');c.restore();continue;\n    }\n    if(drawFullLineRound",
       " if(p.delay>0)continue;\n    if(drawFullLineRound"
+    ],
+    [
+      "t(s.hover.x,s.hover.y);\n  const special=specialSeedAtPoint(s.hover.x,s.hover.y),temp=tempAtPoint(s.hover.x,s.hover.y),seed=temp?getPlant(temp):special?getPlant(specialSeedId(s.specialSeed)):index>=0?s.decks[index]:null;\n  if(seed){\n   const x=s",
+      "t(s.hover.x,s.hover.y);\n  const special=specialSeedAtPoint(s.hover.x,s.hover.y),seed=special?getPlant(specialSeedId(s.specialSeed)):index>=0?s.decks[index]:null;\n  if(seed){\n   const x=s"
+    ],
+    [
+      "ndex]:null;\n  if(seed){\n   const x=temp?1030:special?25:Math.max(220,Math.min(1030,L_DECK_X(index)));\n   box(c,x,162,386,79,12",
+      "ndex]:null;\n  if(seed){\n   const x=special?25:Math.max(220,Math.min(1030,L_DECK_X(index)));\n   box(c,x,162,386,79,12"
+    ],
+    [
+      "82,16,'#ffe5a5','900');\n   text(c,'冷却 '+(seed.cooldown??14)+'秒',x+364,182,13,'#f1e1bc','750','right');\n   const desc=special?'特",
+      "82,16,'#ffe5a5','900');\n   text(c,'冷却 '+(seed.cooldown||14)+'秒',x+364,182,13,'#f1e1bc','750','right');\n   const desc=special?'特"
     ]
   ],
   "src/model.js": [
@@ -213,6 +233,18 @@ export const R2_20_EDITS={
     [
       "[key]=p[key]===true;\n }\n if(getPlant(base.id).temporaryPlant)restoreTemp(base);\n // A platform inherited",
       "[key]=p[key]===true;\n }\n // A platform inherited"
+    ],
+    [
+      "reDeckIds.slice()}:{}),\n  t:s.t,sun:s.sun,doomLoans:s.doomLoans||[],autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,\n  bullets:s.bullets.slic",
+      "reDeckIds.slice()}:{}),\n  t:s.t,sun:s.sun,autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,\n  bullets:s.bullets.slic"
+    ],
+    [
+      "ber(raw.coins,0,0,1e9);\n s.doomLoans=(Array.isArray(raw.doomLoans)?raw.doomLoans:[]).filter(n=>Number.isFinite(n)&&n>=0&&n<=10).sort((a,b)=>a-b);\n const cooldowns=asObjec",
+      "ber(raw.coins,0,0,1e9);\n const cooldowns=asObjec"
+    ],
+    [
+      "mber(value,0,0,120)]));\n s.fogClear=number(raw.fogClear,0,0,30);s.sun=number(raw.sun,500,-1e9,1e9);s.t=number(raw.t,0,0,1e9);\n s.kills=integer(raw.kil",
+      "mber(value,0,0,120)]));\n s.fogClear=number(raw.fogClear,0,0,30);s.sun=number(raw.sun,500,0,1e9);s.t=number(raw.t,0,0,1e9);\n s.kills=integer(raw.kil"
     ]
   ],
   "index.html": [
@@ -221,11 +253,11 @@ export const R2_20_EDITS={
       "m>PVZXC</em></span></a>\n   <div class=\"header-right\"><span class=\"version\">WEB · 0.3 正式版 · R2-19</span><button class=\"landscape-toggle\" id=\"landscapeToggle\" type=\"button\" aria-pressed=\"false\" aria-label=\"切换横屏布局\">横屏</button><button class=\"aux-entry\" id=\"specialSlotButton\" type=\"button\" aria-expanded=\"false\" aria-controls=\"specialSlotPanel\" aria-pressed=\"false\">特殊卡槽</button><button class=\"aux-entry\" id=\"mysterySlotButton\" type=\"button\" hidden aria-expanded=\"false\" aria-controls=\"mysterySlotPanel\" aria-pressed=\"false\">神秘卡槽</button><button class=\"aux-entry\" id=\"labToolsButton\" type=\"button\" hidden>实验室工具</button><button class=\"aux-entry\" id=\"plantStatsButton\" type=\"button\" hidden>植物统计</button><button class=\"plain-button\" id=\"headerHelp\" type=\"button\">图鉴与说明 <span aria-hidden=\"true\">?</span></button></div>\n   <section class=\"aux-p"
     ],
     [
-      "a-hidden=\"true\">✿</div>\n      <h1 id=\"overlayTitle\">植物大战僵尸 新刺版</h1><div class=\"aux-release\">0.3 · R2-20　临时植物 · 独立卡槽与五种临时植物</div>\n      <p id=\"overlayDesc",
+      "a-hidden=\"true\">✿</div>\n      <h1 id=\"overlayTitle\">植物大战僵尸 新刺版</h1><div class=\"aux-release\">0.3 · R2-20　临时植物 · 六种临时植物 · 贷款毁灭菇</div>\n      <p id=\"overlayDesc",
       "a-hidden=\"true\">✿</div>\n      <h1 id=\"overlayTitle\">植物大战僵尸 新刺版</h1><div class=\"aux-release\">0.3 · R2-19　新增 11 个融合配方 · 小喷菇家族密植</div>\n      <p id=\"overlayDesc"
     ],
     [
-      "3 条</span>\n      </div>\n      <div class=\"guide-section-title\">融合洋芋 · 左中右三株配方</div><div class=\"recipe-grid\" id=\"giantRecipeGrid\"></div><div class=\"guide-section-title\">旅行冒险专项配方（通关解锁）</div><div class=\"recipe-grid\" id=\"travelRecipeGrid\"></div><div class=\"guide-section-title\">历史配方图鉴</div><p>临时植物　右上角临时卡槽可点选或拖放。临时弹夹消耗 25 阳光，无需合成。种下后点击启动，每 0.15 秒向四周发射 20 颗豌豆，共 5 轮。也可在启动前进行下列融合。弹药用完后植物消失。</p>\n      <div class=\"recipe-grid\" id=\"recipeGrid\"></div>\n      <div class=\"guide-",
+      "3 条</span>\n      </div>\n      <div class=\"guide-section-title\">融合洋芋 · 左中右三株配方</div><div class=\"recipe-grid\" id=\"giantRecipeGrid\"></div><div class=\"guide-section-title\">旅行冒险专项配方（通关解锁）</div><div class=\"recipe-grid\" id=\"travelRecipeGrid\"></div><div class=\"guide-section-title\">历史配方图鉴</div><p>贷款毁灭菇　0 阳光，冷却 3 秒。种下立刻爆炸，不留坑。10 秒后阳光达到 200 扣 200，否则扣 300，可为负数。每笔独立计时。</p><p>临时植物　右上角临时卡槽可点选或拖放。临时弹夹消耗 25 阳光，无需合成。种下后点击启动，每 0.15 秒向四周发射 20 颗豌豆，共 5 轮。也可在启动前进行下列融合。弹药用完后植物消失。</p>\n      <div class=\"recipe-grid\" id=\"recipeGrid\"></div>\n      <div class=\"guide-",
       "3 条</span>\n      </div>\n      <div class=\"guide-section-title\">融合洋芋 · 左中右三株配方</div><div class=\"recipe-grid\" id=\"giantRecipeGrid\"></div><div class=\"guide-section-title\">旅行冒险专项配方（通关解锁）</div><div class=\"recipe-grid\" id=\"travelRecipeGrid\"></div><div class=\"guide-section-title\">历史配方图鉴</div><div class=\"recipe-grid\" id=\"recipeGrid\"></div>\n      <div class=\"guide-"
     ]
   ]
