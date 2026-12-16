@@ -1,3 +1,4 @@
+import {restoreTemp} from './r2-20-temporary.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT,validateNuclearNutLayout} from './r84-originals.js';
 import {GIANT_PRODUCTS,isGiantBody} from './r82-giants.js';
 import {XC_NUT,adventureOriginalDeck,travelTarget} from './r52-data.js';
@@ -36,6 +37,7 @@ function worldPlant(p){
   }else if(typeof base[key]==='string'&&typeof p[key]==='string')base[key]=p[key];
   else if(typeof base[key]==='boolean')base[key]=p[key]===true;
  }
+ if(getPlant(base.id).temporaryPlant)restoreTemp(base);
  // A platform inherited by its occupant is nullable in createPlant; the generic
  // scalar loop cannot restore it. Keep only recognized legacy platform values.
  if(p.platform==='water'||p.platform==='roof'){
@@ -134,7 +136,7 @@ export function makeSnapshot(s,now=Date.now()){
   ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,travelCompletedLevels:s.travelCompletedLevels||[],travelLegacyUnlocks:s.travelLegacyUnlocks||[],magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
   ...(s.mode==='adventure'&&Array.isArray(s.adventureDeckIds)?{adventureDeckIds:s.adventureDeckIds.slice()}:{}),
-  t:s.t,sun:s.sun,autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
+  t:s.t,sun:s.sun,doomLoans:s.doomLoans||[],autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
   bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
@@ -207,10 +209,11 @@ export function restoreSnapshot(snapshot,travelProgress={}){
  }
  s.iceTrails=[...iceCells.values()];
  s.coins=number(raw.coins,0,0,1e9);
+ s.doomLoans=(Array.isArray(raw.doomLoans)?raw.doomLoans:[]).filter(n=>Number.isFinite(n)&&n>=0&&n<=10).sort((a,b)=>a-b);
  const cooldowns=asObject(raw.cooldowns);
  s.cooldowns=Object.fromEntries(Object.entries(cooldowns).filter(([id])=>!!getPlant(id))
    .map(([id,value])=>[id,number(value,0,0,120)]));
- s.fogClear=number(raw.fogClear,0,0,30);s.sun=number(raw.sun,500,0,1e9);s.t=number(raw.t,0,0,1e9);
+ s.fogClear=number(raw.fogClear,0,0,30);s.sun=number(raw.sun,500,-1e9,1e9);s.t=number(raw.t,0,0,1e9);
  s.kills=integer(raw.kills);s.spawnCount=integer(raw.spawnCount);
  s.spawnTimer=number(raw.spawnTimer,4,-1,50);s.skyTimer=number(raw.skyTimer,8,-1,30);
  s.wave=integer(raw.wave,1,1,1e7);s.waveClock=number(raw.waveClock,0,0,3600);
