@@ -33,3 +33,11 @@ test('R87 collective glove moves entire tile with all HP, cooldowns, platform an
  s.grid[1][1]=createPlant('wall');assert.ok(gloveAction(s,2,2));assert.equal(gloveAction(s,1,1),false);assert.equal(s.grid[2][2],p);assert.equal(s.gloveCooldown.plant,0);
  const before=JSON.stringify(p);assert.ok(gloveAction(s,1,2));assert.equal(s.grid[2][2],null);assert.equal(s.grid[1][2],p);assert.equal(JSON.stringify(p),before);
 });
+
+test('R2-19 small-puff variants separate dense bodies from their firing stacks',()=>{
+ for(const id of ['puff-pea','puff-ice','puff-fume','doom-puff','frost-gatling-puff','travel-gatling-puff','travel-frost-gatling','travel-iron-puff']){
+  const p=createPlant(id);p.stacks=4;assert.equal(appendPuff(p,{hp:120,fireTimer:.3}),true);assert.equal(appendPuff(p,{hp:80,fireTimer:.6}),true);
+  assert.equal(p.stacks,4,id+' firing stack count');assert.equal(p.denseCount,3,id+' dense body count');
+  assert.deepEqual(puffMembers(p).map(q=>q.hp),[p.maxHp,120,80]);assert.deepEqual(puffMembers(p).map(q=>q.fireTimer),[.65,.3,.6]);
+ }
+});

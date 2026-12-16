@@ -263,7 +263,7 @@ export function drawCornPayload(c,kind){
  c.restore();return true;
 }
 function getPlantForArt(p){return p.spec||p;}
-import {puffCount,puffMembers,singlePuff,puffOffsets} from './r87-dense.js';
+import {puffCount,puffMembers,singlePuff,puffOffsets,isDensePuff} from './r87-dense.js';
 import {drawMysteryPlant,drawMysteryRound,drawTripleSun} from './r88-art.js';
 import {isFullLineArt,drawFullLinePlant,drawFullLineRound} from './r2-11-full-line-art.js';
 import {isMysteryPlant} from './r88-mystery.js';
@@ -290,7 +290,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  if(isR105Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR105Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isMysteryPlant(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMysteryPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  // Render every puff member with its own attack and damage pose.
- if(p.id==='puff'&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
+ if(isDensePuff(p.id)&&puffCount(p)>1){const offsets=puffOffsets(puffCount(p));puffMembers(p).forEach((m,i)=>{const [dx,dy]=offsets[i];paintPlant(c,{...p,...m,stacks:1},x+dx*scale,y+dy*scale,scale*.76,time);});return;}
  if(isR106Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR106Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_2Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_2Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  c.save();
@@ -372,7 +372,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  else if(icon==='potato-chomper'){circle(c,-13,-65+bob,15,'#8a5ca4');}
  highlightPlant(c,icon,bob);
  }
- if(p.stacks>1&&p.id!=='travel-iron-puff'&&!isR13DensePlant(p.id)&&p.id!=='puff-pea'&&!['travel-gatling-puff','travel-frost-gatling'].includes(p.id))text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
+ if(isDensePuff(p.id)&&puffCount(p)>1)text(c,'×'+puffCount(p),28,-16,22,'#fbf4b4','900','center');else if(p.stacks>1&&!isR13DensePlant(p.id)&&p.id!=='puff-pea'&&!['travel-iron-puff','travel-gatling-puff','travel-frost-gatling'].includes(p.id))text(c,'×'+p.stacks,28,-16,22,'#fbf4b4','900','center');
  if(p.sleeping){text(c,'Z',29,-92,20,'#dcf5ff','900','center');text(c,'z',43,-113,14,'#dcf5ff','900','center');}
  // Art completion status belongs in the catalog/documentation, never on the character.
  if(!raster&&!dedicated)finishPlantArt(c,{...p,...(getPlantForArt(p)||{})},time);
@@ -763,7 +763,7 @@ export function drawScene(c,s,options){
     box(c,x-half,y+2,half*2,6,3,'#233747');
     box(c,x-half+1,y+3,(half*2-2)*Math.min(1,p.cover/coverMax),4,2,'#6ed2ed');
    }
-   if(p.id==='puff'&&puffCount(p)>1){
+   if(isDensePuff(p.id)&&puffCount(p)>1){
     // Each member keeps its own HP; a shared shell has its own blue bar.
     puffMembers(p).forEach((m,i)=>{const bx=x+(i-(puffCount(p)-1)/2)*25,by=y+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});
    }else if(p.cover>0||p.hp<p.maxHp){

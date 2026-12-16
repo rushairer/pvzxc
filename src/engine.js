@@ -33,7 +33,7 @@ import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor} from './model.js';
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
-import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry} from './r87-dense.js';
+import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,isDensePuff} from './r87-dense.js';
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
 import {validateAdventureDeck} from './r95-adventure-deck.js';
@@ -487,9 +487,9 @@ function plantHereInternal(s,row,col,id,options={}){
    const {x,y}=center(s,row,col);particles(s,x,y,'#ffba6c',18);
    message(s,'南瓜护甲装配完成');return true;
  }
- if(cur&&cur.id===item.id&&(cur.id==='puff'||denseTravel(cur.id))&&cur.stacks<3){
+ if(cur&&cur.id===item.id&&(isDensePuff(cur.id)||denseTravel(cur.id))&&(isDensePuff(cur.id)?puffCount(cur):cur.stacks)<3){
  if(options.preview)return true;
-  if(cur.id==='puff')appendPuff(cur);else cur.stacks++;if(denseTravel(cur.id)||replant)s.sun-=price;resetCooldown();s.lastPlanted=id;message(s,'小喷菇密植 '+cur.stacks+'/3');return true;
+  if(isDensePuff(cur.id))appendPuff(cur);else cur.stacks++;if(denseTravel(cur.id)||replant)s.sun-=price;resetCooldown();s.lastPlanted=id;message(s,'密植 '+(isDensePuff(cur.id)?puffCount(cur):cur.stacks)+'/3');return true;
  }
  if(cur&&(!fusion||(!(options.forceFusion||(options.forcePotFusion&&cur.id==='flowerpot'&&fusion?.id===NUT_POT))&&vacantBody(cur,item,waterRow(s,row))))&&getPlant(cur.id)?.platform&&item.id!=='lilypad'&&item.id!=='flowerpot'){
  if(options.preview)return true;
@@ -626,7 +626,7 @@ export function gloveAction(s,row,col,options={}){
   }
   const other=s.grid[row][col];
   const collective=pickup.collective??s.gloveCollective===true;
-  const split=!collective&&source.id==='puff'&&puffCount(source)>1;
+  const split=!collective&&isDensePuff(source.id)&&puffCount(source)>1;
   const memberIndex=Math.max(0,Math.min(puffCount(source)-1,Math.trunc(pickup.memberIndex)||0));
   const plant=split?singlePuff(source,memberIndex):source;
   const movingSpec=getPlant(plant.id);
@@ -1174,7 +1174,7 @@ function updatePlant(s,p,r,c,dt){
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(isWindSun(p.id)){if(p.hp<=0){removePlant(s,r,c,p);return;}updateWindSun(s,p,r,c,dt,boardFor(s),()=>windBlow(s,.1));return;}
  if(spec.giant){updateGiant(s,p,r,c,dt);return;}
- if(p.id==='puff'){
+ if(isDensePuff(p.id)&&puffCount(p)>1){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
   if(!Array.isArray(p.denseExtras)||p.denseExtras.length!==puffCount(p)-1)normalizePuffs(p);
   const members=puffMembers(p),B=boardFor(s);
