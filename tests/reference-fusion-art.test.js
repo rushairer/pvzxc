@@ -58,5 +58,5 @@ test('base sunflower and peashooter render independent vectors without changing 
 test('starter uses the existing HD atlas with organ articulation before fallback',()=>{
  const source=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
  assert.ok(source.includes('drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling'));
- assert.match(source,/articulatedBase&&\(drawPlantSprite\(c,p,time\)\|\|drawArticulatedBase\(c,p,time,prefersReducedMotion\)\)/);
+ assert.match(source,/articulatedBase&&\(drawPlantSprite\(c,p,time,prefersReducedMotion\)\|\|drawArticulatedBase\(c,p,time,prefersReducedMotion\)\)/);
 });
