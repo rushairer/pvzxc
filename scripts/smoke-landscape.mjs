@@ -397,6 +397,7 @@ try{
   const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=820;
   const c=canvas.getContext('2d',{willReadFrequently:true}),s=newGame();s.sun=500;
   const frames=TEMP_PLANTS.map((v,i)=>{
+   s.cooldowns={};
    if(v.inputs)s.grid[2][i]=createPlant(v.inputs[0]);
    if(!plantHere(s,2,i,v.id===LOAN_DOOM?LOAN_DOOM:TEMP_CLIP))throw Error(v.id);
    const p=v.id===LOAN_DOOM?createPlant(v.id):s.grid[2][i];p.age=1;
