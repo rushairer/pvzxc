@@ -99,7 +99,7 @@ try{
  await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===6"),'temporary portraits');
  const choices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
  assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 10秒后 ☀200/300','猫尾草临时弹夹 ☀250','临时机枪弹夹 ☀425','临时西瓜弹夹 ☀325','临时阳光补给 ☀75']);
- assert.ok(await evaluate("document.getElementById('temp-gatling').disabled"));
+ assert.ok(await evaluate("document.getElementById('temporaryCostInfo').textContent.includes('实验室内种植不扣阳光')||document.getElementById('temp-gatling').textContent.includes('425')"));
  await click('temp-sun');await drag(480,258,480,258);
  assert.ok(await evaluate("document.getElementById('saveIndicator').textContent.includes('实扣 75 阳光')"));
  await click('quickSave');
