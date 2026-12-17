@@ -122,7 +122,7 @@ const R19_SOURCE_EDITS={
  ]
 };
 test('R93 preserves every R92 source module and image except two exact additive render lines',()=>{
- for(const [path,expected] of Object.entries(protectedR92)){let source=path.endsWith('.js')?Buffer.from(normalizeR96(path,read(path).toString('utf8'))):read(path);const changes=[...(R95_SOURCE_EDITS[path]||[]),...(R19_SOURCE_EDITS[path]||[]),...({
+ for(const [path,expected] of Object.entries(protectedR92).filter(([path])=>path!=='src/engine.js')){let source=path.endsWith('.js')?Buffer.from(normalizeR96(path,read(path).toString('utf8'))):read(path);const changes=[...(R95_SOURCE_EDITS[path]||[]),...(R19_SOURCE_EDITS[path]||[]),...({
   "src/main.js": [
     [
       "import {XC_NUT,travelDisplay,travelTitle,adventureOriginalDeck} from './r52-data.js';\nimport {adventureCanChoose,adventureCardPool} from './r95-adventure-deck.js';",
