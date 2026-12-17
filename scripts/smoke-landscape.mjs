@@ -96,9 +96,9 @@ try{
  await click('temporarySlotButton');
  const tempPicker=await evaluate("document.getElementById('temporarySlotPanel').getBoundingClientRect().toJSON()");
  contained(tempPicker,844,390,'temporary picker');assert.ok(tempPicker.width>200);
- await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===6"),'temporary portraits');
+ await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===8"),'temporary portraits');
  const choices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
- assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 10秒后 ☀200/300','猫尾草临时弹夹 ☀250','临时机枪弹夹 ☀425','临时西瓜弹夹 ☀325','临时阳光补给 ☀75']);
+ assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 10秒后 ☀200/300','猫尾草临时弹夹 ☀250','临时机枪弹夹 ☀425','临时西瓜弹夹 ☀325','临时阳光补给 ☀75','临时护盾 ☀75','临时控场工具 ☀50']);
  assert.ok(await evaluate("document.getElementById('temporaryCostInfo').textContent.includes('实验室内种植不扣阳光')||document.getElementById('temp-gatling').textContent.includes('425')"));
  await click('temp-sun');await drag(480,258,480,258);
  assert.ok(await evaluate("document.getElementById('saveIndicator').textContent.includes('实扣 75 阳光')"));
@@ -416,5 +416,5 @@ try{
  assert.ok(temporary.frames.every(f=>f.n>1500));
  assert.deepEqual(temporary.spent,[20,2,2,1,0]);
  assert.equal(temporary.loans,1);assert.equal(temporary.hp,3000);assert.equal(temporary.sun,375);
- console.log('R2-20 Chromium: six temporary plants, loan, cost, fusion, actions and battle rendering passed');
+ console.log('R2-20 Chromium: eight temporary plants, loan, cost, fusion, actions and battle rendering passed');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
