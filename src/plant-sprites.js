@@ -104,7 +104,7 @@ function drawAnimatedTile(c,id,x,y,width,height,time,p,reducedMotion=false){
  const t=Number.isFinite(p?.age)?p.age:time,phase=(indexById.get(id)||0)*.73;
  const idle=reducedMotion?0:Math.sin(t*2.25+phase);
  const attack=clamp01((p?.attackFx||0)/.24),hurt=clamp01((p?.hurtFx||0)/.26);
- const recoil=attack*((id.includes('gatling')||id.includes('repeater')||id.includes('cob'))?.14:.095);
+ const recoil=attack*((id.includes('gatling')||id.includes('repeater')||id.includes('cob'))?0.14:0.095);
  const stemX=idle*1.8-hurt*2.5;
  const headY=(reducedMotion?0:Math.sin(t*3.1+phase*.7)*1.8)-attack*3.2+hurt*1.4;
  const headAngle=(reducedMotion?0:idle*.052)-recoil+(hurt?Math.sin(t*48+phase)*.025*hurt:0);
