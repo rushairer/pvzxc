@@ -144,6 +144,18 @@ test('four independent loans five seconds apart survive a save and settle once e
  advance(s,100);assert.equal(s.sun,-600);assert.deepEqual(s.doomLoans,[]);
 });
 
+test('temporary shield continuously redirects ordinary incoming plant damage within its 3.7-cell radius',()=>{
+ const s=newGame();s.skyTimer=s.spawnTimer=999;s.sun=1000;
+ const B=boardFor(s),shield=s.grid[2][3]=createPlant(TEMP_SHIELD);
+ const protectedPlant=s.grid[2][5]=createPlant('pea');
+ const outside=s.grid[2][8]=createPlant('pea');
+ const z=foe(s,2,B.x+5.5*B.cw-25);z.attack=180;z.period=.05;z.biting=0;
+ const shieldBefore=shield.hp,protectedBefore=protectedPlant.hp,outsideBefore=outside.hp;
+ advance(s,2);
+ assert.equal(protectedPlant.hp,protectedBefore);
+ assert.equal(shield.hp,shieldBefore-180);
+ assert.equal(outside.hp,outsideBefore);
+});
 test('temporary shield absorbs Doom-Shroom blast damage for every plant in its radius',()=>{
  const s=field('wall'),B=boardFor(s);
  s.grid[2][1]=createPlant(TEMP_SHIELD);
