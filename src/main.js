@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_RECIPES,temporarySeed,nextTempSeed,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_CONTROL,TEMP_RECIPES,temporarySeed,nextTempSeed,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
 import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
 import {newSandbox,sandboxSetCard,spawn,ZOMBIE_TYPES} from './engine.js';
 import {R96_TRAITS,statFor} from './r96-combat.js';
@@ -49,7 +49,7 @@ let layerMode='auto',travelSelection=null,adventureSelection=null,specialArmed=f
 const AUX_BUTTONS=[['flowerpot','auxFlowerpot','花盆'],['lilypad','auxLily','荷叶'],['umbrella','auxUmbrella','叶子保护伞'],['blover','auxBlover','三叶草'],['plantern','auxPlantern','路灯花'],['gravebuster','auxGravebuster','墓碑吞噬者'],['fusion-potato','auxFusionPotato','融合洋芋']];
 const specialButton=$('specialSlotButton'),specialPanel=$('specialSlotPanel'),mysteryButton=$('mysterySlotButton'),mysteryPanel=$('mysterySlotPanel');
 const temporaryButton=$('temporarySlotButton'),temporaryPanel=$('temporarySlotPanel');
-const temporaryChoices=[[TEMP_CLIP,$('temporaryClip')],[LOAN_DOOM,$('temporaryLoan')],...TEMP_RECIPES.map(p=>[p.id,$(p.id)])];
+const temporaryChoices=[[TEMP_CLIP,$('temporaryClip')],[LOAN_DOOM,$('temporaryLoan')],...TEMP_RECIPES.map(p=>[p.id,$(p.id)]),[TEMP_CONTROL,$('temp-control')]];
 function closeTemporaryPanel(){
  temporaryPanel.hidden=true;temporaryButton.setAttribute('aria-expanded','false');
 }
