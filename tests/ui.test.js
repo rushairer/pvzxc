@@ -176,7 +176,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   touch('touchstart',[finger(11,1320,106)]);
   touch('touchmove',[finger(11,365,366)]);touch('touchend',[],[finger(11,365,366)]);
   assert.equal(snapshot().grid[1][1].id,'temp-sun');
-  pointer('pointerdown',365,366);assert.equal(snapshot().grid[1][1].hp,3000);
+  pointer('pointerdown',365,366);assert.equal(snapshot().grid[1][1].hp,750);
   const tempMenu=el('temporarySlotButton'),tempPanel=el('temporarySlotPanel');
   el('specialSlotButton').fire('click');tempMenu.fire('click');
   assert.equal(el('specialSlotPanel').hidden,true);assert.equal(tempPanel.hidden,false);
