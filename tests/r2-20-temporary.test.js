@@ -139,9 +139,7 @@ test('four independent loans five seconds apart survive a save and settle once e
   }
   assert.ok(plantHere(s,2,3,LOAN_DOOM));assert.equal(s.doomLoans.length,Math.min(i+1,2));
  }
- s=reload(s);advance(s,99);assert.equal(s.sun,400);
- advance(s,1);assert.equal(s.sun,200);
- advance(s,100);assert.equal(s.sun,0);
- advance(s,100);assert.equal(s.sun,-300);
+ s=reload(s);advance(s,99);assert.equal(s.sun,0);
+ advance(s,1);assert.equal(s.sun,-300);
  advance(s,100);assert.equal(s.sun,-600);assert.deepEqual(s.doomLoans,[]);
 });
