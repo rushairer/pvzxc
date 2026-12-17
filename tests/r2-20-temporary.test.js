@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {newGame,newTravel,spawn,tick,activatePlant,canPlantHere,plantHere,boardFor} from '../src/engine.js';
 import {getPlant,recipeFor,createPlant} from '../src/model.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
-import {TEMP_CLIP,TEMP_CAT,TEMP_MELON,TEMP_SUN,TEMP_GUN,LOAN_DOOM,TEMP_RECIPES} from '../src/r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_CAT,TEMP_MELON,TEMP_SUN,TEMP_GUN,LOAN_DOOM,TEMP_RECIPES,TEMP_SHIELD,TEMP_CONTROL} from '../src/r2-20-temporary.js';
 import {fusionGraph} from '../src/r96-fusion-tree.js';
 import {NUCLEAR_NUT} from '../src/r84-originals.js';
 
@@ -161,5 +161,23 @@ test('temporary control tool waits without zombies, then teleports every zombie 
  const a=foe(s,0,200),b=foe(s,4,1200);b.submerged=true;
  advance(s,1);
  assert.equal(s.grid[2][2],null);
+ for(const z of [a,b]){assert.equal(z.row,2);assert.equal(z.x,B.x+2.5*B.cw);assert.equal(z.y,B.y+2.55*B.ch);}
+});
+
+test('temporary shield absorbs the per-plant Doom-Shroom blast load for all nearby plants',()=>{
+ const s=newGame();s.skyTimer=s.spawnTimer=999;s.sun=1000;s.tempSeed=TEMP_SHIELD;
+ assert.ok(plantHere(s,2,3,TEMP_SHIELD));const shield=s.grid[2][3];
+ s.grid[2][1]=createPlant('pea');s.grid[1][2]=createPlant('sun');
+ const pea=s.grid[2][1],sun=s.grid[1][2],before=shield.hp;
+ assert.ok(plantHere(s,2,2,LOAN_DOOM));
+ assert.equal(pea.hp,300);assert.equal(sun.hp,300);
+ assert.equal(before-shield.hp,3600);
+});
+test('temporary control tool waits until zombies exist, then teleports all including submerged pool zombies',()=>{
+ const s=newGame();s.skyTimer=s.spawnTimer=999;s.sun=1000;s.tempSeed=TEMP_CONTROL;
+ const B=boardFor(s);assert.ok(plantHere(s,2,2,TEMP_CONTROL));const tool=s.grid[2][2];
+ advance(s,20);assert.equal(s.grid[2][2],tool);
+ const a=foe(s,0,200),b=foe(s,4,1200);b.submerged=true;
+ advance(s,1);assert.equal(s.grid[2][2],null);
  for(const z of [a,b]){assert.equal(z.row,2);assert.equal(z.x,B.x+2.5*B.cw);assert.equal(z.y,B.y+2.55*B.ch);}
 });
