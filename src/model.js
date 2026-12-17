@@ -156,7 +156,7 @@ export function giftCandidates(mode,current){
  return [...unique.values()];
 }
 for(const pair of XC_RECIPES)recipes.set(fusionKey(...pair),plantMap.get(XC_NUT));
-for(const id of [MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,'xc-cherry-chomp-nut','solar-cherry-nut','solar-pea-trio','fourth-cherry','fifth-cherry','super-cherry','xc-ultimate-cherry','xc-final-cherry','xc-end-cherry','ultimate-cherry-shooter'])for(const pair of plantMap.get(id).alternateInputs)recipes.set(fusionKey(...pair),plantMap.get(id));
+for(const id of [MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,'xc-cherry-chomp-nut','solar-cherry-nut','solar-pea-trio','fourth-cherry','fifth-cherry','super-cherry','xc-ultimate-cherry','xc-final-cherry','xc-end-cherry','ultimate-cherry-shooter','v10-ice-gatling'])for(const pair of plantMap.get(id).alternateInputs)recipes.set(fusionKey(...pair),plantMap.get(id));
 // Seed.1032: a second verified formula, not a duplicate species.
 recipes.set(fusionKey('split-pea','pea'),plantMap.get('gatling-pea'));
 recipes.set(fusionKey('cherry-repeater','pea'),plantMap.get('cherry-split'));
