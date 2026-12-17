@@ -1,13 +1,13 @@
 export const TEMP_CLIP='temp-clip', TEMP_CAT='temp-cattail', TEMP_GUN='temp-gatling', TEMP_MELON='temp-melon', TEMP_SUN='temp-sun', LOAN_DOOM='temp-loan-doom';
 export const DOOM_LOAN=Object.freeze({seconds:10,normal:200,shortfall:300});
 export const TEMP_PLANTS=[
- {id:TEMP_CLIP,name:'临时弹夹',cost:25,cooldown:0,desc:'从临时卡槽种下，点击启动。每 0.15 秒向四周每隔 18° 发射一颗豌豆，共 5 轮。'},
+ {id:TEMP_CLIP,name:'临时弹夹',cost:25,cooldown:5,desc:'从临时卡槽种下，点击启动。每 0.15 秒向四周每隔 18° 发射一颗豌豆，共 5 轮。'},
  {id:TEMP_CAT,name:'猫尾草临时弹夹',inputs:['cattail',TEMP_CLIP],desc:'升空后伸长尾穗，每 0.1 秒自动发射一颗追踪刺，共 100 颗。'},
  {id:TEMP_GUN,name:'临时机枪弹夹',inputs:['gatling-pea',TEMP_CLIP],desc:'每 0.1 秒发射一颗豌豆，连射 100 颗后自动追加 5 轮环射，每轮 20 颗，间隔 0.15 秒。'},
  {id:TEMP_MELON,name:'临时西瓜弹夹',inputs:['melon',TEMP_CLIP],desc:'初始 50 能量。每 0.2 秒消耗 1 点，在最靠近家门的敌人身上生成西瓜并溅射。无敌人时每 5 秒回 1 点，最多回到 10 点，正好 10 点改产 5 阳光。耗尽即消失。'},
  {id:TEMP_SUN,name:'临时阳光补给',inputs:['sun',TEMP_CLIP],desc:'初始 4000 韧性。每次点击消耗 1000 韧性，产出 25 阳光。低于 1000 时不能用，正好 1000 时产出后消失。空闲不产阳光。'},
- {id:LOAN_DOOM,name:'贷款毁灭菇',cost:0,cooldown:3,desc:'种下立刻爆炸，不留弹坑。10 秒后阳光至少 200 时扣 200，否则扣 300，可欠至负数。每次独立结算。'}
-].map(p=>({...p,icon:p.id,hp:p.id===TEMP_SUN?4000:300,temporaryPlant:true,cooldown:p.cooldown??0,ultimate:false,xcOriginal:true}));
+ {id:LOAN_DOOM,name:'贷款毁灭菇',cost:0,cooldown:5,desc:'种下立刻爆炸，不留弹坑。10 秒后阳光至少 200 时扣 200，否则扣 300，可欠至负数。每次独立结算。'}
+].map(p=>({...p,icon:p.id,hp:p.id===TEMP_SUN?4000:300,temporaryPlant:true,cooldown:5,ultimate:false,xcOriginal:true}));
 export const TEMP_RECIPES=TEMP_PLANTS.filter(p=>p.inputs);
 export const TEMP_SLOT_IDS=[TEMP_CLIP,LOAN_DOOM,...TEMP_RECIPES.map(p=>p.id)];
 export const tempSeedId=s=>TEMP_SLOT_IDS.includes(s?.tempSeed)?s.tempSeed:TEMP_CLIP;

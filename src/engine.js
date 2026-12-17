@@ -412,7 +412,7 @@ function plantHereInternal(s,row,col,id,options={}){
   if(options.preview)return true;
   const {x,y}=center(s,row,col),blast=getPlant('doom').instant;
   withPlantSource(s,createPlant(item),()=>boom(s,x,y,blast.damage,blast.radius));
-  s.screenFlash=1;s.shake=20;s.cooldowns[id]=item.cooldown;
+  s.screenFlash=1;s.shake=20;resetCooldown(item.cooldown);s.cooldowns[id]=5;
   if(quote.loan){
    const {seconds,normal,shortfall}=quote.loan;
    (s.doomLoans??=[]).push(seconds);
@@ -423,7 +423,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(price>0&&s.sun<price){message(s,'阳光不足');return false;}
  if(temporary){
   if(cur)return false;if(options.preview)return true;
-  s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;return true;
+  s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;resetCooldown(item.cooldown);s.cooldowns[id]=5;return true;
  }
  if((s.mode==='adventure'&&['tallnut','spikerock'].includes(id))||(s.mode==='travel'&&id==='spikerock')){
   if(cur?.id!==(id==='tallnut'?'wall':'spikeweed'))return false;if(options.preview)return true;

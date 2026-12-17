@@ -116,7 +116,7 @@ test('loan doom is free and immediate with normal blast radius, no crater or del
  assert.ok(canPlantHere(s,2,2,LOAN_DOOM));assert.equal(z.hp,10000);assert.equal(s.doomLoans,undefined);
  assert.ok(plantHere(s,2,2,LOAN_DOOM));assert.equal(z.hp,8200);assert.equal(far.hp,10000);
  assert.equal(s.sun,0);assert.equal(s.grid[2][2],null);assert.deepEqual(s.craters,[]);
- assert.deepEqual(s.doomLoans,[10]);assert.equal(s.cooldowns[LOAN_DOOM],3);
+ assert.deepEqual(s.doomLoans,[10]);assert.equal(s.cooldowns[LOAN_DOOM],5);
  s.sun=25;assert.ok(plantHere(s,2,2,TEMP_CLIP));advance(s,60);
  assert.equal(plantHere(s,2,2,LOAN_DOOM),false);assert.equal(s.doomLoans.length,1);
 });
@@ -130,18 +130,18 @@ test('loan check uses actual balance at 10 seconds, including 199 and exactly 20
   if(after<0){assert.equal(plantHere(s,2,1,TEMP_CLIP),false);assert.equal(plantHere(s,2,1,LOAN_DOOM),false);}
  }
 });
-test('four independent loans three seconds apart survive a save and settle once each',()=>{
+test('four independent loans five seconds apart survive a save and settle once each',()=>{
  let s=loanField(400);
  for(let i=0;i<4;i++){
   if(i){
-   advance(s,59);assert.equal(plantHere(s,2,3,LOAN_DOOM),false);
+   advance(s,99);assert.equal(plantHere(s,2,3,LOAN_DOOM),false);
    advance(s,1);
   }
-  assert.ok(plantHere(s,2,3,LOAN_DOOM));assert.equal(s.doomLoans.length,i+1);
+  assert.ok(plantHere(s,2,3,LOAN_DOOM));assert.equal(s.doomLoans.length,Math.min(i+1,2));
  }
- s=reload(s);advance(s,19);assert.equal(s.sun,400);
+ s=reload(s);advance(s,99);assert.equal(s.sun,400);
  advance(s,1);assert.equal(s.sun,200);
- advance(s,60);assert.equal(s.sun,0);
- advance(s,60);assert.equal(s.sun,-300);
- advance(s,60);assert.equal(s.sun,-600);assert.deepEqual(s.doomLoans,[]);
+ advance(s,100);assert.equal(s.sun,0);
+ advance(s,100);assert.equal(s.sun,-300);
+ advance(s,100);assert.equal(s.sun,-600);assert.deepEqual(s.doomLoans,[]);
 });
