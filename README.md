@@ -599,3 +599,5 @@ R84 补充：核爆坚果常驻3×3辐射区（中心格及周围八格），每
 
 R2-25 deployment refresh: all temporary-slot plants use a fixed 5-second cooldown, independent of travel-mode cooldown scaling. Legacy non-PvZ2 plants prioritize first-generation vector/classic artwork; PvZ2 and dedicated fusion artwork remain unchanged.
 R2-25 deployment trigger refresh.
+
+R2-25 deploy retry after regression fixes.
