@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newGame,boardFor,spawn,tick,setTool,gloveAction,canDropGlove,dropGlove} from '../src/engine.js';
-import {createPlant,getPlant} from '../src/model.js';
+import {createPlant,getPlant,recipeFor} from '../src/model.js';
+import {readFileSync} from 'node:fs';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {appendPuff,puffMembers} from '../src/r87-dense.js';
 function field(){const s=newGame();s.spawnTimer=999;s.skyTimer=999;return s;}
@@ -34,6 +35,18 @@ test('R87 collective glove moves entire tile with all HP, cooldowns, platform an
  const before=JSON.stringify(p);assert.ok(gloveAction(s,1,2));assert.equal(s.grid[2][2],null);assert.equal(s.grid[1][2],p);assert.equal(JSON.stringify(p),before);
 });
 
+test('R2-30 every puff fusion recipe uses Puff-shroom as its actual ingredient',()=>{
+ const p=getPlant('frost-gatling-puff'),base=getPlant('v10-ice-gatling');
+ assert.equal(base.name,'寒冰机枪射手');
+ assert.deepEqual(p.inputs,['puff','v10-ice-gatling']);
+ assert.equal(recipeFor('puff','v10-ice-gatling').id,'frost-gatling-puff');
+ assert.notEqual(recipeFor('ice-shroom','gatling-pea')?.id,'frost-gatling-puff');
+});
+test('R2-30 dense HP bars follow the same per-body offsets as the visible puff sprites',()=>{
+ const source=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
+ assert.match(source,/const members=puffMembers\(p\),offsets=puffOffsets\(members\.length\);/);
+ assert.match(source,/members\.forEach\(\(m,index\)=>\{const \[dx,dy\]=offsets\[index\],bx=x\+dx\*plantScale,by=y\+dy\*plantScale\+10;/);
+});
 test('R2-30 every dense shooter member fires from its own muzzle and keeps its own health',()=>{
  for(const id of ['puff','puff-pea','puff-nut','puff-ice','puff-fume','doom-puff','frost-gatling-puff']){
   const s=field(),p=s.grid[2][2]=createPlant(id),B=boardFor(s);
