@@ -601,3 +601,5 @@ R2-25 deployment refresh: all temporary-slot plants use a fixed 5-second cooldow
 R2-25 deployment trigger refresh.
 
 R2-25 deploy retry after regression fixes.
+
+R2-25 deployment retry after temporary slot UI correction.
