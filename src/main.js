@@ -58,8 +58,8 @@ function syncTemporaryAim(){
  temporaryButton.textContent=tempArmed?'临时卡槽 · 选地':'临时卡槽';
 }
 function refreshTemporaryPanel(){
- const ready=playable(),current=tempSeedId(game),cd=game?.cooldowns?.[LOAN_DOOM]||0;
- const info=!ready?'进入或继续一局游戏后即可使用。':cd>1e-8?'贷款毁灭菇冷却 '+Math.ceil(cd)+' 秒 · 切换不刷新':'选择临时植物，再点击草坪种植。';
+ const ready=playable(),current=tempSeedId(game),cd=game?.cooldowns?.[current]||0;
+ const info=!ready?'进入或继续一局游戏后即可使用。':cd>1e-8?getPlant(current).name+' 冷却 '+Math.ceil(cd)+' 秒 · 切换不刷新':'选择临时植物，再点击草坪种植。';
  if($('temporarySlotInfo').textContent!==info)$('temporarySlotInfo').textContent=info;
  const {loan}=temporaryQuote(game,LOAN_DOOM);
  const note=loan?'贷款毁灭菇种下时不扣费，'+loan.seconds+' 秒后扣 '+loan.normal+' 阳光，到期余额不足 '+loan.normal+' 时扣 '+loan.shortfall+'。':'实验室内种植不扣阳光，贷款毁灭菇也不产生欠款。';
