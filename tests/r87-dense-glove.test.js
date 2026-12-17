@@ -38,6 +38,7 @@ test('R87 collective glove moves entire tile with all HP, cooldowns, platform an
 test('R2-30 every puff fusion recipe uses Puff-shroom as its actual ingredient',()=>{
  const p=getPlant('frost-gatling-puff'),base=getPlant('v10-ice-gatling');
  assert.equal(base.name,'寒冰机枪射手');
+ assert.equal(recipeFor('ice-shroom','gatling-pea').id,'v10-ice-gatling');
  assert.deepEqual(p.inputs,['puff','v10-ice-gatling']);
  assert.equal(recipeFor('puff','v10-ice-gatling').id,'frost-gatling-puff');
  assert.notEqual(recipeFor('ice-shroom','gatling-pea')?.id,'frost-gatling-puff');
