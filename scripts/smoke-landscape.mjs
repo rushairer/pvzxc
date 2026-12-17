@@ -412,7 +412,7 @@ try{
   drawScene(c,s,{SEEDS,RECIPES,BOARD:boardFor(s),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});
   return {frames,loans:s.doomLoans.length,spent:s.grid[2].slice(0,5).map(p=>p.shotsFired),hp:s.grid[2][4].hp,sun:s.sun};
  })()`);
- assert.equal(new Set(temporary.frames.map(f=>f.h)).size,6);
+ assert.equal(new Set(temporary.frames.map(f=>f.h)).size,8);
  assert.ok(temporary.frames.every(f=>f.n>1500));
  assert.deepEqual(temporary.spent,[20,2,2,1,0]);
  assert.equal(temporary.loans,1);assert.equal(temporary.hp,750);assert.equal(temporary.sun,375);
