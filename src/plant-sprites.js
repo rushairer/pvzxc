@@ -208,22 +208,21 @@ export function drawStarterPlant(c,p,time=0,reduced=false){
   part(area(127,126,129,130),[169,138],0,0,tilt,swell,swell);
   part(area(0,0,256,145),[128,137],0,0,tilt*.35);
  }else if(id==='wall'){
-  part(area(0,0,256,256));
+  part(area(0,0,256,256),[128,128],0,q.idle*1.8,q.idle*.018,1+q.idle*.012,1-q.idle*.01);
   if(q.damage<2/3)crack(c,[[88,62],[82,78],[91,88],[80,111],[87,139],[80,157]]);
   if(q.damage<1/3){crack(c,[[196,127],[183,145],[194,161],[178,181],[184,205]]);crack(c,[[87,139],[109,153],[104,174]]);}
  }else if(id==='potato'){
   // The unarmed mine stays partly underground, with a dull metal switch.
-  if(q.armed)part(area(0,0,256,256));
+  if(q.armed)part(area(0,0,256,256),[128,220],0,q.idle*1.5,q.idle*.02,1+q.idle*.01,1-q.idle*.01);
   else{
-   part(area(0,139,256,117),[128,228],0,0,0,1,.56);
+   part(area(0,139,256,117),[128,228],0,q.idle*1.2,q.idle*.018,1,.56);
    c.save();c.translate(128,189);c.fillStyle='#827f70';c.fillRect(-5,-22,10,24);const g=c.createRadialGradient(-3,-26,1,0,-23,13);g.addColorStop(0,'#f2f4ed');g.addColorStop(1,'#747c79');c.beginPath();c.arc(0,-24,12,0,Math.PI*2);c.fillStyle=g;c.fill();c.strokeStyle='#565c57';c.lineWidth=2;c.stroke();c.restore();
   }
  }else{
   // The rear purple head and plant foot stay anchored. Upper and lower
   // jaw masks meet at the rear hinge; digestion closes the mouth in pulses.
-  if(!p.digestTimer&&!q.bite){part(area(0,0,256,256));c.restore();return true;}
   part(area(0,172,256,84));part(area(0,0,102,182));
-  const digest=p.digestTimer>0,close=digest?.09+q.chew*.035:0,open=q.bite*.10;
+  const digest=p.digestTimer>0,idleJaw=reduced?0:Math.sin((p.age||time)*2.8)*.022,close=digest?.09+q.chew*.035:idleJaw,open=q.bite*.10;
   part([[92,0],[256,0],[256,113],[169,115],[151,128],[123,134],[101,125],[92,132]],[102,121],0,0,close-open);
   part([[92,123],[101,120],[123,128],[151,123],[169,110],[256,108],[256,186],[92,186]],[102,121],0,0,-close*.8+open*.7);
  }
