@@ -47,7 +47,7 @@ const protectedR92={
  "src/landscape.js": "dbeb39cd23bdd030f08e974497fb291576b75ea7",
  "src/leader-r33.js": "997be927535eab8cac98aa875fa114ec9ece9d78",
  "src/levels.js": "599967835680e30224b6b99fcdb7a89a2fca0aab",
- "src/main.js": "5e0c8f9cb71da3aff243d6e41eaa7e5fbcd0ffc5",
+ "src/main.js": "b197551b1a846be72baf2b678557c515b53e53d0",
  "src/model.js": "623660df9c959a8452c9b53dddbe58976196cfbd",
  "src/painterly.js": "030f02e1c1274091fec6ae40d018f72e017d6c15",
  "src/plant-art-r13.js": "afcb37b91ba762adac315ec77c7b7c7c7b0ce33b",
@@ -124,6 +124,10 @@ const R19_SOURCE_EDITS={
 test('R93 preserves every R92 source module and image except two exact additive render lines',()=>{
  for(const [path,expected] of Object.entries(protectedR92).filter(([path])=>path!=='src/engine.js')){let source=path.endsWith('.js')?Buffer.from(normalizeR96(path,read(path).toString('utf8'))):read(path);const changes=[...(R95_SOURCE_EDITS[path]||[]),...(R19_SOURCE_EDITS[path]||[]),...({
   "src/main.js": [
+    [
+      "cancelDrag();sandboxPanel.hidden=statsPanel.hidden=true;\n temporaryPanel.hidden=false;",
+      "cancelDrag();closeSpecialPanel();closeMysteryPanel();sandboxPanel.hidden=statsPanel.hidden=true;\n temporaryPanel.hidden=false;"
+    ],
     [
       "import {XC_NUT,travelDisplay,travelTitle,adventureOriginalDeck} from './r52-data.js';\nimport {adventureCanChoose,adventureCardPool} from './r95-adventure-deck.js';",
       "import {XC_NUT,travelDisplay,travelTitle} from './r52-data.js';"
