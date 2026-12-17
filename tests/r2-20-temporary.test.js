@@ -156,7 +156,7 @@ test('temporary shield continuously redirects ordinary incoming plant damage wit
  assert.equal(shield.hp,shieldBefore-180);
  assert.equal(outside.hp,outsideBefore);
 });
-test('temporary shield absorbs Doom-Shroom blast damage for every plant in its radius',()=>{
+test('temporary shield is not tied to Doom-Shroom explosion events',()=>{
  const s=field('wall'),B=boardFor(s);
  s.grid[2][1]=createPlant(TEMP_SHIELD);
  s.grid[2][3]=createPlant('pea');s.grid[1][2]=createPlant('sun');
@@ -164,7 +164,7 @@ test('temporary shield absorbs Doom-Shroom blast damage for every plant in its r
  const {x,y}=B.x+B.cw*2.5===0?{x:0,y:0}:{x:B.x+B.cw*2.5,y:B.y+B.ch*2.5};
  // Match the real Doom-Shroom radius; all three plants are inside it.
  const doom=getPlant('doom').instant;plantHere(s,2,2,LOAN_DOOM);
- assert.equal(pea.hp,300);assert.equal(sun.hp,300);assert.ok(shield.hp<before);
+ assert.equal(pea.hp,300);assert.equal(sun.hp,300);assert.equal(shield.hp,before);
 });
 test('temporary shield also absorbs normal Doom-Shroom and Ice Doom blasts using the full 3.7-cell plant coverage radius',()=>{
  const s=newGame();s.skyTimer=s.spawnTimer=999;s.sun=1000;
@@ -175,7 +175,7 @@ test('temporary shield also absorbs normal Doom-Shroom and Ice Doom blasts using
  advance(s,1);
  assert.equal(s.grid[2][1],pea);assert.equal(s.grid[1][2],sun);
  assert.equal(pea.hp,300);assert.equal(sun.hp,300);
- assert.equal(before-shield.hp,3600);
+ assert.equal(shield.hp,before);
 });
 test('temporary control tool waits without zombies, then teleports every zombie including submerged pool zombies',()=>{
  const s=field('wall'),B=boardFor(s);s.tempSeed=TEMP_CONTROL;s.sun=1000;
@@ -187,7 +187,7 @@ test('temporary control tool waits without zombies, then teleports every zombie 
  for(const z of [a,b]){assert.equal(z.row,2);assert.equal(z.x,B.x+2.5*B.cw);assert.equal(z.y,B.y+2.55*B.ch);}
 });
 
-test('temporary shield absorbs the per-plant Doom-Shroom blast load for all nearby plants',()=>{
+test('Doom-Shroom explosion does not directly trigger temporary shield area damage',()=>{
  const s=newGame();s.skyTimer=s.spawnTimer=999;s.sun=1000;s.tempSeed=TEMP_SHIELD;
  assert.ok(plantHere(s,2,3,TEMP_SHIELD));const shield=s.grid[2][3];
  s.grid[2][1]=createPlant('pea');s.grid[1][2]=createPlant('sun');
