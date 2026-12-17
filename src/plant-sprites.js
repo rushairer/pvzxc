@@ -131,7 +131,7 @@ function drawAnimatedTile(c,id,x,y,width,height,time,p,reducedMotion=false){
  const {width,height}=sizeFor(id);
  c.save();
  const yBounce=Math.sin(time*2.4)*1.5;
- const drawn=drawStarterLayers(c,spec,id,width,height,time)||drawAnimatedTile(c,id,0,yBounce+3,width,height,time,spec,reducedMotion);
+ const drawn=drawStarterLayers(c,spec,id,width,height,time)||drawAnimatedTile(c,id,0,yBounce,width,height,time,spec,reducedMotion);
  c.restore();
  return drawn;
 }
