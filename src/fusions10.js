@@ -113,7 +113,7 @@ const TRAITS={
 function makeRecipe([id,name,a,b,style,family]){
  const stats=TRAITS[style];
  if(!stats)throw new Error('Unknown recipe style: '+style);
- return {id,name,inputs:[a,b],icon:family==='ice'?'ice-shroom':family==='three'?'threepeater':family==='squash'?'squash':'fume',
+ return {id,name,inputs:[a,b],...(id==='v10-ice-gatling'?{alternateInputs:[['ice-shroom','gatling-pea']]}:{}),icon:family==='ice'?'ice-shroom':family==='three'?'threepeater':family==='squash'?'squash':'fume',
   hp:300,cooldown:14,approximate:true,source:'experimental',sourceUrl:SOURCES[family],
   desc:style==='threeFume'?'4.0实装：三行贯穿孢子，每行40伤害，1.5秒一轮，边路本行伤害翻倍。弹道与命中表现仍为近似。':'原创实验融合：配方组合与数值为本项目实现，非原版核实数据。',...stats};
 }
