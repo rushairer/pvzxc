@@ -11,7 +11,7 @@ export const TEMP_PLANTS=[
  {id:LOAN_DOOM,name:'贷款毁灭菇',cost:0,cooldown:5,desc:'种下立刻爆炸，不留弹坑。10 秒后阳光至少 200 时扣 200，否则扣 300，可欠至负数。每次独立结算。'}
 ].map(p=>({...p,icon:p.id,hp:p.hp??(p.id===TEMP_SUN?1000:300),temporaryPlant:true,cooldown:5,ultimate:false,xcOriginal:true}));
 export const TEMP_RECIPES=TEMP_PLANTS.filter(p=>p.inputs);
-export const TEMP_SLOT_IDS=[TEMP_CLIP,LOAN_DOOM,...TEMP_RECIPES.map(p=>p.id)];
+export const TEMP_SLOT_IDS=[TEMP_CLIP,LOAN_DOOM,...TEMP_PLANTS.filter(p=>p.id!==TEMP_CLIP&&p.id!==LOAN_DOOM).map(p=>p.id)];
 export const tempSeedId=s=>TEMP_SLOT_IDS.includes(s?.tempSeed)?s.tempSeed:TEMP_CLIP;
 export const nextTempSeed=s=>TEMP_SLOT_IDS[(TEMP_SLOT_IDS.indexOf(tempSeedId(s))+1)%TEMP_SLOT_IDS.length];
 // Fusion products can be bought only through the selected temporary slot.
