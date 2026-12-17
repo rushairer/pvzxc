@@ -793,8 +793,8 @@ export function drawScene(c,s,options){
    if(isDensePuff(p.id)&&puffCount(p)>1){
     // Each member keeps its own HP; a shared shell has its own blue bar.
     // Bars follow the same left-to-right order as the visible bodies.
-    const members=puffMembers(p),order=members.length===3?[0,2,1]:[0,1];
-    order.forEach((index,i)=>{const m=members[index],bx=x+(i-(members.length-1)/2)*25,by=y+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});
+    const members=puffMembers(p),offsets=puffOffsets(members.length);
+    members.forEach((m,index)=>{const [dx,dy]=offsets[index],bx=x+dx*plantScale,by=y+dy*plantScale+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});
    }else if(p.cover>0||p.hp<p.maxHp){
     const half=giant?70:31;box(c,x-half,y+10,half*2,6,3,'#30352a');
     box(c,x-half+1,y+11,(half*2-2)*Math.max(0,Math.min(1,p.hp/p.maxHp)),4,2,'#b5db76');
