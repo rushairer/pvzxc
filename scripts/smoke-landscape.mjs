@@ -395,7 +395,7 @@ try{
   const {createPlant,SEEDS,RECIPES,getPlant,recipeFor}=await import('./src/model.js');
   const {newGame,boardFor,ENDLESS,ZOMBIE_IDS,plantHere,activatePlant,tick,spawn}=await import('./src/engine.js');
   const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=820;
-  const c=canvas.getContext('2d',{willReadFrequently:true}),s=newGame();s.sun=500;
+  const c=canvas.getContext('2d',{willReadFrequently:true}),s=newGame();s.sun=99999;
   const frames=TEMP_PLANTS.map((v,i)=>{
    s.cooldowns={};s.tempSeed=v.id;
    if(v.inputs)s.grid[2][i]=createPlant(v.inputs[0]);
@@ -407,7 +407,7 @@ try{
    for(let j=3;j<a.length;j+=4)if(a[j]){n++;h=(Math.imul(h,31)+a[j-2]+j)|0;}
    return {n,h};
   });
-  activatePlant(s,2,0);activatePlant(s,2,4);spawn(s,1,'normal',1090);
+  s.sun=350;s.cooldowns={};activatePlant(s,2,0);activatePlant(s,2,4);spawn(s,1,'normal',1090);
   for(let i=0;i<4;i++)tick(s,.05);
   drawScene(c,s,{SEEDS,RECIPES,BOARD:boardFor(s),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});
   return {frames,loans:s.doomLoans.length,spent:s.grid[2].slice(0,5).map(p=>p.shotsFired),hp:s.grid[2][4].hp,sun:s.sun};
