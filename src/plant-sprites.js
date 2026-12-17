@@ -66,7 +66,6 @@ function fitTile(id,width,height){const rect=plantContentRect(id);if(!rect)retur
 function drawTile(c,id,x,y,width,height){
  const f=fitTile(id,width,height);
  if(!isPlantAtlasReady()||!f||typeof c.drawImage!=='function')return false;
- if(!['save','restore','translate','rotate','scale'].every(k=>typeof c[k]==='function'))return drawTile(c,id,-width/2,-height+3,width,height);
  c.drawImage(atlas,...f.rect,x+(width-f.w)/2,y+height-f.h,f.w,f.h);
  return true;
 }
@@ -101,6 +100,7 @@ const MOTION_SPLIT=Object.freeze({
 function drawAnimatedTile(c,id,x,y,width,height,time,p,reducedMotion=false){
  const f=fitTile(id,width,height);
  if(!isPlantAtlasReady()||!f||typeof c.drawImage!=='function')return false;
+ if(!['save','restore','translate','rotate','scale'].every(k=>typeof c[k]==='function'))return drawTile(c,id,-width/2,-height+3,width,height);
  const [sx,sy,sw,sh]=f.rect,k=f.scale,left=x-f.w/2,top=y-f.h+3;
  const t=Number.isFinite(p?.age)?p.age:time,phase=(indexById.get(id)||0)*.73;
  const idle=reducedMotion?0:Math.sin(t*2.25+phase);
