@@ -613,3 +613,5 @@ R2-25 deployment after picker interaction fix.
 R2-25 deployment retry after temporary cooldown UI fix.
 
 R2-25 deploy retry after browser cooldown assertion update.
+
+R2-25 deployment retry after isolated temporary-plant art fixture.
