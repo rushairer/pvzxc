@@ -382,10 +382,10 @@ try{
   }
   return rows;
  })()`);
- assert.equal(receipts.length,24);
+ assert.equal(receipts.length,32);
  receipts.forEach(([label,before,after,actual],i)=>{
-  const cost=i>=18?0:[25,0,250,425,325,75][i%6];
-  assert.equal(label,i<18&&i%6===1?'10秒后 ☀200/300':'☀'+cost);
+  const cost=i>=24?0:[25,0,250,425,325,75,75,50][i%8];
+  assert.equal(label,i<24&&i%8===1?'10秒后 ☀200/300':'☀'+cost);
   assert.equal(after,actual);assert.equal(before-after,cost);
  });
  console.log('R2-24 Chromium: 24 temporary card HUD prices and balance changes verified');
