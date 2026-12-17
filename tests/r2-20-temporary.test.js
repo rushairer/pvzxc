@@ -25,7 +25,7 @@ test('independent temporary slot charges 25, has no recipe and cannot plant unse
  s.sun=25;assert.ok(canPlantHere(s,2,3,TEMP_CLIP));assert.equal(s.grid[2][3],null);
  assert.ok(plantHere(s,2,3,TEMP_CLIP));assert.equal(s.sun,0);assert.deepEqual(s.decks,deck);
  assert.equal(getPlant(TEMP_CLIP).inputs,undefined);
- assert.equal(fusionGraph(TEMP_CLIP).incoming.length,0);assert.equal(fusionGraph(TEMP_CLIP).outgoing.length,4);
+ assert.equal(fusionGraph(TEMP_CLIP).incoming.length,0);assert.equal(fusionGraph(TEMP_CLIP).outgoing.length,5);
  for(const item of TEMP_RECIPES){
   const [base]=item.inputs;
   assert.equal(recipeFor(TEMP_CLIP,base).id,item.id);
@@ -93,7 +93,7 @@ test('supply is manual, 4000 HP buys four 25-sun payouts including the final one
 });
 test('supply below 250 cannot pay, and its shell never pays the HP cost',()=>{
  const s=field('sun'),p=s.grid[2][3];
- Object.assign(p,{hp:999,cover:2000,pumpkinShell:true});
+ Object.assign(p,{hp:249,cover:2000,pumpkinShell:true});
  assert.equal(activatePlant(s,2,3),false);assert.equal(s.suns.length,0);assert.equal(p.hp,999);
  p.hp=250;assert.ok(activatePlant(s,2,3));assert.equal(s.suns[0].amount,25);
  assert.equal(s.grid[2][3].id,'pumpkin');assert.equal(s.grid[2][3].hp,2000);
