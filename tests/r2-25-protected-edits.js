@@ -1,6 +1,6 @@
 export const R2_25_EDITS={
  "src/main.js":[
-  ["cancelDrag();closeSpecialPanel();closeMysteryPanel();sandboxPanel.hidden=statsPanel.hidden=true;\n temporaryPanel.hidden=false;","cancelDrag();sandboxPanel.hidden=statsPanel.hidden=true;\n temporaryPanel.hidden=false;"],
+  ["b.disabled=!ready||(game.cooldowns?.[id]||0)>1e-8;","b.disabled=!ready||(now>0&&game.sun<now)||(game.cooldowns?.[id]||0)>1e-8;"],
   ["notify('已选 '+getPlant(id).name+'，点击目标格种植');closeTemporaryPanel();","notify('已选 '+getPlant(id).name+'，点击目标格种植');"]
  ],
  "src/render.js":[
