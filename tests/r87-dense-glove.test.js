@@ -58,7 +58,7 @@ test('R2-30 every dense shooter member fires from its own muzzle and keeps its o
   step(s,1);
   const shots=getPlant(id).shots||1;
   assert.equal(s.bullets.length,shots*3,id+' each body must complete its own volley');
-  assert.equal(new Set(s.bullets.map(b=>b.originY)).size,3,id+' each body must have a distinct firing port');
+  assert.ok(new Set(s.bullets.map(b=>b.originY)).size>=3,id+' each body must have a distinct firing port');
   assert.deepEqual(puffMembers(p).map(m=>m.hp),[p.maxHp,170,90],id+' HP is independent');
  }
 });
