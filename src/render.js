@@ -1,4 +1,3 @@
-import {drawR25Plant} from './r2-25-basic-plant-art.js';
 import {tempSeedId,tempAtPoint,LOAN_DOOM} from './r2-20-temporary.js';
 import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';
 import {isWindSun} from './r2-6-wind-sun.js';
@@ -324,10 +323,12 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const dedicated=drawR25Plant(c,p,time)||drawR86FusionPlant(c,p,time,prefersReducedMotion)||drawR84Plant(c,p,time,prefersReducedMotion)||drawPvz2Plant(c,p,time,prefersReducedMotion)||drawR52Plant(c,p,time,prefersReducedMotion)||drawR51Plant(c,p,time,prefersReducedMotion)||drawR48Plant(c,p,time,prefersReducedMotion)||drawR47Plant(c,p,time,prefersReducedMotion)||drawR46Plant(c,p,time,prefersReducedMotion)||drawR45Plant(c,p,time,prefersReducedMotion)||drawR44Plant(c,p,time,prefersReducedMotion)||drawR43Plant(c,p,time,prefersReducedMotion)||drawR42Plant(c,p,time,prefersReducedMotion)||drawR41Plant(c,p,time,prefersReducedMotion)||drawR40Plant(c,p,time,prefersReducedMotion)||drawR39Plant(c,p,time,prefersReducedMotion)||drawR38Plant(c,p,time,prefersReducedMotion)||drawR37Plant(c,p,time,prefersReducedMotion)||drawR36Plant(c,p,time,prefersReducedMotion)||drawR31Plant(c,p,time,prefersReducedMotion)||drawR35Plant(c,p,time,prefersReducedMotion)||drawR29Plant(c,p,time,prefersReducedMotion)||drawR27Plant(c,p,time,prefersReducedMotion)||drawR20Plant(c,p,time,prefersReducedMotion)||drawR19Plant(c,p,time,prefersReducedMotion)||drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawR55Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)))||drawR94Plant(c,p,time,prefersReducedMotion);
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
+ }else if(drawR25Plant(c,p,time)){
+  // R2-25 first-generation-style vector refresh for selected legacy plants.
+ }else if(drawClassicPlant(c,p.id,bob,p.age||time)||drawClassicPlant(c,icon,bob,p.age||time)){
+  // Classic PvZ1 silhouettes take priority over the generic atlas for non-PvZ2 plants.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
   // Transparent character illustration replaces the base form when loaded.
- }else if(drawClassicPlant(c,p.id,bob,p.age||time)||drawClassicPlant(c,icon,bob,p.age||time)){
-  // Fully distinct portraits for classic seed types.
  }else if(drawThirdWavePlant(c,icon,bob,p.age||time)){
   // Third-wave plants have individual procedural high-resolution artwork.
  }else if(icon.includes('spike')||icon==='spikeweed'){

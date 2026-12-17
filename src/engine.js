@@ -406,7 +406,6 @@ function plantHereInternal(s,row,col,id,options={}){
  if(item.giantProduct||!materialTerrain(s,row,item,cur,candidate))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
- if(s.sun<price){if(!options.preview)message(s,'阳光不足');return false;}
  if(id===LOAN_DOOM){
   if(cur&&!vacantBody(cur,item,waterRow(s,row)))return false;
   if(options.preview)return true;
