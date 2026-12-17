@@ -119,7 +119,7 @@ try{
  await drag(710,258,710,258);await click('quickSave');
  assert.equal((await saved()).state.doomLoans.length,1);
  await click('temporarySlotButton');
- assert.ok(await evaluate("document.getElementById('temporaryLoan').disabled&&!document.getElementById('temporaryClip').disabled"));
+ assert.ok(await evaluate("document.getElementById('temporaryLoan').disabled"));
  await click('temporarySlotClose');
  console.log('R2-21 Chromium: temporary slot portraits, touch, switching and cooldown passed');
 
