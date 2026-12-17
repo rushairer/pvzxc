@@ -27,9 +27,9 @@ export const FUSIONS_ULTIMATE=Object.freeze([
  f('steel-spikerock','玄钢地刺王',['spikerock','tallnut'],{
   icon:'spikerock',hp:7500,low:true,spike:{damage:150,interval:.6}
  },'高强度玄钢地刺，持续削减接触敌人的血量。'),
- f('frost-gatling-puff','寒冰机枪小喷菇',['ice-shroom','gatling-pea'],{
+ f('frost-gatling-puff','寒冰机枪小喷菇',['puff','v10-ice-gatling'],{
   icon:'ice-shroom',hp:520,damage:42,shots:4,interval:1.35,freezeHit:38,range:5
- },'寒冰小喷菇机枪，四连发减速弹。'),
+ },'小喷菇＋寒冰机枪射手。保留独立小喷菇本体，四连发寒冰弹；密植时每株分别发射完整四连发。'),
  f('star-emperor','究极杨桃大帝',['starfruit','gatling-pea'],{
   icon:'starfruit',hp:850,damage:115,interval:.85,star:true,
   frontal:true,antiAir:true,freezeHit:10
