@@ -82,13 +82,56 @@ function drawStarterLayers(c,spec,id,width,height,time){
  c.save();c.translate((id==='pea'?pose.headX:0)+pose.stemX*.35,hinge);c.rotate(pose.headAngle*.55);c.scale(pose.headScaleX,pose.headScaleY);
  c.drawImage(atlas,sx,sy,sw,seam+3,left,-seam*k,f.w,(seam+3)*k);c.restore();return true;
 }
-export function drawPlantSprite(c,spec,time=0){
+// R2-26: articulated motion for the complete Fusion-style legacy atlas.
+// Each plant is still one shared WebP atlas; two clipped drawImage regions
+// animate the upper organ against a planted lower stem without per-frame paths.
+const MOTION_SPLIT=Object.freeze({
+ 'wall':.84,'puff':.66,'fume':.66,'ice-shroom':.66,'squash':.70,
+ 'threepeater':.63,'jalapeno':.72,'spikeweed':.78,'torch':.70,
+ 'cabbage':.67,'melon':.64,'hypno':.66,'scaredy':.66,'doom':.66,
+ 'cactus':.70,'blover':.72,'starfruit':.70,'pumpkin':.82,'magnet':.70,
+ 'kernel':.65,'garlic':.82,'marigold':.72,'tallnut':.84,'spikerock':.78,
+ 'snowpea':.65,'repeater-base':.64,'sunshroom-base':.66,'gravebuster':.66,
+ 'lilypad':.76,'tangle':.72,'seashroom':.66,'plantern':.72,
+ 'splitpea-base':.64,'flowerpot':.82,'coffeebean':.74,'umbrella':.68,
+ 'gatling-base':.63,'twin-base':.70,'gloom':.66,'cattail':.70,
+ 'wintermelon':.65,'goldmagnet':.72,'cobcannon':.63,'imitater':.66
+});
+function drawAnimatedTile(c,id,x,y,width,height,time,p,reducedMotion=false){
+ const f=fitTile(id,width,height);
+ if(!isPlantAtlasReady()||!f||typeof c.drawImage!=='function')return false;
+ const [sx,sy,sw,sh]=f.rect,k=f.scale,left=x-f.w/2,top=y-f.h+3;
+ const t=Number.isFinite(p?.age)?p.age:time,phase=(indexById.get(id)||0)*.73;
+ const idle=reducedMotion?0:Math.sin(t*2.25+phase);
+ const attack=clamp01((p?.attackFx||0)/.24),hurt=clamp01((p?.hurtFx||0)/.26);
+ const recoil=attack*(id.includes('gatling')||id.includes('repeater')||id.includes('cob')?.14:.095);
+ const stemX=idle*1.8-hurt*2.5;
+ const headY=(reducedMotion?0:Math.sin(t*3.1+phase*.7)*1.8)-attack*3.2+hurt*1.4;
+ const headAngle=(reducedMotion?0:idle*.052)-recoil+(hurt?Math.sin(t*48+phase)*.025*hurt:0);
+ const breathX=1+(reducedMotion?0:idle*.012)+attack*.025;
+ const breathY=1-(reducedMotion?0:idle*.009)-attack*.018;
+ const ratio=MOTION_SPLIT[id]??null;
+ if(ratio===null){
+  c.save();c.translate(x+stemX,y+headY);c.rotate(headAngle*.65);c.scale(breathX,breathY);
+  c.drawImage(atlas,...f.rect,-f.w/2,-f.h+3,f.w,f.h);c.restore();return true;
+ }
+ const cut=Math.max(8,Math.min(sh-8,Math.round(sh*ratio))),overlap=4;
+ // Fixed lower organ / root. The overlapping source pixels hide seams at the joint.
+ c.drawImage(atlas,sx,sy+cut-overlap,sw,sh-cut+overlap,
+  left+stemX,top+(cut-overlap)*k,f.w,(sh-cut+overlap)*k);
+ // Head, cap, flower, cannon or upper branch moves independently at its hinge.
+ const pivotX=x,pivotY=top+cut*k+headY;
+ c.save();c.translate(pivotX,pivotY);c.rotate(headAngle);c.scale(breathX,breathY);c.translate(-pivotX,-pivotY);
+ c.drawImage(atlas,sx,sy,sw,cut+overlap,left,top+headY,f.w,(cut+overlap)*k);
+ c.restore();return true;
+}
+\nexport function drawPlantSprite(c,spec,time=0,reducedMotion=false){
  const id=resolvePlantSpriteId(spec);
  if(!id||!isPlantAtlasReady())return false;
  const {width,height}=sizeFor(id);
  c.save();
  const yBounce=Math.sin(time*2.4)*1.5;
- const drawn=drawStarterLayers(c,spec,id,width,height,time)||drawTile(c,id,-width/2,-height+yBounce+3,width,height);
+ const drawn=drawStarterLayers(c,spec,id,width,height,time)||drawAnimatedTile(c,id,0,yBounce+3,width,height,time,spec,reducedMotion);
  c.restore();
  return drawn;
 }
