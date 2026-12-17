@@ -603,3 +603,5 @@ R2-25 deployment trigger refresh.
 R2-25 deploy retry after regression fixes.
 
 R2-25 deployment retry after temporary slot UI correction.
+
+R2-25 final deploy attempt.
