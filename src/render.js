@@ -276,8 +276,10 @@ import {drawSquashKelp,SQUASH_KELP} from './r2-16-kelp-art.js';
 import {isR2_17MelonArt,drawR2_17Melon} from './r2-17-melon-art.js';
 import {isR2_18GarlicArt,drawR2_18Garlic} from './r2-18-garlic-art.js';
 import {isR2_19PuffArt,drawR2_19Puff} from './r2-19-puff-art.js';
+import {isR2_30SplitPea,drawR2_30SplitPea} from './r2-30-splitpea-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
+ if(isR2_30SplitPea(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_30SplitPea(c,p,time,prefersReducedMotion);c.restore();return;}
  // Render every dense puff body independently; denseCount is not the projectile stack count.
  if(isDensePuff(p.id)&&puffCount(p)>1){
   const offsets=puffOffsets(puffCount(p)),unit=scale*puffBodyScale(p.id);
