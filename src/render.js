@@ -326,10 +326,10 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
   // A named high-tier fusion uses its own transparent illustration.
  }else if(!isPvz2(p.id)&&drawR25Plant(c,p,time)){
   // R2-25 dedicated first-generation vector artwork for selected legacy plants.
+ }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time,prefersReducedMotion))){
+  // Fusion-style original atlas replaces only generic legacy silhouettes; dedicated HD art above remains untouched.
  }else if(!isPvz2(p.id)&&(drawClassicPlant(c,p.id,bob,p.age||time)||drawClassicPlant(c,icon,bob,p.age||time))){
-  // First-generation silhouettes take priority over generic raster atlases.
- }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
-  // Raster atlas is only a fallback where no first-generation renderer exists.
+  // Procedural classic art remains a fallback when no matching original atlas tile exists.
  }else if(drawThirdWavePlant(c,icon,bob,p.age||time)){
   // Third-wave plants have individual procedural high-resolution artwork.
  }else if(icon.includes('spike')||icon==='spikeweed'){
