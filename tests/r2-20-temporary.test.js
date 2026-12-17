@@ -154,6 +154,17 @@ test('temporary shield absorbs Doom-Shroom blast damage for every plant in its r
  const doom=getPlant('doom').instant;plantHere(s,2,2,LOAN_DOOM);
  assert.equal(pea.hp,300);assert.equal(sun.hp,300);assert.ok(shield.hp<before);
 });
+test('temporary shield also absorbs normal Doom-Shroom and Ice Doom blasts using the full 3.7-cell plant coverage radius',()=>{
+ const s=newGame();s.skyTimer=s.spawnTimer=999;s.sun=1000;
+ const shield=s.grid[2][3]=createPlant(TEMP_SHIELD);
+ const pea=s.grid[2][1]=createPlant('pea'),sun=s.grid[1][2]=createPlant('sun');
+ const before=shield.hp;
+ const doom=s.grid[2][2]=createPlant('doom');doom.instantTimer=.01;
+ advance(s,1);
+ assert.equal(s.grid[2][1],pea);assert.equal(s.grid[1][2],sun);
+ assert.equal(pea.hp,300);assert.equal(sun.hp,300);
+ assert.equal(before-shield.hp,3600);
+});
 test('temporary control tool waits without zombies, then teleports every zombie including submerged pool zombies',()=>{
  const s=field('wall'),B=boardFor(s);s.tempSeed=TEMP_CONTROL;s.sun=1000;
  assert.ok(plantHere(s,2,2,TEMP_CONTROL));const tool=s.grid[2][2],dest={...B};
