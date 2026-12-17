@@ -607,3 +607,5 @@ R2-25 deployment retry after temporary slot UI correction.
 R2-25 final deploy attempt.
 
 R2-25 Pages deploy after UI picker correction.
+
+R2-25 deployment after picker interaction fix.
