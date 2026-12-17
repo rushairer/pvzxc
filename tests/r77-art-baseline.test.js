@@ -355,7 +355,6 @@ const additions93={"src/render.js":[["import {drawR93HostileRound} from './r93-h
 const additions226={"src/render.js":[
  ["||STARTER_ART_IDS.includes(p.id)||PLANT_ATLAS_IDS.includes(p.id)||isR15Art(p.id)","||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)"],
  ["drawPlantSprite(c,p,time,prefersReducedMotion)||drawArticulatedBase(c,p,time,prefersReducedMotion)","drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)"],
- ["drawR86FusionPlant(c,p,time,prefersReducedMotion)||drawR84Plant(c,p,time,prefersReducedMotion)||drawPvz2Plant(c,p,time,prefersReducedMotion)||(PLANT_ATLAS_IDS.includes(p.id)&&(drawStarterPlant(c,p,time,prefersReducedMotion)||drawPlantSprite(c,p,time,prefersReducedMotion)))||drawR52Plant","drawR86FusionPlant(c,p,time,prefersReducedMotion)||drawR84Plant(c,p,time,prefersReducedMotion)||drawPvz2Plant(c,p,time,prefersReducedMotion)||drawR52Plant"]
 ]};
 const additions95={
   "src/render.js": [
