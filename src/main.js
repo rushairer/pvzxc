@@ -67,7 +67,7 @@ function refreshTemporaryPanel(){
  for(const [id,b] of temporaryChoices){
   const {now,label}=temporaryQuote(game,id);
   labelPlantButton(b,getPlant(id).name+' '+label,id);
-  b.disabled=!ready;
+  b.disabled=!ready||(now>0&&game.sun<now)||(game?.cooldowns?.[id]||0)>1e-8;
   b.setAttribute('aria-pressed',String(current===id));
  }
 }
@@ -78,7 +78,7 @@ temporaryButton.addEventListener('click',()=>{
 });
 $('temporarySlotClose').addEventListener('click',closeTemporaryPanel);
 for(const [id,b] of temporaryChoices)b.addEventListener('click',()=>{
- if(!playable()||b.disabled||temporaryPanel.hidden)return;
+ if(!playable()||temporaryPanel.hidden)return;
  cancelDrag();game.tempSeed=id;tempArmed=id;game.selected=id;
  game.tool='seed';game.shovel=false;game.glovePickup=null;syncTemporaryAim();
  notify('已选 '+getPlant(id).name+'，点击目标格种植');closeTemporaryPanel();
