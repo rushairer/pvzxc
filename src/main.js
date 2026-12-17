@@ -81,7 +81,7 @@ for(const [id,b] of temporaryChoices)b.addEventListener('click',()=>{
  if(!playable()||b.disabled||temporaryPanel.hidden)return;
  cancelDrag();game.tempSeed=id;tempArmed=id;game.selected=id;
  game.tool='seed';game.shovel=false;game.glovePickup=null;syncTemporaryAim();
- notify('已选 '+getPlant(id).name+'，点击目标格种植');
+ notify('已选 '+getPlant(id).name+'，点击目标格种植');closeTemporaryPanel();
 });
 closeTemporaryPanel();syncTemporaryAim();
 function closeMysteryPanel(){mysteryPanel.hidden=true;mysteryButton.setAttribute('aria-expanded','false');}
