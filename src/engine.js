@@ -1589,7 +1589,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
        if(spec.instant.sunOnHit)for(const z of targets)addSun(s,z.x,z.y-40,spec.instant.sunOnHit);
      }
      if(spec.instant.kind==='doom'||spec.instant.kind==='ice-doom'){
-       for(let member=0;member<puffCount(p);member++)boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7);
+       for(let member=0;member<puffCount(p);member++)boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7,3.7);
        if(spec.instant.kind==='ice-doom')for(const z of s.zombies){
         if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,spec.instant.freeze||4);z.slow=Math.max(z.slow,8);}
        }
