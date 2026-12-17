@@ -1744,7 +1744,7 @@ export function bounceCornRoll(s,b,from){
  b.lobHeight=30+distance*.18;b.speed=distance/b.lobDuration;b.life=Math.max(b.life,b.lobDuration+.1);
  return true;
 }
-function absorbShot(s,row,col,p){const {x,y}=center(s,row,col);p.absorbedShots=(p.absorbedShots||0)+1;p.hp-=windDamage(s,row,col,200);addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
+function absorbShot(s,row,col,p){const {x,y}=center(s,row,col);p.absorbedShots=(p.absorbedShots||0)+1;if(!redirectTempShieldDamage(s,p,row,col,200))p.hp-=windDamage(s,row,col,200);addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
 // Cherry splash prevention is a property of the nut lineage, not HP.
 function nutLineage(id,depth=0){
  if(id==='wall'||id==='tallnut')return true;
