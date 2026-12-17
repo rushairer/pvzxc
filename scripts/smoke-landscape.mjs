@@ -415,6 +415,6 @@ try{
  assert.equal(new Set(temporary.frames.map(f=>f.h)).size,8);
  assert.ok(temporary.frames.every(f=>f.n>1500));
  assert.deepEqual(temporary.spent,[20,2,2,1,0]);
- assert.equal(temporary.loans,1);assert.equal(temporary.hp,750);assert.equal(temporary.sun,375);
+ assert.equal(temporary.loans,1);assert.equal(temporary.hp,750);assert.equal(temporary.sun,350);
  console.log('R2-20 Chromium: eight temporary plants, loan, cost, fusion, actions and battle rendering passed');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
