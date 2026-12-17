@@ -308,6 +308,35 @@ try{
  assert.ok(art22.results.every(x=>x.idle.n>1000&&x.idle.h!==x.old.h&&x.active.h!==x.idle.h&&x.idle.unchanged&&x.active.unchanged&&x.idle.bounds[0]>1&&x.idle.bounds[1]>1&&x.idle.bounds[2]<298&&x.idle.bounds[3]<298),JSON.stringify(art22));
  assert.ok(art22.cache>0&&art22.cache<=36);console.log('R2-2 Chromium: six original legacy-atlas replacements; previous atlas retained, animated poses and bounded 2x cache');
 
+ // R2-26: all Fusion-style first-generation atlas plants render through the
+ // production painter with independent idle, attack and hurt limb poses.
+ const art226=await evaluate(`(async()=>{
+  const {paintPlant}=await import('./src/render.js');
+  const {createPlant}=await import('./src/model.js');
+  const {PLANT_ATLAS_IDS,drawPlantSprite,isPlantAtlasReady}=await import('./src/plant-sprites.js');
+  const {PVZ2_IDS}=await import('./src/r53-plants.js');
+  if(!isPlantAtlasReady())throw Error('Fusion legacy atlas must be loaded');
+  const stamp=(id,mode)=>{
+   const p=createPlant(id);p.age=mode===0?0:.83;
+   if(mode===1)p.attackFx=.24;
+   if(mode===2)p.hurtFx=.26;
+   const before=JSON.stringify(p),cv=document.createElement('canvas');cv.width=cv.height=300;
+   const c=cv.getContext('2d');
+   if(mode===3){c.translate(150,235);c.scale(1.25,1.25);if(!drawPlantSprite(c,p,p.age))throw Error(id+' atlas draw failed');}
+   else paintPlant(c,p,150,235,1.25,p.age);
+   const d=c.getImageData(0,0,300,300).data;let h=2166136261,n=0,x0=300,y0=300,x1=0,y1=0;
+   for(let i=0;i<d.length;i++){h=Math.imul(h^d[i],16777619);if(i%4===3&&d[i]>8){n++;const k=(i-3)/4,x=k%300,y=Math.floor(k/300);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}
+   return {h:h>>>0,n,bounds:[x0,y0,x1,y1],unchanged:before===JSON.stringify(p)};
+  };
+  return {ids:PLANT_ATLAS_IDS,notPvz2:PLANT_ATLAS_IDS.every(id=>!PVZ2_IDS.includes(id)),
+   rows:PLANT_ATLAS_IDS.map(id=>({id,idle:stamp(id,0),attack:stamp(id,1),hurt:stamp(id,2),direct:stamp(id,3)}))};
+ })()`);
+ assert.equal(art226.ids.length,49);assert.equal(new Set(art226.ids).size,49);assert.ok(art226.notPvz2);
+ assert.ok(art226.rows.every(v=>v.idle.n>700&&v.idle.h!==v.attack.h&&v.idle.h!==v.hurt.h&&v.direct.n>700&&v.idle.unchanged&&v.attack.unchanged&&v.hurt.unchanged&&v.idle.bounds[0]>1&&v.idle.bounds[1]>1&&v.idle.bounds[2]<298&&v.idle.bounds[3]<298),JSON.stringify(art226.rows.filter(v=>v.idle.h===v.attack.h||v.idle.h===v.hurt.h||v.direct.n<700)));
+ assert.equal(new Set(art226.rows.map(v=>v.idle.h)).size,49);
+ console.log('R2-26 Chromium: all 49 Fusion-style legacy plants, independent idle/attack/hurt motion and PvZ2 atlas separation passed');
+
+
  // R2-6: the actual renderer must show fewer visible petals after combat and
  // the same intact portrait after regrowth; check real left-origin round spacing.
  const wind26=await evaluate(`(async()=>{const {paintPlant}=await import('./src/render.js'),{createPlant}=await import('./src/model.js'),{newGame,boardFor,spawn,tick,activatePlant}=await import('./src/engine.js'),{WIND_SUN,WIND_EMPEROR,WIND_PETALS}=await import('./src/r2-6-wind-sun.js');
