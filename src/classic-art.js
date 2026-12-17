@@ -44,19 +44,6 @@ function lily(c,bob){
  }
  disk(c,0,-3,15,'#f4d88b');eyes(c,-2+bob);
 }
-function spikeweed(c,bob=0,age=0){
- // PvZ1 Spikeweed: low purple-green thorn cluster, rooted directly in the lawn.
- const sway=Math.sin(age*.045)*1.5;
- ellipse(c,0,1,39,8,'#355b3290');
- for(let i=0;i<7;i++){
-  const x=-29+i*9.5,y=-8+(i%2)*2,h=19+(i%3)*4;
-  c.save();c.translate(x,y);c.rotate(sway*.018+(i-3)*.035);
-  const g=c.createLinearGradient(0,-h,0,8);g.addColorStop(0,'#f2d7fa');g.addColorStop(.28,'#b783c6');g.addColorStop(.72,'#685078');g.addColorStop(1,'#385b37');
-  c.beginPath();c.moveTo(-5,7);c.quadraticCurveTo(-2,-h*.52,0,-h);c.quadraticCurveTo(3,-h*.55,6,7);c.closePath();c.fillStyle=g;c.fill();c.strokeStyle='#43364e';c.lineWidth=1.8;c.stroke();
-  line(c,[[0,-h+4],[0,2]],'#f2d7fa99',1.2);c.restore();
- }
- leaf(c,-17,-2,-2.8);leaf(c,15,-2,-.25);
-}
 function kelp(c,bob,small=false){
  for(let i=0;i<4;i++){
   const x=i*14-21;
@@ -98,7 +85,6 @@ function imitation(c,bob){
 }
 export function drawClassicPlant(c,id,bob,age=0){
  const normal=id.replace(/-(base|ice|fire)$/,'');
- if(id==='spikeweed'){spikeweed(c,bob,age);return true;}
  if(id==='lilypad'||id==='sun-lilypad'){lily(c,bob);if(id==='sun-lilypad')sunflower(c,22,-68+bob,true);return true;}
  if(id==='tangle'){kelp(c,bob);return true;}
  if(id==='seashroom'||id==='sea-ice'){kelp(c,bob,true);mushroom(c,id==='sea-ice'?'#80dbe9':'#a28cd2',bob);return true;}
