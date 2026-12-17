@@ -73,7 +73,7 @@ function refreshTemporaryPanel(){
 }
 temporaryButton.addEventListener('click',()=>{
  if(!temporaryPanel.hidden){closeTemporaryPanel();return;}
- cancelDrag();sandboxPanel.hidden=statsPanel.hidden=true;
+ cancelDrag();closeSpecialPanel();closeMysteryPanel();sandboxPanel.hidden=statsPanel.hidden=true;
  temporaryPanel.hidden=false;temporaryButton.setAttribute('aria-expanded','true');refreshTemporaryPanel();
 });
 $('temporarySlotClose').addEventListener('click',closeTemporaryPanel);
