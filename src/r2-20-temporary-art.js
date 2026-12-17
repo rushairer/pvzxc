@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_CAT,TEMP_GUN,TEMP_MELON,TEMP_SUN,LOAN_DOOM} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_CAT,TEMP_GUN,TEMP_MELON,TEMP_SUN,LOAN_DOOM,TEMP_SHIELD,TEMP_CONTROL} from './r2-20-temporary.js';
 
 const tau=Math.PI*2,ink='#193f35';
 function oval(c,x,y,w,h,color,a=0,edge=null){
@@ -83,13 +83,29 @@ function loanCap(c){
  curve(c,'#fff2a5',3,0,-56,0,-52,0,-51,0,-49);curve(c,'#fff2a5',3,0,-49,2,-47,3,-46,6,-45);
  for(const i of [-1,1])oval(c,i*6,-18,3,5,'#43284e',i*.34);
 }
+function shieldNut(c,fx){
+ oval(c,0,-35,28,31,tint(c,-35,31,'#b8e58a','#719b48','#315b39'),0,ink);
+ oval(c,0,-34,21,24,tint(c,-34,24,'#e6c98b','#bd8952','#765032'),0,'#563a29');
+ for(let i=-1;i<=1;i++)curve(c,'#f2d9a0',3,i*9,-52,i*12,-38,i*12,-28,i*7,-17);
+ oval(c,0,-36,13,11,'#d9f3a0',0,'#315b39');
+ curve(c,'#f5ffe0',4,-30,-50,-40,-39,-40,-20,-30,-12);
+ for(const side of [-1,1])oval(c,side*21,-36,6,14,'#c9ed8b',side*.5,'#315b39');
+ if(fx>.05)oval(c,0,-35,37,39,'#d8f4ff35',0,'#c9f5ff');
+}
+function controlDevice(c,fx){
+ c.save();c.translate(0,-36);c.rotate(Math.sin(fx*Math.PI)*.06);
+ oval(c,0,0,25,30,tint(c,0,30,'#c9f5ff','#5a9eb5','#244c69'),0,'#183c55');
+ oval(c,0,-2,17,20,'#183c55',0,'#b8e7ee');oval(c,0,-2,10,12,'#9df4ff',0,'#d9ffff');
+ for(let i=0;i<8;i++){const a=i*tau/8;curve(c,'#b9f8ff',2,Math.cos(a)*20,Math.sin(a)*20,Math.cos(a)*29,Math.sin(a)*29,Math.cos(a)*35,Math.sin(a)*35,Math.cos(a)*39,Math.sin(a)*39);}
+ oval(c,0,0,4,5,'#fff5a8');c.restore();
+}
 function solar(c,p,fx){
  c.save();c.translate(0,-42);c.rotate(fx*.2);
  const gold=tint(c,-23,13,'#fffeb3','#ffca30','#e4841d');
  for(let i=0;i<12;i++){c.rotate(tau/12);oval(c,0,-24,7,13+fx*4,gold,.1,'#a4551c');}
  oval(c,0,0,21,21,tint(c,0,22,'#ffe298','#dc812c','#964b30'),0,'#7d4823');
  for(let i=0;i<4;i++){
-  c.rotate(tau/4);oval(c,0,-12,5,6,p.hp>=(i+1)*1000?'#ffffa3':'#935226',0,'#9f5a21');
+  c.rotate(tau/4);oval(c,0,-12,5,6,p.hp>=(i+1)*250?'#ffffa3':'#935226',0,'#9f5a21');
  }
  oval(c,0,0,6,6,'#fffedd');c.restore();
 }
@@ -102,6 +118,8 @@ export function drawTemporary(c,p,x,y,scale,t){
   leaf(c,0,-4,3.65,40);leaf(c,0,-4,-.5,40);
   if(p.id===LOAN_DOOM)loanCap(c);
   else if(p.id===TEMP_SUN)solar(c,p,fx);
+  else if(p.id===TEMP_SHIELD)shieldNut(c,fx);
+  else if(p.id===TEMP_CONTROL)controlDevice(c,fx);
   else if(p.id===TEMP_MELON){
    fruit(c,0,-40-fx*5,1.08);
    for(let i=-1;i<=1;i++)oval(c,i*11,-24,6,6,'#ff665c',0,'#f9ffbf');
@@ -112,7 +130,7 @@ export function drawTemporary(c,p,x,y,scale,t){
  c.restore();
 }
 export function temporaryLabel(p){
- if(p.id===TEMP_SUN)return p.hp<1000?'不足':'+25 ×'+Math.floor(p.hp/1000);
+ if(p.id===TEMP_SUN)return p.hp<250?'不足':'+25 ×'+Math.floor(p.hp/250);
  if(p.id===TEMP_MELON)return '能量 '+p.tempEnergy;
  if(p.id===TEMP_CLIP&&!p.tempActive)return '点击启动';
  return p.tempLeft?p.tempLeft+' 发':p.tempRings+' 轮';
