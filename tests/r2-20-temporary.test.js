@@ -148,7 +148,7 @@ test('temporary shield absorbs Doom-Shroom blast damage for every plant in its r
  const s=field('wall'),B=boardFor(s);
  s.grid[2][1]=createPlant(TEMP_SHIELD);
  s.grid[2][3]=createPlant('pea');s.grid[1][2]=createPlant('sun');
- const shield=s.grid[2][2],pea=s.grid[2][3],sun=s.grid[1][2],before=shield.hp;
+ const shield=s.grid[2][1],pea=s.grid[2][3],sun=s.grid[1][2],before=shield.hp;
  const {x,y}=B.x+B.cw*2.5===0?{x:0,y:0}:{x:B.x+B.cw*2.5,y:B.y+B.ch*2.5};
  // Match the real Doom-Shroom radius; all three plants are inside it.
  const doom=getPlant('doom').instant;plantHere(s,2,2,LOAN_DOOM);
