@@ -411,7 +411,7 @@ function plantHereInternal(s,row,col,id,options={}){
   if(cur&&!vacantBody(cur,item,waterRow(s,row)))return false;
   if(options.preview)return true;
   const {x,y}=center(s,row,col),blast=getPlant('doom').instant;
-  withPlantSource(s,createPlant(item),()=>boom(s,x,y,blast.damage,blast.radius));
+  withPlantSource(s,createPlant(item),()=>boom(s,x,y,blast.damage,blast.radius,3.7));
   s.screenFlash=1;s.shake=20;resetCooldown(item.cooldown);s.cooldowns[id]=5;
   if(quote.loan){
    const {seconds,normal,shortfall}=quote.loan;
@@ -850,15 +850,15 @@ function phoenixFieldFire(s){for(let rr=0;rr<boardFor(s).rows;rr++)rowFire(s,rr,
 function phoenixFlags(s){return s.mode==='travel'&&s.levelId==='travel-6'?s.flags:0;}
 function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;z.r54Frost=0;z.r54Shadow=0;delete z.r53Poison;z.garlicLevel=0;z.garlicPoisonLeft=0;}
 function heatBlast(s,z,damage){for(const other of s.zombies){if(other===z||other.charmed||other.dead||other.hp<=0||Math.hypot((other.x-z.x)/BOARD.cw,(other.row-z.row))>1)continue;r29Hit(s,other,damage*(other.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));applyRedHeat(other);}particles(s,z.x,z.y-25,'#ff9143',8);}
-function boom(s,x,y,damage,radius){
- // Temporary shield absorbs the per-plant blast load for every plant inside
- // this explosion radius. It is intentionally not a general-purpose zombie shield.
+function boom(s,x,y,damage,radius,shieldRadius=radius){
+ // Temporary shield uses Doom-Shroom's full 3.7-cell coverage radius,
+ // independently of the smaller radius that receives actual explosion damage.
  let shield=null,shieldRow=-1,shieldCol=-1,protectedCount=0;
  const B=boardFor(s);
  for(let r=0;r<s.grid.length;r++)for(let c=0;c<s.grid[r].length;c++){
   const p=s.grid[r][c];if(!p)continue;
   const pos=center(s,r,c);
-  if(Math.hypot(pos.x-x,(pos.y-y)*1.22)>=radius*B.cw)continue;
+  if(Math.hypot(pos.x-x,(pos.y-y)*1.22)>=shieldRadius*B.cw)continue;
   if(p.id===TEMP_SHIELD){shield=p;shieldRow=r;shieldCol=c;}else protectedCount++;
  }
  if(shield){
