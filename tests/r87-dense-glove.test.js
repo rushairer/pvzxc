@@ -53,7 +53,7 @@ test('R2-30 every dense shooter member fires from its own muzzle and keeps its o
   assert.ok(appendPuff(p,{hp:170,fireTimer:0}),id);
   assert.ok(appendPuff(p,{hp:90,fireTimer:0}),id);
   for(const m of puffMembers(p))m.fireTimer=0;
-  spawn(s,2,'normal',B.x+5.5*B.cw);Object.assign(s.zombies.at(-1),{speed:0,baseSpeed:0,attack:0});
+  spawn(s,2,'normal',B.x+4.5*B.cw);Object.assign(s.zombies.at(-1),{speed:0,baseSpeed:0,attack:0});
   step(s,1);
   const shots=getPlant(id).shots||1;
   assert.equal(s.bullets.length,shots*3,id+' each body must complete its own volley');
