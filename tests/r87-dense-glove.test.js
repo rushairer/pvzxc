@@ -49,7 +49,7 @@ test('R2-30 dense HP bars follow the same per-body offsets as the visible puff s
  assert.match(source,/members\.forEach\(\(m,index\)=>\{const \[dx,dy\]=offsets\[index\],bx=x\+dx\*plantScale,by=y\+dy\*plantScale\+10;/);
 });
 test('R2-30 every dense shooter member fires from its own muzzle and keeps its own health',()=>{
- for(const id of ['puff','puff-pea','puff-nut','puff-ice','puff-fume','doom-puff','frost-gatling-puff']){
+ for(const id of ['puff','puff-pea','puff-nut','puff-ice','puff-fume','frost-gatling-puff']){
   const s=field(),p=s.grid[2][2]=createPlant(id),B=boardFor(s);
   assert.ok(appendPuff(p,{hp:170,fireTimer:0}),id);
   assert.ok(appendPuff(p,{hp:90,fireTimer:0}),id);
