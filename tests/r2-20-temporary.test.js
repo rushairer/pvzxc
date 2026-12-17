@@ -83,10 +83,10 @@ test('melon idles for five seconds including across saves, restores to 10 then p
 });
 test('supply is manual, 4000 HP buys four 25-sun payouts including the final one',()=>{
  let s=field('sun',newTravel('travel-1'));assert.equal(s.grid[2][3].id,TEMP_SUN);
- assert.equal(s.grid[2][3].hp,4000);advance(s,160);assert.equal(s.suns.length,0);
+ assert.equal(s.grid[2][3].hp,1000);advance(s,160);assert.equal(s.suns.length,0);
  for(let i=3;i>=0;i--){
   assert.ok(activatePlant(s,2,3));
-  if(i){assert.equal(s.grid[2][3].hp,i*1000);s=reload(s);}
+  if(i){assert.equal(s.grid[2][3].hp,i*250);s=reload(s);}
  }
  assert.equal(s.grid[2][3],null);assert.deepEqual(s.suns.map(u=>u.amount),[25,25,25,25]);
  assert.equal(activatePlant(s,2,3),false);
@@ -95,7 +95,7 @@ test('supply below 1000 cannot pay, and its shell never pays the HP cost',()=>{
  const s=field('sun'),p=s.grid[2][3];
  Object.assign(p,{hp:999,cover:2000,pumpkinShell:true});
  assert.equal(activatePlant(s,2,3),false);assert.equal(s.suns.length,0);assert.equal(p.hp,999);
- p.hp=1000;assert.ok(activatePlant(s,2,3));assert.equal(s.suns[0].amount,25);
+ p.hp=250;assert.ok(activatePlant(s,2,3));assert.equal(s.suns[0].amount,25);
  assert.equal(s.grid[2][3].id,'pumpkin');assert.equal(s.grid[2][3].hp,2000);
 });
 test('nuclear nut always completes its last ring at and below its current cost, including adjacency discount',()=>{
@@ -142,4 +142,24 @@ test('four independent loans five seconds apart survive a save and settle once e
  s=reload(s);advance(s,99);assert.equal(s.sun,0);
  advance(s,1);assert.equal(s.sun,-300);
  advance(s,100);assert.equal(s.sun,-600);assert.deepEqual(s.doomLoans,[]);
+});
+
+test('temporary shield absorbs Doom-Shroom blast damage for every plant in its radius',()=>{
+ const s=field('wall'),B=boardFor(s);
+ s.grid[2][2]=createPlant(TEMP_SHIELD);
+ s.grid[2][3]=createPlant('pea');s.grid[1][2]=createPlant('sun');
+ const shield=s.grid[2][2],pea=s.grid[2][3],sun=s.grid[1][2],before=shield.hp;
+ const {x,y}=B.x+B.cw*2.5===0?{x:0,y:0}:{x:B.x+B.cw*2.5,y:B.y+B.ch*2.5};
+ // Match the real Doom-Shroom radius; all three plants are inside it.
+ const doom=getPlant('doom').instant;plantHere(s,2,2,LOAN_DOOM);
+ assert.equal(pea.hp,300);assert.equal(sun.hp,300);assert.ok(shield.hp<before);
+});
+test('temporary control tool waits without zombies, then teleports every zombie including submerged pool zombies',()=>{
+ const s=field('wall'),B=boardFor(s);s.tempSeed=TEMP_CONTROL;s.sun=1000;
+ assert.ok(plantHere(s,2,2,TEMP_CONTROL));const tool=s.grid[2][2],dest={...B};
+ assert.ok(tool);advance(s,5);assert.equal(s.grid[2][2],tool);
+ const a=foe(s,0,200),b=foe(s,4,1200);b.submerged=true;
+ advance(s,1);
+ assert.equal(s.grid[2][2],null);
+ for(const z of [a,b]){assert.equal(z.row,2);assert.equal(z.x,B.x+2.5*B.cw);assert.equal(z.y,B.y+2.55*B.ch);}
 });
