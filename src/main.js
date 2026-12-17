@@ -67,7 +67,7 @@ function refreshTemporaryPanel(){
  for(const [id,b] of temporaryChoices){
   const {now,label}=temporaryQuote(game,id);
   labelPlantButton(b,getPlant(id).name+' '+label,id);
-  b.disabled=!ready;
+  b.disabled=!ready||(game?.cooldowns?.[id]||0)>1e-8;
   b.setAttribute('aria-pressed',String(current===id));
  }
 }
