@@ -1,3 +1,4 @@
+import {drawR25Plant} from './r2-25-basic-plant-art.js';
 import {tempSeedId,tempAtPoint,LOAN_DOOM} from './r2-20-temporary.js';
 import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';
 import {isWindSun} from './r2-6-wind-sun.js';
