@@ -324,12 +324,12 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  const dedicated=drawR86FusionPlant(c,p,time,prefersReducedMotion)||drawR84Plant(c,p,time,prefersReducedMotion)||drawPvz2Plant(c,p,time,prefersReducedMotion)||drawR52Plant(c,p,time,prefersReducedMotion)||drawR51Plant(c,p,time,prefersReducedMotion)||drawR48Plant(c,p,time,prefersReducedMotion)||drawR47Plant(c,p,time,prefersReducedMotion)||drawR46Plant(c,p,time,prefersReducedMotion)||drawR45Plant(c,p,time,prefersReducedMotion)||drawR44Plant(c,p,time,prefersReducedMotion)||drawR43Plant(c,p,time,prefersReducedMotion)||drawR42Plant(c,p,time,prefersReducedMotion)||drawR41Plant(c,p,time,prefersReducedMotion)||drawR40Plant(c,p,time,prefersReducedMotion)||drawR39Plant(c,p,time,prefersReducedMotion)||drawR38Plant(c,p,time,prefersReducedMotion)||drawR37Plant(c,p,time,prefersReducedMotion)||drawR36Plant(c,p,time,prefersReducedMotion)||drawR31Plant(c,p,time,prefersReducedMotion)||drawR35Plant(c,p,time,prefersReducedMotion)||drawR29Plant(c,p,time,prefersReducedMotion)||drawR27Plant(c,p,time,prefersReducedMotion)||drawR20Plant(c,p,time,prefersReducedMotion)||drawR19Plant(c,p,time,prefersReducedMotion)||drawStarterPlant(c,p,time,prefersReducedMotion)||drawDoomGatling(c,p,time,prefersReducedMotion)||drawR15Plant(c,p,time,prefersReducedMotion)||drawR14Plant(c,p,time,prefersReducedMotion)||drawReferenceFusion(c,p,time)||drawR13Plant(c,p,time,prefersReducedMotion)||drawR55Plant(c,p,time,prefersReducedMotion)||drawFusionV10Sprite(c,p,time)||drawFusionV9Sprite(c,p,time)||drawFusionV8Sprite(c,p,time)||drawFusionPlantSprite(c,p,time)||(articulatedBase&&(drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)))||drawR94Plant(c,p,time,prefersReducedMotion);
  if(dedicated){
   // A named high-tier fusion uses its own transparent illustration.
- }else if(drawR25Plant(c,p,time)){
-  // R2-25 vector refresh for classic plants only; PvZ2 and dedicated fusion art remain untouched.
+ }else if(!isPvz2(p.id)&&drawR25Plant(c,p,time)){
+  // R2-25 dedicated first-generation vector art for legacy plants.
+ }else if(!isPvz2(p.id)&&(drawClassicPlant(c,p.id,bob,p.age||time)||drawClassicPlant(c,icon,bob,p.age||time))){
+  // Prefer first-generation silhouettes over generic raster atlases for every supported classic plant.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time))){
-  // Transparent character illustration replaces the base form when loaded.
- }else if(drawClassicPlant(c,p.id,bob,p.age||time)||drawClassicPlant(c,icon,bob,p.age||time)){
-  // Fully distinct portraits for classic seed types.
+  // Transparent atlas remains a fallback for plants without a dedicated first-generation renderer.
  }else if(drawThirdWavePlant(c,icon,bob,p.age||time)){
   // Third-wave plants have individual procedural high-resolution artwork.
  }else if(icon.includes('spike')||icon==='spikeweed'){

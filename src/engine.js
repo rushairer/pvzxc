@@ -406,13 +406,12 @@ function plantHereInternal(s,row,col,id,options={}){
  if(item.giantProduct||!materialTerrain(s,row,item,cur,candidate))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
- if(s.sun<price){if(!options.preview)message(s,'阳光不足');return false;}
  if(id===LOAN_DOOM){
   if(cur&&!vacantBody(cur,item,waterRow(s,row)))return false;
   if(options.preview)return true;
   const {x,y}=center(s,row,col),blast=getPlant('doom').instant;
   withPlantSource(s,createPlant(item),()=>boom(s,x,y,blast.damage,blast.radius));
-  s.screenFlash=1;s.shake=20;resetCooldown(item.cooldown);
+  s.screenFlash=1;s.shake=20;s.cooldowns[id]=item.cooldown;
   if(quote.loan){
    const {seconds,normal,shortfall}=quote.loan;
    (s.doomLoans??=[]).push(seconds);
@@ -423,7 +422,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(price>0&&s.sun<price){message(s,'阳光不足');return false;}
  if(temporary){
   if(cur)return false;if(options.preview)return true;
-  s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;resetCooldown(item.cooldown);return true;
+  s.grid[row][col]=createPlant(item);s.temporaryCards[id]--;syncTutorialDeck(s);s.lastPlanted=id;return true;
  }
  if((s.mode==='adventure'&&['tallnut','spikerock'].includes(id))||(s.mode==='travel'&&id==='spikerock')){
   if(cur?.id!==(id==='tallnut'?'wall':'spikeweed'))return false;if(options.preview)return true;
