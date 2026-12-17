@@ -197,7 +197,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   pointer('pointerdown',595,258);
   assert.ok(el('saveIndicator').textContent.includes('本次扣 0，10 秒后扣 200 或 300'));
   assert.deepEqual(snapshot().doomLoans,[10]);assert.equal(snapshot().grid[0][3],null);
-  assert.equal(snapshot().cooldowns['temp-loan-doom'],3);
+  assert.equal(snapshot().cooldowns['temp-loan-doom'],5);
   tempMenu.fire('click');assert.ok(el('temporaryLoan').disabled);assert.equal(el('temporaryClip').disabled,false);
   el('specialSlotButton').fire('click');assert.ok(tempPanel.hidden);
   el('specialSlotClose').fire('click');assert.deepEqual(snapshot().deckIds,state.deckIds);
