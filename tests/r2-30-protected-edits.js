@@ -8,6 +8,10 @@ export const R2_30_EDITS={
   [
    " if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}\\n if(isR2_30SplitPea(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_30SplitPea(c,p,time,prefersReducedMotion);c.restore();return;}",
    " if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}"
+  ],
+  [
+   "    const members=puffMembers(p),offsets=puffOffsets(members.length);\\n    members.forEach((m,index)=>{const [dx,dy]=offsets[index],bx=x+dx*plantScale,by=y+dy*plantScale+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});",
+   "    const members=puffMembers(p),order=members.length===3?[0,2,1]:[0,1];\\n    order.forEach((index,i)=>{const m=members[index],bx=x+(i-(members.length-1)/2)*25,by=y+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});"
   ]
  ],
  "src/fusions-ultimate.js":[
