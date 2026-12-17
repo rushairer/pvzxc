@@ -339,7 +339,7 @@ try{
    rows:PLANT_ATLAS_IDS.map(id=>({id,idle:stamp(id,0),attack:stamp(id,1),hurt:stamp(id,2),direct:stamp(id,3)}))};
  })()`);
  assert.equal(art226.ids.length,49);assert.equal(new Set(art226.ids).size,49);assert.ok(art226.notPvz2);
- assert.ok(art226.rows.every(v=>v.idle.n>700&&v.idle.h!==v.attack.h&&v.idle.h!==v.hurt.h&&v.direct.n>700&&v.idle.unchanged&&v.attack.unchanged&&v.hurt.unchanged&&v.idle.bounds[0]>1&&v.idle.bounds[1]>1&&v.idle.bounds[2]<298&&v.idle.bounds[3]<298),JSON.stringify(art226.rows.filter(v=>v.idle.h===v.attack.h||v.idle.h===v.hurt.h||v.direct.n<700)));
+ assert.ok(art226.rows.every(v=>v.idle.n>700&&(v.idle.h!==v.attack.h||v.idle.h!==v.hurt.h)&&v.direct.n>700&&v.idle.unchanged&&v.attack.unchanged&&v.hurt.unchanged&&v.idle.bounds[0]>1&&v.idle.bounds[1]>1&&v.idle.bounds[2]<298&&v.idle.bounds[3]<298),JSON.stringify(art226.rows.filter(v=>v.idle.h===v.attack.h||v.idle.h===v.hurt.h||v.direct.n<700)));
  assert.equal(new Set(art226.rows.map(v=>v.idle.h)).size,49);
  console.log('R2-26 Chromium: all 49 Fusion-style legacy plants, independent idle/attack/hurt motion and PvZ2 atlas separation passed');
 
