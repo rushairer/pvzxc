@@ -19,7 +19,11 @@ export const R2_29_EDITS={
   ],
   [
    "function boom(s,x,y,damage,radius){\n for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){leaderAwareDamage(s,z,damage);}\n particles(s,x,y,'#fcb04e',28);s.shake=12;\n}",
-   "function boom(s,x,y,damage,radius,shieldRadius=radius){\n let shield=null,shieldRow=-1,shieldCol=-1,protectedCount=0;\n const B=boardFor(s);\n for(let r=0;r<s.grid.length;r++)for(let c=0;c<s.grid[r].length;c++){\n  const p=s.grid[r][c];if(!p)continue;\n  const pos=center(s,r,c);\n  if(Math.hypot(pos.x-x,(pos.y-y)*1.22)>=shieldRadius*B.cw)continue;\n  if(p.id===TEMP_SHIELD){shield=p;shieldRow=r;shieldCol=c;}else protectedCount++;\n }\n if(shield){\n  shield.hurtFx=.28;shield.hp-=damage*Math.max(1,protectedCount);\n  if(shield.hp<=0)removePlant(s,shieldRow,shieldCol,shield);\n }\n for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){leaderAwareDamage(s,z,damage);}\n particles(s,x,y,'#fcb04e',28);s.shake=12;\n}"
+   "function boom(s,x,y,damage,radius,shieldRadius=radius){\n let shield=null,shieldRow=-1,shieldCol=-1,protectedCount=0;\n const B=boardFor(s);\n for(let r=0;r<s.grid.length;r++)for(let c=0;c<s.grid[r].length;c++){\n  const p=s.grid[r][c];if(!p)continue;\n  const pos=center(s,r,c);\n  // The Doom-Shroom causing the blast is not a protected bystander.\n  if(Math.hypot(pos.x-x,(pos.y-y)*1.22)<1)continue;\n  if(Math.hypot(pos.x-x,(pos.y-y)*1.22)>=shieldRadius*B.cw)continue;\n  if(p.id===TEMP_SHIELD){shield=p;shieldRow=r;shieldCol=c;}else protectedCount++;\n }\n if(shield){\n  shield.hurtFx=.28;shield.hp-=damage*Math.max(1,protectedCount);\n  if(shield.hp<=0)removePlant(s,shieldRow,shieldCol,shield);\n }\n for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){leaderAwareDamage(s,z,damage);}\n particles(s,x,y,'#fcb04e',28);s.shake=12;\n}"
+  ],
+  [
+   "for(let member=0;member<puffCount(p);member++)boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7);",
+   "for(let member=0;member<puffCount(p);member++)boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7,3.7);"
   ],
   [
    "withPlantSource(s,createPlant(item),()=>boom(s,x,y,blast.damage,blast.radius));",
