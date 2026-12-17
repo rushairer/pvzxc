@@ -352,6 +352,10 @@ const additions92={
 // R93 permits only two additive lines; R92's complete renderer is independently hashed by r93-hostile-art.test.js.
 const additions94={"src/render.js":[["import {isR94Art,drawR94Plant} from './r94-reward-art.js';\n",""],["||drawR94Plant(c,p,time,prefersReducedMotion)",""],["isR94Art(item.id)||",""]]};
 const additions93={"src/render.js":[["import {drawR93HostileRound} from './r93-hostile-art.js';\n",""],["   if(drawR93HostileRound(c,p))continue;\n",""]]};
+const additions226={"src/render.js":[
+ ["||STARTER_ART_IDS.includes(p.id)||PLANT_ATLAS_IDS.includes(p.id)||isR15Art(p.id)","||STARTER_ART_IDS.includes(p.id)||isR15Art(p.id)"],
+ ["drawPlantSprite(c,p,time,prefersReducedMotion)||drawArticulatedBase(c,p,time,prefersReducedMotion)","drawPlantSprite(c,p,time)||drawArticulatedBase(c,p,time,prefersReducedMotion)"]
+]};
 const additions95={
   "src/render.js": [
     [
@@ -384,4 +388,4 @@ const additions95={
     ]
   ]
 };
-test('R77 approved artwork retained outside explicitly scoped R79–R95 additions',()=>{for(const [path,expected] of approved){let source=normalizeR96(path,readFileSync(new URL('../'+path,import.meta.url),'utf8'));for(const [added,old] of [...(additions95[path]||[])].reverse().concat([...(additions94[path]||[])].reverse(),[...(additions93[path]||[])].reverse(),[...(additions92[path]||[])].reverse(),[...(additions89[path]||[])].reverse(),[...(additions88[path]||[])].reverse(),[...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+test('R77 approved artwork retained outside explicitly scoped R79–R2-26 additions',()=>{for(const [path,expected] of approved){let source=normalizeR96(path,readFileSync(new URL('../'+path,import.meta.url),'utf8'));for(const [added,old] of [...(additions95[path]||[])].reverse().concat([...(additions226[path]||[])].reverse(),[...(additions94[path]||[])].reverse(),[...(additions93[path]||[])].reverse(),[...(additions92[path]||[])].reverse(),[...(additions89[path]||[])].reverse(),[...(additions88[path]||[])].reverse(),[...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
