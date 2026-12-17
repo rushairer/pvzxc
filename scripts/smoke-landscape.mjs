@@ -318,8 +318,15 @@ try{
   if(!isPlantAtlasReady())throw Error('Fusion legacy atlas must be loaded');
   const stamp=(id,mode)=>{
    const p=createPlant(id);p.age=mode===0?0:.83;
-   if(mode===1)p.attackFx=.24;
-   if(mode===2)p.hurtFx=.26;
+   const poseSpecial=()=>{
+    if(id==='cherry')p.fuseTimer=.1;
+    else if(id==='wall')p.hp=p.maxHp*.55;
+    else if(id==='potato')p.age=30;
+    else if(id==='sun')p.sunTimer=25;
+    else p.attackFx=.24;
+   };
+   if(mode===1)poseSpecial();
+   if(mode===2){if(['cherry','wall','potato','sun','pea','chomper'].includes(id))poseSpecial();else p.hurtFx=.26;}
    const before=JSON.stringify(p),cv=document.createElement('canvas');cv.width=cv.height=300;
    const c=cv.getContext('2d');
    if(mode===3){c.translate(150,235);c.scale(1.25,1.25);if(!drawPlantSprite(c,p,p.age))throw Error(id+' atlas draw failed');}
