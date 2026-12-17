@@ -895,7 +895,21 @@ function removePlant(s,r,c,p){
 // Special damage must use the same death path as ordinary bites.
 // A direct hit is intercepted by an existing cover; already-created blast
 // damage is separate. No overflow into the body on the same direct hit.
-function plantHit(s,p,r,c,damage){if(windInvincible(s,r,c))return 0;return windDamage(s,r,c,plantHitCore(s,p,r,c,damage));}
+function redirectTempShieldDamage(s,p,r,c,damage){
+ if(!p||p.id===TEMP_SHIELD||!(damage>0))return false;
+ const B=boardFor(s),target=center(s,r,c),range=3.7*B.cw;
+ let shield=null,sr=-1,sc=-1,best=Infinity;
+ for(let rr=0;rr<s.grid.length;rr++)for(let cc=0;cc<s.grid[rr].length;cc++){
+  const q=s.grid[rr][cc];if(q?.id!==TEMP_SHIELD||q.hp<=0)continue;
+  const pos=center(s,rr,cc),d=Math.hypot(pos.x-target.x,(pos.y-target.y)*1.22);
+  if(d<range&&d<best){shield=q;sr=rr;sc=cc;best=d;}
+ }
+ if(!shield)return false;
+ shield.hurtFx=.28;shield.hp-=damage;
+ if(shield.hp<=0)removePlant(s,sr,sc,shield);
+ return true;
+}
+function plantHit(s,p,r,c,damage){if(windInvincible(s,r,c))return 0;if(redirectTempShieldDamage(s,p,r,c,damage))return 0;return windDamage(s,r,c,plantHitCore(s,p,r,c,damage));}
 function plantHitCore(s,p,r,c,damage){if(p.id===NUCLEAR_NUT)damage=nuclearNutDamage(s,r,c,damage);if(p.id===BLAST_EMPEROR){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0)grantBlastEnergy(p,1);return actual;}if(p.id==='fortress-nut'){const types=new Set(s.grid.flat().filter(q=>q&&nutLineage(q.id)).map(q=>q.id));types.add(p.id);damage=Math.min(damage,p.maxHp/3)/(1+.1*types.size);}if(p.sleeping)return classicIncoming(s,bodyDamage(p,damage));if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;p.hp+=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(p.id==='imitation-solar-emperor'){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,getPlant(p.id).sunOnDamage);}return actual;}if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
 function launchBlastEmperor(s,p,r,c){
  const level=p.blastClicks,skill=BLAST_SKILLS[level-1];
@@ -989,6 +1003,7 @@ function activateTravelPlantInternal(s,r,c){
 }
 function damagePlantFromSpecial(s,r,c,damage,bypassCover=false,explosion=false){
  const p=s.grid[r]?.[c];if(windInvincible(s,r,c))return;
+ if(redirectTempShieldDamage(s,p,r,c,damage))return;
  if(explosion&&p?.giantArmor&&p.cover>0){p.cover=12000;return;}
  if(explosion&&getPlant(p?.id)?.jackImmune)return;
  if(!p||p.hp<=0||explosion&&getPlant(p.id)?.explosionImmune)return;
@@ -2058,7 +2073,9 @@ function advanceZombies(s,dt){
     const garlicContact=contact?.garlic;
     let hit=garlicContact?Math.min(15,z.attack):z.attack;if(plant.magneticShield>0){const n=Math.min(hit,plant.magneticShield);plant.magneticShield-=n;hit-=n;}
     plant.hurtFx=.26;z.biteFx=.3;
-    if(plant.cover>0){
+    if(redirectTempShieldDamage(s,plant,z.row,c,hit)){
+     // The shield within 3.7 cells takes the entire bite; the protected plant is untouched.
+    }else if(plant.cover>0){
      plant.cover=Math.max(0,plant.cover-windDamage(s,z.row,c,classicIncoming(s,hit)));
      particles(s,px,z.y-45,'#ffac5d',4);
     }else{
