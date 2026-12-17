@@ -36,7 +36,7 @@ const approved=[
   ],
   [
     "src/render.js",
-    "cd87aa1e9697574dd5336a772e862032770cac48"
+    "e726d36fc6fa65081ce6b5e680df80cf61148379"
   ],
   [
     "src/visual-audit.js",
