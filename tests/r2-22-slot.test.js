@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import {newGame,newAdventure,newTravel,canPlantHere,plantHere,fusionTargets} from '../src/engine.js';
 import {createPlant,costFor} from '../src/model.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
-import {TEMP_CLIP,LOAN_DOOM,TEMP_RECIPES,nextTempSeed,tempSeedId,tempAtPoint} from '../src/r2-20-temporary.js';
+import {TEMP_CLIP,LOAN_DOOM,TEMP_RECIPES,TEMP_SLOT_IDS,nextTempSeed,tempSeedId,tempAtPoint} from '../src/r2-20-temporary.js';
 
-test('six temporary choices cycle in panel order and survive saving',()=>{
+test('eight temporary choices cycle in panel order and survive saving',()=>{
  const s=newGame();
- for(const id of [TEMP_CLIP,LOAN_DOOM,...TEMP_RECIPES.map(p=>p.id)]){
+ for(const id of TEMP_SLOT_IDS){
   assert.equal(tempAtPoint(1370,98,s),id);
   assert.equal(tempSeedId(restoreSnapshot(makeSnapshot(s))),id);
   s.tempSeed=nextTempSeed(s);
  }
  assert.equal(s.tempSeed,TEMP_CLIP);
 });
-const expected={'temp-sun':75,'temp-cattail':250,'temp-gatling':425,'temp-melon':325};
+const expected={'temp-sun':75,'temp-shield':75,'temp-cattail':250,'temp-gatling':425,'temp-melon':325};
 for(const {id,inputs} of TEMP_RECIPES){
  const [base]=inputs,price=expected[id];
  test(id+' direct planting charges exactly the ingredient sum, including on repeated use',()=>{
