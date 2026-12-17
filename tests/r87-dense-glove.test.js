@@ -34,6 +34,20 @@ test('R87 collective glove moves entire tile with all HP, cooldowns, platform an
  const before=JSON.stringify(p);assert.ok(gloveAction(s,1,2));assert.equal(s.grid[2][2],null);assert.equal(s.grid[1][2],p);assert.equal(JSON.stringify(p),before);
 });
 
+test('R2-30 every dense shooter member fires from its own muzzle and keeps its own health',()=>{
+ for(const id of ['puff','puff-pea','puff-nut','puff-ice','puff-fume','doom-puff','frost-gatling-puff']){
+  const s=field(),p=s.grid[2][2]=createPlant(id),B=boardFor(s);
+  assert.ok(appendPuff(p,{hp:170,fireTimer:0}),id);
+  assert.ok(appendPuff(p,{hp:90,fireTimer:0}),id);
+  for(const m of puffMembers(p))m.fireTimer=0;
+  spawn(s,2,'normal',B.x+5.5*B.cw);Object.assign(s.zombies.at(-1),{speed:0,baseSpeed:0,attack:0});
+  step(s,1);
+  const shots=getPlant(id).shots||1;
+  assert.equal(s.bullets.length,shots*3,id+' each body must complete its own volley');
+  assert.equal(new Set(s.bullets.map(b=>b.originY)).size,3,id+' each body must have a distinct firing port');
+  assert.deepEqual(puffMembers(p).map(m=>m.hp),[p.maxHp,170,90],id+' HP is independent');
+ }
+});
 test('R2-19 small-puff variants separate dense bodies from their firing stacks',()=>{
  for(const id of ['puff-pea','puff-ice','puff-fume','doom-puff','frost-gatling-puff']){
   const p=createPlant(id);p.stacks=1;assert.equal(appendPuff(p,{hp:120,fireTimer:.3}),true);assert.equal(appendPuff(p,{hp:80,fireTimer:.6}),true);
