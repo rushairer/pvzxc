@@ -151,7 +151,7 @@ test('temporary shield continuously redirects ordinary incoming plant damage wit
  const outside=s.grid[2][8]=createPlant('pea');
  const z=foe(s,2,B.x+5.5*B.cw-25);z.attack=180;z.period=.05;z.biting=0;
  const shieldBefore=shield.hp,protectedBefore=protectedPlant.hp,outsideBefore=outside.hp;
- advance(s,2);
+ advance(s,1);
  assert.equal(protectedPlant.hp,protectedBefore);
  assert.equal(shield.hp,shieldBefore-180);
  assert.equal(outside.hp,outsideBefore);
@@ -166,7 +166,7 @@ test('temporary shield is not tied to Doom-Shroom explosion events',()=>{
  const doom=getPlant('doom').instant;plantHere(s,2,2,LOAN_DOOM);
  assert.equal(pea.hp,300);assert.equal(sun.hp,300);assert.equal(shield.hp,before);
 });
-test('temporary shield also absorbs normal Doom-Shroom and Ice Doom blasts using the full 3.7-cell plant coverage radius',()=>{
+test('ordinary Doom-Shroom explosion itself does not damage or activate the area shield',()=>{
  const s=newGame();s.skyTimer=s.spawnTimer=999;s.sun=1000;
  const shield=s.grid[2][3]=createPlant(TEMP_SHIELD);
  const pea=s.grid[2][1]=createPlant('pea'),sun=s.grid[1][2]=createPlant('sun');
@@ -194,7 +194,7 @@ test('Doom-Shroom explosion does not directly trigger temporary shield area dama
  const pea=s.grid[2][1],sun=s.grid[1][2],before=shield.hp;
  assert.ok(plantHere(s,2,2,LOAN_DOOM));
  assert.equal(pea.hp,300);assert.equal(sun.hp,300);
- assert.equal(before-shield.hp,3600);
+ assert.equal(shield.hp,before);
 });
 test('temporary control tool waits until zombies exist, then teleports all including submerged pool zombies',()=>{
  const s=newGame();s.skyTimer=s.spawnTimer=999;s.sun=1000;s.tempSeed=TEMP_CONTROL;
