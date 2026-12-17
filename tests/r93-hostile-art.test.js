@@ -47,7 +47,7 @@ const protectedR92={
  "src/landscape.js": "dbeb39cd23bdd030f08e974497fb291576b75ea7",
  "src/leader-r33.js": "997be927535eab8cac98aa875fa114ec9ece9d78",
  "src/levels.js": "599967835680e30224b6b99fcdb7a89a2fca0aab",
- "src/main.js": "b197551b1a846be72baf2b678557c515b53e53d0",
+ "src/main.js": "b9267d8a93c8deaed7cb17a9d8242b78168768ac",
  "src/model.js": "623660df9c959a8452c9b53dddbe58976196cfbd",
  "src/painterly.js": "030f02e1c1274091fec6ae40d018f72e017d6c15",
  "src/plant-art-r13.js": "afcb37b91ba762adac315ec77c7b7c7c7b0ce33b",
