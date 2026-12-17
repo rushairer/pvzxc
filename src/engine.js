@@ -861,8 +861,8 @@ function boom(s,x,y,damage,radius){
   if(Math.hypot(pos.x-x,(pos.y-y)*1.22)>=radius*B.cw)continue;
   if(p.id===TEMP_SHIELD){shield=p;shieldRow=r;shieldCol=c;}else protectedCount++;
  }
- if(shield&&protectedCount){
-  shield.hurtFx=.28;shield.hp-=damage*protectedCount;
+ if(shield){
+  shield.hurtFx=.28;shield.hp-=damage*Math.max(1,protectedCount);
   if(shield.hp<=0)removePlant(s,shieldRow,shieldCol,shield);
  }
  for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){leaderAwareDamage(s,z,damage);}
