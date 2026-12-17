@@ -43,3 +43,12 @@ test('switching away from a cheap card cannot buy a more expensive card at its p
  assert.equal(plantHere(s,1,3,TEMP_GUN),false);assert.equal(s.sun,75);
  assert.equal(plantHere(s,1,3,TEMP_SUN),false);assert.equal(s.sun,75);
 });
+
+test('loan Doom-Shroom cannot be planted at negative sunlight although its sticker price is zero',()=>{
+ const s=newTravel('travel-1');s.sun=-1;s.tempSeed=LOAN_DOOM;
+ assert.equal(plantHere(s,1,3,LOAN_DOOM),false);
+ assert.equal(s.sun,-1);assert.equal(s.doomLoans?.length||0,0);
+});
+test('all temporary plants have five-second cooldowns',()=>{
+ for(const p of TEMP_PLANTS)assert.equal(p.cooldown,5,p.name);
+});
