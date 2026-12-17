@@ -598,3 +598,4 @@ R84 补充：核爆坚果常驻3×3辐射区（中心格及周围八格），每
 孢子菇75阳光、300韧性、5秒卡牌冷却、2.9秒发射一次50伤害的抛射孢子（参考二代基础攻击；价格按用户指定）。击杀敌方僵尸时在合法死亡格免费繁殖，禁止覆盖其他身体或障碍，保留合法花盆/睡莲；免费繁殖株不产生额外换场阳光退款。存档兼容。樱桃大嘴坚果三种配方均有效，4000韧性、30秒消化，吞噬触发1800伤害/1.48格樱桃爆炸并免疫爆炸；未擅自调整原大嘴坚果技能。原R85同类帝果不互相充能。二代美术参考原版可见轮廓重新绘制，原绘制保留，非提取原版素材或逐帧1:1。融合版大嘴坚果依据紫色坚果带大嘴花嘴部的图鉴说明；核爆/毁灭樱桃及核爆坚果使用原创统一色系，原版高清立绘未成功获取，不宣称完全复刻。资料：https://plantsvszombies.wiki.gg/wiki/Spore-shroom ；https://www.ea.com/news/shadow-peashooter ；https://pvzfusion.wiki.gg/wiki/Chomp-nut 。
 
 R2-25 deployment refresh: all temporary-slot plants use a fixed 5-second cooldown, independent of travel-mode cooldown scaling. Legacy non-PvZ2 plants prioritize first-generation vector/classic artwork; PvZ2 and dedicated fusion artwork remain unchanged.
+R2-25 deployment trigger refresh.
