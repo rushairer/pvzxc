@@ -388,7 +388,7 @@ try{
   assert.equal(label,i<24&&i%8===1?'10秒后 ☀200/300':'☀'+cost);
   assert.equal(after,actual);assert.equal(before-after,cost);
  });
- console.log('R2-24 Chromium: 24 temporary card HUD prices and balance changes verified');
+ console.log('R2-24 Chromium: 32 temporary card HUD prices and balance changes verified');
  const temporary=await evaluate(`(async()=>{
   const {TEMP_PLANTS,TEMP_CLIP,LOAN_DOOM}=await import('./src/r2-20-temporary.js');
   const {paintPlant,drawScene}=await import('./src/render.js');
@@ -397,9 +397,9 @@ try{
   const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=820;
   const c=canvas.getContext('2d',{willReadFrequently:true}),s=newGame();s.sun=99999;
   const frames=TEMP_PLANTS.map((v,i)=>{
-   s.cooldowns={};s.tempSeed=v.id;
+   s.cooldowns={};s.tempSeed=v.inputs?TEMP_CLIP:v.id;
    if(v.inputs)s.grid[2][i]=createPlant(v.inputs[0]);
-   if(!plantHere(s,2,i,v.id))throw Error(v.id);
+   if(!plantHere(s,2,i,s.tempSeed))throw Error(v.id);
    const p=v.id===LOAN_DOOM?createPlant(v.id):s.grid[2][i];p.age=1;
    if(p.id!==v.id)throw Error(v.id);
    c.clearRect(0,0,240,240);paintPlant(c,p,120,200,1.6,.2);
