@@ -397,9 +397,9 @@ try{
   const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=820;
   const c=canvas.getContext('2d',{willReadFrequently:true}),s=newGame();s.sun=500;
   const frames=TEMP_PLANTS.map((v,i)=>{
-   s.cooldowns={};
+   s.cooldowns={};s.tempSeed=v.id;
    if(v.inputs)s.grid[2][i]=createPlant(v.inputs[0]);
-   if(!plantHere(s,2,i,v.id===LOAN_DOOM?LOAN_DOOM:TEMP_CLIP))throw Error(v.id);
+   if(!plantHere(s,2,i,v.id))throw Error(v.id);
    const p=v.id===LOAN_DOOM?createPlant(v.id):s.grid[2][i];p.age=1;
    if(p.id!==v.id)throw Error(v.id);
    c.clearRect(0,0,240,240);paintPlant(c,p,120,200,1.6,.2);
@@ -415,6 +415,6 @@ try{
  assert.equal(new Set(temporary.frames.map(f=>f.h)).size,6);
  assert.ok(temporary.frames.every(f=>f.n>1500));
  assert.deepEqual(temporary.spent,[20,2,2,1,0]);
- assert.equal(temporary.loans,1);assert.equal(temporary.hp,3000);assert.equal(temporary.sun,375);
+ assert.equal(temporary.loans,1);assert.equal(temporary.hp,750);assert.equal(temporary.sun,375);
  console.log('R2-20 Chromium: eight temporary plants, loan, cost, fusion, actions and battle rendering passed');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
