@@ -858,6 +858,8 @@ function boom(s,x,y,damage,radius,shieldRadius=radius){
  for(let r=0;r<s.grid.length;r++)for(let c=0;c<s.grid[r].length;c++){
   const p=s.grid[r][c];if(!p)continue;
   const pos=center(s,r,c);
+  // The Doom-Shroom causing the blast is not a protected bystander.
+  if(Math.hypot(pos.x-x,(pos.y-y)*1.22)<1)continue;
   if(Math.hypot(pos.x-x,(pos.y-y)*1.22)>=shieldRadius*B.cw)continue;
   if(p.id===TEMP_SHIELD){shield=p;shieldRow=r;shieldCol=c;}else protectedCount++;
  }
