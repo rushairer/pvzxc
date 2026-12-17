@@ -1,4 +1,4 @@
-import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_SHIELD,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';
 import {WIND_EMPEROR,isWindSun,startWindEmperor,updateWindSun,advanceWindPetal,windDamage,windInvincible} from './r2-6-wind-sun.js';
 import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,launchR23,advanceR23,thunderDamage} from './r2-3-combat.js';
 import {pvz2Fx} from './r53-plants.js';
@@ -851,6 +851,20 @@ function phoenixFlags(s){return s.mode==='travel'&&s.levelId==='travel-6'?s.flag
 function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;z.r54Frost=0;z.r54Shadow=0;delete z.r53Poison;z.garlicLevel=0;z.garlicPoisonLeft=0;}
 function heatBlast(s,z,damage){for(const other of s.zombies){if(other===z||other.charmed||other.dead||other.hp<=0||Math.hypot((other.x-z.x)/BOARD.cw,(other.row-z.row))>1)continue;r29Hit(s,other,damage*(other.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));applyRedHeat(other);}particles(s,z.x,z.y-25,'#ff9143',8);}
 function boom(s,x,y,damage,radius){
+ // Temporary shield absorbs the per-plant blast load for every plant inside
+ // this explosion radius. It is intentionally not a general-purpose zombie shield.
+ let shield=null,shieldRow=-1,shieldCol=-1,protectedCount=0;
+ const B=boardFor(s);
+ for(let r=0;r<s.grid.length;r++)for(let c=0;c<s.grid[r].length;c++){
+  const p=s.grid[r][c];if(!p)continue;
+  const pos=center(s,r,c);
+  if(Math.hypot(pos.x-x,(pos.y-y)*1.22)>=radius*B.cw)continue;
+  if(p.id===TEMP_SHIELD){shield=p;shieldRow=r;shieldCol=c;}else protectedCount++;
+ }
+ if(shield&&protectedCount){
+  shield.hurtFx=.28;shield.hp-=damage*protectedCount;
+  if(shield.hp<=0)removePlant(s,shieldRow,shieldCol,shield);
+ }
  for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){leaderAwareDamage(s,z,damage);}
  particles(s,x,y,'#fcb04e',28);s.shake=12;
 }
@@ -904,9 +918,9 @@ function activatePlantInternal(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
  if(p.sleeping){p.sleeping=false;plantEntryEffect(s,p,r);message(s,p.name+' 已苏醒');return true;}
  if(p.id===TEMP_SUN){
-  if(p.hp<1000){message(s,'韧性不足 1000，无法补给');return false;}
+  if(p.hp<250){message(s,'韧性不足 250，无法补给');return false;}
   const {x,y}=center(s,r,c);
-  p.hp-=1000;p.attackFx=.24;temporarySun(s,x,y-15,25);
+  p.hp-=250;p.attackFx=.24;temporarySun(s,x,y-15,25);
   particles(s,x,y-28,'#ffe276',10);
   if(p.hp<=0)leavePumpkinShell(s,r,c,p);
   return true;
