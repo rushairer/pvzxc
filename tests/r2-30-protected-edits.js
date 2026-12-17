@@ -14,6 +14,18 @@ export const R2_30_EDITS={
    "    const members=puffMembers(p),order=members.length===3?[0,2,1]:[0,1];\n    order.forEach((index,i)=>{const m=members[index],bx=x+(i-(members.length-1)/2)*25,by=y+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});"
   ]
  ],
+ "src/fusions10.js":[
+  [
+   "return {id,name,inputs:[a,b],icon:family==='ice'?'ice-shroom':family==='three'?'threepeater':family==='squash'?'squash':'fume',",
+   "return {id,name,inputs:[a,b],...(id==='v10-ice-gatling'?{alternateInputs:[['ice-shroom','gatling-pea']]}:{}),icon:family==='ice'?'ice-shroom':family==='three'?'threepeater':family==='squash'?'squash':'fume',"
+  ]
+ ],
+ "src/model.js":[
+  [
+   "'ultimate-cherry-shooter'])for(const pair",
+   "'ultimate-cherry-shooter','v10-ice-gatling'])for(const pair"
+  ]
+ ],
  "src/fusions-ultimate.js":[
   [
    "f('frost-gatling-puff','寒冰机枪小喷菇',['puff','v10-ice-gatling'],{",
