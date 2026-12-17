@@ -106,7 +106,7 @@ try{
  const direct=(await saved()).state;
  assert.equal(direct.tempSeed,'temp-sun');assert.equal(direct.grid[0][2]?.id,'temp-sun');
  assert.equal(direct.sun,after.sun-75);assert.equal(direct.grid[0][2].hp,1000);
- console.log('R2-23 Chromium: direct temporary planting and all six prices passed');
+ console.log('R2-23 Chromium: direct temporary planting and all temporary prices passed');
  await click('temporarySlotButton');await click('temporaryClip');
  assert.ok(await evaluate("document.getElementById('temporarySlotPanel').hidden"));
  await drag(595,258,595,258);await click('quickSave');
@@ -227,7 +227,7 @@ try{
  await evaluate("document.getElementById('labZombie').value='normal';document.getElementById('labRow').value='2';");await click('labSpawn');await click('labToolsClose');
  await click('temporarySlotButton');
  const labPrices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
- assert.equal(labPrices.length,6);assert.ok(labPrices.every(t=>t.endsWith(' ☀0')));
+ assert.equal(labPrices.length,8);assert.ok(labPrices.every(t=>t.endsWith(' ☀0')));
  await click('temp-gatling');await drag(480,258,480,258);
  assert.ok(await evaluate("document.getElementById('saveIndicator').textContent.includes('实扣 0 阳光')"));
  await click('plantStatsButton');assert.equal(await evaluate("document.getElementById('plantStatsPanel').hidden"),false);await click('plantStatsClose');await click('quickSave');await click('toMenu');
