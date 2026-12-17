@@ -40,7 +40,7 @@ try{
  const target=await until(async()=>{const r=await fetch('http://127.0.0.1:'+port+'/json/list');return (await r.json()).find(t=>t.type==='page'&&t.webSocketDebuggerUrl);},'Chrome page target');
  ws=new WebSocket(target.webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
- ws.addEventListener('message',ev=>{const m=JSON.parse(ev.data),p=pending.get(m.id);if(p){pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
+ const browserErrors=[];ws.addEventListener('message',ev=>{const m=JSON.parse(ev.data),p=pending.get(m.id);if(m.method==='Runtime.exceptionThrown')browserErrors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method==='Log.entryAdded'&&m.params.entry.level==='error')browserErrors.push(m.params.entry.text);if(p){pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
  function send(method,params={}){return new Promise((resolve,reject)=>{const id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(Error(method+' timeout'));},10000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});}
  async function evaluate(expression){const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
  async function viewport(width,height){await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:2,mobile:true,screenOrientation:{type:width>height?'landscapePrimary':'portraitPrimary',angle:width>height?90:0}});await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});}
@@ -53,7 +53,7 @@ try{
  await viewport(390,844);await send('Runtime.enable');await send('Log.enable');
  const navigation=await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
  if(navigation.errorText)throw Error('Game navigation failed: '+navigation.errorText);
- try{await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'game initializes');}catch(e){console.error('Browser document:',await evaluate("JSON.stringify({title:document.title,url:location.href,text:document.body?.innerText?.slice(0,350)})").catch(()=>'(unavailable)'));throw e;}
+ try{await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'game initializes');}catch(e){console.error('Browser document:',await evaluate("JSON.stringify({title:document.title,url:location.href,text:document.body?.innerText?.slice(0,350)})").catch(()=>'(unavailable)'));console.error('Browser errors:',browserErrors);throw e;}
  // R2-13: production canvases for all 31 travel/mystery entries and resume buttons.
  await click('campaignTravel');
  const entryCount=await evaluate("(()=>{document.querySelectorAll('#travelPanel details').forEach(d=>d.open=true);return document.querySelectorAll('#travelPanel .level-portraits').length})()");assert.equal(entryCount,62);
