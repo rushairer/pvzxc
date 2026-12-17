@@ -94,7 +94,7 @@ test('supply is manual, 4000 HP buys four 25-sun payouts including the final one
 test('supply below 250 cannot pay, and its shell never pays the HP cost',()=>{
  const s=field('sun'),p=s.grid[2][3];
  Object.assign(p,{hp:249,cover:2000,pumpkinShell:true});
- assert.equal(activatePlant(s,2,3),false);assert.equal(s.suns.length,0);assert.equal(p.hp,999);
+ assert.equal(activatePlant(s,2,3),false);assert.equal(s.suns.length,0);assert.equal(p.hp,249);
  p.hp=250;assert.ok(activatePlant(s,2,3));assert.equal(s.suns[0].amount,25);
  assert.equal(s.grid[2][3].id,'pumpkin');assert.equal(s.grid[2][3].hp,2000);
 });
