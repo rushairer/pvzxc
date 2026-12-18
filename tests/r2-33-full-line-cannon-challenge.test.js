@@ -40,14 +40,14 @@ test('R2-33 challenge victory persists independently and unlocks Full-line Canno
 test('R2-33 full-line cannon emits a six-lane piercing pulse and excludes leaders',()=>{
  const s=newTravel(FULL_LINE_CANNON_CHALLENGE_ID,null,{completedLevels:[]});
  const B=boardFor(s);s.spawnCount=FULL_LINE_CANNON_MYSTERY_CHALLENGE.spawnCount;s.spawnTimer=9999;s.skyTimer=9999;s.sun=99999;
- s.grid[2][1]=createPlant(FULL_LINE_CANNON);
- spawn(s,2,'normal',B.x+4.2*B.cw);
+ s.grid[0][1]=createPlant(FULL_LINE_CANNON);
+ spawn(s,0,'normal',B.x+4.2*B.cw);
  const normal=s.zombies.at(-1);Object.assign(normal,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
- spawn(s,2,'obsidian-garg',B.x+5.2*B.cw);
+ spawn(s,1,'obsidian-garg',B.x+5.2*B.cw);
  const leader=s.zombies.at(-1);Object.assign(leader,{hp:100000,maxHp:100000,armor:0,speed:0,baseSpeed:0,attack:0});
  const leaderX=leader.x;
  for(let i=0;i<160;i++)tick(s,.05);
- assert.ok(normal.hp<100000,'wave pulse damages a normal zombie');
+ assert.ok(normal.hp<100000,'wave pulse damages a normal zombie: '+JSON.stringify({hp:normal.hp,x:normal.x,t:s.t,plant:s.grid[0][1],waves:s.bullets.filter(b=>b.fullLineWave).map(b=>({x:b.x,pulseTimer:b.pulseTimer}))}));
  assert.ok(normal.x< B.x+4.2*B.cw,'wave pulse knocks the normal zombie backwards');
  assert.equal(leader.hp,100000,'leader is immune to wave pulse damage');
  assert.equal(leader.x,leaderX,'leader is not knocked back');
