@@ -30,7 +30,7 @@ export function prunePvz2Fx(s,dt){if(s.r53Fx)s.r53Fx=s.r53Fx.filter(f=>(f.left-=
 function arc(s,from,to){pvz2Fx(s,'electric',from.x,from.y-35,to.x,to.y-35);}
 function chain(s,first,B,damage,max,used,hit){let prev=first;used.add(first.id);for(let i=0;i<max;i++){const target=s.zombies.filter(z=>ground(z)&&!used.has(z.id)&&near(prev,z,B)<=1.65).sort((a,b)=>near(prev,a,B)-near(prev,b,B))[0];if(!target)break;used.add(target.id);hit(target,damage);arc(s,prev,target);prev=target;}}
 export function updatePvz2Plant(s,p,spec,r,c,dt,B,api){
- if(!isPvz2(p.id))return false;
+ if(!isPvz2(p.id)&&p.id!=='small-spore-shroom')return false;
  const x=B.x+(c+.5)*B.cw,y=B.y+(r+.55)*B.ch;
  p.boostLeft=Math.max(0,(p.boostLeft||0)-dt);
  if(spec.r53Mode==='moon'){
@@ -43,7 +43,7 @@ export function updatePvz2Plant(s,p,spec,r,c,dt,B,api){
  if(spec.r53Mode==='coconut'){p.coconutReload=Math.max(0,(p.coconutReload||0)-dt);return true;}
  p.fireTimer-=dt;if(p.fireTimer>1e-8)return true;
  const mode=spec.r53Mode,short=mode==='fire'||mode==='ice',reed=mode==='reed';
- const targets=s.zombies.filter(z=>ground(z)&&z.x>=x+(short?-10:mode==='spore'?0:8)&&Math.abs(z.row-r)<=(short||reed?1:0)&&(!short||z.x<=x+2*B.cw)).sort((a,b)=>a.x-b.x);
+ const targets=s.zombies.filter(z=>ground(z)&&z.x>=x+(short?-10:(mode==='spore'||mode==='small-spore')?0:8)&&Math.abs(z.row-r)<=(short||reed?1:0)&&(!short||z.x<=x+2*B.cw)).sort((a,b)=>a.x-b.x);
  if(!targets.length){p.fireTimer=0;return true;}
  if(!short&&!reed&&!powered&&s.bullets.length>=600){p.fireTimer=.05;return true;}
  if(mode==='bamboo'){
