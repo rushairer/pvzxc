@@ -1831,7 +1831,7 @@ function advanceProjectiles(s,dt){
     for(const z of s.zombies){
      if(z.hp<=0||z.dead||z.charmed||leaderImmune(z))continue;
      if(z.x<front-190||z.x>front+34)continue;
-     leaderDamage(s,z,10);
+     leaderAwareDamage(s,z,10);
      z.x=Math.max(B.x-35,z.x-(b.knockback||.55)*B.cw);
      z.biting=0;z.hitFx=.18;
      particles(s,z.x,z.y-36,'#d9e9a0',3);
