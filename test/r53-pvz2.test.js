@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PVZ2_IDS,PVZ2_SEEDS,updatePvz2Plant,pvz2Impact,tickPvz2Poison} from '../src/r53-plants.js';
 import {getPlant,canUsePlant,createPlant} from '../src/model.js';
-import {TRAVEL_LEVELS,travelCardPool,getTravelLevel} from '../src/levels.js';
+import {TRAVEL_LEVELS,travelCardPool,getTravelLevel,ADVENTURE_FIVE} from '../src/levels.js';
+import {adventureCardPool} from '../src/r95-adventure-deck.js';
 import {CLASSIC_BRANCHES} from '../src/classic-travel.js';
 import {newTravel,plantHere,boardFor,spawn,tick} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 const costs=[150,200,75,125,125,175,150,175,125,75,400,175,175];
 test('R53 registry and all travel selection pools, no progress needed',()=>{
  assert.deepEqual(PVZ2_SEEDS.map(p=>p.cost),costs);
- for(const id of PVZ2_IDS){assert.equal(getPlant(id).id,id);assert.equal(canUsePlant('travel',id),true);assert.equal(canUsePlant('adventure',id),false);}
+ for(const id of PVZ2_IDS){assert.equal(getPlant(id).id,id);assert.equal(canUsePlant('travel',id),true);assert.equal(canUsePlant('adventure',id),true);assert.ok(adventureCardPool(ADVENTURE_FIVE,{unlocked:[]},{}).includes(id),id+' must be selectable in ordinary adventure');}
  for(const l of [...TRAVEL_LEVELS,...CLASSIC_BRANCHES.map(b=>getTravelLevel(b.id))]){
   assert.ok(l);const pool=travelCardPool(l,{});
   for(const id of PVZ2_IDS){assert.ok(pool.includes(id),l.id+':'+id);const ids=[...new Set([...l.required,id])];if(ids.length<=10){const s=newTravel(l.id,ids,{});assert.ok(s.decks.some(p=>p.id===id));}}
