@@ -1309,7 +1309,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
  if(spec.fullLineWave){
   p.fullLineWaveTimer=(p.fullLineWaveTimer??spec.waveInterval)-dt;
   if(p.fullLineWaveTimer<=1e-8&&s.bullets.length<590){
-   const B=boardFor(s);s.bullets.push({x:B.x-12,originX:B.x-12,y:B.y+B.h*.5,originY:B.y+B.h*.5,row:-1,damage:spec.waveDamage,life:B.w/300+1,speed:300,icon:'full-line-wave',artPlantId:spec.id,fullLineWave:true,pulseTimer:0,pulse:.5,knockback:spec.waveKnockback,hit:new Set(),torchCells:new Set()});
+   const B=boardFor(s);s.bullets.push({x:B.x-12,originX:B.x-12,y:B.y+B.h*.5,originY:B.y+B.h*.5,row:-1,damage:spec.waveDamage,life:B.w/180+1,speed:180,icon:'full-line-wave',artPlantId:spec.id,fullLineWave:true,pulseTimer:0,pulse:.5,knockback:spec.waveKnockback,hit:new Set(),torchCells:new Set()});
    p.fullLineWaveTimer+=spec.waveInterval;p.attackFx=.32;
   }
   return;
@@ -1829,9 +1829,9 @@ function advanceProjectiles(s,dt){
     const B=boardFor(s),front=b.x;
     for(const z of s.zombies){
      if(z.hp<=0||z.dead||z.charmed||leaderImmune(z)||z.submerged||z.airborne)continue;
-     if(z.x<front-92||z.x>front+34)continue;
+     if(z.x<front-190||z.x>front+34)continue;
      leaderDamage(s,z,10);
-     z.x=Math.min(B.x+B.w+80,z.x+(b.knockback||.55)*B.cw);
+     z.x=Math.max(B.x-35,z.x-(b.knockback||.55)*B.cw);
      z.biting=0;z.hitFx=.18;
      particles(s,z.x,z.y-36,'#d9e9a0',3);
     }
