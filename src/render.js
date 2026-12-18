@@ -23,9 +23,9 @@ import {isR86FusionArt,drawR86FusionPlant} from './r86-art.js';
 import {costFor,getPlant,temporaryQuote} from './model.js';
 import {drawR55Plant,drawR55Round} from './r55-art.js?v=r55';
 import {isR55Art} from './r55-subtypes.js';
-import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r54';
+import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r55';
 import {drawFullLineCannon} from './r53-art.js';
-import {isPvz2,shadowPowered} from './r53-plants.js?v=r54';
+import {isPvz2,shadowPowered} from './r53-plants.js?v=r55';
 import {drawR52Plant,isR52Art,drawR52Round} from './r52-art.js';
 import {travelDisplay} from './r52-data.js';
 import {drawR51Plant,isR51Art,drawR51Round,drawR51Drone} from './r51-art.js';
@@ -315,7 +315,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  if(isR2_2Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_2Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  c.save();
  const pose=plantPose(p,time,prefersReducedMotion);
- const attack=pose.attack,hurt=pose.hurt,articulatedBase=isR86FusionArt(p.id)||isR84Art(p.id)||isR55Art(p.id)||isPvz2(p.id)||isR52Art(p.id)||isR51Art(p.id)||isR48Art(p.id)||isR47Art(p.id)||isR46Art(p.id)||isR45Art(p.id)||isR44Art(p.id)||isR43Art(p.id)||isR42Art(p.id)||isR41Art(p.id)||isR40Art(p.id)||isR39Art(p.id)||isR38Art(p.id)||isR37Art(p.id)||isR36Art(p.id)||isR31Art(p.id)||isR29Art(p.id)||isR27Art(p.id)||isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||PLANT_ATLAS_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
+ const attack=pose.attack,hurt=pose.hurt,articulatedBase=p.id==='small-spore-shroom'||isR86FusionArt(p.id)||isR84Art(p.id)||isR55Art(p.id)||isPvz2(p.id)||isR52Art(p.id)||isR51Art(p.id)||isR48Art(p.id)||isR47Art(p.id)||isR46Art(p.id)||isR45Art(p.id)||isR44Art(p.id)||isR43Art(p.id)||isR42Art(p.id)||isR41Art(p.id)||isR40Art(p.id)||isR39Art(p.id)||isR38Art(p.id)||isR37Art(p.id)||isR36Art(p.id)||isR31Art(p.id)||isR29Art(p.id)||isR27Art(p.id)||isR20Art(p.id)||isR19Art(p.id)||STARTER_ART_IDS.includes(p.id)||PLANT_ATLAS_IDS.includes(p.id)||isR15Art(p.id)||isR14Art(p.id)||isR13Art(p.id)||['pea','sun','pea-nut','cherry-nut','pea-chomper','solar-nut','cherry-shooter','pea-mine','potato-nut','doom-gatling'].includes(p.id);
  c.translate(x+(articulatedBase?0:pose.x),y+(articulatedBase?0:pose.y));
  c.rotate(articulatedBase?0:pose.angle);
  c.scale(scale*(articulatedBase?1:pose.scaleX),scale*(articulatedBase?1:pose.scaleY));
