@@ -31,7 +31,7 @@ test('R2-36 boomerang returns after three outbound hits and damages at most thre
  s.grid[2][1].fireTimer=0;
  tick(s,.05);s.grid[2][1].fireTimer=999;
  for(let i=0;i<100;i++)tick(s,.05);
- const hits=zs.map(z=>(1000-z.hp)/40);
+ const hits=zs.map(z=>(1000-z.hp)/20);
  assert.ok(hits.reduce((a,b)=>a+b,0)<=6,'one throw can hit no more than three targets on each leg: '+hits.join(','));
  assert.ok(hits.reduce((a,b)=>a+b,0)>=3,'outbound leg must hit three targets');
  assert.ok(zs.some(z=>z.hp===1000),'fourth target is not hit on the outbound pass');
