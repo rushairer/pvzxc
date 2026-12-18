@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {SEEDS,RECIPES,createPlant} from '../src/model.js';
 import {PLANT_ATLAS_IDS,resolvePlantRoots,resolvePlantSpriteId,plantTileRect} from '../src/plant-sprites.js';
 import {R2_3_RECIPES} from '../src/r2-3-combat.js';
-const R2_3_RECIPE_IDS=new Set([...R2_3_RECIPES.map(p=>p.id),'full-line-cannon']);
+const R2_3_RECIPE_IDS=new Set([...R2_3_RECIPES.map(p=>p.id),'full-line-cannon','small-spore-shroom']);
 
 test('49 basic plants all have distinct raster atlas tiles',()=>{
  assert.equal(SEEDS.length,49);
@@ -14,9 +14,9 @@ test('49 basic plants all have distinct raster atlas tiles',()=>{
  assert.equal(new Set(PLANT_ATLAS_IDS.map(id=>plantTileRect(id).join(','))).size,49);
  for(const item of SEEDS)assert.equal(resolvePlantSpriteId(item),item.id,item.name);
 });
-test('all 466 non-R2-3 fusions resolve their source materials into atlas art',()=>{
+test('all non-R2-3 fusions resolve their source materials into atlas art',()=>{
  assert.equal(RECIPES.length,472);
- assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size,467);
+ assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size,468);
  for(const spec of RECIPES.filter(p=>!R2_3_RECIPE_IDS.has(p.id))){
   if(spec.id==='full-line-cannon')continue;
   const roots=resolvePlantRoots(spec);
