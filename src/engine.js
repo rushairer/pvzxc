@@ -1838,9 +1838,9 @@ function advanceProjectiles(s,dt){
      if(z.hp<=0||z.dead||z.charmed||leaderImmune(z))continue;
      if(z.x<front-190||z.x>front+34)continue;
      leaderAwareDamage(s,z,10);
-     z.x=Math.min(B.x+B.w+80,z.x+1.15*B.cw);
+     z.x=Math.min(B.x+B.w+80,z.x+.575*B.cw);
      z.fullLineKnockbackLeft=Math.max(z.fullLineKnockbackLeft||0,.55);
-     z.fullLineKnockbackSpeed=1.65*B.cw;
+     z.fullLineKnockbackSpeed=.825*B.cw;
      z.biting=0;z.hitFx=.18;
      particles(s,z.x,z.y-36,'#d9e9a0',3);
     }
@@ -2070,7 +2070,7 @@ function advanceZombies(s,dt){
     s.bullets.push({x:z.x-30,y:z.y-49,row:z.row,hostile:true,damage:20,life:5,speed:-325,icon:'pea',hit:new Set(),torchCells:new Set()});
    }
   }
-  if((z.fullLineKnockbackLeft||0)>0){const B=boardFor(s);z.fullLineKnockbackLeft=Math.max(0,z.fullLineKnockbackLeft-dt);z.x=Math.min(B.x+B.w+120,z.x+(z.fullLineKnockbackSpeed||1.65*B.cw)*dt);z.biting=0;continue;}
+  if((z.fullLineKnockbackLeft||0)>0){const B=boardFor(s);z.fullLineKnockbackLeft=Math.max(0,z.fullLineKnockbackLeft-dt);z.x=Math.min(B.x+B.w+120,z.x+(z.fullLineKnockbackSpeed||.825*B.cw)*dt);z.biting=0;continue;}
   if(advanceLeader(s,z,dt,{B:boardFor(s),spawn,getPlant,damagePlant:damagePlantFromSpecial,particles}))continue;
   if(!(z.butter>0)&&applySpecialZombie(s,z,dt,{BOARD:boardFor(s),spawn,getPlant,particles,damagePlantFromSpecial,removePlant}))continue;
   if(z.fleeing&&z.x>1520){z.hp=0;continue;}

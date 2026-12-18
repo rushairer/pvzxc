@@ -38,6 +38,7 @@ test('R2-33 challenge victory persists independently and unlocks Full-line Canno
 });
 
 test('R2-33 full-line cannon emits a six-lane piercing pulse and excludes leaders',()=>{
+ assert.equal(getPlant(FULL_LINE_CANNON).waveInterval,6);
  const s=newTravel(FULL_LINE_CANNON_CHALLENGE_ID,null,{completedLevels:[]});
  const B=boardFor(s);s.spawnCount=FULL_LINE_CANNON_MYSTERY_CHALLENGE.spawnCount;s.spawnTimer=9999;s.skyTimer=9999;s.sun=99999;
  s.grid[0][1]=createPlant(FULL_LINE_CANNON);
