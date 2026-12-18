@@ -24,6 +24,7 @@ import {costFor,getPlant,temporaryQuote} from './model.js';
 import {drawR55Plant,drawR55Round} from './r55-art.js?v=r55';
 import {isR55Art} from './r55-subtypes.js';
 import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r54';
+import {drawFullLineCannon} from './r53-art.js';
 import {isPvz2,shadowPowered} from './r53-plants.js?v=r54';
 import {drawR52Plant,isR52Art,drawR52Round} from './r52-art.js';
 import {travelDisplay} from './r52-data.js';
@@ -280,6 +281,7 @@ import {isR2_30SplitPea,drawR2_30SplitPea} from './r2-30-splitpea-art.js';
 import {drawFoldbackShooter} from './r2-31-foldback-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
+ if(p.id==='full-line-cannon'){c.save();c.translate(x,y);c.scale(scale,scale);drawFullLineCannon(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_30SplitPea(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_30SplitPea(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id==='foldback-shooter'){c.save();c.translate(x,y);c.scale(scale,scale);drawFoldbackShooter(c,p,time,prefersReducedMotion);c.restore();return;}
  // Render every dense puff body independently; denseCount is not the projectile stack count.
