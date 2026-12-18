@@ -11,7 +11,10 @@ export const PVZ2_SEEDS=Object.freeze([
  plant('thunder-snapdragon','雷龙草',150,{damage:40,interval:1.8,r53Mode:'thunder'},'发射雷球，命中后对附近僵尸溅射20伤害、短暂麻痹。'),
  plant('primal-pea','原始豌豆射手',175,{damage:50,interval:1.9,r53Mode:'primal'},'50伤害重型豌豆，30%概率击退普通地面僵尸。'),
  plant('goo-pea','毒液豌豆射手',125,{damage:20,interval:1.5,r53Mode:'goo'},'命中叠加5秒毒素，每层每秒6伤害，最多5层。'),
- plant('spore-shroom','孢子菇',75,{damage:50,interval:2.9,cooldown:5,lob:true,r53Mode:'spore'},'每2.9秒抛射50伤害孢子；孢子直接击杀僵尸时，在可种植的死亡格免费繁殖一株孢子菇。')
+ plant('spore-shroom','孢子菇',75,{damage:50,interval:2.9,cooldown:5,lob:true,r53Mode:'spore'},'每2.9秒抛射50伤害孢子；孢子直接击杀僵尸时，在可种植的死亡格免费繁殖一株孢子菇。'),
+ plant('coconut-cannon','椰子加农炮',400,{damage:1800,interval:4.5,r53Mode:'coconut',lob:true,splash:{damage:900,radius:1.35}},'二代植物：蓄力发射椰子炮弹，命中造成重击并溅射。'),
+ plant('boomerang-shooter','回旋镖射手',175,{damage:40,interval:2.2,r53Mode:'boomerang',pierce:true},'二代植物：投出回旋镖，去程与回程均可攻击沿途僵尸。'),
+ plant('bamboo-shoot','竹笋',125,{damage:35,interval:1.35,r53Mode:'bamboo'},'二代植物：快速向前发射竹笋弹。')
 ]);
 export const PVZ2_IDS=Object.freeze(PVZ2_SEEDS.map(p=>p.id));
 export const isPvz2=id=>PVZ2_IDS.includes(id);
