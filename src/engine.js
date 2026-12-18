@@ -1306,6 +1306,14 @@ function updatePlant(s,p,r,c,dt){
 // Run the original action (including travel traits, timed bursts, chewing,
 // and mine triggers) once per body. A consumed member leaves its neighbours.
 function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
+ if(spec.fullLineWave){
+  p.fullLineWaveTimer=(p.fullLineWaveTimer??spec.waveInterval)-dt;
+  if(p.fullLineWaveTimer<=1e-8&&s.bullets.length<590){
+   const B=boardFor(s);s.bullets.push({x:B.x-12,originX:B.x-12,y:B.y+B.h*.5,originY:B.y+B.h*.5,row:-1,damage:spec.waveDamage,life:B.w/300+1,speed:300,icon:'full-line-wave',artPlantId:spec.id,fullLineWave:true,pulseTimer:0,pulse:.5,knockback:spec.waveKnockback,hit:new Set(),torchCells:new Set()});
+   p.fullLineWaveTimer+=spec.waveInterval;p.attackFx=.32;
+  }
+  return;
+ }
  if(p.id===NUCLEAR_NUT){
   p.nuclearAuraTimer=(p.nuclearAuraTimer??1)-dt;
   while(p.nuclearAuraTimer<=1e-8){p.nuclearAuraTimer+=1;
@@ -1809,10 +1817,30 @@ function advanceProjectiles(s,dt){
     b.x+=vx*dt;
     b.y+=vy*dt;
    }else b.x+=b.speed*dt;
+  if(b.boomerang&&!b.boomerangReturn&&b.x>=b.boomerangTurnX){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);b.hit=new Set();}
+  if(b.boomerang&&b.boomerangReturn&&b.x<=b.boomerangOriginX){b.life=0;continue;}
   }else b.x+=b.speed*dt;
   // Screen-edge reflection: preserve remaining motion in the same tick.
   if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.moneyCoin)moneyFlight(b,dt,boardFor(s));
+  if(b.fullLineWave){
+   b.pulseTimer-=dt;
+   if(b.pulseTimer<=1e-8){
+    const B=boardFor(s),front=b.x;
+    for(const z of s.zombies){
+     if(z.hp<=0||z.dead||z.charmed||leaderImmune(z)||z.submerged||z.airborne)continue;
+     if(z.x<front-92||z.x>front+34)continue;
+     leaderDamage(s,z,10);
+     z.x=Math.min(B.x+B.w+80,z.x+(b.knockback||.55)*B.cw);
+     z.biting=0;z.hitFx=.18;
+     particles(s,z.x,z.y-36,'#d9e9a0',3);
+    }
+    b.pulseTimer+=b.pulse||.5;
+   }
+   if(b.x>B.x+B.w+110)b.life=0;
+   continue;
+  }
+
   if(b.star||b.iceSplit||radial||b.foldback)b.y+=(b.vy||0)*dt;
   if(b.radialPea&&(b.y<BOARD.y-36||b.y>BOARD.y+boardFor(s).h+36)){b.life=0;continue;}
   if(radial)b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));
