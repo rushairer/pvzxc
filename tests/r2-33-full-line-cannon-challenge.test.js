@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newTravel} from '../src/engine.js';
+import {newTravel,boardFor,spawn,tick} from '../src/engine.js';
+import {createPlant} from '../src/model.js';
 import {FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,mysteryAvailable,mergeMysteryPlants} from '../src/r88-mystery.js';
 import {FULL_LINE_CANNON_MYSTERY_CHALLENGE,getTravelLevel,readTravelProgress,recordTravelVictory,rewardLabel} from '../src/levels.js';
 import {getPlant} from '../src/model.js';
@@ -29,4 +30,21 @@ test('R2-33 challenge victory persists independently and unlocks Full-line Canno
  mergeMysteryPlants(next,progress);
  assert.equal(mysteryAvailable(next,FULL_LINE_CANNON),true);
  assert.ok(next.mysteryPlants.includes(FULL_LINE_CANNON));
+});
+
+test('R2-33 full-line cannon emits a six-lane piercing pulse and excludes leaders',()=>{
+ const s=newTravel(FULL_LINE_CANNON_CHALLENGE_ID,null,{completedLevels:[]});
+ const B=boardFor(s);s.spawnCount=FULL_LINE_CANNON_MYSTERY_CHALLENGE.spawnCount;s.spawnTimer=9999;s.skyTimer=9999;s.sun=99999;
+ s.grid[2][1]=createPlant(FULL_LINE_CANNON);
+ spawn(s,2,'normal',B.x+4.2*B.cw);
+ const normal=s.zombies.at(-1);Object.assign(normal,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
+ spawn(s,2,'obsidian-garg',B.x+5.2*B.cw);
+ const leader=s.zombies.at(-1);Object.assign(leader,{hp:100000,maxHp:100000,armor:0,speed:0,baseSpeed:0,attack:0});
+ const leaderX=leader.x;
+ for(let i=0;i<160;i++)tick(s,.05);
+ assert.ok(normal.hp<100000,'wave pulse damages a normal zombie');
+ assert.ok(normal.x< B.x+4.2*B.cw,'wave pulse knocks the normal zombie backwards');
+ assert.equal(leader.hp,100000,'leader is immune to wave pulse damage');
+ assert.equal(leader.x,leaderX,'leader is not knocked back');
+ assert.ok(s.bullets.some(b=>b.fullLineWave),'full-line wave is present in combat state');
 });
