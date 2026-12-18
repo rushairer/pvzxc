@@ -1,6 +1,7 @@
 import {RECIPES,getPlant,canUsePlant} from './model.js';
 import {adventureOriginalDeck,XC_NUT} from './r52-data.js';
 import {unlockedMysteryPlants,isMysteryPlant} from './r88-mystery.js';
+import {PVZ2_IDS} from './r53-plants.js';
 export const adventureCanChoose=level=>!!level&&level.tutorial===false&&!level.conveyor;
 export const ADVENTURE_DECK_MAX=10;
 export function adventureCardPool(level,adventureProgress={},travelProgress={},xcOriginal=false){
@@ -9,7 +10,7 @@ export function adventureCardPool(level,adventureProgress={},travelProgress={},x
  const allowed=id=>!!getPlant(id)&&canUsePlant('adventure',id)&&(id!==XC_NUT||xcOriginal)&&(!isMysteryPlant(id)||mystery.has(id));
  // Existing level offerings remain available. Add all previously earned seeds,
  // then iteratively resolve legal ordinary fusions of the available plants.
- const ids=new Set([...adventureOriginalDeck(level,xcOriginal),...(adventureProgress.unlocked||[]),...mystery].filter(allowed));
+ const ids=new Set([...adventureOriginalDeck(level,xcOriginal),...(adventureProgress.unlocked||[]),...PVZ2_IDS,...mystery].filter(allowed));
  let changed=true;
  while(changed){changed=false;for(const p of RECIPES){if(ids.has(p.id)||!allowed(p.id)||isMysteryPlant(p.id))continue;
   if([p.inputs,...(p.alternateInputs||[])].some(parts=>parts?.length&&parts.every(id=>ids.has(id)))){ids.add(p.id);changed=true;}
