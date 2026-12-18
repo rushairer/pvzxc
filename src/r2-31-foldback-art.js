@@ -1,5 +1,6 @@
 // R2-31 original Fusion-style Foldback Shooter portrait.
-const TAU=Math.PI*2;\nlet foldbackBitmap=null,foldbackBitmapReady=false;
+const TAU=Math.PI*2;
+let foldbackBitmap=null,foldbackBitmapReady=false;
 if(typeof Image!=='undefined'){
  foldbackBitmap=new Image();
  foldbackBitmap.onload=()=>{foldbackBitmapReady=true;};
