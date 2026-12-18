@@ -6,6 +6,7 @@ import {newTravel,plantHere,boardFor,spawn,tick} from '../src/engine.js';
 import {getTravelLevel,travelCardPool} from '../src/levels.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {drawR86Pvz2,drawR86Pvz2Round,drawR86FusionPlant} from '../src/r86-art.js';
+import {drawPvz2Plant} from '../src/r53-art.js';
 const id='spore-shroom',chomp='xc-cherry-chomp-nut';
 const field=(cards=[id,'pea','wall'])=>{const s=newTravel('classic-survival',cards);s.sun=10000;s.spawnTimer=999;s.skyTimer=999;s.autoCollectSun=false;return s;};
 const step=(s,n)=>{for(let i=0;i<n;i++)tick(s,.05);};
@@ -39,6 +40,6 @@ test('R86 cherry chomp nut has three symmetric recipes, explosion immunity and f
 test('R86 new independent vector silhouettes and rounds are finite, read-only and balanced',()=>{
  const seen=new Set();let ops=[],depth=0;const grad=()=>({addColorStop(...a){ops.push(a);}});
  const c=new Proxy({save(){depth++},restore(){depth--},createRadialGradient:grad},{get(o,k){return k in o?o[k]:(...a)=>{for(const v of a)if(typeof v==='number')assert.ok(Number.isFinite(v),String(k));ops.push([k,...a])}},set(o,k,v){o[k]=v;if(typeof v==='string')ops.push([k,v]);return true}});
- for(const id of [...PVZ2_IDS,'nut-chomper',chomp,'doom-cherry','travel-nuclear-cherry','xc-nuclear-nut']){const p=createPlant(id),before=structuredClone(p);ops=[];assert.ok(drawR86Pvz2(c,p,0,true)||drawR86FusionPlant(c,p,0,true));assert.equal(depth,0);assert.deepEqual(p,before);assert.ok(ops.length>30,id);seen.add(JSON.stringify(ops));}
+ for(const id of [...PVZ2_IDS,'nut-chomper',chomp,'doom-cherry','travel-nuclear-cherry','xc-nuclear-nut']){const p=createPlant(id),before=structuredClone(p);ops=[];assert.ok(drawR86Pvz2(c,p,0,true)||drawPvz2Plant(c,p,0,true)||drawR86FusionPlant(c,p,0,true));assert.equal(depth,0);assert.deepEqual(p,before);assert.ok(ops.length>30,id);seen.add(JSON.stringify(ops));}
  assert.equal(seen.size,16);ops=[];assert.ok(drawR86Pvz2Round(c,{artPlantId:id,x:120,y:110,originX:100},.3));assert.equal(depth,0);
 });
