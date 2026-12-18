@@ -40,6 +40,7 @@ export function updatePvz2Plant(s,p,spec,r,c,dt,B,api){
  const powered=spec.r53Mode==='shadow'&&shadowPowered(s,r,c);
  if(spec.r53Mode==='shadow')p.r53Powered=powered;
  const muzzle=pvz2Muzzle(p,B,r,c);
+ if(spec.r53Mode==='coconut'){p.coconutReload=Math.max(0,(p.coconutReload||0)-dt);return true;}
  p.fireTimer-=dt;if(p.fireTimer>1e-8)return true;
  const mode=spec.r53Mode,short=mode==='fire'||mode==='ice',reed=mode==='reed';
  const targets=s.zombies.filter(z=>ground(z)&&z.x>=x+(short?-10:mode==='spore'?0:8)&&Math.abs(z.row-r)<=(short||reed?1:0)&&(!short||z.x<=x+2*B.cw)).sort((a,b)=>a.x-b.x);
