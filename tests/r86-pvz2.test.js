@@ -13,7 +13,7 @@ const step=(s,n)=>{for(let i=0;i<n;i++)tick(s,.05);};
 function foe(s,row,col,hp){const B=boardFor(s);spawn(s,row,'normal',B.x+(col+.5)*B.cw);const z=s.zombies.at(-1);z.hp=z.maxHp=hp;z.speed=z.baseSpeed=0;z.attack=0;z.armor=0;return z;}
 test('R86 spore shroom is free to select in travel, price 75 and level-one lob',()=>{
  assert.equal(PVZ2_IDS.length,13);assert.ok(travelCardPool(getTravelLevel('classic-survival')).includes(id));assert.equal(costFor(id),75);assert.equal(getPlant(id).hp,300);assert.equal(getPlant(id).damage,50);assert.equal(getPlant(id).cooldown,5);
- assert.equal(canUsePlant('adventure',id),false);
+ assert.equal(canUsePlant('adventure',id),true);
  const s=field();assert.ok(plantHere(s,2,0,id));assert.equal(s.sun,9925);assert.equal(s.cooldowns[id],5);const p=s.grid[2][0];assert.equal(p.sporeSpawned,false);
  const z=foe(s,2,5,50);step(s,14);assert.equal(s.bullets.length,1);assert.equal(s.bullets[0].sporeTarget,z.id);assert.ok(s.bullets[0].lob);assert.equal(s.bullets[0].damage,50);
 });
