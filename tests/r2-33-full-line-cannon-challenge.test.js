@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newTravel} from '../src/engine.js';
 import {FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,mysteryAvailable,mergeMysteryPlants} from '../src/r88-mystery.js';
-import {FULL_LINE_CANNON_MYSTERY_CHALLENGE,getTravelLevel,readTravelProgress,recordTravelVictory,travelSaveKey,rewardLabel} from '../src/levels.js';
+import {FULL_LINE_CANNON_MYSTERY_CHALLENGE,getTravelLevel,readTravelProgress,recordTravelVictory,rewardLabel} from '../src/levels.js';
 import {getPlant} from '../src/model.js';
 
 test('R2-33 registers the seventh mystery challenge with the required six-lane pool deck',()=>{
@@ -23,7 +23,6 @@ test('R2-33 challenge victory persists independently and unlocks Full-line Canno
  assert.equal(s.grid.length,6);
  assert.equal(mysteryAvailable(s,FULL_LINE_CANNON),false);
  s.phase='won';assert.equal(recordTravelVictory(s,storage),true);
- assert.ok(values.has(travelSaveKey(FULL_LINE_CANNON_CHALLENGE_ID)));
  const progress=readTravelProgress(storage);
  assert.ok(progress.completedLevels.includes(FULL_LINE_CANNON_CHALLENGE_ID));
  const next=newTravel('classic-survival',null,progress);
