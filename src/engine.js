@@ -1832,7 +1832,9 @@ function advanceProjectiles(s,dt){
      if(z.hp<=0||z.dead||z.charmed||leaderImmune(z))continue;
      if(z.x<front-190||z.x>front+34)continue;
      leaderAwareDamage(s,z,10);
-     z.x=Math.min(B.x+B.w+80,z.x+(b.knockback||.55)*B.cw);
+     z.x=Math.min(B.x+B.w+80,z.x+1.15*B.cw);
+     z.fullLineKnockbackLeft=Math.max(z.fullLineKnockbackLeft||0,.55);
+     z.fullLineKnockbackSpeed=1.65*B.cw;
      z.biting=0;z.hitFx=.18;
      particles(s,z.x,z.y-36,'#d9e9a0',3);
     }
@@ -2069,6 +2071,7 @@ function advanceZombies(s,dt){
   if(z.burn>0){z.hp-=7*dt;z.burn=Math.max(0,z.burn-dt);}
   if(z.poison>0){z.hp-=6*dt;z.poison=Math.max(0,z.poison-dt);}
   if(z.hp<=0){markBodyNestOpened(z);continue;}if(rageBlocked)continue;
+  if((z.fullLineKnockbackLeft||0)>0){z.fullLineKnockbackLeft=Math.max(0,z.fullLineKnockbackLeft-dt);z.x=Math.min(BOARD.x+boardFor(s).w+120,z.x+(z.fullLineKnockbackSpeed||1.65*BOARD.cw)*dt);z.biting=0;continue;}
   if(z.charmed){
    const enemy=s.zombies.find(other=>!other.charmed&&other.hp>0&&other.row===z.row&&Math.abs(other.x-z.x)<44);
    if(enemy){
