@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {newTravel,boardFor,spawn,tick} from '../src/engine.js';
 import {createPlant} from '../src/model.js';
 import {FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,mysteryAvailable,mergeMysteryPlants} from '../src/r88-mystery.js';
-import {FULL_LINE_CANNON_MYSTERY_CHALLENGE,getTravelLevel,readTravelProgress,recordTravelVictory,rewardLabel} from '../src/levels.js';
+import {FULL_LINE_CANNON_MYSTERY_CHALLENGE,getTravelLevel,readTravelProgress,rewardLabel} from '../src/levels.js';
 import {getPlant} from '../src/model.js';
+import {saveTravel} from '../src/save.js';
 
 test('R2-33 registers the seventh mystery challenge with the required six-lane pool deck',()=>{
  const level=getTravelLevel(FULL_LINE_CANNON_CHALLENGE_ID);
@@ -23,7 +24,11 @@ test('R2-33 challenge victory persists independently and unlocks Full-line Canno
  assert.equal(s.levelId,FULL_LINE_CANNON_CHALLENGE_ID);
  assert.equal(s.grid.length,6);
  assert.equal(mysteryAvailable(s,FULL_LINE_CANNON),false);
- s.phase='won';assert.equal(recordTravelVictory(s,storage),true);
+ s.spawnCount=FULL_LINE_CANNON_MYSTERY_CHALLENGE.spawnCount;s.spawnTimer=9999;s.skyTimer=9999;
+ tick(s,.05);
+ assert.equal(s.phase,'won','the real finite-level completion path awards victory');
+ assert.equal(mysteryAvailable(s,FULL_LINE_CANNON),true,'victory immediately grants the mystery card');
+ saveTravel(s,storage);
  const progress=readTravelProgress(storage);
  assert.ok(progress.completedLevels.includes(FULL_LINE_CANNON_CHALLENGE_ID));
  const next=newTravel('classic-survival',null,progress);
