@@ -23,7 +23,7 @@ const ground=z=>live(z)&&!z.airborne;
 const near=(a,b,B)=>Math.hypot((a.x-b.x)/B.cw,a.row-b.row);
 function around(s,r,c,id){let n=0;for(let rr=r-1;rr<=r+1;rr++)for(let cc=c-1;cc<=c+1;cc++)if((rr!==r||cc!==c)&&s.grid[rr]?.[cc]?.id===id&&s.grid[rr][cc].hp>0)n++;return n;}
 export const shadowPowered=(s,r,c)=>around(s,r,c,'moonflower')>0;
-const MUZZLES={snapdragon:[43,-60],'cold-snapdragon':[43,-60],'thunder-snapdragon':[43,-60],'electric-pea':[44,-64],'shadow-pea':[44,-56],'primal-pea':[44,-62],'goo-pea':[44,-62],'lightning-reed':[-8,-101],'spore-shroom':[33,-91]};
+const MUZZLES={snapdragon:[43,-60],'cold-snapdragon':[43,-60],'thunder-snapdragon':[43,-60],'electric-pea':[44,-64],'shadow-pea':[44,-56],'primal-pea':[44,-62],'goo-pea':[44,-62],'lightning-reed':[-8,-101],'spore-shroom':[33,-91],'small-spore-shroom':[24,-62]};
 export function pvz2Muzzle(p,B,r,c){const a=MUZZLES[p.id]||[0,-45],scale=B.rows===6?.8:.9;return {x:B.x+(c+.5)*B.cw+a[0]*scale,y:B.y+(r+.78)*B.ch+a[1]*scale-(p.platform?8:0)};}
 export function pvz2Fx(s,kind,x,y,tx,ty){s.r53Fx??=[];if(s.r53Fx.length>=96)return;const duration=kind==='shadow-laser'?.42:kind==='fire'||kind==='ice'?.48:kind==='thunder'?.40:.32;s.r53Fx.push({kind,x,y,tx,ty,left:duration,duration});}
 export function prunePvz2Fx(s,dt){if(s.r53Fx)s.r53Fx=s.r53Fx.filter(f=>(f.left-=dt)>0);}
