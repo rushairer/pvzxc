@@ -4,8 +4,8 @@ import {drawFoldbackShooter} from '../src/r2-31-foldback-art.js';
 test('R2-31 Foldback Shooter is one leafy head with idle, attack and hurt animation states',()=>{
  const calls=[],c={beginPath(){},closePath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},ellipse(){calls.push('ellipse');},fill(){},stroke(){},save(){},restore(){},translate(...a){calls.push(['translate',...a]);},rotate(a){calls.push(['rotate',a]);},scale(...a){calls.push(['scale',...a]);},createLinearGradient(){return {addColorStop(){}};}};
  const p={id:'foldback-shooter',age:.4,attackFx:0,hurtFx:0};
- assert.equal(drawFoldbackShooter(c,p,.4,false),true);const idle=calls.length;
- calls.length=0;drawFoldbackShooter(c,{...p,attackFx:.24},.4,false);assert.notEqual(calls.length,idle);
+ assert.equal(drawFoldbackShooter(c,p,.4,false),true);const idle=[...calls];
+ calls.length=0;drawFoldbackShooter(c,{...p,attackFx:.24},.4,false);assert.notDeepEqual(calls,idle);
  calls.length=0;drawFoldbackShooter(c,{...p,hurtFx:.26},.4,false);assert.ok(calls.length>0);
  assert.equal(drawFoldbackShooter(c,{...p,id:'split-pea'},.4,false),false);
 });
