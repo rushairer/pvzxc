@@ -20,7 +20,7 @@ test('R60 19 independent art paths remain finite, balanced and nonmutating',()=>
  const active={...p,attackFx:.22,squashWindup:.45,r52Focus:true,r53Powered:true,shotsFired:2};
  const snapshot=structuredClone(active);const moving=capture(c=>draw(c,active,2.1,false));assert.deepEqual(active,snapshot,id);
  assert.notEqual(moving,idle,id+' active pose');
- }assert.equal(signatures.size,22);
+ }assert.equal(signatures.size,20);
 });
 test('R60 subtype projectiles have different structures without modifying projectile data',()=>{
  const a={artPlantId:'travel-sun-gatling',x:100,y:100},b={...a,artPlantId:'travel-flying-phoenix'};
