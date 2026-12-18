@@ -6,7 +6,7 @@ import {TRAVEL_LEVELS,travelCardPool,getTravelLevel} from '../src/levels.js';
 import {CLASSIC_BRANCHES} from '../src/classic-travel.js';
 import {newTravel,plantHere,boardFor,spawn,tick} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
-const costs=[150,200,75,125,125,175,150,175,125,75];
+const costs=[150,200,75,125,125,175,150,175,125,75,400,175,125];
 test('R53 registry and all travel selection pools, no progress needed',()=>{
  assert.deepEqual(PVZ2_SEEDS.map(p=>p.cost),costs);
  for(const id of PVZ2_IDS){assert.equal(getPlant(id).id,id);assert.equal(canUsePlant('travel',id),true);assert.equal(canUsePlant('adventure',id),false);}
