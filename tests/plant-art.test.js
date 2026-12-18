@@ -15,7 +15,7 @@ test('49 basic plants all have distinct raster atlas tiles',()=>{
  for(const item of SEEDS)assert.equal(resolvePlantSpriteId(item),item.id,item.name);
 });
 test('all 466 non-R2-3 fusions resolve their source materials into atlas art',()=>{
- assert.equal(RECIPES.length,471);
+ assert.equal(RECIPES.length,472);
  assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size,467);
  for(const spec of RECIPES.filter(p=>!R2_3_RECIPE_IDS.has(p.id))){
   if(spec.id==='full-line-cannon')continue;
