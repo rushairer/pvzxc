@@ -2063,6 +2063,7 @@ function advanceZombies(s,dt){
     s.bullets.push({x:z.x-30,y:z.y-49,row:z.row,hostile:true,damage:20,life:5,speed:-325,icon:'pea',hit:new Set(),torchCells:new Set()});
    }
   }
+  if((z.fullLineKnockbackLeft||0)>0){const B=boardFor(s);z.fullLineKnockbackLeft=Math.max(0,z.fullLineKnockbackLeft-dt);z.x=Math.min(B.x+B.w+120,z.x+(z.fullLineKnockbackSpeed||1.65*B.cw)*dt);z.biting=0;continue;}
   if(advanceLeader(s,z,dt,{B:boardFor(s),spawn,getPlant,damagePlant:damagePlantFromSpecial,particles}))continue;
   if(!(z.butter>0)&&applySpecialZombie(s,z,dt,{BOARD:boardFor(s),spawn,getPlant,particles,damagePlantFromSpecial,removePlant}))continue;
   if(z.fleeing&&z.x>1520){z.hp=0;continue;}
@@ -2071,7 +2072,6 @@ function advanceZombies(s,dt){
   if(z.burn>0){z.hp-=7*dt;z.burn=Math.max(0,z.burn-dt);}
   if(z.poison>0){z.hp-=6*dt;z.poison=Math.max(0,z.poison-dt);}
   if(z.hp<=0){markBodyNestOpened(z);continue;}if(rageBlocked)continue;
-  if((z.fullLineKnockbackLeft||0)>0){z.fullLineKnockbackLeft=Math.max(0,z.fullLineKnockbackLeft-dt);z.x=Math.min(BOARD.x+boardFor(s).w+120,z.x+(z.fullLineKnockbackSpeed||1.65*BOARD.cw)*dt);z.biting=0;continue;}
   if(z.charmed){
    const enemy=s.zombies.find(other=>!other.charmed&&other.hp>0&&other.row===z.row&&Math.abs(other.x-z.x)<44);
    if(enemy){
