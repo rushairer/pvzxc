@@ -1901,7 +1901,7 @@ function advanceProjectiles(s,dt){
    if(b.artPlantId==='foldback-shooter'&&!b.foldback&&s.bullets.length<597){
     // Three independent rearward peas: rear-left-up, rear-left-down and directly rear.
     for(const angle of [Math.PI*7/6,Math.PI,Math.PI*5/6]){
-     const speed=325;s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:z.row,damage:20,life:4.6,speed:speed*Math.cos(angle),vy:speed*Math.sin(angle),icon:'pea',artPlantId:'foldback-shooter',foldback:true,hit:new Set([z.id]),torchCells:new Set()});
+     const speed=325;s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:z.row,damage:20,life:4.6,speed:speed*Math.cos(angle),vy:Math.abs(speed*Math.sin(angle))<1e-8?0:speed*Math.sin(angle),icon:'pea',artPlantId:'foldback-shooter',foldback:true,hit:new Set([z.id]),torchCells:new Set()});
     }
    }
    const beforeHit=z.hp,garlicLevelBefore=z.garlicLevel||0,kelpBonus=b.kelpHit?applyKelpStack(s,z,!!b.kelpLandHit):0,hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(b.garlicCactus?Math.min(5,1+garlicLevelBefore):1)*(b.artPlantId==='travel-ice-pharos'?(z.frozen>0?4:z.slow>0?2:1):1)*(z.redHeat?(heatFlags>=1?2.5:1.5):1));
