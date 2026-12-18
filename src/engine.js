@@ -35,7 +35,7 @@ import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidate
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,puffBodyScale,isDensePuff} from './r87-dense.js';
-import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
+import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
 import {validateAdventureDeck} from './r95-adventure-deck.js';
 import {withPlantSource,beginBulletSource,endBulletSource,recordPlantDamage,sourceDamageScale,plantSunAmount,creditPlantSun,hasR96Trait,statFor} from './r96-combat.js';
@@ -1829,7 +1829,7 @@ function advanceProjectiles(s,dt){
    if(b.pulseTimer<=1e-8){
     const front=b.x;
     for(const z of s.zombies){
-     if(z.hp<=0||z.dead||z.charmed||leaderImmune(z)||z.submerged||z.airborne)continue;
+     if(z.hp<=0||z.dead||z.charmed||leaderImmune(z))continue;
      if(z.x<front-190||z.x>front+34)continue;
      leaderDamage(s,z,10);
      z.x=Math.max(B.x-35,z.x-(b.knockback||.55)*B.cw);
@@ -2259,7 +2259,7 @@ export function tick(s,dt){
  if(s.sandbox?.kind==='lab'){s.sun=999999;s.cooldowns={};s.specialCooldown=s.mysteryCooldown=0;s.gloveCooldown={plant:0,zombie:0};if(s.phase==='lost'){s.phase='playing';s.zombies=s.zombies.filter(z=>z.x>=BOARD.x-96);s.mowers.fill(true);}}
  if(s.phase==='lost')s.failed=true;
  else if(level&&s.tutorialStep>=3&&s.spawnCount>=level.spawnCount&&!s.zombies.some(z=>z.hp>0&&!z.charmed&&!z.dead&&!z.r31Soul)){
-  autoCollectSuns(s,true);s.phase='won';if(s.levelId===MYSTERY_CHALLENGE_ID||s.levelId===CHERRY_CHALLENGE_ID||s.levelId===SPIKE_CHALLENGE_ID||s.levelId===SHATTER_CHALLENGE_ID||s.levelId===WIND_CHALLENGE_ID||s.levelId===FULL_LINE_CHALLENGE_ID)mergeMysteryPlants(s,{completedLevels:[s.levelId]});if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
+  autoCollectSuns(s,true);s.phase='won';if(s.levelId===MYSTERY_CHALLENGE_ID||s.levelId===CHERRY_CHALLENGE_ID||s.levelId===SPIKE_CHALLENGE_ID||s.levelId===SHATTER_CHALLENGE_ID||s.levelId===WIND_CHALLENGE_ID||s.levelId===FULL_LINE_CHALLENGE_ID||s.levelId===FULL_LINE_CANNON_CHALLENGE_ID)mergeMysteryPlants(s,{completedLevels:[s.levelId]});if(level.classic){settleSurvival(s);message(s,level.number===level.totalRounds?classicConfig(level.id).name+' · 全轮完成！':'本轮胜利，获得'+classicConfig(level.id).roundPoints+'积分',5);}else message(s,travelTitle(level)+'通关！奖杯 · '+rewardLabel(level,getPlant),5);
  }
  if(level){if(s.mode==='travel')exchangeOverflow(s,level.coinCap);s.sun=Math.min(Math.max(level.sunCap,s.classic?.refundCeiling||0),s.sun);s.coins=Math.min(level.coinCap,s.coins);if(s.classic&&s.classic.refundCeiling>0)s.classic.refundCeiling=s.sun>level.sunCap?Math.min(s.classic.refundCeiling,s.sun):0;}
  // A stopped simulation cannot decay transient screen effects.
