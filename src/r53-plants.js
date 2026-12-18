@@ -45,7 +45,12 @@ export function updatePvz2Plant(s,p,spec,r,c,dt,B,api){
  const targets=s.zombies.filter(z=>ground(z)&&z.x>=x+(short?-10:mode==='spore'?0:8)&&Math.abs(z.row-r)<=(short||reed?1:0)&&(!short||z.x<=x+2*B.cw)).sort((a,b)=>a.x-b.x);
  if(!targets.length){p.fireTimer=0;return true;}
  if(!short&&!reed&&!powered&&s.bullets.length>=600){p.fireTimer=.05;return true;}
- if(short){
+ if(mode==='coconut'||mode==='boomerang'||mode==='bamboo'){
+  const specForShot=mode==='boomerang'?{...spec,pierce:true}:spec;
+  api.shoot(specForShot);
+  if(mode==='boomerang'){const b=s.bullets.at(-1);if(b?.artPlantId===p.id){b.boomerang=true;b.boomerangTurnX=b.x+1.8*B.cw;b.boomerangOriginX=b.x;b.boomerangReturn=false;b.through=true;}}
+  if(mode==='coconut'){const b=s.bullets.at(-1);if(b?.artPlantId===p.id){b.visualKind='coconut-shell';b.splash={damage:900,radius:1.35};b.lob=true;}}
+ }else if(short){
   for(const z of targets){api.hit(z,spec.damage);if(mode==='fire'){z.slow=0;z.frost=0;z.frostCycle=false;if(!(z.butter>0))z.frozen=0;z.r54Frost=0;z.burn=Math.max(z.burn||0,3);}else if(!api.immune(z)){z.slow=Math.max(z.slow||0,8);z.r54Frost=8;}}
   for(let rr=Math.max(0,r-1);rr<=Math.min(B.rows-1,r+1);rr++)pvz2Fx(s,mode,muzzle.x,muzzle.y,Math.min(B.x+B.w+30,x+2*B.cw),B.y+(rr+.55)*B.ch-35);
  }else if(reed){
