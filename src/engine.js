@@ -1838,9 +1838,9 @@ function advanceProjectiles(s,dt){
      if(z.hp<=0||z.dead||z.charmed||leaderImmune(z))continue;
      if(z.x<front-190||z.x>front+34)continue;
      leaderAwareDamage(s,z,10);
-     z.x=Math.min(B.x+B.w+80,z.x+.575*B.cw);
-     z.fullLineKnockbackLeft=Math.max(z.fullLineKnockbackLeft||0,.55);
-     z.fullLineKnockbackSpeed=.825*B.cw;
+     z.x+=.5*B.cw;
+     z.fullLineKnockbackLeft=0;
+     z.fullLineKnockbackSpeed=0;
      z.biting=0;z.hitFx=.18;
      particles(s,z.x,z.y-36,'#d9e9a0',3);
     }
