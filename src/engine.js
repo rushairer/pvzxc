@@ -1900,7 +1900,7 @@ function advanceProjectiles(s,dt){
    const flying=b.artPlantId==='travel-flying-phoenix',phoenix=b.artPlantId==='travel-phoenix'||flying,heatFlags=phoenixFlags(s);
    if(b.artPlantId==='foldback-shooter'&&!b.foldback&&s.bullets.length<597){
     // Three independent rearward peas: rear-left-up, rear-left-down and directly rear.
-    for(const angle of [Math.PI*5/6,Math.PI,Math.PI*7/6]){
+    for(const angle of [Math.PI*7/6,Math.PI,Math.PI*5/6]){
      const speed=325;s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:z.row,damage:20,life:4.6,speed:speed*Math.cos(angle),vy:speed*Math.sin(angle),icon:'pea',artPlantId:'foldback-shooter',foldback:true,hit:new Set([z.id]),torchCells:new Set()});
     }
    }
