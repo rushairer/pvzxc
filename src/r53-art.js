@@ -78,7 +78,7 @@ function bamboo(c,p,t,a,b){
  leaf(c,-3,-h*.55,Math.PI+.65,24,8);leaf(c,3,-h*.72,-.55,22,7);c.restore();}
  const q=-a*2.5;oval(c,0,-95,14,19,'#a7d56b','#416a35',2);path(c,[['M',-5,-108],['Q',0,-125,5,-108]],null,'#e3f4a0',2);c.restore();
 }
-function fullLineCannon(c,p,t,a,b){
+export function drawFullLineCannon(c,p,time=0,reduced=false){const t={time:reduced?0:time,motion:reduced?0:1,blink:0},a=Math.max(0,Math.min(1,(p.attackFx||0)/.32)),b=reduced?0:Math.sin(time*2.2)*1.4;
  coconut(c,p,t,a,b);c.save();c.globalAlpha=.65+.25*Math.sin(t.time*5);for(let i=0;i<4;i++){const y=-65+i*8;path(c,[['M',47,y],['Q',62,y-3,75,y]],null,'#e8f4b0',2.4);}c.restore();
 }
 const drawings={snapdragon:dragon,'cold-snapdragon':dragon,'thunder-snapdragon':dragon,'electric-pea':electric,'shadow-pea':shadow,'primal-pea':primal,'goo-pea':goo,moonflower:moon,'lightning-reed':reed,'coconut-cannon':coconut,'boomerang-shooter':boomerang,'bamboo-shoot':bamboo,'full-line-cannon':fullLineCannon};
