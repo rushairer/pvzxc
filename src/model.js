@@ -142,7 +142,8 @@ function requiresTravel(id,seen=new Set()){
 }
 export function canUsePlant(mode,id){
  const p=getPlant(id);if(!p)return false;
- if(id===NUCLEAR_NUT||isPvz2(id)||TRAVEL_VARIANTS.some(v=>v.id===id))return mode==='travel';
+ if(id===NUCLEAR_NUT||TRAVEL_VARIANTS.some(v=>v.id===id))return mode==='travel';
+ if(isPvz2(id))return mode==='travel'||mode==='adventure';
  if(mode!=='adventure')return true;
  if(!travelCache.has(id))travelCache.set(id,requiresTravel(id));
  return !travelCache.get(id);
