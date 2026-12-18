@@ -822,6 +822,7 @@ export function drawScene(c,s,options){
      c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.visualVY||0,p.visualVX||325));
      oval(c,-5,0,15,3,'#faffb370');oval(c,0,0,11,4,'#934431');oval(c,1,-1,10,2.3,'#ffd786');c.restore();continue;
     }
+    if(p.fullLineWave){c.save();c.translate(p.x,p.y);const pulse=.75+.25*Math.sin(s.t*9);c.globalAlpha=.38*pulse;c.fillStyle='#d9f6a0';c.fillRect(-18,-B.h*.52,38,B.h*1.04);c.globalAlpha=.9;c.strokeStyle='#efffc0';c.lineWidth=5;c.beginPath();c.moveTo(0,-B.h*.52);c.lineTo(0,B.h*.52);c.stroke();c.strokeStyle='#8fcf64';c.lineWidth=2;c.beginPath();c.moveTo(-9,-B.h*.52);c.lineTo(-9,B.h*.52);c.moveTo(9,-B.h*.52);c.lineTo(9,B.h*.52);c.stroke();c.restore();continue;}
     if(drawFullLineRound(c,p))continue;
     if(drawWindPetal(c,p,s.t))continue;
      if(drawR2_3Round(c,p))continue;
