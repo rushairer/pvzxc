@@ -1022,13 +1022,13 @@ function shootSporeShroom(s,p,spec,row,col){
  const pos=pvz2Muzzle(p,B,row,col),duration=Math.max(.55,Math.min(2.4,Math.abs(target.x-pos.x)/290));
  s.bullets.push({x:pos.x,y:pos.y,originX:pos.x,originY:pos.y,row,icon:'spore-shroom',artPlantId:spec.id,visualKind:'spore-shroom-lob',sporeTarget:target.id,damage:spec.damage*r55DamageScale(p),life:duration+.5,speed:0,lob:true,lobElapsed:0,lobDuration:duration,lobHeight:Math.min(120,42+Math.abs(target.x-pos.x)*.12),lobTargetX:target.x,lobTargetY:target.y-35,hit:new Set(),torchCells:new Set()});
 }
-function spawnSporeAtDefeat(s,z){
+function spawnSporeAtDefeat(s,z,sourceId='spore-shroom'){
  const B=boardFor(s),r=z.row,c=Math.floor((z.x-B.x)/B.cw);
  if(r<0||r>=B.rows||c<0||c>=B.cols||z.nestOpened||z.airborne||z.submerged||z.r31Soul||['chicken','weasel','medusa','medusa-statue'].includes(z.type)||s.craters.some(q=>q.row===r&&q.col===c&&q.life>0)||s.graves?.some(g=>g.row===r&&g.col===c)||icyCell(s,r,c))return false;
- const prev=s.grid[r][c],spec=getPlant('spore-shroom');
+ const prev=s.grid[r][c],spec=getPlant(sourceId==='small-spore-shroom'?'puff':'spore-shroom');
  if(prev&&(!getPlant(prev.id)?.platform||prev.cover>0))return false;
  if(!poolTerrain(s,r,spec,prev))return false;
- const q=createPlant(spec);q.sporeSpawned=true;q.sleeping=false;
+ const q=createPlant(spec);if(sourceId==='spore-shroom')q.sporeSpawned=true;q.sleeping=false;
  if(prev)copyPlatform(q,prev);
  s.grid[r][c]=q;s.solved.add(q.id);particles(s,z.x,z.y-40,'#d98be5',20);return true;
 }
@@ -1071,7 +1071,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.fullLine){shootFullLine(s,p,spec,row,col);return;}
  if(spec.id===ICE_ELECTRIC||spec.id===SHATTER){const B=boardFor(s);launchR23(s,p,row,B.x+(col+.5)*B.cw+30,B.y+(row+.55)*B.ch-38);return;}
  if(spec.id==='fume'){fireFume(s,p,spec,row,col);return;}
- if(spec.id==='spore-shroom'){shootSporeShroom(s,p,spec,row,col);return;}
+ if(spec.r53Mode==='spore'||spec.r53Mode==='small-spore'){shootSporeShroom(s,p,spec,row,col);return;}
  const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;
  const {x,y}=center(s,row,col),count=burstIndex!==null?1:spec.shots||1;
  const reach=spec.laneReach??(spec.triple?1:0);
@@ -1866,7 +1866,7 @@ function advanceProjectiles(s,dt){
    if(b.lobElapsed>=b.lobDuration-1e-8){boom(s,b.lobTargetX,b.lobTargetY,b.damage,b.r23Radius);b.life=-1;}continue;
   }
   if(b.visualKind==='spore-shroom-lob'){
-   if(b.lobElapsed>=b.lobDuration-1e-8){const z=s.zombies.find(z=>z.id===b.sporeTarget&&z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.airborne);if(z){r29Hit(s,z,b.damage);if(z.hp<=0)spawnSporeAtDefeat(s,z);}particles(s,b.x,b.y,'#d78bde',9);b.life=-1;}continue;
+   if(b.lobElapsed>=b.lobDuration-1e-8){const z=s.zombies.find(z=>z.id===b.sporeTarget&&z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.airborne);if(z){r29Hit(s,z,b.damage);if(z.hp<=0)spawnSporeAtDefeat(s,z,b.artPlantId);}particles(s,b.x,b.y,'#d78bde',9);b.life=-1;}continue;
   }
   if(b.visualKind==='giant-melon-shell'||b.visualKind==='giant-cabbage-shell'){
    if(b.lobElapsed>=b.lobDuration-1e-8){
