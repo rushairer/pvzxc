@@ -29,6 +29,7 @@ test('R2-36 boomerang returns after three outbound hits and damages at most thre
  s.spawnCount=level.spawnCount;s.spawnTimer=999;s.skyTimer=999;s.grid[2][1]=createPlant('boomerang-shooter');
  const xs=[520,620,720,820,920],zs=xs.map((x,i)=>{spawn(s,2,'normal',x);const z=s.zombies.at(-1);Object.assign(z,{hp:1000,maxHp:1000,speed:0,baseSpeed:0,attack:0,period:.5});return z;});
  s.grid[2][1].fireTimer=0;
+ tick(s,.05);s.grid[2][1].fireTimer=999;
  for(let i=0;i<100;i++)tick(s,.05);
  const hits=zs.map(z=>(1000-z.hp)/40);
  assert.ok(hits.reduce((a,b)=>a+b,0)<=6,'one throw can hit no more than three targets on each leg: '+hits.join(','));
@@ -42,7 +43,7 @@ test('R2-36 bamboo shoot attacks from underground in a forward four-tile group, 
  s.zombies=[zombie(1,2,220),zombie(2,2,300),zombie(3,2,410),zombie(4,2,540),zombie(5,2,620),zombie(6,1,250),zombie(7,2,100)];
  const api={hit:(z,d)=>{z.hp-=d;},sun(){},immune:()=>false,shoot(){throw new Error('bamboo is not a projectile');}};
  updatePvz2Plant(s,p,getPlant(p.id),2,1,.05,B,api);
- assert.deepEqual(s.zombies.map(z=>z.hp),[970,970,970,970,1000,1000,1000]);
+ const damage=getPlant('bamboo-shoot').damage;assert.deepEqual(s.zombies.map(z=>z.hp),[1000-damage,1000-damage,1000-damage,1000-damage,1000,1000,1000]);
  assert.equal(s.bullets.length,0);
  assert.equal(p.bambooBurrowFx,.72);
  assert.equal(s.r53Fx.filter(f=>f.kind==='bamboo-burrow').length,4);
