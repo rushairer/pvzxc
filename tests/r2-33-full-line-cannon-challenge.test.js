@@ -48,7 +48,7 @@ test('R2-33 full-line cannon emits a six-lane piercing pulse and excludes leader
  const leaderX=leader.x,normalStartX=normal.x;
  for(let i=0;i<240;i++)tick(s,.05);
  assert.ok(normal.hp<100000,'wave pulse damages a normal zombie: '+JSON.stringify({hp:normal.hp,x:normal.x,t:s.t,plant:s.grid[0][1],waves:s.bullets.filter(b=>b.fullLineWave).map(b=>({x:b.x,pulseTimer:b.pulseTimer}))}));
- assert.ok(normal.x>normalStartX,'wave pulse knocks the normal zombie backwards (rightward, away from plants): '+normalStartX+' -> '+normal.x);
+ assert.ok(normal.x>normalStartX+B.cw,'wave pulse must visibly push the normal zombie rightward, away from plants: '+normalStartX+' -> '+normal.x);
  assert.equal(leader.hp,100000,'leader is immune to wave pulse damage');
  assert.equal(leader.x,leaderX,'leader is not knocked back');
  assert.ok(s.bullets.some(b=>b.fullLineWave),'full-line wave is present in combat state');
