@@ -929,6 +929,13 @@ function activatePlantInternal(s,r,c){
   if(p.tempActive)return false;
   p.tempActive=true;p.tempClock=0;message(s,'临时弹夹 · 5 轮环射');return true;
  }
+ if(p.id==='coconut-cannon'){
+  if((p.coconutReload||0)>1e-8){message(s,'椰子加农炮装填 '+Math.ceil(p.coconutReload)+' 秒');return false;}
+  if(s.bullets.length>=600){message(s,'炮弹仍在飞行，请稍后');return false;}
+  const B=boardFor(s),pos=center(s,r,c),spec=getPlant(p.id),bx=pos.x+34,by=pos.y-28;
+  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,artPlantId:p.id,visualKind:'coconut-shell',icon:'coconut-cannon',damage:spec.damage,life:6,speed:280,hit:new Set(),torchCells:new Set(),splash:{...spec.splash}});
+  p.coconutReload=15;p.attackFx=.32;message(s,'椰子加农炮 · 开火！装填15秒');particles(s,bx,by,'#d6a05a',8);return true;
+ }
  if(p.id===WIND_EMPEROR){if(!startWindEmperor(s,p,r,c)){message(s,s.sun<150?'阳光不足，需要150':'风皇向日葵正在发射');return false;}windBlow(s,.12);message(s,'风皇向日葵 · '+p.windRemaining+'枚花瓣');return true;}
  if(p.id===BLAST_EMPEROR){
   if(p.blastCooldown>1e-8){message(s,'技能冷却 '+p.blastCooldown.toFixed(1)+' 秒');return false;}
@@ -1814,12 +1821,11 @@ function advanceProjectiles(s,dt){
     const d=Math.hypot(target.x-b.x,target.y-40-b.y)||1;
     const vx=(target.x-b.x)/d*370,vy=(target.y-40-b.y)/d*370;
     if(b.tempThorn||b.artPlantId==='travel-magic-cattail'||b.artPlantId==='travel-ice-pharos'){b.visualVX=vx;b.visualVY=vy;}
-    b.x+=vx*dt;
-    b.y+=vy*dt;
+    b.x+=vx*dt;b.y+=vy*dt;
    }else b.x+=b.speed*dt;
-  if(b.boomerang&&!b.boomerangReturn&&b.x>=b.boomerangTurnX){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);b.hit=new Set();}
-  if(b.boomerang&&b.boomerangReturn&&b.x<=b.boomerangOriginX){b.life=0;continue;}
   }else b.x+=b.speed*dt;
+  if(b.boomerang&&!b.boomerangReturn&&b.x>=b.boomerangTurnX){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);b.hit=new Set();b.boomerangHits=0;}
+  if(b.boomerang&&b.boomerangReturn&&b.x<=b.boomerangOriginX){b.life=0;continue;}
   // Screen-edge reflection: preserve remaining motion in the same tick.
   if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.moneyCoin)moneyFlight(b,dt,boardFor(s));
@@ -1963,6 +1969,7 @@ function advanceProjectiles(s,dt){
    if(b.butterChance&&Math.random()<b.butterChance){leaderAwareDamage(s,z,b.butterDamage);if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
    if(b.poison)z.poison=Math.max(z.poison||0,b.poison);
    pvz2Impact(s,b,z,boardFor(s),{hit:(target,d)=>r29Hit(s,target,d),immune:controlImmune,leader:leaderImmune});
+   if(b.boomerang){b.boomerangHits=(b.boomerangHits||0)+1;if(b.boomerangHits>=3){if(!b.boomerangReturn){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);b.hit=new Set();b.boomerangHits=0;}else b.life=-1;}break;}
    if(b.freezeHit&&!controlImmune(z)){if(z.redHeat)z.redHeat=false;else{const before=z.frozen||0;applyFrostHit(z,b);if(z.type==='obsidian-garg'&&z.frozen>before)z.frozen=Math.max(before,z.frozen/2);}}
    if(phoenix||heatFlags>=1&&b.icon==='fire-pea')applyRedHeat(z);
    if(phoenix&&heatFlags>=2)heatBlast(s,z,b.damage);
