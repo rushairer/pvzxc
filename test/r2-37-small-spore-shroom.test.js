@@ -17,6 +17,7 @@ function canvas(){
 test('small spore shroom is a normal spore-shroom + puff fusion',()=>{
  const spec=recipeFor('spore-shroom','puff');
  assert.equal(spec.id,'small-spore-shroom');
+ assert.equal(recipeFor('puff','spore-shroom').id,'small-spore-shroom','fusion works in either ingredient order');
  assert.equal(spec.mystery,undefined);
  assert.equal(spec.r53Mode,'small-spore');
  assert.equal(spec.damage,getPlant('spore-shroom').damage);
