@@ -1813,7 +1813,7 @@ function advanceProjectiles(s,dt){
   // Screen-edge reflection: preserve remaining motion in the same tick.
   if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.moneyCoin)moneyFlight(b,dt,boardFor(s));
-  if(b.star||b.iceSplit||radial)b.y+=(b.vy||0)*dt;
+  if(b.star||b.iceSplit||radial||b.foldback)b.y+=(b.vy||0)*dt;
   if(b.radialPea&&(b.y<BOARD.y-36||b.y>BOARD.y+boardFor(s).h+36)){b.life=0;continue;}
   if(radial)b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));
   if(b.iceSplit)b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));
