@@ -16,7 +16,7 @@ export function drawFoldbackShooter(c,p,time=0,reduced=false){
  // Use the approved single-head, many-leaf reference artwork as the production sprite.
  if(foldbackBitmapReady&&foldbackBitmap){
   c.save();c.translate(0,phase*1.1-attack*2.2);c.rotate((reduced?0:phase*.012)-attack*.025);
-  c.drawImage(foldbackBitmap,-78,-132,156,132);c.restore();
+  c.drawImage(foldbackBitmap,-78,-155,156,155);c.restore();
   if(hurt&&!reduced){c.save();c.globalAlpha=.22*hurt;oval(0,-58,76,65,'#fff9df',null,0);c.restore();}
   c.restore();return true;
  }
