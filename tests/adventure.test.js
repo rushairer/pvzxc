@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newAdventure,newGame,plantHere,canPlantHere,tick,spawn,BOARD,boardFor,setTool,gloveAction,fusionTargets} from '../src/engine.js';
-import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,adventureSaveKey,canStartAdventure,recordAdventureVictory,readAdventureProgress,ADVENTURE_SAVE_KEY,ADVENTURE_PROGRESS_KEY} from '../src/levels.js';
+import {ADVENTURE_ONE,ADVENTURE_TWO,ADVENTURE_THREE,ADVENTURE_FOUR,ADVENTURE_FIVE,adventureSaveKey,canStartAdventure,recordAdventureVictory,readAdventureProgress,ADVENTURE_SAVE_KEY,ADVENTURE_PROGRESS_KEY} from '../src/levels.js';
 import {saveAdventure,loadAdventure,saveGame,loadGame,SAVE_PREFIX,makeSnapshot,restoreSnapshot} from '../src/save.js';
-import {recipeFor} from '../src/model.js';
+import {recipeFor,canUsePlant} from '../src/model.js';
+import {PVZ2_IDS} from '../src/r53-plants.js';
+import {adventureCardPool,validateAdventureDeck} from '../src/r95-adventure-deck.js';
 import {sunflowerPartsPose,basePlantPartsPose} from '../src/animation.js';
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
 test('first adventure initializes documented resources and pauses enemy spawning during tutorial',()=>{
@@ -149,4 +151,17 @@ test('fourth level starts with documented tutorial plants and preserves its own 
  assert.equal(r.grid[2][9].id,'twin-sun');assert.equal(r.tutorialStep,0);
  assert.ok(setTool(r,'glove'));assert.ok(gloveAction(r,2,9));assert.ok(gloveAction(r,2,4));assert.equal(r.tutorialStep,3);
  assert.equal(r.grid[2][4].id,'twin-sun');assert.equal(r.grid[2][9],null);
+});
+
+
+test('all PvZ2 plants are selectable in ordinary adventure mode without unlocking travel rewards',()=>{
+ const level=ADVENTURE_FIVE;
+ const pool=adventureCardPool(level,{unlocked:[]},{});
+ for(const id of PVZ2_IDS){
+  assert.equal(canUsePlant('adventure',id),true,id+' must be available in ordinary adventure');
+  assert.ok(pool.includes(id),id+' must appear in the ordinary adventure deck picker');
+  assert.equal(canUsePlant('travel',id),true,id+' remains available in travel mode');
+ }
+ assert.deepEqual(validateAdventureDeck(level,PVZ2_IDS.slice(0,10),false,{adventure:{unlocked:[]},travel:{}}),PVZ2_IDS.slice(0,10));
+ assert.equal(canUsePlant('endless',PVZ2_IDS[0]),false,'PvZ2 plants are not implicitly added to the legacy endless mode');
 });
