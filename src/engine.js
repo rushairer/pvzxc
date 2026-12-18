@@ -1824,9 +1824,10 @@ function advanceProjectiles(s,dt){
   if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.moneyCoin)moneyFlight(b,dt,boardFor(s));
   if(b.fullLineWave){
+   const B=boardFor(s);
    b.pulseTimer-=dt;
    if(b.pulseTimer<=1e-8){
-    const B=boardFor(s),front=b.x;
+    const front=b.x;
     for(const z of s.zombies){
      if(z.hp<=0||z.dead||z.charmed||leaderImmune(z)||z.submerged||z.airborne)continue;
      if(z.x<front-190||z.x>front+34)continue;
