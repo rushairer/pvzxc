@@ -28,7 +28,7 @@ const approved=[
   ],
   [
     "src/r53-art.js",
-    "ccaadd593e825ec93461be0504f671101c3989a4"
+    "33045a52669aa3d397be2f91d4ae90e2bfc76d99"
   ],
   [
     "src/r55-art.js",
