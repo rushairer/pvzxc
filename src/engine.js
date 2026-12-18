@@ -1953,7 +1953,7 @@ function advanceProjectiles(s,dt){
    if(b.r55SunHit&&b.hit.size<=2)addSun(s,z.x,z.y-38,5);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
    if(bounceCornRoll(s,b,z))break;
-   if((!b.through&&!(b.garlicCactus&&garlicLevelBefore>0))||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(phoenix&&(flying||heatFlags<2)&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
+   if(b.artPlantId==='foldback-shooter'||(!b.through&&!(b.garlicCactus&&garlicLevelBefore>0))||(b.r29HitLimit&&b.hit.size>=b.r29HitLimit)||(phoenix&&(flying||heatFlags<2)&&b.hit.size>=3)||(b.artPlantId==='puff-ice'&&b.hit.size>=3)||(b.artPlantId==='travel-frost-gatling'&&!(b.iceTrait>=1)&&b.hit.size>=3)){b.life=-1;break;}
   }
   if(b.life>0&&b.lob&&b.projectileKind&&b.lobElapsed>=b.lobDuration){
    if(['corn-cob','butter-cob'].includes(b.projectileKind))cornMelonSplash(s,b,b.x,BOARD.y+(b.row+.55)*boardFor(s).ch);
