@@ -14,13 +14,13 @@ function capture(draw){
 }
 const draw=(c,p,t,r)=>drawPvz2Plant(c,p,t,r)||drawR52Plant(c,p,t,r)||drawR55Plant(c,p,t,r);
 test('R60 19 independent art paths remain finite, balanced and nonmutating',()=>{
- const ids=[...TRAVEL_SUBTYPE_IDS,...PVZ2_IDS];assert.equal(new Set(ids).size,20);const signatures=new Set();
+ const ids=[...TRAVEL_SUBTYPE_IDS,...PVZ2_IDS];assert.equal(new Set(ids).size,22);const signatures=new Set();
  for(const id of ids){const p=createPlant(id);p.age=2;p.attackFx=0;const before=structuredClone(p);
  const idle=capture(c=>draw(c,p,0,true));assert.deepEqual(p,before,id);signatures.add(idle);
  const active={...p,attackFx:.22,squashWindup:.45,r52Focus:true,r53Powered:true,shotsFired:2};
  const snapshot=structuredClone(active);const moving=capture(c=>draw(c,active,2.1,false));assert.deepEqual(active,snapshot,id);
  assert.notEqual(moving,idle,id+' active pose');
- }assert.equal(signatures.size,20);
+ }assert.equal(signatures.size,22);
 });
 test('R60 subtype projectiles have different structures without modifying projectile data',()=>{
  const a={artPlantId:'travel-sun-gatling',x:100,y:100},b={...a,artPlantId:'travel-flying-phoenix'};
