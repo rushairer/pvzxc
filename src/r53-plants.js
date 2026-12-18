@@ -12,9 +12,9 @@ export const PVZ2_SEEDS=Object.freeze([
  plant('primal-pea','原始豌豆射手',175,{damage:50,interval:1.9,r53Mode:'primal'},'50伤害重型豌豆，30%概率击退普通地面僵尸。'),
  plant('goo-pea','毒液豌豆射手',125,{damage:20,interval:1.5,r53Mode:'goo'},'命中叠加5秒毒素，每层每秒6伤害，最多5层。'),
  plant('spore-shroom','孢子菇',75,{damage:50,interval:2.9,cooldown:5,lob:true,r53Mode:'spore'},'每2.9秒抛射50伤害孢子；孢子直接击杀僵尸时，在可种植的死亡格免费繁殖一株孢子菇。'),
- plant('coconut-cannon','椰子加农炮',400,{damage:1800,interval:15,r53Mode:'coconut',manual:true,splash:{damage:900,radius:1.35}},'二代植物：点击炮身手动发射椰子炮弹，直线命中后爆炸并溅射；发射后装填15秒。'),
- plant('boomerang-shooter','回旋镖射手',175,{damage:40,interval:2.85,r53Mode:'boomerang',pierce:true},'二代植物：投出实体回旋镖，去程最多命中3只僵尸后折返；回程最多再命中3只，随后飞回植物。'),
- plant('bamboo-shoot','竹笋',175,{damage:35,interval:3,r53Mode:'bamboo'},'二代中国版植物：僵尸进入前方4格范围后潜入地下，从地底向前突刺，对一组僵尸造成伤害。')
+ plant('coconut-cannon','椰子加农炮',400,{damage:900,interval:15,r53Mode:'coconut',manual:true,splash:{damage:300,radius:1.35}},'二代植物：点击炮身手动发射椰子炮弹，直线命中后爆炸并溅射；发射后装填15秒。'),
+ plant('boomerang-shooter','回旋镖射手',175,{damage:20,interval:2.85,r53Mode:'boomerang',pierce:true},'二代植物：投出实体回旋镖，去程最多命中3只僵尸后折返；回程最多再命中3只，随后飞回植物。'),
+ plant('bamboo-shoot','竹笋',175,{damage:30,interval:3,r53Mode:'bamboo'},'二代中国版植物：僵尸进入前方4格范围后潜入地下，从地底向前突刺，对一组僵尸造成伤害。')
 ]);
 export const PVZ2_IDS=Object.freeze(PVZ2_SEEDS.map(p=>p.id));
 export const isPvz2=id=>PVZ2_IDS.includes(id);
