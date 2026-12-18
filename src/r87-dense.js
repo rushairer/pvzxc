@@ -3,7 +3,7 @@
 export const DENSE_PUFF_IDS=Object.freeze([
  'puff','puff-pea','puff-nut','puff-ice','puff-fume','puff-squash','doom-puff',
  'frost-gatling-puff','v6-chomper-puff','v6-cherry-puff','v6-potato-puff',
- 'travel-gatling-puff','travel-frost-gatling','travel-sun-gatling','travel-iron-puff'
+ 'travel-gatling-puff','travel-frost-gatling','travel-sun-gatling','travel-iron-puff','small-spore-shroom'
 ]);
 const denseIds=new Set(DENSE_PUFF_IDS);
 export const isDensePuff=id=>denseIds.has(id);
