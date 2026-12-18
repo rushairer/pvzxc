@@ -1316,7 +1316,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
  if(spec.fullLineWave){
   p.fullLineWaveTimer=(p.fullLineWaveTimer??spec.waveInterval)-dt;
   if(p.fullLineWaveTimer<=1e-8&&s.bullets.length<590){
-   const B=boardFor(s);s.bullets.push({x:B.x-12,originX:B.x-12,y:B.y+B.h*.5,originY:B.y+B.h*.5,row:-1,damage:spec.waveDamage,life:B.w/180+1,speed:180,icon:'full-line-wave',artPlantId:spec.id,fullLineWave:true,pulseTimer:0,pulse:.5,knockback:spec.waveKnockback,hit:new Set(),torchCells:new Set()});
+   const B=boardFor(s);s.bullets.push({x:B.x-12,originX:B.x-12,y:B.y+B.h*.5,originY:B.y+B.h*.5,row:-1,damage:spec.waveDamage,life:B.w/180+1,speed:180,icon:'full-line-wave',artPlantId:spec.id,fullLineWave:true,fullLineWaveId:s.uid++,pulseTimer:0,pulse:.5,hit:new Set(),torchCells:new Set()});
    p.fullLineWaveTimer+=spec.waveInterval;p.attackFx=.32;
   }
   return;
@@ -1838,10 +1838,9 @@ function advanceProjectiles(s,dt){
      if(z.hp<=0||z.dead||z.charmed||leaderImmune(z))continue;
      if(z.x<front-190||z.x>front+34)continue;
      leaderAwareDamage(s,z,10);
-     z.x+=.5*B.cw;
-     z.fullLineKnockbackLeft=0;
-     z.fullLineKnockbackSpeed=0;
-     z.biting=0;z.hitFx=.18;
+     // One immediate half-tile displacement per wave; later 0.5s damage pulses do not push again.
+     if(z.fullLineKnockbackWaveId!==b.fullLineWaveId){z.x+=B.cw*.5;z.fullLineKnockbackWaveId=b.fullLineWaveId;z.biting=0;}
+     z.hitFx=.18;
      particles(s,z.x,z.y-36,'#d9e9a0',3);
     }
     b.pulseTimer+=b.pulse||.5;
@@ -2070,7 +2069,6 @@ function advanceZombies(s,dt){
     s.bullets.push({x:z.x-30,y:z.y-49,row:z.row,hostile:true,damage:20,life:5,speed:-325,icon:'pea',hit:new Set(),torchCells:new Set()});
    }
   }
-  if((z.fullLineKnockbackLeft||0)>0){const B=boardFor(s);z.fullLineKnockbackLeft=Math.max(0,z.fullLineKnockbackLeft-dt);z.x=Math.min(B.x+B.w+120,z.x+(z.fullLineKnockbackSpeed||.825*B.cw)*dt);z.biting=0;continue;}
   if(advanceLeader(s,z,dt,{B:boardFor(s),spawn,getPlant,damagePlant:damagePlantFromSpecial,particles}))continue;
   if(!(z.butter>0)&&applySpecialZombie(s,z,dt,{BOARD:boardFor(s),spawn,getPlant,particles,damagePlantFromSpecial,removePlant}))continue;
   if(z.fleeing&&z.x>1520){z.hp=0;continue;}
