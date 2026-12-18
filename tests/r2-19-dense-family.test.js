@@ -28,7 +28,7 @@ function foe(s,col=7){
 }
 const ids=['travel-gatling-puff','travel-frost-gatling','travel-sun-gatling'];
 test('R2-19 all dense variants retain their members through JSON, losing exactly one at a time',()=>{
- assert.equal(new Set(DENSE_PUFF_IDS).size,15);
+ assert.equal(new Set(DENSE_PUFF_IDS).size,16);
  for(const id of DENSE_PUFF_IDS){
   const {s,p}=group(id);
   const before=JSON.stringify(p);
