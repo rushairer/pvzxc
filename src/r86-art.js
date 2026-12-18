@@ -115,7 +115,7 @@ function spore(c,p,t,a,b){
  c.restore();
 }
 export function drawR86Pvz2(c,p,time=0,reduced=false){
- if(!['spore-shroom','moonflower','lightning-reed','snapdragon','cold-snapdragon','thunder-snapdragon','electric-pea','shadow-pea','goo-pea'].includes(p?.id))return false;
+ if(p?.id!=='spore-shroom')return false;
  const a=clamp((p.attackFx||0)/.32),phase=((time+(p.age||0)*.07)%4.8+4.8)%4.8,t={time:reduced?0:time,motion:reduced?0:1,blink:reduced?0:clamp(1-Math.abs(phase-4.55)/.115)},b=reduced?0:Math.sin(time*2.2)*1.3;
  c.save();
  if(p.id==='spore-shroom')spore(c,p,t,a,b);
