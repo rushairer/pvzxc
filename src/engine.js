@@ -1,6 +1,6 @@
 import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_SHIELD,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';
 import {WIND_EMPEROR,isWindSun,startWindEmperor,updateWindSun,advanceWindPetal,windDamage,windInvincible} from './r2-6-wind-sun.js';
-import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,launchR23,advanceR23,thunderDamage} from './r2-3-combat.js';
+import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,THUNDER_MUSHROOM,THUNDERSTORM_MUSHROOM,THUNDER_SHATTER,launchR23,advanceR23,thunderDamage} from './r2-3-combat.js';
 import {pvz2Fx} from './r53-plants.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT,BLAST_SKILLS,BLAST_COOLDOWN,BLAST_SELECTION_TIME,grantBlastEnergy,notifyEmperorRelease,nuclearNutCost,nuclearNutDamage,canPlaceNuclearNut,NUCLEAR_NUT_DPS} from './r84-originals.js';
 import {r83Event,r83Prune} from './r83-feedback.js';
@@ -942,6 +942,12 @@ function activatePlantInternal(s,r,c){
   if(p.blastClicks>=5){message(s,'已选择5级技能');return false;}
   p.blastClicks++;p.blastSelectTimer=BLAST_SELECTION_TIME;p.attackFx=.16;message(s,'已选择 '+p.blastClicks+'级 '+BLAST_SKILLS[p.blastClicks-1].name);return true;
  }
+ if(p.id===THUNDER_MUSHROOM||p.id===THUNDERSTORM_MUSHROOM){
+  if((p.thunderRingsLeft||0)>0){message(s,'雷电弹幕仍在释放');return false;}
+  const spec=getPlant(p.id),B=boardFor(s),{x,y}=center(s,r,c),radius=getPlant(DOOM_THUNDER).instant?.radius||getPlant('doom').instant.radius;
+  for(const z of s.zombies)if(!z.dead&&!z.charmed&&z.hp>0&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*B.cw){pvz2Fx(s,'electric',z.x-18,B.y-18,z.x,z.y-25);pvz2Fx(s,'thunder',z.x,z.y-35,z.x,z.y-35);r23Exact(s,z,thunderDamage(z.hp));}
+  p.thunderRingsLeft=spec.ringRounds-1;p.thunderRingTimer=.22;emitElectricRing(s,p,r,c,spec.ringCount);s.shake=10;p.attackFx=.3;message(s,p.name+' · 雷电环射');return true;
+ }
  if(p.id===NUCLEAR_NUT){
   const cost=nuclearNutCost(s,r,c);
   if((s.finalEffects?.length||0)>204){message(s,'核爆弹仍在飞行，请稍后');return false;}
@@ -1067,11 +1073,21 @@ function shootFullLine(s,p,spec,row,col){
  }
  return true;
 }
+function emitElectricRing(s,p,r,c,count){
+ const B=boardFor(s),{x,y}=center(s,r,c),originX=x+24,originY=y-36;
+ if(s.bullets.length+count>600)return false;
+ for(let i=0;i<count;i++){const a=i*Math.PI*2/count,dx=Math.cos(a),dy=Math.sin(a);s.bullets.push({x:originX,y:originY,originX,originY,row:r,damage:20,life:6,speed:325*dx,vy:325*dy,icon:'electric-pea',artPlantId:'electric-pea',radialPea:true,electricRing:true,through:true,hit:new Set(),torchCells:new Set()});}
+ p.attackFx=.28;particles(s,x,y-35,'#a9edff',12);return true;
+}
 function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.fullLine){shootFullLine(s,p,spec,row,col);return;}
  if(spec.id===ICE_ELECTRIC||spec.id===SHATTER){const B=boardFor(s);launchR23(s,p,row,B.x+(col+.5)*B.cw+30,B.y+(row+.55)*B.ch-38);return;}
  if(spec.id==='fume'){fireFume(s,p,spec,row,col);return;}
  if(spec.r53Mode==='spore'||spec.r53Mode==='small-spore'){shootSporeShroom(s,p,spec,row,col);return;}
+ if(spec.thunderShatter){
+  const B=boardFor(s),muzzleX=center(s,row,col).x+35,muzzleY=center(s,row,col).y-36;
+  s.bullets.push({x:muzzleX,y:muzzleY,originX:muzzleX,originY:muzzleY,row,damage:100,life:6,speed:325,icon:'thunder-god-shatter',artPlantId:'electric-pea',r23Kind:'thunder-shatter',through:true,hit:new Set(),torchCells:new Set()});return;
+ }
  if(spec.windDart){
   const B=boardFor(s),{x,y}=center(s,row,col),bx=x+35,by=y-36;
   s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,damage:0,life:45,speed:32.5,icon:'wind-dart',artPlantId:spec.id,windDart:true,through:true,antiAir:true,hit:new Set(),torchCells:new Set()});
@@ -1327,6 +1343,10 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   }
   return;
  }
+ if(p.id===THUNDER_MUSHROOM||p.id===THUNDERSTORM_MUSHROOM){
+  if((p.thunderRingsLeft||0)>0){p.thunderRingTimer=(p.thunderRingTimer||0)-dt;if(p.thunderRingTimer<=1e-8&&s.bullets.length<600){const spec=getPlant(p.id);if(emitElectricRing(s,p,r,c,spec.ringCount)){p.thunderRingsLeft--;p.thunderRingTimer=.22;}}}
+  return;
+ }
  if(p.id===NUCLEAR_NUT){
   p.nuclearAuraTimer=(p.nuclearAuraTimer??1)-dt;
   while(p.nuclearAuraTimer<=1e-8){p.nuclearAuraTimer+=1;
@@ -1351,7 +1371,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
  if(gatling&&p.burstRemaining>0){
   p.burstTimer-=dt;
   while(p.burstRemaining>0&&p.burstTimer<=1e-8){
-   shoot(s,p,spec,r,c,4-p.burstRemaining);if(spec.id!=='doom-gatling'||s.mode!=='travel')p.shotsFired=(p.shotsFired||0)+1;
+   shoot(s,p,spec,r,c,(spec.burstShots||4)-p.burstRemaining);if(spec.id!=='doom-gatling'||s.mode!=='travel')p.shotsFired=(p.shotsFired||0)+1;
    p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;
    if(s.mode==='travel'&&spec.id==='doom-gatling'&&travelDoomInterval(p.shotsFired,s.levelId===TRAVEL_ONE.id?s.flags:0)>1.5)p.fireTimer=4.5+dt;
   }
@@ -1728,7 +1748,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    if(!afraid&&(target||(s.mode==='travel'&&spec.lob&&umbrellaTarget(s,r,c,boardFor(s))))){
     if(gatling){
      shoot(s,p,spec,r,c,0);if(spec.id!=='doom-gatling'||s.mode!=='travel')p.shotsFired=(p.shotsFired||0)+1;
-     p.burstRemaining=3;p.burstTimer=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;
+     p.burstRemaining=Math.max(0,(spec.burstShots||4)-1);p.burstTimer=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;
      p.fireTimer=s.mode==='travel'&&spec.id==='doom-gatling'?travelDoomInterval(p.shotsFired,s.levelId===TRAVEL_ONE.id?s.flags:0):isClusterGun(spec.id)?1.5:(spec.interval||1.5);
     }else{
      if(spec.star)fireStars(s,p,spec,r,c);else shoot(s,p,spec,r,c);
