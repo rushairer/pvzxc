@@ -1082,7 +1082,7 @@ function emitElectricRing(s,p,r,c,count,delay=0){
 function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.fullLine){shootFullLine(s,p,spec,row,col);return;}
  if(spec.id===ICE_ELECTRIC||spec.id===SHATTER){const B=boardFor(s);launchR23(s,p,row,B.x+(col+.5)*B.cw+30,B.y+(row+.55)*B.ch-38);return;}
- if(spec.id==='fume'){fireFume(s,p,spec,row,col);return;}
+ if((spec.id==='fume'||spec.id==='long-fume')){fireFume(s,p,spec,row,col);return;}
  if(spec.r53Mode==='spore'||spec.r53Mode==='small-spore'){shootSporeShroom(s,p,spec,row,col);return;}
  if(spec.thunderShatter){
   const B=boardFor(s),muzzleX=center(s,row,col).x+54,muzzleY=center(s,row,col).y-42;
@@ -1747,7 +1747,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    const afraid=spec.scaredy&&r43Afraid(s,r,x,BOARD.cw);
    const target=spec.fullLine
     ? s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.x>x+8)
-    : spec.id==='fume'?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing
+    : (spec.id==='fume'||spec.id==='long-fume')?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing
     ? s.zombies.some(z=>z.hp>0&&!z.charmed)
     : s.zombies.some(z=>!z.dead&&!z.charmed&&(!denseMember||(z.hp>0&&!z.submerged))&&
       Math.abs(z.row-r)<=(spec.laneReach??(spec.triple?1:0))&&
