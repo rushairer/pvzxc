@@ -36,6 +36,7 @@ import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidate
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 import {COLONY,colonyPopulation,loseColonyBody,growColony} from './r2-51-colony.js';
+import {plainColonyRound,colonyRoundIndex,cloneColonyRound} from './r2-52-colony-perf.js';
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,puffBodyScale,isDensePuff} from './r87-dense.js';
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
@@ -1317,8 +1318,19 @@ function updatePlant(s,p,r,c,dt){
   // One target lookup per tile, independent firing clocks, real projectiles.
   // No volley truncation: a colony retains every living member's shot.
   const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.submerged&&!z.airborne&&z.row===r&&z.x>x+8&&z.x<x+puff.range*BOARD.cw);
-  const fire=m=>{m.fireTimer=Math.max(0,m.fireTimer-dt);if(target&&m.fireTimer<=1e-8){shoot(s,p,puff,r,c);m.fireTimer=puff.interval*(p.boostLeft>0?.55:1);p.attackFx=.24;}};
+  const interval=puff.interval*(p.boostLeft>0?.55:1);
+  let template=null,fired=0;
+  // Every due clock still produces its own projectile. Run the exact generic
+  // launch once per tile/tick, then copy its scalar payload for identical shots.
+  const fire=m=>{
+   m.fireTimer=Math.max(0,m.fireTimer-dt);
+   if(!target||m.fireTimer>1e-8)return;
+   if(!template){shoot(s,p,puff,r,c);template=s.bullets.at(-1);template.colonyRound=true;}
+   else s.bullets.push(cloneColonyRound(template));
+   m.fireTimer=interval;fired++;
+  };
   fire(p);for(const member of p.colonyMembers)fire(member);
+  if(fired)p.attackFx=.24;
   return;
  }
  if(isDensePuff(p.id)&&!spec.instant&&(p.id==='puff'||puffCount(p)>1)){
@@ -1931,12 +1943,60 @@ function advanceLongBoomerang(s,b,dt,lanes){
   if(elapsed<=1e-8&&toEnd>1e-8&&toScatter>1e-8)break;
  }
 }
+// Same torch/lotus windows as the shared projectile path. An interacting
+// spore must go through that path: its damage, element and side effects
+// are not approximated by the colony fast path.
+function colonyHazards(s){
+ return s.grid.map(lane=>{const cells=[];for(let c=0;c<lane.length;c++){
+  const spec=getPlant(lane[c]?.id);
+  if(spec?.absorbsShots||spec?.torchBonus||spec?.id==='travel-money-torch')cells.push(c);
+ }return cells;});
+}
+function colonyCrossesHazard(b,dt,hazards,B){
+ const cells=hazards[b.row];if(!cells?.length)return false;
+ const x=b.x+325*dt;
+ const first=Math.max(0,Math.min(Math.floor((b.x-BOARD.x-20)/BOARD.cw),Math.floor((b.x-22-BOARD.x)/BOARD.cw-.5)));
+ const last=Math.min(B.cols-1,Math.max(Math.floor((x-BOARD.x+20)/BOARD.cw),Math.ceil((x+7-BOARD.x)/BOARD.cw-.5)));
+ return cells.some(c=>c>=first&&c<=last);
+}
+function advanceColonySpore(s,b,dt,lanes,index){
+ b.x+=b.speed*dt;b.life-=dt;
+ if(Math.abs(b.x-b.originX)>b.range||b.y<BOARD.y-60||b.y>BOARD.y+BOARD.h+60||b.life<=0){b.life=-1;return;}
+ const candidates=index?index.candidates(b.row,b.x):lanes[b.row]||[];
+ for(const z of candidates){
+  if(!(Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58)||z.dead||z.hp<=0||z.charmed||z.type==='obsidian-imp'&&z.chargeLeft>0||z.row!==b.row||z.submerged||z.airborne)continue;
+  // This unmodified puff has exactly the normal one-body, one-hit damage
+  // path. Leader protection, nested armour, heat, score and hit FX remain.
+  const source=beginBulletSource(s,b);try{
+   b.hit.add(z.id);z.hitFx=.26;
+   const beforeHit=z.hp,heatFlags=phoenixFlags(s);
+   const hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(z.redHeat?(heatFlags>=1?2.5:1.5):1),index?.leaders);
+   const nest=ZOMBIE_TYPES[z.type]?.nextForm;
+   if(nest&&z.armor>0){const damage=Math.min(z.armor,hitDamage);z.armor-=damage;z.hp-=damage;if(z.armor<=0){z.nestOpened=true;z.hp=0;}}
+   else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
+   markBodyNestOpened(z);recordPlantDamage(s,z,beforeHit);
+   particles(s,b.x,b.y,'#c3dc7b',4);b.life=-1;
+  }finally{endBulletSource(s,source);}
+  break;
+ }
+}
 function advanceProjectiles(s,dt){
  // Row lists preserve original spawn order, but avoid scanning unrelated rows.
  const B=boardFor(s),lanes=Array.from({length:B.rows},()=>[]),initialRows=new Map();
  for(const z of s.zombies){lanes[z.row]?.push(z);initialRows.set(z,z.row);}
  let melonIndex=null,melonRun=0,volleyArray=null,volleyLength=-1,volleyMembers=null;
+ let colonyIndex=null,colonyRun=0,hazards=null;
  for(const b of s.bullets){
+  if(plainColonyRound(b)){
+   hazards??=colonyHazards(s);
+   if(!colonyCrossesHazard(b,dt,hazards,B)){
+    if(++colonyRun>=3)colonyIndex??=colonyRoundIndex(lanes,s.zombies);
+    advanceColonySpore(s,b,dt,lanes,colonyIndex);continue;
+   }
+  }
+  // Any generic projectile can modify the grid or move a target; never
+  // reuse a colony index or hazard snapshot across such a projectile.
+  colonyIndex=null;colonyRun=0;hazards=null;
   const melon=plainVolleyRound(b)&&b.artPlantId!==XC_NUT&&!isMysteryScaredy(b.artPlantId);if(melon)melonRun++;else{melonIndex=null;melonRun=0;}
   const radial=b.radialCherry||b.radialPea;
   const previousSource=beginBulletSource(s,b);try{

@@ -280,6 +280,7 @@ import {isR2_19PuffArt,drawR2_19Puff} from './r2-19-puff-art.js';
 import {isR2_30SplitPea,drawR2_30SplitPea} from './r2-30-splitpea-art.js';
 import {drawFoldbackShooter} from './r2-31-foldback-art.js';
 import {COLONY,colonyPopulation,COLONY_MAX} from './r2-51-colony.js';
+import {plainColonyRound} from './r2-52-colony-perf.js';
 import {drawR2_42Plant,drawR2_42Round,R2_42_IDS,drawUltimateDartWave} from './r2-42-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  if(R2_42_IDS.includes(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_42Plant(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -739,8 +740,8 @@ function sharedPvz2Round(c,b,time){
  return familyRound(c,'spore:'+id,x,y,28,28,0,drawPvz2Round,b,time)||drawPvz2Round(c,b,time);
 }
 const plainRoundSprites=new Map();
-function drawCachedPlainRound(c,x,y,col,ice,sun){
- if(typeof document==='undefined'||typeof c.drawImage!=='function')return false;
+function plainRoundSprite(c,col,ice,sun){
+ if(typeof document==='undefined'||typeof c.drawImage!=='function')return null;
  const key=[col,!!ice,!!sun].join(':');let sprite=plainRoundSprites.get(key);
  if(!sprite){sprite=document.createElement('canvas');sprite.width=sprite.height=72;
   const g=sprite.getContext?.('2d');if(!g)return false;g.scale(3,3);g.translate(12,12);
@@ -749,8 +750,9 @@ function drawCachedPlainRound(c,x,y,col,ice,sun){
   g.beginPath();g.ellipse(0,0,8.5,8,0,0,TAU);g.fillStyle=grad;g.fill();g.strokeStyle=ice?'#255f8d':sun?'#9c691c':'#305f21';g.lineWidth=1.1;g.stroke();
   if(plainRoundSprites.size>=32)plainRoundSprites.delete(plainRoundSprites.keys().next().value);plainRoundSprites.set(key,sprite);
  }
- c.drawImage(sprite,x-12,y-12,24,24);return true;
+ return sprite;
 }
+function drawCachedPlainRound(c,x,y,col,ice,sun){const sprite=plainRoundSprite(c,col,ice,sun);if(!sprite)return false;c.drawImage(sprite,x-12,y-12,24,24);return true;}
 export function drawScene(c,s,options){
  const B=options.BOARD;c.clearRect(0,0,1440,820);
  c.save();
@@ -863,8 +865,15 @@ export function drawScene(c,s,options){
    if(cell){const {row,col}=cell,x=B.x+col*B.cw,y=B.y+row*B.ch;rect(c,x+2,y+2,B.cw-4,B.ch-4,d.valid?'#c4ff8250':'#ff5c6245');c.save();c.strokeStyle=d.valid?'#eaffb0':'#ff7777';c.lineWidth=3;c.strokeRect(x+2,y+2,B.cw-4,B.ch-4);c.restore();}
   }
   drawR31Effects(c,s,B,options.getPlant);
+  let colonySprite=null;
   for(const p of s.bullets){
    if(p.delay>0)continue;
+   // Use the already existing full-resolution purple puff sprite. Render
+   // every single round, in list order, at its exact position.
+   if(plainColonyRound(p)&&!Number.isFinite(p.visualLaunchX)&&!Number.isFinite(p.visualLaunchY)){
+    colonySprite??=plainRoundSprite(c,'#bb9dea',false,false);
+    if(colonySprite){c.drawImage(colonySprite,p.x-12,p.y-12,24,24);continue;}
+   }
     if(p.tempThorn){
      c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.visualVY||0,p.visualVX||325));
      oval(c,-5,0,15,3,'#faffb370');oval(c,0,0,11,4,'#934431');oval(c,1,-1,10,2.3,'#ffd786');c.restore();continue;

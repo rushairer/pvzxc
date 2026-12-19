@@ -108,6 +108,9 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   ...(z.type==='zomboni'?{zomboniEntryLeft:entryLeft,speed:zomboniSpeed(BOARD.cw,entryLeft),baseSpeed:zomboniSpeed(BOARD.cw)}:{}),
   charmed:!!z.charmed,airborne:z.type==='imp'&&Number.isFinite(z.impFlightStart)?number(z.impFlight,0,0,.65)>0:!!z.airborne,dead:false};
 }
+// Keep the historical non-colony save budget, but never truncate the real
+// shots of a large colony volley (including legacy R2-51 owned spores).
+function retainedProjectiles(bullets,stats){return bullets.filter((b,i)=>i<600||b.colonyRound===true||stats?.[b.r96Owner]?.plantId===COLONY);}
 function projectile(b,cols=BOARD.cols,rows=BOARD.rows){
  const copy={...asObject(b)};
  copy.hit=Array.from(b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,b.longBoomerang||b.artPlantId==='blastlight-nut-shooter'||b.artPlantId===BLAST_EMPEROR?400:150);
@@ -140,7 +143,7 @@ export function makeSnapshot(s,now=Date.now()){
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
   ...(s.mode==='adventure'&&Array.isArray(s.adventureDeckIds)?{adventureDeckIds:s.adventureDeckIds.slice()}:{}),
   t:s.t,sun:s.sun,doomLoans:s.doomLoans||[],autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,specialSeed:specialSeedId(s.specialSeed),tempSeed:tempSeedId(s),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
-  bullets:s.bullets.slice(0,600).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
+  bullets:retainedProjectiles(s.bullets,s.r96Stats).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
   kills:s.kills,spawnCount:s.spawnCount,spawnTimer:s.spawnTimer,skyTimer:s.skyTimer,
@@ -181,7 +184,7 @@ export function restoreSnapshot(snapshot,travelProgress={}){
  s.fusionCards=Object.fromEntries(GIANT_PRODUCTS.map(p=>[p.id,integer(raw.fusionCards?.[p.id],0,0,1000000)]).filter(([,n])=>n>0));s.giantAim=null;
  s.zombies=(Array.isArray(raw.zombies)?raw.zombies:[]).slice(0,400).map((z,i)=>worldZombie(z,i,board,sourceCols)).filter(Boolean);
  for(const z of s.zombies)z.y=board.y+(z.row+.55)*board.ch;s.hasLeaders=s.zombies.some(z=>LEADER_ZOMBIES[z.type]?.leader);
- s.bullets=(Array.isArray(raw.bullets)?raw.bullets:[]).slice(0,600).map(restoreProjectile).filter(b=>typeof b.x==='number'&&typeof b.y==='number');
+ s.bullets=retainedProjectiles(Array.isArray(raw.bullets)?raw.bullets:[],raw.r96Stats).map(restoreProjectile).filter(b=>typeof b.x==='number'&&typeof b.y==='number');
  for(const b of s.bullets)if(b.hitSun){
   const owner=s.grid[b.hitSun.row]?.[b.hitSun.col];
   b.hitSun=owner?{owner,row:b.hitSun.row,col:b.hitSun.col,each:integer(b.hitSun.each,3,1,50)}:null;
