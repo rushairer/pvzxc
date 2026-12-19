@@ -29,7 +29,8 @@ test('plant root remains anchored, rigid and sleeping plants move less, reduced 
  assert.deepEqual(plantRootPose({id:'pea',age:3},3,true),{shear:0,stretch:1});
  assert.deepEqual(plantRootPose({id:'pea'},0),{shear:0,stretch:1});
  const idle=basePlantPartsPose({id:'pea',age:1}),shot=basePlantPartsPose({id:'pea',age:1,attackFx:.24});
- assert.notEqual(shot.leafLeft,idle.leafLeft);assert.ok(shot.headX<idle.headX);
+ assert.equal(shot.leafLeft,idle.leafLeft);assert.equal(shot.stemX,idle.stemX);
+ assert.notEqual(basePlantPartsPose({id:'pea',age:2}).leafLeft,idle.leafLeft);assert.ok(shot.headX<idle.headX);
 });
 function record(){
  const calls=[];let depth=0;

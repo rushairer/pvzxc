@@ -82,9 +82,9 @@ export function basePlantPartsPose(p={},time=0,reducedMotion=false){
  const phase=t*2.2;
  const recoil=p.id==='pea'?pulse(p.attackFx,.24):0;
  const idle=reducedMotion?0:Math.sin(phase);
- return {stemX:idle*3.8-recoil*1.6,headAngle:reducedMotion?0:Math.sin(phase+.58)*.085-recoil*.055,
-  leafLeft:reducedMotion?0:Math.sin(phase-1.1)*.125+recoil*.065,
-  leafRight:reducedMotion?0:Math.sin(phase+1.0)*.115-recoil*.065,
+ return {stemX:idle*3.8,headAngle:reducedMotion?0:Math.sin(phase+.58)*.085-recoil*.055,
+  leafLeft:reducedMotion?0:Math.sin(phase-1.1)*.125,
+  leafRight:reducedMotion?0:Math.sin(phase+1.0)*.115,
   headX:-recoil*6,headScaleX:1+recoil*.055,headScaleY:1-recoil*.04,
   muzzleScale:1+recoil*.12,petalScale:1+(reducedMotion?0:Math.sin(phase-.35)*.035)};
 }

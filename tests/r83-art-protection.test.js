@@ -5,7 +5,9 @@ import {createHash} from 'node:crypto';
 // R82 original artwork, newer than the existing R73 exact-source guard.
 const protectedBlobs={
  'src/plant-art-r27.js':'53fec91cae04f991d7e0eed15037692836001ef9',
- 'src/animation.js':'0578ece1441ae84d6df961315cd7f5a5ff57605f',
+ // R2-55 deliberately updates pose curves and adds shared limb/root motion.
+ // The dedicated art and every original bitmap/SVG hash remain unchanged.
+ 'src/animation.js':'34df2f157ca98951eaacabbfd3348cf1122fc212',
  'assets/character-atlas.webp':'5868ba7cb10532c591becc85d64617b170469c8e',
  'assets/plants-49.webp':'a74cfa770634a964dfd2b05a061b75766bb6fb1d',
  'assets/zombies-16.webp':'50730dd7bdd5a840f6f0950b0f713909c9bcd49a',
