@@ -33,9 +33,8 @@ export function compactColonyRound(b){
  return new CompactColonyRound(b);
 }
 export function recordColonyHit(b,id){if(b instanceof CompactColonyRound)b.recordHit(id);else b.hit.add(id);}
-export function colonyHitTarget(z,row,x,y){
- return Math.abs(z.x-x)<22&&Math.abs(z.y-y)<58&&!z.dead&&z.hp>0&&!z.charmed&&!(z.type==='obsidian-imp'&&z.chargeLeft>0)&&z.row===row&&!z.submerged&&!z.airborne;
-}
+function colonyEligible(z,row){return !z.dead&&z.hp>0&&!z.charmed&&!(z.type==='obsidian-imp'&&z.chargeLeft>0)&&z.row===row&&!z.submerged&&!z.airborne;}
+export function colonyHitTarget(z,row,x,y){return Math.abs(z.x-x)<22&&Math.abs(z.y-y)<58&&colonyEligible(z,row);}
 export function colonyTargetRows(zombies,rows){
  const lanes=Array.from({length:rows},()=>[]);
  for(const z of zombies)if(!z.dead&&z.hp>0&&!z.charmed&&!z.submerged&&!z.airborne&&Number.isInteger(z.row)&&Number.isFinite(z.x))lanes[z.row]?.push(z.x);
@@ -68,13 +67,21 @@ export function colonyRoundIndex(lanes,zombies){
  });
  const leaders=zombies.filter(z=>z.type==='obsidian-garg'||z.type==='ultimate-mecha-nut');
  const candidates=(row,x)=>buckets[row]?.get(Math.floor(x/BIN))||EMPTY;
- let lastRow=-1,lastX=NaN,lastY=NaN,lastTarget=null;
- // Synchronized bodies shoot at the same coordinates. Reuse only an exact
- // same-position search; on a death, reselect in the original spawn order.
+ let lastRow=-1,lastX=NaN,lastY=NaN,lastTarget=null,lastIndex=-1;
+ const deadPrefix=new WeakMap();
+ // Within a plain run, no target can become eligible again. Remember only
+ // permanently ineligible prefixes per bin and the already examined prefix
+ // for exactly identical coordinates. Every new hit retains spawn order.
  return {leaders,candidates,first(row,x,y){
-  if(row===lastRow&&x===lastX&&y===lastY&&(!lastTarget||colonyHitTarget(lastTarget,row,x,y)))return lastTarget;
-  lastRow=row;lastX=x;lastY=y;lastTarget=null;
-  for(const z of candidates(row,x))if(colonyHitTarget(z,row,x,y)){lastTarget=z;break;}
+  const same=row===lastRow&&x===lastX&&y===lastY;
+  if(same&&(!lastTarget||colonyHitTarget(lastTarget,row,x,y)))return lastTarget;
+  const bucket=candidates(row,x);
+  let prefix=deadPrefix.get(bucket)||0;
+  while(prefix<bucket.length&&!colonyEligible(bucket[prefix],row))prefix++;
+  if(prefix)deadPrefix.set(bucket,prefix);
+  const start=same?Math.max(prefix,lastIndex+1):prefix;
+  lastRow=row;lastX=x;lastY=y;lastTarget=null;lastIndex=-1;
+  for(let i=start;i<bucket.length;i++){const z=bucket[i];if(colonyHitTarget(z,row,x,y)){lastTarget=z;lastIndex=i;break;}}
   return lastTarget;
  }};
 }

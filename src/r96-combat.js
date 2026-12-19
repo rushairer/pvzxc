@@ -10,17 +10,22 @@ export function statFor(s,p){
 }
 const source=s=>active.get(s);
 const row=s=>s.r96Stats?.[source(s)?.id];
-export function sourceDamageScale(s){return hasR96Trait(s,'越战越勇')?1+Math.min(20,Math.floor((row(s)?.kills||0)/10))*.05:1;}
+export function damageScaleForStats(q,veteran){return veteran?1+Math.min(20,Math.floor((q?.kills||0)/10))*.05:1;}
+export function sourceDamageScale(s){return hasR96Trait(s,'越战越勇')?damageScaleForStats(row(s),true):1;}
 export const plantSunAmount=(s,a,sky=false)=>!sky&&hasR96Trait(s,'双重收获')?a*2:a;
 export function creditPlantSun(s,a){const q=row(s);if(q&&a>0)q.sun+=a;}
-export function recordPlantDamage(s,z,before){
- const ctx=source(s),q=row(s);
+function recordDamage(q,z,before,ctx){
  if(!q||z.charmed||z.dead||!(before>0))return 0;
  const n=Math.max(0,before-Math.max(0,z.hp));if(!n)return 0;q.damage+=n;
  if(ctx?.tracking){ctx.accounted??=new Map();ctx.accounted.set(z,(ctx.accounted.get(z)||0)+n);}
  if(z.hp<=0){q.kills++;if(ctx?.tracking){ctx.killed??=new Set();ctx.killed.add(z);}}
  return n;
 }
+export function recordPlantDamage(s,z,before){return recordDamage(row(s),z,before,source(s));}
+// Ordinary colony spores never run other source-dependent effects. Credit
+// their exact single-hit damage straight to the original owner without
+// allocating a temporary WeakMap context for every collision.
+export function recordDirectBulletDamage(q,z,before){return recordDamage(q,z,before,null);}
 export function withPlantSource(s,p,fn,projectileOnly=false){
  if(!p)return fn();statFor(s,p);
  const prior=source(s),start=s.bullets.length,ctx={id:p.r96Id,tracking:true,accounted:null,killed:null};

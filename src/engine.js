@@ -18,7 +18,7 @@ import {isR45Art,r45Launch} from './r45-art.js';
 import {r44Launch} from './r44-art.js';
 import {r38Launch} from './r38-art.js';
 import {CLASSIC_ROUNDS,isSurvival,survivalState,survivalScore,settleSurvival,survivalShop,survivalLevel,classicConfig,classicRoundList,classicCanContinue,classicNextState,classicZombieScale,classicIncoming,classicHealing,classicFlagAward} from './classic-travel.js';
-import {LEADER_ZOMBIES,leaderDamage,leaderImmune,leaderActive,initLeader,advanceLeader,generalConversion} from './leader-r33.js';
+import {LEADER_ZOMBIES,leaderDamage,prepareLeaderDamage,leaderImmune,leaderActive,initLeader,advanceLeader,generalConversion} from './leader-r33.js';
 import {updateR31Plant,advanceR31,activateGrim,collectFinalCard,r31Chain,nuclear,emitNuclearRing} from './travel-r31.js';
 import {ironFusionAllowed,ironImpact,updateR30Plant} from './travel-r30.js';
 import {r35Prune,r35Event} from './travel-r35-fx.js';
@@ -41,7 +41,7 @@ import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puff
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
 import {validateAdventureDeck} from './r95-adventure-deck.js';
-import {withPlantSource,beginBulletSource,endBulletSource,recordPlantDamage,sourceDamageScale,plantSunAmount,creditPlantSun,hasR96Trait,statFor} from './r96-combat.js';
+import {withPlantSource,beginBulletSource,endBulletSource,recordPlantDamage,recordDirectBulletDamage,sourceDamageScale,damageScaleForStats,plantSunAmount,creditPlantSun,hasR96Trait,statFor} from './r96-combat.js';
 export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
 export const ADVENTURE_BOARD=Object.freeze({...BOARD,cols:ADVENTURE_ONE.sourceCols,w:BOARD.cw*ADVENTURE_ONE.sourceCols});
 export const POOL_BOARD=Object.freeze({...ADVENTURE_BOARD,rows:6,ch:90});
@@ -1960,7 +1960,11 @@ function colonyCrossesHazard(b,dt,hazards,B){
  const last=Math.min(B.cols-1,Math.max(Math.floor((x-BOARD.x+20)/BOARD.cw),Math.ceil((x+7-BOARD.x)/BOARD.cw-.5)));
  return cells.some(c=>c>=first&&c<=last);
 }
-function advanceColonySpore(s,b,dt,lanes,index){
+function colonyCombatContext(s){
+ return {stats:s.r96Stats,veteran:hasR96Trait(s,'越战越勇'),heat:phoenixFlags(s)>=1?2.5:1.5,leader:prepareLeaderDamage(s),lastKills:NaN,scale:1};
+}
+function advanceColonySpore(s,b,dt,lanes,index,run){
+
  b.x+=b.speed*dt;b.life-=dt;
  if(Math.abs(b.x-b.originX)>b.range||b.y<BOARD.y-60||b.y>BOARD.y+BOARD.h+60||b.life<=0){b.life=-1;return;}
  let z=index?index.first(b.row,b.x,b.y):null;
@@ -1968,16 +1972,24 @@ function advanceColonySpore(s,b,dt,lanes,index){
  if(z){
   // This unmodified puff has exactly the normal one-body, one-hit damage
   // path. Leader protection, nested armour, heat, score and hit FX remain.
-  const source=beginBulletSource(s,b);try{
-   recordColonyHit(b,z.id);z.hitFx=.26;
-   const beforeHit=z.hp,heatFlags=phoenixFlags(s);
-   const hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(z.redHeat?(heatFlags>=1?2.5:1.5):1),index?.leaders);
-   const nest=ZOMBIE_TYPES[z.type]?.nextForm;
-   if(nest&&z.armor>0){const damage=Math.min(z.armor,hitDamage);z.armor-=damage;z.hp-=damage;if(z.armor<=0){z.nestOpened=true;z.hp=0;}}
-   else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
-   markBodyNestOpened(z);recordPlantDamage(s,z,beforeHit);
-   particles(s,b.x,b.y,'#c3dc7b',4);b.life=-1;
-  }finally{endBulletSource(s,source);}
+  const combat=run.combat??=colonyCombatContext(s),owner=combat.stats?.[b.r96Owner];
+  recordColonyHit(b,z.id);z.hitFx=.26;
+  const beforeHit=z.hp;
+  // Each kill still changes the owner's veteran multiplier before the next
+  // shot. The scale is cached only while its exact input remains unchanged.
+  if(combat.veteran){const kills=owner?.kills||0;if(kills!==combat.lastKills){combat.lastKills=kills;combat.scale=damageScaleForStats(owner,true);}}
+  // A plain puff never has the cold-projectile multiplier.
+  const outgoing=combat.scale*b.damage*(z.redHeat?combat.heat:1);
+  const hitDamage=combat.leader?combat.leader(z,outgoing):outgoing;
+  const spec=ZOMBIE_TYPES[z.type],nest=spec?.nextForm;
+  if(nest&&z.armor>0){const damage=Math.min(z.armor,hitDamage);z.armor-=damage;z.hp-=damage;if(z.armor<=0){z.nestOpened=true;z.hp=0;}}
+  else{z.hp-=hitDamage;if(z.armor>0)z.armor=Math.max(0,z.armor-hitDamage);}
+  if(z.hp<=0&&!z.charmed&&z.nestOpened!==false&&nest&&!spec.armor)z.nestOpened=true;
+  recordDirectBulletDamage(owner,z,beforeHit);
+  // The existing effects budget is unchanged; once it is full the original
+  // particles() also emits zero and consumes no random numbers.
+  if(s.effects.length<MAX_EFFECTS)particles(s,b.x,b.y,'#c3dc7b',4);
+  b.life=-1;
  }
 }
 function advanceProjectiles(s,dt){
@@ -1986,17 +1998,18 @@ function advanceProjectiles(s,dt){
  for(const z of s.zombies){lanes[z.row]?.push(z);initialRows.set(z,z.row);}
  let melonIndex=null,melonRun=0,volleyArray=null,volleyLength=-1,volleyMembers=null;
  let colonyIndex=null,colonyRun=0,hazards=null;
+ const colonyHitRun={combat:null};
  for(const b of s.bullets){
   if(plainColonyRound(b)){
    hazards??=colonyHazards(s);
    if(!colonyCrossesHazard(b,dt,hazards,B)){
     if(++colonyRun>=3)colonyIndex??=colonyRoundIndex(lanes,s.zombies);
-    advanceColonySpore(s,b,dt,lanes,colonyIndex);continue;
+    advanceColonySpore(s,b,dt,lanes,colonyIndex,colonyHitRun);continue;
    }
   }
   // Any generic projectile can modify the grid or move a target; never
   // reuse a colony index or hazard snapshot across such a projectile.
-  colonyIndex=null;colonyRun=0;hazards=null;
+  colonyIndex=null;colonyRun=0;hazards=null;colonyHitRun.combat=null;
   const melon=plainVolleyRound(b)&&b.artPlantId!==XC_NUT&&!isMysteryScaredy(b.artPlantId);if(melon)melonRun++;else{melonIndex=null;melonRun=0;}
   const radial=b.radialCherry||b.radialPea;
   const previousSource=beginBulletSource(s,b);try{

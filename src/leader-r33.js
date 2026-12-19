@@ -1,4 +1,4 @@
-import {classicOutgoing} from './classic-travel.js';
+import {classicOutgoing,prepareClassicOutgoing} from './classic-travel.js';
 // Original vector drawings and verified entity identities, provisional frame timings.
 // HP includes destructible equipment, matching the existing engine convention.
 export const LEADER_ZOMBIES=Object.freeze({
@@ -15,14 +15,34 @@ export const leaderActive=(s,type)=>activeLeaderIn(s.zombies,type);
 export const leaderImmune=z=>!!LEADER_ZOMBIES[z.type]?.leader;
 // Exact armor conversion is not yet verified; expose the observed coefficient
 // and use the standard diminishing-return approximation for this preview.
+function resolvedLeaderDamage(z,outgoing,protection,ball,precise,critical){
+ const immune=leaderImmune(z),armor=(immune?100:0)+(protection&&!z.charmed?500:0);
+ let n=outgoing*100/(100+armor);if(precise)n*=1.2;
+ if(ball&&ball!==z&&z.type!=='ultimate-mecha-nut'&&!z.charmed&&!z.type.endsWith('-box')){const amount=Math.min(300,n*100/200);ball.hp-=amount;ball.hitFx=.26;n=1;}
+ if(critical&&n>1800)n+=1800;
+ return z.type==='ultimate-mecha-nut'?Math.min(300,n):immune&&n>=z.hp?Math.min(5000,n):n;
+}
 export function leaderDamage(s,z,damage,leaderPool=null){
  if(!(damage>0)||(!s.classic&&!s.hasLeaders))return damage;if(z.type==='obsidian-imp'&&z.chargeLeft>0)return 0;
  const source=leaderPool??s.zombies;
- const protection=activeLeaderIn(source,'obsidian-garg');const armor=(leaderImmune(z)?100:0)+(protection&&!z.charmed?500:0);
- let n=classicOutgoing(s,damage)*100/(100+armor);if(s.classic?.traits.includes('精准打击'))n*=1.2;
- const ball=activeLeaderIn(source,'ultimate-mecha-nut');if(ball&&ball!==z&&z.type!=='ultimate-mecha-nut'&&!z.charmed&&!z.type.endsWith('-box')){const amount=Math.min(300,n*100/200);ball.hp-=amount;ball.hitFx=.26;n=1;}
- if(s.classic?.traits.includes('致命一击')&&n>1800)n+=1800;
- return z.type==='ultimate-mecha-nut'?Math.min(300,n):leaderImmune(z)&&n>=z.hp?Math.min(5000,n):n;
+ return resolvedLeaderDamage(z,classicOutgoing(s,damage),activeLeaderIn(source,'obsidian-garg'),activeLeaderIn(source,'ultimate-mecha-nut'),s.classic?.traits.includes('精准打击'),s.classic?.traits.includes('致命一击'));
+}
+// Used only between plain colony shots, which can damage but never revive,
+// spawn, charm, or move enemies. Advancing cursors preserve the exact first
+// living leader in original spawn order, including a death mid-volley.
+export function prepareLeaderDamage(s){
+ if(!s.classic&&!s.hasLeaders)return null;
+ const protection=[],balls=[];
+ for(const z of s.zombies){if(z.type==='obsidian-garg')protection.push(z);else if(z.type==='ultimate-mecha-nut')balls.push(z);}
+ const outgoing=prepareClassicOutgoing(s),precise=s.classic?.traits.includes('精准打击'),critical=s.classic?.traits.includes('致命一击');
+ const alive=z=>!!z&&!z.charmed&&z.hp>0&&!z.dead;
+ let pi=0,bi=0;
+ return (z,damage)=>{
+  if(!(damage>0))return damage;if(z.type==='obsidian-imp'&&z.chargeLeft>0)return 0;
+  while(pi<protection.length&&!alive(protection[pi]))pi++;
+  while(bi<balls.length&&!alive(balls[bi]))bi++;
+  return resolvedLeaderDamage(z,outgoing(damage),protection[pi],balls[bi],precise,critical);
+ };
 }
 export function initLeader(z){if(z.type==='obsidian-imp')z.chargeLeft=2.7*117;if(z.type==='football-general'){z.leaderClock=0;z.leaderSpeed=1;}return z;}
 export function advanceLeader(s,z,dt,{B,spawn,getPlant,damagePlant,particles}){

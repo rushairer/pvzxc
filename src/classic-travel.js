@@ -65,5 +65,17 @@ export function classicZombieScale(s){const l=survivalLevel(s.levelId),c=s.class
 export function classicIncoming(s,damage){return damage*(survivalLevel(s.levelId)?.branch==='classic-curse'?2:1);}
 export function classicHealing(s,amount){return amount*(survivalLevel(s.levelId)?.branch==='classic-curse'?.7:1);}
 export function classicOutgoing(s,damage){const l=survivalLevel(s.levelId);if(!l||!s.classic)return damage;if(l.branch==='classic-curse')return damage*.5;if(l.branch==='classic-invest'){const progress=s.spawnCount/l.spawnCount;return damage*(survivalHas(s,'完美开局')&&progress<.5?1.4:1)*(survivalHas(s,'延迟收益')&&progress>=.5?2.2:1)*Math.pow(.95,s.classic.innateDifficulty);}return damage;}
+// Cache the branch/trait lookup during a consecutive projectile run. Keep
+// the same multiplication order rather than multiplying factors together.
+export function prepareClassicOutgoing(s){
+ const l=survivalLevel(s.levelId);
+ if(!l||!s.classic)return damage=>damage;
+ if(l.branch==='classic-curse')return damage=>damage*.5;
+ if(l.branch==='classic-invest'){
+  const progress=s.spawnCount/l.spawnCount,early=survivalHas(s,'完美开局')&&progress<.5?1.4:1,late=survivalHas(s,'延迟收益')&&progress>=.5?2.2:1,difficulty=Math.pow(.95,s.classic.innateDifficulty);
+  return damage=>damage*early*late*difficulty;
+ }
+ return damage=>damage;
+}
 export function classicFlagAward(s){const c=s.classic;if(survivalLevel(s.levelId)?.branch!=='classic-guard'||!c||s.flags<=c.guardPaid||s.zombies.some(z=>z.hp>0&&!z.dead&&!z.charmed))return 0;const award=3000*(s.flags-c.guardPaid);c.guardPaid=s.flags;s.sun+=award;return award;}
 export function restoreSurvival(raw,id=SURVIVAL_ID){const safe=survivalState(id),valid=[...SURVIVAL_TRAITS,...(classicConfig(id).id==='classic-invest'?INVEST_TRAITS:[])],list=x=>Array.isArray(x)?[...new Set(x.filter(t=>valid.includes(t)))]:[],enemyList=x=>Array.isArray(x)?x.filter(t=>ENEMY_CHOICES.some(e=>e.id===t)).slice(-6):[];if(!raw||typeof raw!=='object')return safe;const clamp=(x,d,max)=>Number.isFinite(x)?Math.max(0,Math.min(max,x)):d;return {...safe,points:clamp(raw.points,safe.points,1e8),traits:list(raw.traits),offers:list(raw.offers).slice(0,4),refreshes:Math.floor(clamp(raw.refreshes,4,30)),shopRefreshes:Math.floor(clamp(raw.shopRefreshes,safe.shopRefreshes,30)),purchased:list(raw.purchased),settled:raw.settled===true,skipped:raw.skipped===true,guardPaid:Math.floor(clamp(raw.guardPaid,0,2)),enemies:enemyList(raw.enemies),enemyPending:raw.enemyPending===1?1:0,enemyOffer:enemyList(raw.enemyOffer),innateDifficulty:Math.floor(clamp(raw.innateDifficulty,0,100)),refundCeiling:clamp(raw.refundCeiling,0,1e9)};}
