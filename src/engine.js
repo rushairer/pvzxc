@@ -852,6 +852,8 @@ function phoenixFlags(s){return s.mode==='travel'&&s.levelId==='travel-6'?s.flag
 function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;z.r54Frost=0;z.r54Shadow=0;delete z.r53Poison;z.garlicLevel=0;z.garlicPoisonLeft=0;}
 function heatBlast(s,z,damage){for(const other of s.zombies){if(other===z||other.charmed||other.dead||other.hp<=0||Math.hypot((other.x-z.x)/BOARD.cw,(other.row-z.row))>1)continue;r29Hit(s,other,damage*(other.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));applyRedHeat(other);}particles(s,z.x,z.y-25,'#ff9143',8);}
 function boom(s,x,y,damage,radius,index=null){
+ // Old explosion call sites sometimes supply an unused numeric sixth argument.
+ if(typeof index?.candidates!=='function')index=null;
  const reach=radius*BOARD.cw;
  // Cheap AABB rejection before the original exact circular test. Preserve
  // spawn order, allied/dead filtering and all damage attribution.
