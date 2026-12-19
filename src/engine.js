@@ -1879,7 +1879,7 @@ function advanceProjectiles(s,dt){
   if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.moneyCoin)moneyFlight(b,dt,boardFor(s));
   if(b.protectionBoomerang||b.protectionRay){
-   const B=boardFor(s);
+   const B=boardFor(s);if(b.protectionRay)b.y+=(b.vy||0)*dt;
    if(b.protectionBoomerang&&b.x>B.x+B.w+80&&!b.boomerangReturn){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);}
    if(b.protectionBoomerang&&b.boomerangReturn&&b.x<=b.boomerangOriginX){b.life=0;continue;}
    if(b.protectionRay&&(b.x<B.x-80||b.x>B.x+B.w+80||b.y<B.y-90||b.y>B.y+B.h+90))b.life=0;
