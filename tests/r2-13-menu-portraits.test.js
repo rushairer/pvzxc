@@ -11,7 +11,7 @@ import {newAdventure} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 
 test('R2-13 all trial portraits reference their actual required plants and level targets',()=>{
- assert.equal(TRAVEL_MENU_LEVELS.length,19);assert.equal(ALL_TRAVEL_LEVELS.length,26);
+ assert.equal(TRAVEL_MENU_LEVELS.length,19);assert.equal(ALL_TRAVEL_LEVELS.length,27);
  for(const l of ALL_TRAVEL_LEVELS){const ids=representativePlants(l);assert.ok(ids.length>=2&&ids.length<=4,l.id);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.every(id=>getPlant(id)));assert.ok(l.required.slice(0,4).every(id=>ids.includes(id)),l.id);if(travelTarget(l.id)&&l.required.length<4)assert.ok(ids.includes(travelTarget(l.id)),l.id);}
  const classic=CLASSIC_BRANCHES.map(c=>representativePlants(survivalLevel(c.id)));assert.equal(classic.length,6);assert.equal(new Set(classic.map(ids=>ids.join(','))).size,6);
  for(const [i,ids] of classic.entries())assert.ok(ids.every(id=>survivalLevel(CLASSIC_BRANCHES[i].id).deckIds.includes(id)));
