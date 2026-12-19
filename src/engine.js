@@ -1809,7 +1809,7 @@ function emitProtectionRing(s,p,r,c){
 }
 function movingProtectionCovers(s,row,col,B){
  const x=B.x+(col+.5)*B.cw,y=B.y+(row+.55)*B.ch;
- return s.bullets.some(b=>(b.protectionBoomerang||b.protectionRay)&&b.life>0&&row>b.row&&Math.abs(b.x-x)<=B.cw*.58&&b.y<y&&b.y>y-B.ch*1.4);
+ return s.bullets.some(b=>(b.protectionBoomerang||b.protectionRay)&&b.life>0&&row>b.row&&Math.abs(b.x-x)<=B.cw*.58&&b.y<y);
 }
 function nearbyUmbrella(s,row,col){
  for(let rr=Math.max(0,row-1);rr<=Math.min(s.grid.length-1,row+1);rr++)for(let cc=Math.max(0,col-1);cc<=Math.min((s.grid[rr]||[]).length-1,col+1);cc++){
