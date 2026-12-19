@@ -39,6 +39,7 @@ function f(id,name,inputs,data,desc){
 const cherrySquashStats=FUSIONS_V6.find(p=>p.id==='v6-cherry-squash');
 const threepeaterStats=SEEDS.find(p=>p.id==='threepeater');
 export const RECIPES = Object.freeze([
+  f('wind-dart-shooter','风镖射手',['blover','boomerang-shooter'],{icon:'wind-dart-shooter',hp:300,damage:1,interval:20,cooldown:7.5,windDart:true,antiAir:true,pierce:true,xcOriginal:true,ultimate:false},'普通融合：三叶草＋回旋镖射手。每20秒发射一枚慢速风镖，速度为豌豆子弹的0.1倍；风镖只攻击本行、可穿透，接触僵尸期间每帧造成1点伤害，吹走气球僵尸并持续驱散迷雾。'),
   f('small-spore-shroom','小孢子菇',['spore-shroom','puff'],{icon:'small-spore-shroom',hp:300,damage:50,interval:1.45,cooldown:5,lob:true,r53Mode:'small-spore',ultimate:false,xcOriginal:true},'普通融合：孢子菇＋小喷菇。小型孢子菇外观；每1.45秒发射50伤害孢子，击杀僵尸后在可种植的死亡格生成小喷菇。支持最多3株密植，每株独立血量、独立攻击时钟和独立孢子弹。'),
   f('fivepeater','五线射手',['threepeater','threepeater'],{icon:'fivepeater',hp:threepeaterStats.hp,damage:threepeaterStats.damage,interval:threepeaterStats.interval,cooldown:threepeaterStats.cooldown,laneReach:2,xcOriginal:true,ultimate:false},'新刺版原创普通融合：三线射手＋三线射手，每1.5秒同时向本行及上下各两行发射20伤害豌豆，边界只射击草坪实际存在的行。'),
   f(FULL_LINE_SHOOTER,'全线射手',['fivepeater','threepeater'],{icon:FULL_LINE_SHOOTER,hp:threepeaterStats.hp,damage:20,interval:threepeaterStats.interval,cooldown:7.5,fullLine:true,mystery:true,xcOriginal:true,ultimate:false},'神秘植物：五线射手＋三线射手。每1.5秒齐射一整列豌豆，弹体边缘相接，自动覆盖当前5行或6行；每个僵尸每轮最多受到一颗豌豆伤害。'),
