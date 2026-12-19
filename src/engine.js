@@ -1734,6 +1734,13 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   }
   return;
  }
+ if(spec.thunderShatter){
+  if(p.burstRemaining>0){p.burstTimer=(p.burstTimer||GATLING_SHOT_GAP)-dt;while(p.burstRemaining>0&&p.burstTimer<=1e-8){shoot(s,p,spec,r,c,spec.burstShots-p.burstRemaining);p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;}if(!p.burstRemaining)p.burstTimer=0;return;}
+  p.fireTimer-=dt;
+  const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.row===r&&z.x>x+8);
+  if(p.fireTimer<=1e-8&&target&&s.bullets.length<594){shoot(s,p,spec,r,c,0);p.burstRemaining=spec.burstShots-1;p.burstTimer=GATLING_SHOT_GAP;p.fireTimer=spec.interval;p.attackFx=GATLING_SHOT_GAP;}
+  return;
+ }
  if(spec.damage){
   p.fireTimer-=dt;
   if(p.fireTimer<=(denseMember?1e-8:0)&&!(p.burstRemaining>0)&&(!denseMember||s.bullets.length<600)){
