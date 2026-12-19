@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSandbox,newTravel,spawn,tick,boardFor,plantHere} from '../src/engine.js';
 import {createPlant,getPlant,recipeFor} from '../src/model.js';
-import {THUNDER_SHATTER,THUNDERSTORM_MUSHROOM,SHATTER,brotherUltimateRoll,BROTHER_ULTIMATE_CHANCE} from '../src/r2-3-combat.js';
+import {THUNDER_SHATTER,THUNDERSTORM_MUSHROOM,SHATTER,brotherUltimateRoll,brotherUltimateAngles,BROTHER_ULTIMATE_CHANCE} from '../src/r2-3-combat.js';
 import {saveTravel,loadTravel} from '../src/save.js';
 import {THUNDER_SHATTER_CHALLENGE_ID} from '../src/r88-mystery.js';
 
@@ -13,6 +13,8 @@ test('thunder god shatter carries brother-ultimate spec fields',()=>{
  assert.equal(spec.brotherUltimateChance,.03);
  assert.equal(spec.brotherUltimateDuration,5);
  assert.equal(spec.brotherUltimateGap,.04);
+ assert.equal(spec.brotherUltimateShots,3);
+ assert.equal(spec.brotherUltimateSpread,5);
  // 融合来源与原有机制不变
  assert.equal(recipeFor(THUNDERSTORM_MUSHROOM,SHATTER).id,THUNDER_SHATTER);
  assert.equal(spec.burstShots,6);
@@ -28,6 +30,21 @@ test('brotherUltimateRoll uses the 3% threshold and only fires for brother plant
  assert.equal(brotherUltimateRoll(getPlant('wall'),()=>0),false);
 });
 
+test('brotherUltimate angles are independent random values within the spread',()=>{
+ const spec=getPlant(THUNDER_SHATTER);
+ // 受控随机源：把返回值映射成不同角度，验证每发独立取值、非固定扫描。
+ const seq=[0,.25,.5,.75,1,0,.5,1];let i=0;
+ const angles=brotherUltimateAngles(spec,()=>seq[i++%seq.length]);
+ assert.equal(angles.length,3,'每批应发3发');
+ assert.ok(angles.every(a=>Number.isFinite(a)&&Math.abs(a)<=5*Math.PI/180+1e-9));
+ assert.equal(angles[0],-5*Math.PI/180);
+ assert.equal(angles[1],-2.5*Math.PI/180);
+ assert.equal(angles[2],0);
+ // 连续两批不同，说明没有固定规律
+ const batch2=brotherUltimateAngles(spec,()=>seq[i++%seq.length]);
+ assert.notDeepEqual(angles,batch2);
+});
+
 test('createPlant initializes brother-ultimate timers only for the brother plant',()=>{
  const p=createPlant(THUNDER_SHATTER);
  assert.equal(p.brotherUltimateTimer,0);
@@ -41,8 +58,8 @@ test('a triggered brother ultimate refills toughness and enters a five-second ba
  p.hp=50;p.fireTimer=0;s.grid[2][1]=p;
  spawn(s,2,'normal',B.x+3.8*B.cw);
  const z=s.zombies.at(-1);Object.assign(z,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
- // 用受控随机源强制开大，不依赖真实3%概率
- const orig=Math.random;Math.random=()=>0;
+ // 第一次随机=0 强制开大；之后交替取值，产生散乱的随机角度
+ const orig=Math.random;let rc=0;Math.random=()=>rc++===0?0:(rc%2?.1:.9);
  try{
   tick(s,.01);
   assert.equal(p.hp,p.maxHp);

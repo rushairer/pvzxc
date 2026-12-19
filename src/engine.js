@@ -1,7 +1,7 @@
 import {plainVolleyRound,melonTargetIndex} from './r2-49-melon-index.js';
 import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_SHIELD,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';
 import {WIND_EMPEROR,isWindSun,startWindEmperor,updateWindSun,advanceWindPetal,windDamage,windInvincible} from './r2-6-wind-sun.js';
-import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,THUNDER_MUSHROOM,THUNDERSTORM_MUSHROOM,THUNDER_SHATTER,launchR23,advanceR23,thunderDamage,brotherUltimateRoll} from './r2-3-combat.js';
+import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,THUNDER_MUSHROOM,THUNDERSTORM_MUSHROOM,THUNDER_SHATTER,launchR23,advanceR23,thunderDamage,brotherUltimateRoll,brotherUltimateAngles} from './r2-3-combat.js';
 import {pvz2Fx} from './r53-plants.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT,BLAST_SKILLS,BLAST_COOLDOWN,BLAST_SELECTION_TIME,grantBlastEnergy,notifyEmperorRelease,nuclearNutCost,nuclearNutDamage,canPlaceNuclearNut,NUCLEAR_NUT_DPS} from './r84-originals.js';
 import {r83Event,r83Prune} from './r83-feedback.js';
@@ -1794,11 +1794,8 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    const gap=spec.brotherUltimateGap||GATLING_SHOT_GAP;
    p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
    while(p.brotherUltimateTimer>0&&p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){
-    // 大哥倾泻：子弹在 ±spread 之间来回扫，形成扇形而非一条直线。
-    const spread=(spec.brotherUltimateSpread||5)*Math.PI/180;
-    const idx=p.brotherUltimateShotIndex=(p.brotherUltimateShotIndex||0)+1;
-    const angle=spread*(((idx%10)-4.5)/4.5);
-    shoot(s,p,spec,r,c,0,angle);
+    // 大哥倾泻：每批多发，每发独立随机角度（±5°），散乱无规律。
+    for(const angle of brotherUltimateAngles(spec)){if(s.bullets.length>=594)break;shoot(s,p,spec,r,c,0,angle);}
     p.brotherUltimateShotTimer+=gap;p.attackFx=gap;
    }
    return;

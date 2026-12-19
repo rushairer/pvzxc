@@ -212,6 +212,6 @@ export function createPlant(source,parts){
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?(spec.id==='cobcannon'?0:4):Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
     summonTimer:spec.summonAlly?spec.summonAlly.interval:Infinity,
-    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0,emperorCharge:0,emperorTimer:0,charmCharges:spec.charmCharges||0,r55MagnetLeft:0,r55MagnetStacks:0,...(spec.brotherUltimate?{brotherUltimateTimer:0,brotherUltimateShotTimer:0,brotherUltimateShotIndex:0}:{}),...r55State(spec.id),...(spec.id==='travel-steel-rock'?{steelHeal:0}:{}),...(spec.spike&&spec.id.startsWith('travel-')?{spikeTimer:0}:{}),...(spec.spikeCharge?{spikeChargeTotal:0}:{})};
+    armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0,emperorCharge:0,emperorTimer:0,charmCharges:spec.charmCharges||0,r55MagnetLeft:0,r55MagnetStacks:0,...(spec.brotherUltimate?{brotherUltimateTimer:0,brotherUltimateShotTimer:0}:{}),...r55State(spec.id),...(spec.id==='travel-steel-rock'?{steelHeal:0}:{}),...(spec.spike&&spec.id.startsWith('travel-')?{spikeTimer:0}:{}),...(spec.spikeCharge?{spikeChargeTotal:0}:{})};
 }
 export function unlockedSeeds(){return SEEDS;}
