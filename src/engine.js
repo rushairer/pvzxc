@@ -232,7 +232,7 @@ function copyPlatform(target,source){
  }else{delete target.platformPlantId;delete target.platformMaxHp;}
  target.platformHp=standalone?source.hp:(source.platformHp??getPlant(id).hp);
 }
-function battleCanUse(s,id,forFusion=false){return s.sandbox?.kind==='lab'?!!getPlant(id):canUsePlant(s.mode,id)&&travelAllows(s,id,forFusion);}
+function battleCanUse(s,id,forFusion=false,mysterySlot=false){return s.sandbox?.kind==='lab'?!!getPlant(id):(canUsePlant(s.mode,id)||(mysterySlot&&!forFusion&&s.mode==='adventure'&&id===THUNDER_SHATTER&&mysteryAvailable(s,id)))&&travelAllows(s,id,forFusion);}
 function battleRecipe(s,a,b){const p=recipeForMode(s.mode,a,b);return p&&battleCanUse(s,p.id,true)?p:null;}
 function bodyDamage(p,amount){
  return amount*(getPlant(attachedPlatform(p))?.passengerDamageScale??1);
@@ -368,7 +368,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(options.fusionCard)return useFusionProduct(s,row,col,id,options);
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
  const selected=getPlant(id),fromTempSlot=temporarySeed(id,s),special=options.special===true,mystery=options.mystery===true;
- if(!selected||!battleCanUse(s,id)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!fromTempSlot&&(selected.temporaryPlant||!s.decks.some(x=>x.id===id))))return false;
+ if(!selected||!battleCanUse(s,id,false,mystery)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!fromTempSlot&&(selected.temporaryPlant||!s.decks.some(x=>x.id===id))))return false;
  if(mystery&&(s.mysteryCooldown||0)>1e-8){message(s,'神秘卡槽尚在冷却');return false;}
  const bonus=!special&&s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
  const replant=!mystery&&temporaryReplant(s,id,special),cd=mystery?s.mysteryCooldown||0:special?s.specialCooldown||0:s.cooldowns[id]||0;
@@ -380,7 +380,7 @@ function plantHereInternal(s,row,col,id,options={}){
  const item=imitation||selected,temporary=!fromTempSlot&&!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=quote?quote.now:s.sandbox?.kind==='lab'?0:mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
  // Every successful placement branch uses the same policy. Early use never changes the existing timer.
  const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant){const value=fromTempSlot?5:travelCardCooldown(s,seconds);if(mystery)s.mysteryCooldown=value;else if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
- if(!battleCanUse(s,item.id))return false;
+ if(!battleCanUse(s,item.id,false,mystery))return false;
  if(item.id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,row,col)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
  if(id===FUSION_POTATO){
   const target=catalystTarget(s,row,col);
