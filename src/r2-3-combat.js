@@ -30,7 +30,7 @@ export function advanceR23(s,b,dt,B,api){
  for(const {z} of hits){b.hit.add(z.id);z.hitFx=.26;
   if(b.r23Kind==='thunder-shatter'){
    const state=coldState(z);
-   if(state==='frozen'&&!api.leader(z))api.exact(z,z.hp);
+   if(state==='frozen')api.exact(z,z.hp);
    else{api.exact(z,100+(state==='slow'?z.maxHp*.5:0));}
    api.electric({...b,artPlantId:'electric-pea'},z);
    continue;
