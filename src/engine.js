@@ -1,4 +1,4 @@
-import {plainMelonRound,melonTargetIndex} from './r2-49-melon-index.js';
+import {plainVolleyRound,melonTargetIndex} from './r2-49-melon-index.js';
 import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_SHIELD,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';
 import {WIND_EMPEROR,isWindSun,startWindEmperor,updateWindSun,advanceWindPetal,windDamage,windInvincible} from './r2-6-wind-sun.js';
 import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,THUNDER_MUSHROOM,THUNDERSTORM_MUSHROOM,THUNDER_SHATTER,launchR23,advanceR23,thunderDamage} from './r2-3-combat.js';
@@ -1916,11 +1916,11 @@ function advanceLongBoomerang(s,b,dt,lanes){
 }
 function advanceProjectiles(s,dt){
  // Row lists preserve original spawn order, but avoid scanning unrelated rows.
- const lanes=Array.from({length:boardFor(s).rows},()=>[]);
- for(const z of s.zombies)lanes[z.row]?.push(z);
- let melonIndex=null,melonRun=0;
+ const B=boardFor(s),lanes=Array.from({length:B.rows},()=>[]),initialRows=new Map();
+ for(const z of s.zombies){lanes[z.row]?.push(z);initialRows.set(z,z.row);}
+ let melonIndex=null,melonRun=0,volleyArray=null,volleyLength=-1,volleyMembers=null;
  for(const b of s.bullets){
-  const melon=plainMelonRound(b);if(melon)melonRun++;else{melonIndex=null;melonRun=0;}
+  const melon=plainVolleyRound(b)&&b.artPlantId!==XC_NUT&&!isMysteryScaredy(b.artPlantId);if(melon)melonRun++;else{melonIndex=null;melonRun=0;}
   const radial=b.radialCherry||b.radialPea;
   const previousSource=beginBulletSource(s,b);try{
   if(b.delay>0){b.delay=Math.max(0,b.delay-dt);if(b.delay>0)continue;}
@@ -2040,7 +2040,13 @@ function advanceProjectiles(s,dt){
     b.hit.add(z.id);boom(s,z.x,z.y,damage,radius);const a=plantSunAmount(s,25);s.sun+=a;creditPlantSun(s,a);
    }continue;
   }
-  for(let c=0;c<boardFor(s).cols&&!b.star&&!b.homing&&!radial&&!b.projectileKind&&!getPlant(b.artPlantId)?.cherryBombShot&&!['rolling-nut','doom','doom-large','blastlight'].includes(b.visualKind);c++){
+  // A right-moving shot can only touch torches in columns whose center
+  // intersects its original sweep/torch window. Money torches retain their
+  // full swept-segment check, and all other exact conditions are unchanged.
+  const torchStart=Math.max(0,Math.floor((Math.min(prevX,b.x)-22-BOARD.x)/BOARD.cw-.5));
+  const torchEnd=Math.min(B.cols-1,Math.ceil((Math.max(prevX,b.x)+7-BOARD.x)/BOARD.cw-.5));
+  const torchEligible=b.speed>0&&!b.star&&!b.homing&&!radial&&!b.projectileKind&&!getPlant(b.artPlantId)?.cherryBombShot&&!['rolling-nut','doom','doom-large','blastlight'].includes(b.visualKind);
+  for(let c=torchStart;torchEligible&&c<=torchEnd;c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(spec?.id==='travel-money-torch'&&moneyConvert(s,b,b.row,c,boardFor(s),prevX))break;
    if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
@@ -2048,11 +2054,14 @@ function advanceProjectiles(s,dt){
      b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);}
   }
   if(b.life<=0)continue;
+  if(melon&&!plainVolleyRound(b)){melonIndex=null;melonRun=0;}
   const crossLane=b.star||b.homing||radial||b.foldback;
-  // Only consecutive position-invariant melon rounds share the index. A
-  // different projectile, e.g. a knockback wave, always invalidates it.
+  // Normal shots and radial volleys share a broad phase only across runs
+  // of position-invariant projectiles. Preserve initial lane membership for
+  // straight shots, and original global order for cross-lane shots.
   const hitIndex=melon&&melonRun>=3&&s.zombies.length>=24?(melonIndex??=melonTargetIndex(s.zombies)):null;
-  for(const z of (hitIndex?hitIndex.candidates(b.x,b.y+38,35,35):b.artPlantId===XC_NUT||b.artPlantId==='blastlight-nut-shooter'?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):crossLane?s.zombies:lanes[b.row]||[])){
+  for(const z of (hitIndex?hitIndex.candidates(b.x,b.y+(crossLane?38:0),crossLane?35:22,crossLane?35:58):b.artPlantId===XC_NUT||b.artPlantId==='blastlight-nut-shooter'?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):crossLane?s.zombies:lanes[b.row]||[])){
+   if(hitIndex&&!crossLane&&initialRows.get(z)!==b.row)continue;
    // No eligibility or hit order changes: reject only points provably beyond the exact hit radius.
    if(!b.lob&&(Math.abs(z.x-b.x)>=(crossLane?35:22)||Math.abs(z.y-(crossLane?38:0)-b.y)>=(crossLane?35:58)))continue;
    if(z.dead||z.hp<=0||z.charmed||z.type==='obsidian-imp'&&z.chargeLeft>0||(!b.star&&!b.homing&&!radial&&!b.foldback&&z.row!==b.row)||b.hit.has(z.id))continue;
@@ -2064,7 +2073,12 @@ function advanceProjectiles(s,dt){
     : crossLane?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
-   if(b.fullLineVolleyId!==undefined){for(const q of s.bullets)if(q.fullLineVolleyId===b.fullLineVolleyId)q.hit.add(z.id);}else b.hit.add(z.id);z.hitFx=.26;
+   if(b.fullLineVolleyId!==undefined){
+    // Lazily group only if needed. Projectiles can be appended mid-step, so
+    // rebuild whenever the list changes before sharing the original hit ID.
+    if(volleyArray!==s.bullets||volleyLength!==s.bullets.length){volleyArray=s.bullets;volleyLength=s.bullets.length;volleyMembers=new Map();for(const q of s.bullets)if(q.fullLineVolleyId!==undefined){let group=volleyMembers.get(q.fullLineVolleyId);if(!group)volleyMembers.set(q.fullLineVolleyId,group=[]);group.push(q);}}
+    for(const q of volleyMembers.get(b.fullLineVolleyId)||[])q.hit.add(z.id);
+   }else b.hit.add(z.id);z.hitFx=.26;
    if(b.artPlantId==='blastlight-nut-shooter'){
     r29Hit(s,z,b.damage);const {damage,radius}=getPlant('super-cherry').splash;
     for(const other of s.zombies)if(!other.dead&&!other.charmed&&other.hp>0&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<radius*BOARD.cw)r29Hit(s,other,damage);
@@ -2072,7 +2086,7 @@ function advanceProjectiles(s,dt){
    }
    if(getPlant(b.artPlantId)?.cherryBombShot){
     // Full cherry bomb: exactly one detonation, with no additional direct impact.
-    const bomb=getPlant('cherry').explosion;boom(s,z.x,z.y,getPlant(b.artPlantId).damage??bomb.damage,bomb.radius);b.life=-1;break;
+    const bomb=getPlant('cherry').explosion;boom(s,z.x,z.y,getPlant(b.artPlantId).damage??bomb.damage,bomb.radius,hitIndex);b.life=-1;break;
    }
    const flying=b.artPlantId==='travel-flying-phoenix',phoenix=b.artPlantId==='travel-phoenix'||flying,heatFlags=phoenixFlags(s);
    if(b.artPlantId==='foldback-shooter'&&!b.foldback&&s.bullets.length<597){

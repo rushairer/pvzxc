@@ -7,6 +7,17 @@ export function plainMelonRound(b){
  (b.artPlantId==='melon-dart'||b.artPlantId==='ultimate-melon-dart')&&
  !b.hostile&&!b.boomerang&&!b.lob&&!b.star&&!b.homing&&!b.foldback&&!b.r23Kind&&!b.windPetal&&!b.windDart&&!b.fullLineWave&&!b.kelpHit&&!b.kelpSplash&&!b.projectileKind&&!b.visualKind&&!b.charmChance&&!b.ironRound&&!b.magicSource&&!b.moneyCoin&&!b.protectionRay&&!b.protectionBoomerang;
 }
+
+// R2-50 low-cost spatial queries for the normal shared projectile path.
+// Keep all special movers, spawned-object effects, special row targeting,
+// and sorted-order attacks on the preexisting path; those also invalidate
+// an index built for preceding projectiles.
+const COMMON_ICONS=new Set(['pea','ice-pea','fire-pea','cherry-pea','super-cherry','puff','fume','star','spike','electric-pea','sun-pea','blaze-pea','iron-pea']);
+export function plainVolleyRound(b){
+ if(plainMelonRound(b))return true;
+ if(!COMMON_ICONS.has(b.icon)||b.artPlantId==='primal-pea'||b.artPlantId==='blastlight-nut-shooter'||b.artPlantId==='xc-cherry-chomp-nut'||b.artPlantId==='xc-nut'||b.artPlantId==='foldback-shooter'&&!b.foldback)return false;
+ return !b.hostile&&!b.boomerang&&!b.longBoomerang&&!b.lob&&!b.homing&&!b.r23Kind&&!b.windPetal&&!b.windDart&&!b.fullLineWave&&!b.kelpHit&&!b.kelpSplash&&!b.projectileKind&&!b.visualKind&&!b.charmChance&&!b.ironRound&&!b.magicSource&&!b.moneyCoin&&!b.protectionRay&&!b.protectionBoomerang&&!b.garlicCactus&&!b.giantTarget&&!b.r31Soul&&!b.tempThorn;
+}
 export function melonTargetIndex(zombies){
  const buckets=new Map(),order=new Map(),queries=new Map(),leaders=[];
  let safe=true;
