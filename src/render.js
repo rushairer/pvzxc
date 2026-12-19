@@ -73,6 +73,7 @@ import {drawFusionV8Sprite} from './fusion-sprites8.js';
 import {drawFusionV9Sprite} from './fusion-sprites9.js';
 import {drawFusionV10Sprite} from './fusion-sprites10.js';
 import {plantPose,zombiePose,plantRootPose,zombieLimbPose} from './animation.js';
+import {drawR257Legacy} from './r2-57-legacy-art.js';
 const prefersReducedMotion=typeof window!=='undefined'&&
  typeof window.matchMedia==='function'&&
  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -348,6 +349,8 @@ function paintPlantBody(c,p,x,y,scale=1,time=0){
   // R2-25 dedicated first-generation vector artwork for selected legacy plants.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time,prefersReducedMotion))){
   // Fusion-style original atlas replaces only generic legacy silhouettes; dedicated HD art above remains untouched.
+ }else if(!isPvz2(p.id)&&drawR257Legacy(c,p,time,prefersReducedMotion)){
+  // Only upgrade the low-detail fallback; every dedicated or loaded HD tile above wins.
  }else if(!isPvz2(p.id)&&(drawClassicPlant(c,p.id,bob,p.age||time)||drawClassicPlant(c,icon,bob,p.age||time))){
   // Procedural classic art remains a fallback when no matching original atlas tile exists.
  }else if(drawThirdWavePlant(c,icon,bob,p.age||time)){

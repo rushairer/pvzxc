@@ -93,21 +93,44 @@ export function zombieTileRect(type){
 // the knees and waist instead of translating the whole character. The
 // shared boundary positions keep the silhouette connected across a stride.
 const FLOATING=new Set(['balloon','snorkel','dolphin']);
-function drawWalkerBands(c,tile,width,height,q){
+const WALK_PROFILES=Object.freeze({
+ normal:[1,1,1],cone:[.88,.75,.9],bucket:[.78,.63,.85],
+ flag:[.90,.70,1.02],pole:[1.12,1.12,1.12],screen:[.66,.38,.9],
+ newspaper:[1.13,.78,1.1],football:[.74,.65,1.14],dancer:[1.45,1.3,1.25],
+ backup:[1.34,1.12,1.2],ladder:[.68,.40,.92],jack:[1.2,1.03,1.2],digger:[.87,.75,.88]
+});
+export function atlasBodyPose(z,q,width,height){
+ const [waist,head,knee]=WALK_PROFILES[z.type]||WALK_PROFILES.normal;
+ const stride=q.step,up=Math.max(q.liftLeft,q.liftRight);
+ // Armor and carried objects remain attached to the shoulders; dancers
+ // transfer more weight through the hips, and heavy walkers compress knees.
+ const hip=stride*width*.027*waist;
+ const nod=q.head*width*.025*head;
+ const crouch=up*height*.014*knee;
+ return {x0:-nod-q.bite*width*.04,x1:hip-q.bite*width*.02,x2:-hip*.60*knee,
+  y0:crouch*.45+q.bite*2,y1:-crouch*.45,y2:-crouch*.80};
+}
+function drawWalkerBands(c,tile,width,height,z,q){
  const [sx,sy,sw,sh]=tile,left=-width/2;
  const cuts=[0,Math.round(sh*.43),Math.round(sh*.72),sh];
- const hip=q.step*width*.027;
- const offsets=[-q.head*width*.023-q.bite*width*.035,hip-q.bite*width*.020,-hip*.55,0];
+ const m=atlasBodyPose(z,q,width,height),offsets=[m.x0,m.x1,m.x2,0],ys=[m.y0,m.y1,m.y2,0];
  const unit=height/sh;
  for(let i=0;i<3;i++){
   const start=cuts[i],end=cuts[i+1],span=end-start,top=-height+start*unit;
-  const shear=(offsets[i+1]-offsets[i])/(span*unit);
-  c.save();c.transform(1,0,shear,1,offsets[i]-shear*top,0);
-  // One source pixel of overlap prevents subpixel seams; no atlas resampling.
+  const shear=(offsets[i+1]-offsets[i])/(span*unit),stretch=1+(ys[i+1]-ys[i])/(span*unit);
+  c.save();c.transform(1,0,shear,stretch,offsets[i]-shear*top,ys[i]-(stretch-1)*top);
+  // Shared edge coordinates keep the original raster silhouette connected.
   const a=Math.max(0,start-1),b=Math.min(sh,end+1);
   c.drawImage(zombieAtlasImage,sx,sy+a,sw,b-a,left,-height+a*unit,width,(b-a)*unit);
   c.restore();
  }
+}
+export function atlasFloatPose(z,q){
+ if(q.stopped)return {bob:0,shear:0};
+ const t=Number.isFinite(z.anim)?z.anim:0;
+ const balloon=z.type==='balloon',dolphin=z.type==='dolphin';
+ return {bob:Math.sin(t*(balloon?2.1:dolphin?4.1:3.2))*(balloon?3.4:dolphin?2.9:1.65),
+  shear:Math.sin(t*(balloon?1.85:dolphin?4.1:3.2))*(balloon?.026:dolphin?.023:.016)};
 }
 export function drawZombieSprite(c,z,t=0,reduced=false){
  const type=z?.type;
@@ -119,10 +142,11 @@ export function drawZombieSprite(c,z,t=0,reduced=false){
   // Diggers reverse direction after surfacing on the defender's side.
   if(z.returning&&typeof c.scale==='function')c.scale(-1,1);
   if(!FLOATING.has(type)&&typeof c.transform==='function'&&(q.walking||q.bite>0)){
-   drawWalkerBands(c,tile,width,height,q);
+   drawWalkerBands(c,tile,width,height,z,q);
   }else{
-   const bounce=q.stopped?0:FLOATING.has(type)?Math.sin((z.anim||0)*3.2)*2.3:0;
-   c.drawImage(zombieAtlasImage,...tile,-width/2,-height+bounce,width,height);
+   const f=FLOATING.has(type)?atlasFloatPose(z,q):{bob:0,shear:0};
+   if(f.shear&&typeof c.transform==='function')c.transform(1,0,f.shear,1,0,0);
+   c.drawImage(zombieAtlasImage,...tile,-width/2,-height+f.bob,width,height);
   }
   c.restore();
   return true;

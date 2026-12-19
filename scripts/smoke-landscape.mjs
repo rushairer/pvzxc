@@ -471,4 +471,29 @@ try{
  assert.ok([...details256.temp,...details256.walkers].every(v=>v.intact&&v.a.n>1000&&v.b.n>1000&&v.a.h!==v.b.h&&!v.a.clip&&!v.b.clip),JSON.stringify(details256));
  assert.ok(details256.cache>0&&details256.cache<=64);
  console.log('R2-56 Chromium: 8 improved temporary plants, 6 articulated special zombie bodies, state retained, bounded 3x cache');
+ // R2-57: exercise the cached drawable in actual Chromium and confirm that
+ // the production dispatcher reaches it only for genuine old fallbacks.
+ const details257=await evaluate(`(async()=>{
+  const {drawR257Legacy,legacyDetailKind,r257CacheSize,isR257LegacyLayer}=await import('./src/r2-57-legacy-art.js');
+  const {ART_ROSTER}=await import('./src/art-audit.js');
+  const {paintPlant}=await import('./src/render.js');
+  const {createPlant}=await import('./src/model.js');
+  const canvas=document.createElement('canvas');canvas.width=260;canvas.height=260;
+  const c=canvas.getContext('2d',{willReadFrequently:true});
+  let hits=0;const original=c.drawImage.bind(c);c.drawImage=(source,...args)=>{if(isR257LegacyLayer(source))hits++;return original(source,...args);};
+  const actual=[];
+  for(const m of ART_ROSTER){if(!legacyDetailKind(m.id,m.icon))continue;const p=createPlant(m.id);if(!p)continue;p.age=.3;hits=0;c.clearRect(0,0,260,260);paintPlant(c,p,130,200,1,.3);if(hits)actual.push(m.id);}
+  const protectedIds=['boomerang-umbrella','small-mushroom-colony','ultimate-melon-dart','temp-shield'];
+  const protectedHits=protectedIds.map(id=>{const p=createPlant(id);hits=0;paintPlant(c,p,130,200,1,.3);return hits;});
+  const samples=[{id:'umbrella-nut',icon:'umbrella-nut'},{id:'frost-cattail',icon:'cattail-ice'},{id:'doom-plantern',icon:'plantern'},{id:'sea-ice',icon:'seashroom'},{id:'gloom-fire',icon:'gloom'},{id:'goldmagnet-marigold',icon:'goldmagnet'},{id:'sun-lilypad',icon:'lilypad'}];
+  function stamp(p){c.clearRect(0,0,260,260);c.save();c.translate(130,205);c.scale(1.4,1.4);drawR257Legacy(c,p,p.age);c.restore();const data=c.getImageData(0,0,260,260).data;let h=2166136261,n=0,clipped=false;for(let i=0;i<data.length;i++){h=Math.imul(h^data[i],16777619);if(i%4===3&&data[i]>8){const k=(i-3)/4;n++;if(k%260<2||k%260>257||k<520||k>=67080)clipped=true;}}return {h:h>>>0,n,clipped};}
+  const frames=samples.map(m=>{const p={...m,age:.2,attackFx:0},before=JSON.stringify(p),a=stamp(p),b=stamp({...p,age:1.05,attackFx:.20});return {id:p.id,a,b,intact:before===JSON.stringify(p)};});
+  return {actual,protectedHits,frames,cache:r257CacheSize()};
+ })()`);
+ assert.ok(details257.actual.length>0,'No genuine low-detail production routes reached the upgrade');
+ assert.ok(details257.protectedHits.every(n=>n===0),'Existing dedicated HD artwork was overridden');
+ assert.equal(new Set(details257.frames.map(p=>p.a.h)).size,7);
+ assert.ok(details257.frames.every(p=>p.a.h!==p.b.h&&p.a.n>900&&p.b.n>900&&p.intact&&!p.a.clipped&&!p.b.clipped),JSON.stringify(details257));
+ assert.ok(details257.cache>0&&details257.cache<=36);
+ console.log('R2-57 Chromium: genuine old fallback plants upgraded:',details257.actual.join(', '));
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
