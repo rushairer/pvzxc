@@ -629,7 +629,7 @@ const guideRecipes=[...RECIPES,...TEMP_RECIPES];
 for(const recipe of guideRecipes){
  const card=document.createElement('article');card.className='recipe';
  const label=document.createElement('strong');
- label.textContent=recipe.inputs?recipe.inputs.map(id=>getPlant(id)?.name||id).join(' + ')+' → '+recipe.name:recipe.name+'（关卡专用卡）';
+ label.textContent=recipe.inputs?recipe.inputs.map((id,i)=>(getPlant(id)?.name||id)+(recipe.ingredientCounts?'密植×'+recipe.ingredientCounts[i]:'')).join(' + ')+' → '+recipe.name:recipe.name+'（关卡专用卡）';
  if(recipe.id===XC_NUT)label.textContent='【新刺原创】'+label.textContent+' / 樱桃射手 + 坚果 / 坚果射手 + 樱桃炸弹';
  if(recipe.id==='gatling-pea')label.textContent+=' / 裂荚射手 + 豌豆射手';
  const detail=document.createElement('small');detail.textContent=(recipe.ultimate?'【究极】 ':'')+(recipe.xcOriginal&&!recipe.temporaryPlant?'【新刺版原创】 ':recipe.subtype?'【旅行可直选；未携带时需词条：'+recipe.requiresTrait+'】 ':recipe.requiresTrait?'【需要词条：'+recipe.requiresTrait+'】 ':'')+recipe.desc+(recipe.alternateInputs?' 其他配方：'+recipe.alternateInputs.map(pair=>pair.map(id=>getPlant(id)?.name||id).join(' + ')).join('；'):'');

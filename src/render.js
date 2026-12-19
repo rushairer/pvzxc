@@ -279,6 +279,7 @@ import {isR2_18GarlicArt,drawR2_18Garlic} from './r2-18-garlic-art.js';
 import {isR2_19PuffArt,drawR2_19Puff} from './r2-19-puff-art.js';
 import {isR2_30SplitPea,drawR2_30SplitPea} from './r2-30-splitpea-art.js';
 import {drawFoldbackShooter} from './r2-31-foldback-art.js';
+import {COLONY,colonyPopulation,COLONY_MAX} from './r2-51-colony.js';
 import {drawR2_42Plant,drawR2_42Round,R2_42_IDS,drawUltimateDartWave} from './r2-42-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  if(R2_42_IDS.includes(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_42Plant(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -843,7 +844,7 @@ export function drawScene(c,s,options){
     // Bars follow the same left-to-right order as the visible bodies.
     const members=puffMembers(p),offsets=puffOffsets(members.length);
     members.forEach((m,index)=>{const [dx,dy]=offsets[index],bx=x+dx*plantScale,by=y+dy*plantScale+10;box(c,bx-11,by,22,6,3,'#30352a');box(c,bx-10,by+1,20*Math.max(0,Math.min(1,m.hp/p.maxHp)),4,2,'#b5db76');});
-   }else if(p.cover>0||p.hp<p.maxHp){
+   }else if(p.id!==COLONY&&(p.cover>0||p.hp<p.maxHp)){
     const half=giant?70:31;box(c,x-half,y+10,half*2,6,3,'#30352a');
     box(c,x-half+1,y+11,(half*2-2)*Math.max(0,Math.min(1,p.hp/p.maxHp)),4,2,'#b5db76');
    }
@@ -973,6 +974,20 @@ export function drawScene(c,s,options){
  }
  c.restore();
  hud(c,s,options);status(c,s);
+ if(s?.colonyInspect){
+  const {row,col,plant}=s.colonyInspect;
+  if(s.grid[row]?.[col]===plant&&plant.id===COLONY&&plant.hp>0){
+   const count=colonyPopulation(plant),cx=B.x+(col+.5)*B.cw,cy=B.y+(row+.5)*B.ch;
+   const px=Math.max(18,Math.min(1205,cx+44)),py=Math.max(166,Math.min(682,cy-100));
+   box(c,px,py,215,126,14,'#243b31f5','#c5b3ed',2);
+   text(c,'小蘑菇菌群',px+108,py+21,16,'#f2e6ff','900','center');
+   paintPlant(c,{...plant,attackFx:0},px+48,py+106,.68,s.t);
+   text(c,String(count),px+146,py+62,32,'#f5e7ff','900','center');
+   text(c,'存活菌体',px+146,py+88,13,'#d2e9c1','700','center');
+   box(c,px+91,py+105,108,7,3,'#354a42');
+   box(c,px+91,py+105,108*count/COLONY_MAX,7,3,'#b6e68f');
+  }else s.colonyInspect=null;
+ }
  if(s?.dragPreview){
   const d=s.dragPreview,entity=d.pickup?.entity,seed=d.kind==='glove'?(isDensePuff(entity?.id)&&!d.pickup.collective?singlePuff(entity,d.pickup.memberIndex):entity):options.getPlant(d.id);
   if(seed){c.save();c.globalAlpha=d.valid?.90:.60;

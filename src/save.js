@@ -1,3 +1,4 @@
+import {COLONY,restoreColony} from './r2-51-colony.js';
 import {restoreTemp,tempSeedId} from './r2-20-temporary.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT,validateNuclearNutLayout} from './r84-originals.js';
 import {GIANT_PRODUCTS,isGiantBody} from './r82-giants.js';
@@ -72,6 +73,7 @@ function worldPlant(p){
  base.magneticShield=number(p.magneticShield,0,0,1e7);base.ultimateTimer=number(p.ultimateTimer,0,0,7.5);base.umbrellaTimer=number(p.umbrellaTimer,0,0,1);
  for(const [k,cap] of [['r31Rest',30],['r31Count',2],['r31Breath',43],['r31Clock',.02],['r31Pulse',43],['r31Power',400],['r29PotTimer',25],['r29Energy',20000],['r29Rest',5],['r29Heal',2],['r29Blast',6],['ironBurst',3],['ironGap',.09],['ironAir',2],['ironSnipe',7.5],['r35Shot',.12],['r35Air',.24],['r35Snipe',.24],['magnetCount',5],['magnetWait',15],['magnetThrow',3]])if(Number.isFinite(p[k]))base[k]=number(p[k],0,0,cap);
  if(Array.isArray(p.magnetQueue))base.magnetQueue=p.magnetQueue.slice(0,24).filter(q=>q&&Number.isInteger(q.row)&&Number.isFinite(q.x)&&Number.isFinite(q.left)).map(q=>({row:integer(q.row,0,0,5),x:number(q.x,0,0,1700),left:number(q.left,0,0,3)}));
+ if(base.id===COLONY)restoreColony(base,p);
  if(isDensePuff(base.id)){
   base.denseCount=integer(p.denseCount,integer(p.stacks,1,1,3),1,3);
   base.denseExtras=Array.isArray(p.denseExtras)?p.denseExtras.slice(0,2):[];

@@ -35,6 +35,7 @@ import {coldImpactDamage,applyFrostHit,finishFrostCycle} from './frost.js';
 import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidates,createPlant,unlockedSeeds,costFor,temporaryQuote} from './model.js';
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
+import {COLONY,colonyPopulation,loseColonyBody,growColony} from './r2-51-colony.js';
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,puffBodyScale,isDensePuff} from './r87-dense.js';
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
@@ -403,6 +404,7 @@ function plantHereInternal(s,row,col,id,options={}){
   try{return useFusionProduct(s,row,col,item.id,options);}finally{if(old)s.fusionCards[item.id]=old;else delete s.fusionCards[item.id];}
  }
  const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
+ if(candidate?.id===COLONY){if(!options.preview)message(s,'小蘑菇菌群需要两组三株密植，使用整格手套融合');return false;}
  if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
  if(item.giantProduct||!materialTerrain(s,row,item,cur,candidate))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
@@ -680,7 +682,8 @@ export function gloveAction(s,row,col,options={}){
   const plant=split?singlePuff(source,memberIndex):source;
   const movingSpec=getPlant(plant.id);
   // Move all layers intact, only into legal unoccupied ground.
-  if(collective&&!isGiantBody(plant.id)){
+  const colonyPair=other&&recipeForMode(s.mode,other.id,plant.id)?.id===COLONY;
+  if(collective&&!isGiantBody(plant.id)&&!colonyPair){
    if(other)return false;
    const base=attachedPlatform(plant);
    if(base&&!poolTerrain(s,row,getPlant(base),null))return false;
@@ -713,6 +716,7 @@ export function gloveAction(s,row,col,options={}){
   const bodyRecipe=other?battleRecipe(s,other.id,plant.id):null;
   const emptyBody=vacantBody(other,movingSpec,waterRow(s,row))&&!options.forceFusion&&!magneticShell(bodyRecipe?.id);
   const recipe=other&&!emptyBody?battleRecipe(s,other.id,plant.id):null;
+  if(recipe?.id===COLONY&&(puffCount(plant)!==3||puffCount(other)!==3)){if(!options.preview)message(s,'小蘑菇菌群必须由两组三株密植融合');return false;}
   if(recipe?.temporaryPlant&&(plant.tempActive||other?.tempActive))return false;
   if(!kelpTerrain(s,row,recipe))return false;
   if((plant.id===NUCLEAR_NUT||recipe?.id===NUCLEAR_NUT)&&!canPlaceNuclearNut(s,row,col,plant)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
@@ -868,6 +872,7 @@ function leavePumpkinShell(s,r,c,p){
 }
 function removePlant(s,r,c,p){
  const {x,y}=center(s,r,c),spec=getPlant(p.id);
+ if(p.id===COLONY&&loseColonyBody(p)){particles(s,x,y,'#c4dc88',10);return;}
  if(isDensePuff(p.id)&&puffCount(p)>1&&!s.craters.some(k=>k.row===r&&k.col===c&&k.life>0)){
   if(!p.sleeping&&spec.onDeathExplosion)boom(s,x,y,spec.onDeathExplosion.damage,spec.onDeathExplosion.radius);
   takePuff(p,0);particles(s,x,y,'#c4dc88',10);return;
@@ -922,6 +927,7 @@ function launchBlastEmperor(s,p,r,c){
 export function activatePlant(s,r,c){const p=s.grid[r]?.[c];return p?withPlantSource(s,p,()=>activatePlantInternal(s,r,c)):false;}
 function activatePlantInternal(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
+ if(p.id===COLONY){s.colonyInspect=s.colonyInspect?.plant===p?null:{row:r,col:c,plant:p};return true;}
  if(p.sleeping){p.sleeping=false;plantEntryEffect(s,p,r);message(s,p.name+' 已苏醒');return true;}
  if(p.id===TEMP_SUN){
   if(p.hp<250){message(s,'韧性不足 250，无法补给');return false;}
@@ -1287,6 +1293,7 @@ function windBlow(s,seconds=2.5){for(const z of s.zombies)if(z.airborne&&z.hp>0&
 function updatePlant(s,p,r,c,dt){
  const spec=getPlant(p.id),{x,y}=center(s,r,c);
  if(!spec)return;
+ if(p.id===COLONY&&p.hp>0)growColony(p,dt);
  if(p.sleeping){if(p.hp<=0)removePlant(s,r,c,p);return;}
  p.age+=dt;r55TickBuff(p,dt);
  if(spec.scaredy&&(isR43Art(p.id)||isMysteryPlant(p.id))){const afraid=r43Afraid(s,r,x,BOARD.cw);p.r43Crouch=Math.max(0,Math.min(1,(p.r43Crouch||0)+(afraid?1:-1)*dt*5));}
@@ -1304,6 +1311,16 @@ function updatePlant(s,p,r,c,dt){
  }
  if(isWindSun(p.id)){if(p.hp<=0){removePlant(s,r,c,p);return;}updateWindSun(s,p,r,c,dt,boardFor(s),()=>windBlow(s,.1));return;}
  if(spec.giant){updateGiant(s,p,r,c,dt);return;}
+ if(p.id===COLONY){
+  if(p.hp<=0){removePlant(s,r,c,p);return;}
+  const puff=getPlant('puff');
+  // One target lookup per tile, independent firing clocks, real projectiles.
+  // No volley truncation: a colony retains every living member's shot.
+  const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.submerged&&!z.airborne&&z.row===r&&z.x>x+8&&z.x<x+puff.range*BOARD.cw);
+  const fire=m=>{m.fireTimer=Math.max(0,m.fireTimer-dt);if(target&&m.fireTimer<=1e-8){shoot(s,p,puff,r,c);m.fireTimer=puff.interval*(p.boostLeft>0?.55:1);p.attackFx=.24;}};
+  fire(p);for(const member of p.colonyMembers)fire(member);
+  return;
+ }
  if(isDensePuff(p.id)&&!spec.instant&&(p.id==='puff'||puffCount(p)>1)){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
   if(!Array.isArray(p.denseExtras)||p.denseExtras.length!==puffCount(p)-1||p.stacks!==1)normalizePuffs(p);

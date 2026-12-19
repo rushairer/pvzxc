@@ -1,3 +1,4 @@
+import {COLONY,colonyState} from './r2-51-colony.js';
 import {TEMP_PLANTS,TEMP_RECIPES,tempState,LOAN_DOOM,DOOM_LOAN} from './r2-20-temporary.js';
 import {WIND_EMPEROR_SPEC,windState} from './r2-6-wind-sun.js';
 import {R2_3_RECIPES} from './r2-3-combat.js';
@@ -39,6 +40,7 @@ function f(id,name,inputs,data,desc){
 const cherrySquashStats=FUSIONS_V6.find(p=>p.id==='v6-cherry-squash');
 const threepeaterStats=SEEDS.find(p=>p.id==='threepeater');
 export const RECIPES = Object.freeze([
+  f(COLONY,'小蘑菇菌群',['puff','small-spore-shroom'],{icon:COLONY,hp:300,damage:20,interval:1.5,range:2.5,spore:true,cooldown:7.5,cost:225,ultimate:true,xcOriginal:true,ingredientCounts:[3,3]},'究极融合：三株密植小喷菇＋三株密植小孢子菇。初始100个独立菌体，每个菌体拥有小喷菇的血量和攻击属性，死亡减少一个，每5秒再生一个，最多250个。点击查看实时数量。'),
   f('long-boomerang-shooter','长回旋镖射手',['long-fume','boomerang-shooter'],{icon:'long-boomerang-shooter',hp:300,damage:20,interval:2.85,cooldown:7.5,longBoomerang:true,pierce:true,ultimate:false,xcOriginal:true},'普通融合：长喷菇＋回旋镖射手。回旋镖速度和发射频率不变，到本行草坪最右侧才折返；去程和回程均可无限穿透不同僵尸，每程对同一敌人命中一次。'),
   f('ultimate-melon-dart','究极镖瓜',['melon-dart','long-boomerang-shooter'],{icon:'ultimate-melon-dart',hp:300,damage:20,interval:2.85,cooldown:7.5,longBoomerang:true,ultimateMelonDart:true,pierce:true,ultimate:true,xcOriginal:true},'究极融合：镖瓜＋长回旋镖射手。保持整行往返无限穿透，回旋镖去程与回程每飞行0.2秒向每18度发射一枚继承西瓜投手直击与溅射伤害的西瓜弹，共20枚，不需要命中僵尸触发；西瓜直击40、半径1.1格溅射40，中心目标合计80。'),
   f('ultimate-dart-emperor','终极镖帝',['wind-dart-shooter','fivepeater'],{icon:'ultimate-dart-emperor',hp:300,damage:10,interval:3,cooldown:7.5,windDart:true,ultimateDartWave:true,laneReach:2,antiAir:true,pierce:true,ultimate:true,xcOriginal:true},'究极融合：风镖射手＋五线射手。每3秒发射一道覆盖本行和上下各两行的穿透风波，移动速度与风镖相同（豌豆的0.1倍），接触僵尸每帧10点伤害；继承驱雾和吹走气球效果。'),
@@ -164,7 +166,7 @@ export function giftCandidates(mode,current){
  if(!current)return SEEDS.filter(p=>canUsePlant(mode,p.id));
  if(getPlant(current)?.absorbsShots)return [];
  const unique=new Map();
- for(const seed of SEEDS){const result=recipeForMode(mode,current,seed.id);if(result)unique.set(result.id,result);}
+ for(const seed of SEEDS){const result=recipeForMode(mode,current,seed.id);if(result&&!result.ingredientCounts)unique.set(result.id,result);}
  return [...unique.values()];
 }
 for(const pair of XC_RECIPES)recipes.set(fusionKey(...pair),plantMap.get(XC_NUT));
@@ -204,7 +206,7 @@ export function createPlant(source,parts){
   const spec=typeof source==='string'?getPlant(source):source;
   if(!spec)throw new TypeError('Unknown plant');
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
-    hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:spec.windDart?spec.interval:.65,sunTimer:spec.sun?6:Infinity,...windState(spec.id),...(spec.temporaryPlant?tempState(spec.id):{}),...(spec.squashKelp?{kelpCharges:3,kelpCooldown:0}:{}),...(spec.kelpBurst?{kelpBurstTimer:1,kelpBurstPhase:0}:{}),...(spec.cactusKelp?{cactusKelpTimer:10}:{}),...(spec.kelpTorch?{kelpTorchCount:0}:{}),...(spec.spike?{spikeTimer:0}:{}),...(spec.kelpSpike||spec.landKelpSpike?{kelpSpikeTimer:0}:{}),
+    hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:spec.windDart?spec.interval:.65,sunTimer:spec.sun?6:Infinity,...windState(spec.id),...(spec.id===COLONY?colonyState(spec.hp,spec.interval):{}),...(spec.temporaryPlant?tempState(spec.id):{}),...(spec.squashKelp?{kelpCharges:3,kelpCooldown:0}:{}),...(spec.kelpBurst?{kelpBurstTimer:1,kelpBurstPhase:0}:{}),...(spec.cactusKelp?{cactusKelpTimer:10}:{}),...(spec.kelpTorch?{kelpTorchCount:0}:{}),...(spec.spike?{spikeTimer:0}:{}),...(spec.kelpSpike||spec.landKelpSpike?{kelpSpikeTimer:0}:{}),
     ...(spec.id===BLAST_EMPEROR?{blastEnergy:0,blastCooldown:0,blastClicks:0,blastSelectTimer:0}:{}),...(spec.id===NUCLEAR_NUT?{nuclearAuraTimer:1}:{}),...(spec.id==='spore-shroom'?{sporeSpawned:false}:{}),...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
     instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
