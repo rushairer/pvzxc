@@ -1335,6 +1335,11 @@ function updatePlant(s,p,r,c,dt){
 // Run the original action (including travel traits, timed bursts, chewing,
 // and mine triggers) once per body. A consumed member leaves its neighbours.
 function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
+ if(spec.protectiveUmbrella){
+  p.fireTimer-=dt;
+  if(p.fireTimer<=1e-8&&s.bullets.length<600){const bx=x+26,by=y-52;s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,damage:0,life:8,speed:325,icon:'protection-boomerang',artPlantId:p.id,protectionBoomerang:true,boomerang:true,boomerangTurnX:bx+4.5*BOARD.cw,boomerangOriginX:bx,boomerangReturn:false,boomerangHits:0,hit:new Set(),torchCells:new Set()});p.fireTimer=spec.interval;p.attackFx=.25;}
+  return;
+ }
  if(spec.fullLineWave){
   p.fullLineWaveTimer=(p.fullLineWaveTimer??spec.waveInterval)-dt;
   if(p.fullLineWaveTimer<=1e-8&&s.bullets.length<590){
@@ -1800,6 +1805,22 @@ function cherryImpact(s,r,c,damage,splash=false){
  damagePlantFromSpecial(s,r,c,omni(p)?damage*.5:damage,splash&&!omni(p));
 }
 function r29Hit(s,z,damage){if(z.hp<=0||z.charmed||z.dead)return;const before=z.hp;damage=leaderDamage(s,z,damage*sourceDamageScale(s));z.hitFx=.26;if(ZOMBIE_TYPES[z.type]?.nextForm&&z.armor>0){const n=Math.min(z.armor,damage);z.armor-=n;z.hp-=n;if(z.armor<=0){z.nestOpened=true;z.hp=0;}}else{z.hp-=damage;z.armor=Math.max(0,(z.armor||0)-damage);}markBodyNestOpened(z);recordPlantDamage(s,z,before);}
+function emitProtectionRing(s,p,r,c){
+ const B=boardFor(s),{x,y}=center(s,r,c),originX=x,originY=y-54;
+ if(s.bullets.length+20>600)return;
+ for(let i=0;i<20;i++){const a=i*Math.PI/10;s.bullets.push({x:originX,y:originY,originX,originY,row:r,speed:300*Math.cos(a),vy:300*Math.sin(a),damage:0,life:3.8,icon:'protection-boomerang',artPlantId:'boomerang-umbrella',protectionRay:true,hit:new Set(),torchCells:new Set()});}
+ p.protectionBurstFx=.45;p.attackFx=.32;particles(s,x,y-54,'#d8f5a0',18);
+}
+function movingProtectionCovers(s,row,col,B){
+ const x=B.x+(col+.5)*B.cw,y=B.y+(row+.55)*B.ch;
+ return s.bullets.some(b=>(b.protectionBoomerang||b.protectionRay)&&b.life>0&&row>b.row&&Math.abs(b.x-x)<=B.cw*.58&&b.y<y&&b.y>y-B.ch*1.4);
+}
+function nearbyUmbrella(s,row,col){
+ for(let rr=Math.max(0,row-1);rr<=Math.min(s.grid.length-1,row+1);rr++)for(let cc=Math.max(0,col-1);cc<=Math.min((s.grid[rr]||[]).length-1,col+1);cc++){
+  const p=s.grid[rr]?.[cc],spec=p&&getPlant(p.id);if(p&&p.hp>0&&(spec?.protectiveUmbrella||spec?.umbrella&&p.id==='umbrella'))return {p,row:rr,col:cc,burst:!!spec?.protectiveUmbrella};
+ }
+ return null;
+}
 function advanceHostilePea(s,b,dt){
  const oldX=b.x;b.x+=b.speed*dt;b.life-=dt;
  if(b.life<=0)return;
@@ -1811,6 +1832,8 @@ function advanceHostilePea(s,b,dt){
   if(!p||p.hp<=0||(!p.cover&&(spec?.low||spec?.spike)))continue;
   const x=center(s,b.row,c).x;
   if(oldX<x-24||b.x>x+24)continue;
+  if(movingProtectionCovers(s,b.row,c,boardFor(s))){b.life=-1;particles(s,x,b.y,'#d8f5a0',7);return;}
+  const guard=nearbyUmbrella(s,b.row,c);if(guard){b.life=-1;if(guard.burst)emitProtectionRing(s,guard.p,guard.row,guard.col);particles(s,x,b.y,'#d8f5a0',8);return;}
   if(spec?.absorbsShots){absorbShot(s,b.row,c,p);b.life=-1;break;}
   if(s.mode==='travel'&&p.id==='travel-ruby-umbrella'){const cherry=!!b.cherry;b.hostile=false;b.cherry=false;b.speed=Math.abs(b.speed||325);b.x=x+28;b.originX=b.x;b.hit=new Set();b.torchCells=new Set();b.icon=cherry?'super-cherry':'pea';b.damage=Math.max(1,b.damage);if(cherry){b.splash={damage:b.damage,radius:1};damagePlantFromSpecial(s,b.row,c,200);}p.attackFx=.32;s.coins+=50;r35Event(s,'shield',{x,y:b.y},undefined,.3);return;}
   if(b.cherry){
@@ -1855,6 +1878,13 @@ function advanceProjectiles(s,dt){
   // Screen-edge reflection: preserve remaining motion in the same tick.
   if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.moneyCoin)moneyFlight(b,dt,boardFor(s));
+  if(b.protectionBoomerang||b.protectionRay){
+   const B=boardFor(s);
+   if(b.protectionBoomerang&&b.x>B.x+B.w+80&&!b.boomerangReturn){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);}
+   if(b.protectionBoomerang&&b.boomerangReturn&&b.x<=b.boomerangOriginX){b.life=0;continue;}
+   if(b.protectionRay&&(b.x<B.x-80||b.x>B.x+B.w+80||b.y<B.y-90||b.y>B.y+B.h+90))b.life=0;
+   continue;
+  }
   if(b.windDart){
    const B=boardFor(s);
    if(battleLevel(s)?.map==='fog')s.fogClear=Math.max(s.fogClear||0,.25);
