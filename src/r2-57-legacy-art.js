@@ -15,7 +15,7 @@ function gradient(c,x,y,r,p){const g=c.createRadialGradient(x-r*.3,y-r*.4,1,x,y,
 function shape(c,fn,fill,edge=INK,w=2){c.beginPath();fn(c);c.closePath();c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=w;c.lineJoin='round';c.stroke();}}
 function oval(c,x,y,rx,ry,fill,edge=INK,w=1.6,angle=0){c.beginPath();c.ellipse(x,y,rx,ry,angle,0,TAU);c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=w;c.stroke();}}
 function line(c,points,color,w=2){c.beginPath();points.forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.stroke();}
-function curve(c,color,w,x,y,x1,y1,x2,y2,x3,y3){c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x1,y1,x2,y2,x3,y3);c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';}
+function curve(c,color,w,x,y,x1,y1,x2,y2,x3,y3){c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x1,y1,x2,y2,x3,y3);c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.stroke();}
 function eyes(c,x,y){for(const d of [-1,1]){oval(c,x+d*8,y,5.3,7.2,'#f5f2d3','#47624b',1);oval(c,x+d*8+1,y+1,2.3,3.1,'#26392d',null);oval(c,x+d*8,y-1,1,1.5,'#ffffff',null);}}
 function leaf(c,p){shape(c,k=>{k.moveTo(0,0);k.bezierCurveTo(8,-18,28,-20,43,-5);k.bezierCurveTo(35,9,13,11,0,0);},gradient(c,17,-4,29,p),INK,1.9);curve(c,p[0],1.45,1,0,12,-3,28,-3,39,-5);for(let i=1;i<=3;i++)line(c,[[i*9,-2],[i*9+4,-8],[i*9+7,-10]],p[0],.85);}
 function body(c,f,p){
