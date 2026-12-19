@@ -474,7 +474,7 @@ try{
  // R2-57: exercise the cached drawable in actual Chromium and confirm that
  // the production dispatcher reaches it only for genuine old fallbacks.
  const details257=await evaluate(`(async()=>{
-  const {drawR257Legacy,legacyDetailKind,r257CacheSize,isR257LegacyLayer,r262LegacyIds,r262HeadCacheSize,r263LegacyIds,r263HeadCacheSize}=await import('./src/r2-57-legacy-art.js');
+  const {drawR257Legacy,legacyDetailKind,r257CacheSize,isR257LegacyLayer,r262LegacyIds,r262HeadCacheSize,r263LegacyIds,r263HeadCacheSize,r264LegacyIds,r264HeadCacheSize}=await import('./src/r2-57-legacy-art.js');
   const {ART_ROSTER}=await import('./src/art-audit.js');
   const {paintPlant}=await import('./src/render.js');
   const {createPlant}=await import('./src/model.js');
@@ -499,7 +499,12 @@ try{
   const frames263=samples263.map(p=>{const before=JSON.stringify(p),a=stamp(p),b=stamp({...p,age:1.2,attackFx:.2});return {id:p.id,a,b,intact:before===JSON.stringify(p)};});
   const cache263=r263HeadCacheSize();
   for(let i=0;i<15;i++)for(const p of samples263){c.save();c.translate(130,205);drawR257Legacy(c,{...p,age:i*.08},i*.08);c.restore();}
-  return {actual,actual262,actual263,frames263,families263:new Set(samples263.map(p=>legacyDetailKind(p.id,p.icon))).size,cache263,cache263After:r263HeadCacheSize(),protectedHits,frames,improved,families:newFamilies.size,cache:r257CacheSize(),headCache,headCacheAfter:r262HeadCacheSize()};
+  const actual264=[...new Set(actual.filter(id=>r264LegacyIds.includes(id)))];
+  const samples264=actual264.map(id=>({...createPlant(id),age:.22,attackFx:0}));
+  const frames264=samples264.map(p=>{const before=JSON.stringify(p),a=stamp(p),b=stamp({...p,age:1.2,attackFx:.2});return {id:p.id,a,b,intact:before===JSON.stringify(p)};});
+  const cache264=r264HeadCacheSize();
+  for(let i=0;i<15;i++)for(const p of samples264){c.save();c.translate(130,205);drawR257Legacy(c,{...p,age:i*.08},i*.08);c.restore();}
+  return {actual,actual262,actual263,actual264,frames264,families264:new Set(samples264.map(p=>legacyDetailKind(p.id,p.icon))).size,cache264,cache264After:r264HeadCacheSize(),frames263,families263:new Set(samples263.map(p=>legacyDetailKind(p.id,p.icon))).size,cache263,cache263After:r263HeadCacheSize(),protectedHits,frames,improved,families:newFamilies.size,cache:r257CacheSize(),headCache,headCacheAfter:r262HeadCacheSize()};
  })()`);
  assert.ok(details257.actual.length>0,'No genuine low-detail production routes reached the upgrade');
  assert.ok(details257.protectedHits.every(n=>n===0),'Existing dedicated HD artwork was overridden');
@@ -517,5 +522,10 @@ try{
  assert.ok(details257.frames263.every(p=>p.a.h!==p.b.h&&p.a.n>900&&p.b.n>900&&p.intact&&!p.a.clipped&&!p.b.clipped),JSON.stringify(details257.frames263.filter(p=>p.a.h===p.b.h||p.a.n<=900||p.b.n<=900||!p.intact||p.a.clipped||p.b.clipped)));
  assert.ok(details257.cache263>0&&details257.cache263<=72&&details257.cache263===details257.cache263After);
  console.log('R2-63 Chromium: '+details257.actual263.length+' genuine low-detail fusion plants, '+details257.families263+' families; '+details257.actual263.join(', '));
- console.log('R2-57 Chromium: genuine old fallback plants upgraded:',details257.actual.filter(id=>!details257.actual262.includes(id)&&!details257.actual263.includes(id)).join(', '));
+ assert.ok(details257.actual264.length>=12,'R2-64 production routes: '+details257.actual264.join(', '));
+ assert.ok(details257.families264>=4,'R2-64 family coverage: '+details257.families264);
+ assert.ok(details257.frames264.every(p=>p.a.h!==p.b.h&&p.a.n>900&&p.b.n>900&&p.intact&&!p.a.clipped&&!p.b.clipped),JSON.stringify(details257.frames264.filter(p=>p.a.h===p.b.h||p.a.n<=900||p.b.n<=900||!p.intact||p.a.clipped||p.b.clipped)));
+ assert.ok(details257.cache264>0&&details257.cache264<=64&&details257.cache264===details257.cache264After);
+ console.log('R2-64 Chromium: '+details257.actual264.length+' genuine low-detail fusion plants, '+details257.families264+' families; '+details257.actual264.join(', '));
+ console.log('R2-57 Chromium: genuine old fallback plants upgraded:',details257.actual.filter(id=>!details257.actual262.includes(id)&&!details257.actual263.includes(id)&&!details257.actual264.includes(id)).join(', '));
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
