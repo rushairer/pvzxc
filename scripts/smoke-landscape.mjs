@@ -453,4 +453,22 @@ try{
  assert.deepEqual(temporary.spent,[20,2,2,1,0]);
  assert.equal(temporary.loans,1);assert.equal(temporary.hp,750);assert.equal(temporary.sun,350);
  console.log('R2-20 Chromium: eight temporary plants, loan, cost, fusion, actions and battle rendering passed');
+ // R2-56 real-browser coverage: verify enhanced bodies remain visible,
+ // independent, unclipped and animated while the simulation state stays intact.
+ const details256=await evaluate(`(async()=>{
+  const {TEMP_PLANTS}=await import('./src/r2-20-temporary.js');
+  const {drawTemporary}=await import('./src/r2-20-temporary-art.js');
+  const {drawR17Zombie,r17WalkerCacheSize}=await import('./src/zombie-art-r17.js');
+  const canvas=document.createElement('canvas');canvas.width=260;canvas.height=400;
+  const c=canvas.getContext('2d',{willReadFrequently:true});
+  function stamp(draw){c.clearRect(0,0,260,400);draw();const data=c.getImageData(0,0,260,400).data;let n=0,h=2166136261,clip=false;for(let i=0;i<data.length;i++){h=Math.imul(h^data[i],16777619);if(i%4===3&&data[i]>8){const k=(i-3)/4;n++;if(k%260<2||k%260>257||k<520||k>=103480)clip=true;}}return {n,h:h>>>0,clip};}
+  const temp=TEMP_PLANTS.map(m=>{const p={...m,age:1,attackFx:.04,maxHp:m.hp},before=JSON.stringify(p);const a=stamp(()=>drawTemporary(c,p,130,235,1.5,.25)),b=stamp(()=>drawTemporary(c,p,130,235,1.5,.85));return {id:p.id,a,b,intact:JSON.stringify(p)===before};});
+  const walkers=['pogo','yeti','ducky','duck-cone','duck-bucket','bungee'].map(type=>{const z={type,anim:.25,x:800,y:400,hp:900,maxHp:1000,armor:500,armorMax:500},before=JSON.stringify(z);function draw(model){c.save();c.translate(130,380);drawR17Zombie(c,model);c.restore();}const a=stamp(()=>draw(z)),b=stamp(()=>draw({...z,anim:.9}));return {type,a,b,intact:before===JSON.stringify(z)};});
+  return {temp,walkers,cache:r17WalkerCacheSize()};
+ })()`);
+ assert.equal(new Set(details256.temp.map(v=>v.a.h)).size,8);
+ assert.equal(new Set(details256.walkers.map(v=>v.a.h)).size,6);
+ assert.ok([...details256.temp,...details256.walkers].every(v=>v.intact&&v.a.n>1000&&v.b.n>1000&&v.a.h!==v.b.h&&!v.a.clip&&!v.b.clip),JSON.stringify(details256));
+ assert.ok(details256.cache>0&&details256.cache<=64);
+ console.log('R2-56 Chromium: 8 improved temporary plants, 6 articulated special zombie bodies, state retained, bounded 3x cache');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

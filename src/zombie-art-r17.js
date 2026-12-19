@@ -73,8 +73,79 @@ function vehicle(c,z,q,ice){
  }
  if(z.hp<z.maxHp*.66){line(c,[[-80,-40],[-64,-29],[-73,-20]],'#41474c',2);ell(c,-67,-42,7,4,'#514a44',null);}
 }
-function smallWalker(c,q,kind){const a=q.step*8;for(const x of [-15,15]){const dx=x<0?a:-a,lift=(x<0?q.liftLeft:q.liftRight)*7;bar(c,[x,-47],[x-dx*.55,-26-lift*.4],14,cloth);bar(c,[x-dx*.55,-26-lift*.4],[x+dx,-7-lift],12,cloth);ell(c,x+dx-6,-2-lift,13,7,'#3d3331');}shape(c,k=>{k.moveTo(-28,-111);k.quadraticCurveTo(4,-128,33,-106);k.lineTo(27,-43);k.lineTo(-23,-43);},g(c,0,-75,47,kind==='yeti'?['#f6f5e8','#c7d6d6','#839ca4']:cloth));bar(c,[23,-96],[8-q.arm*6,-78],15,kind==='yeti'?metal:skin);bar(c,[8-q.arm*6,-78],[-8-q.arm*10-q.bite*8,-68-q.bite*4],12,kind==='yeti'?metal:skin);head(c,-6,-132,1,q.bite);}
-export function drawR17Zombie(c,z,reduced=false){if(!isR17Zombie(z?.type))return false;const q=r17ZombiePose(z,reduced);c.save();switch(z.type){case 'garg':garg(c,z,q);break;case 'zomboni':vehicle(c,z,q,true);break;case 'catapult':vehicle(c,z,q,false);{const b=catapultBallPose(z,reduced);if(b){c.save();c.translate(b.x-z.x,b.y-z.y);c.rotate(b.angle);ball(c,0,0,12);c.restore();}}break;case 'imp':imp(c,q);break;case 'bobsled':for(let i=2;i>=0;i--){c.save();c.translate((i-1)*36,-22);c.scale(.72,.72);driver(c,0,0,true,q);c.restore();}shape(c,k=>{k.moveTo(-88,-35);k.quadraticCurveTo(-102,-13,-75,2);k.lineTo(82,0);k.lineTo(92,-33);k.lineTo(-55,-31);},g(c,0,-17,92,['#f28e79','#b63e39','#762b30']),'#622f31',3);line(c,[[-80,3],[77,3]],'#aab7c0',6);break;case 'pogo':c.save();c.translate(0,-17-Math.abs(q.bounce)*3);smallWalker(c,q,'pogo');line(c,[[0,-65],[0,9]],'#a1a7a1',9);line(c,[[-25,-57],[24,-57]],'#b9a66e',6);for(let i=0;i<4;i++)ell(c,0,-6+i*5,9,3,'#bcbcb1','#626761',1.4);ell(c,0,12,14,5,'#544b3c');c.restore();break;case 'yeti':c.save();c.scale(1.15,1.15);smallWalker(c,q,'yeti');for(let i=0;i<10;i++){const y=-110+i*7;poly(c,[[28,y],[39,y+8],[27,y+13]],'#cedbdc','#90a7ac',1.3);poly(c,[[-26,y],[-37,y+7],[-25,y+14]],'#e5e9df','#a0b2b2',1.3);}c.restore();break;case 'duck-cone':case 'duck-bucket':case 'ducky':smallWalker(c,q,'ducky');ell(c,0,-25,54,26,g(c,0,-25,54,['#ffe990','#ecb745','#c58235']),'#92622b',3);ell(c,-42,-43,21,19,'#f5ce5b','#8b632b',2.4);ell(c,-47,-47,3,4,'#36302a',null);poly(c,[[-62,-42],[-79,-36],[-61,-31]],'#e68d36','#9c5d2c',2);if(z.armor>0&&z.type==='duck-cone'){poly(c,[[-34,-146],[-12,-197],[12,-146]],'#e99a36','#945829',3);line(c,[[-41,-146],[19,-146]],'#aa612a',7);}else if(z.armor>0&&z.type==='duck-bucket'){shape(c,k=>{k.moveTo(-36,-177);k.lineTo(19,-177);k.lineTo(12,-143);k.lineTo(-28,-143);},g(c,-12,-163,35,metal),'#515c5b',3);ell(c,-8,-177,28,7,'#b7c2bd','#515c5b',2);}break;case 'bungee':line(c,[[0,-175],[0,-365]],'#685443',5);c.save();c.translate(0,-37);c.rotate(.06*q.step);smallWalker(c,q,'bungee');line(c,[[-22,-85],[23,-47]],'#af8054',7);line(c,[[23,-85],[-22,-47]],'#af8054',7);c.restore();break;}c.restore();return true;}
+const SMALL_WALKER_TYPES=new Set(['pogo','yeti','ducky','duck-cone','duck-bucket','bungee']);
+const walkerCache=new Map(),WALKER_CACHE_LIMIT=64,WW=132,WH=196,WX=66,WY=184;
+export const r17WalkerCacheSize=()=>walkerCache.size;
+const walkerPalette={
+ pogo:['#a1aab0','#515f6e','#293741'],
+ yeti:['#f6f5e8','#c7d6d6','#839ca4'],
+ ducky:['#a5aab4','#596573','#303d47'],
+ bungee:['#a7947c','#74624f','#463e36']
+};
+function boot(c,x,y,heading=0,k=1){
+ c.save();c.translate(x,y);c.rotate(heading);c.scale(k,k);
+ shape(c,z=>{z.moveTo(-14,-4);z.quadraticCurveTo(-17,-9,-8,-10);z.lineTo(5,-13);z.quadraticCurveTo(13,-12,14,-5);z.lineTo(17,1);z.quadraticCurveTo(10,6,-17,5);z.quadraticCurveTo(-20,2,-14,-4);},g(c,-4,-4,18,leather),'#302a28',2.2);
+ line(c,[[-15,3],[13,3]],'#967a61',1.5);
+ for(let j=0;j<2;j++)line(c,[[-4+j*5,-7],[1+j*5,-6]],'#bdab94',1);
+ c.restore();
+}
+function walkerHand(c,x,y,k=1){
+ c.save();c.translate(x,y);c.scale(k,k);
+ ell(c,0,0,8,6,g(c,-1,-2,10,skin),'#40513d',1.3);
+ for(let i=0;i<3;i++)line(c,[[-7,-3+i*3],[-3,-3+i*3]],'#657b57',1);
+ c.restore();
+}
+function smallWalkerDirect(c,q,kind){
+ const p=walkerPalette[kind]||cloth,fur=kind==='yeti',a=q.step*8;
+ ell(c,0,4,31,6,'#263e2b40',null);
+ // Back leg and front leg use independent knee and ankle articulation.
+ for(const x of [15,-15]){
+  const dx=x<0?a:-a,lift=(x<0?q.liftLeft:q.liftRight)*7,kx=x-dx*.55,ky=-26-lift*.4;
+  bar(c,[x,-47],[kx,ky],14,p);bar(c,[kx,ky],[x+dx,-7-lift],12,p);
+  line(c,[[x-3,-44],[kx-3,ky],[x+dx-3,-8-lift]],p[0],1.5);
+  if(fur){for(let i=0;i<2;i++)poly(c,[[kx+5,ky-7+i*6],[kx+11,ky-3+i*6],[kx+5,ky+2+i*6]],p[0],p[2],.75);}
+  boot(c,x+dx-4,-2-lift,(x<0?q.liftLeft:q.liftRight)*-.10,.86);
+ }
+ c.save();c.translate(q.step*.9,0);
+ // Far arm swings before the coat, near arm swings after it.
+ const farHand=[-33+q.arm*10-q.bite*7,-75-q.bite*3];
+ bar(c,[-21,-99],[-28+q.arm*5,-86],12,p);
+ bar(c,[-28+q.arm*5,-86],farHand,9,skin);walkerHand(c,...farHand,.8);
+ shape(c,k=>{k.moveTo(-28,-111);k.quadraticCurveTo(4,-128,33,-106);k.quadraticCurveTo(35,-77,27,-43);k.quadraticCurveTo(0,-35,-23,-43);k.quadraticCurveTo(-29,-72,-28,-111);},g(c,0,-75,47,p),'#35434a',2.8);
+ if(fur){
+  for(let i=0;i<5;i++){const x=-20+i*10,y=-110+(i%2)*4;poly(c,[[x,y],[x+4,y+10],[x+10,y+2]],p[0],p[2],.8);}
+  for(let i=0;i<4;i++)line(c,[[-15,-86+i*9],[-9,-80+i*9],[-5,-85+i*9]],'#a9bbc0',1.2);
+ }else{
+  poly(c,[[-12,-112],[8,-114],[11,-80],[-9,-75]],g(c,0,-93,29,['#eee5cb','#c5b998','#827d70']),'#52616c',1.3);
+  poly(c,[[-22,-112],[-11,-114],[-15,-102],[-4,-90],[-18,-68]],p[1],p[2],1.2);
+  poly(c,[[19,-112],[8,-114],[15,-101],[7,-90],[21,-67]],p[0],p[2],1.1);
+  line(c,[[-5,-77],[-2,-63],[-1,-45]],p[2],1.6);
+  for(const y of [-74,-60,-48]){ell(c,9,y,2.5,2.5,'#d9c6a0',p[2],1);ell(c,8,y-1,.8,.8,'#fff5d9',null);}
+  line(c,[[-19,-48],[-10,-52]],p[0],1.3);
+ }
+ const elbow=[8-q.arm*6,-78-q.bite*3],hand=[-11-q.arm*10-q.bite*8,-68-q.bite*4];
+ bar(c,[23,-96],elbow,15,p);bar(c,elbow,hand,11,fur?metal:skin);walkerHand(c,...hand);
+ c.save();c.translate(-6,-132+q.bite*1.3);c.rotate(q.head*.045-q.bite*.055);face(c,q.bite);c.restore();
+ c.restore();
+}
+// 3× static rasterization of each quantized body pose reuses the detailed
+// gradient and path work. Accessories, bounce, vehicle and attack overlays
+// remain live, and the bounded cache is shared by the three duck identities.
+function smallWalker(c,q,kind){
+ if(typeof document==='undefined'||typeof document.createElement!=='function'||typeof c.drawImage!=='function'){smallWalkerDirect(c,q,kind);return;}
+ const key=[kind,q.step,q.liftLeft,q.liftRight,q.arm,q.head,q.bite].join(':');
+ let cv=walkerCache.get(key);
+ if(cv){walkerCache.delete(key);walkerCache.set(key,cv);}
+ else{
+  cv=document.createElement('canvas');cv.width=WW*3;cv.height=WH*3;
+  const g=cv.getContext('2d');if(!g){smallWalkerDirect(c,q,kind);return;}
+  g.scale(3,3);g.translate(WX,WY);smallWalkerDirect(g,q,kind);
+  if(walkerCache.size>=WALKER_CACHE_LIMIT)walkerCache.delete(walkerCache.keys().next().value);
+  walkerCache.set(key,cv);
+ }
+ c.drawImage(cv,-WX,-WY,WW,WH);
+}
+export function drawR17Zombie(c,z,reduced=false){if(!isR17Zombie(z?.type))return false;const q=r17ZombiePose(z,reduced);if(SMALL_WALKER_TYPES.has(z.type)){const gait=zombieLimbPose(z,reduced,12);Object.assign(q,gait,{bite:Math.round(gait.bite*4)/4});}c.save();switch(z.type){case 'garg':garg(c,z,q);break;case 'zomboni':vehicle(c,z,q,true);break;case 'catapult':vehicle(c,z,q,false);{const b=catapultBallPose(z,reduced);if(b){c.save();c.translate(b.x-z.x,b.y-z.y);c.rotate(b.angle);ball(c,0,0,12);c.restore();}}break;case 'imp':imp(c,q);break;case 'bobsled':for(let i=2;i>=0;i--){c.save();c.translate((i-1)*36,-22);c.scale(.72,.72);driver(c,0,0,true,q);c.restore();}shape(c,k=>{k.moveTo(-88,-35);k.quadraticCurveTo(-102,-13,-75,2);k.lineTo(82,0);k.lineTo(92,-33);k.lineTo(-55,-31);},g(c,0,-17,92,['#f28e79','#b63e39','#762b30']),'#622f31',3);line(c,[[-80,3],[77,3]],'#aab7c0',6);break;case 'pogo':c.save();const compression=q.stopped?0:(1-Math.abs(q.bounce)/2)*6;c.translate(0,-17-Math.abs(q.bounce)*3);smallWalker(c,q,'pogo');line(c,[[0,-65],[0,9+compression]],'#596860',11);line(c,[[-2,-62],[-2,9+compression]],'#dbe3da',3);line(c,[[-25,-57],[24,-57]],'#726047',8);line(c,[[-24,-59],[23,-59]],'#d9cb9c',2);for(let i=0;i<4;i++)ell(c,0,-6+i*(5+compression/4),9,3,g(c,-3,-6+i*5,12,metal),'#626761',1.4);ell(c,0,12+compression,14,5,'#544b3c');c.restore();break;case 'yeti':c.save();c.scale(1.15,1.15);smallWalker(c,q,'yeti');for(let i=0;i<10;i++){const y=-110+i*7;poly(c,[[28,y],[39,y+8],[27,y+13]],'#cedbdc','#90a7ac',1.3);poly(c,[[-26,y],[-37,y+7],[-25,y+14]],'#e5e9df','#a0b2b2',1.3);}c.restore();break;case 'duck-cone':case 'duck-bucket':case 'ducky':smallWalker(c,q,'ducky');ell(c,0,-25,54,26,g(c,0,-25,54,['#ffe990','#ecb745','#c58235']),'#92622b',3);ell(c,-7,-34,32,7,'#fff5aa78',null,0,-.08);line(c,[[27,-12],[37,-19],[45,-28]],'#c78b3b',1.6);ell(c,-42,-43,21,19,'#f5ce5b','#8b632b',2.4);ell(c,-47,-47,3,4,'#36302a',null);poly(c,[[-62,-42],[-79,-36],[-61,-31]],'#e68d36','#9c5d2c',2);if(z.armor>0&&z.type==='duck-cone'){poly(c,[[-34,-146],[-12,-197],[12,-146]],'#e99a36','#945829',3);line(c,[[-41,-146],[19,-146]],'#aa612a',7);}else if(z.armor>0&&z.type==='duck-bucket'){shape(c,k=>{k.moveTo(-36,-177);k.lineTo(19,-177);k.lineTo(12,-143);k.lineTo(-28,-143);},g(c,-12,-163,35,metal),'#515c5b',3);ell(c,-8,-177,28,7,'#b7c2bd','#515c5b',2);}break;case 'bungee':line(c,[[0,-175],[0,-365]],'#685443',5);c.save();c.translate(0,-37);c.rotate(.06*q.step);smallWalker(c,q,'bungee');line(c,[[-22,-85],[23,-47]],'#af8054',7);line(c,[[23,-85],[-22,-47]],'#af8054',7);c.restore();break;}c.restore();return true;}
 export const R17_ZOMBIE_HEIGHT=Object.freeze({garg:239,zomboni:179,catapult:180,imp:107,bobsled:146,pogo:198,yeti:200,ducky:174,'duck-cone':198,'duck-bucket':180,bungee:226});
 
 // A visual-only ball travels from the released spoon to the target chosen by
