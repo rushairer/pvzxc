@@ -1820,7 +1820,7 @@ function movingProtectionCovers(s,row,col,B){
 }
 function nearbyUmbrella(s,row,col){
  for(let rr=Math.max(0,row-1);rr<=Math.min(s.grid.length-1,row+1);rr++)for(let cc=Math.max(0,col-1);cc<=Math.min((s.grid[rr]||[]).length-1,col+1);cc++){
-  const p=s.grid[rr]?.[cc],spec=p&&getPlant(p.id);if(p&&p.hp>0&&(spec?.protectiveUmbrella||spec?.umbrella&&p.id==='umbrella'))return {p,row:rr,col:cc,burst:!!spec?.protectiveUmbrella};
+  const p=s.grid[rr]?.[cc],spec=p&&getPlant(p.id);if(p&&p.hp>0&&(p.id==='boomerang-umbrella'||spec?.protectiveUmbrella||spec?.umbrella&&p.id==='umbrella'))return {p,row:rr,col:cc,burst:p.id==='boomerang-umbrella'||!!spec?.protectiveUmbrella};
  }
  return null;
 }
