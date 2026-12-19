@@ -106,7 +106,8 @@ export function legacyDetailPose(p={},t=0,reduced=false){
  const time=Number.isFinite(p.age)?p.age:t,phase=time*2.6;
  const attack=Math.max(0,Math.min(1,(p.attackFx||0)/.24)),hurt=Math.max(0,Math.min(1,(p.hurtFx||0)/.26));
  const idle=reduced?0:Math.sin(phase),l=reduced?0:Math.sin(phase-.7),r=reduced?0:Math.sin(phase+.9);
- return {left:l*.11,right:r*.11,headX:idle*1.8-attack*3.6,tilt:idle*.045-attack*.065,headY:attack*1.4,hurt};
+ const flex=reduced?0:attack,rest=p.sleeping?.45:1;
+ return {left:l*.11*rest-flex*.08,right:r*.11*rest+flex*.06,headX:idle*1.8*rest-attack*3.6,tilt:idle*.045*rest-attack*.065,headY:attack*1.4,hurt};
 }
 export function drawR257Legacy(c,p,t=0,reduced=false){
  const f=legacyDetailKind(p.id,p.icon);if(!f)return false;
