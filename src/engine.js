@@ -1,7 +1,7 @@
 import {plainVolleyRound,melonTargetIndex} from './r2-49-melon-index.js';
 import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_SHIELD,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';
 import {WIND_EMPEROR,isWindSun,startWindEmperor,updateWindSun,advanceWindPetal,windDamage,windInvincible} from './r2-6-wind-sun.js';
-import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,THUNDER_MUSHROOM,THUNDERSTORM_MUSHROOM,THUNDER_SHATTER,launchR23,advanceR23,thunderDamage} from './r2-3-combat.js';
+import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,THUNDER_MUSHROOM,THUNDERSTORM_MUSHROOM,THUNDER_SHATTER,launchR23,advanceR23,thunderDamage,brotherUltimateRoll} from './r2-3-combat.js';
 import {pvz2Fx} from './r53-plants.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT,BLAST_SKILLS,BLAST_COOLDOWN,BLAST_SELECTION_TIME,grantBlastEnergy,notifyEmperorRelease,nuclearNutCost,nuclearNutDamage,canPlaceNuclearNut,NUCLEAR_NUT_DPS} from './r84-originals.js';
 import {r83Event,r83Prune} from './r83-feedback.js';
@@ -1786,10 +1786,22 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   return;
  }
  if(spec.thunderShatter){
+  // 大哥特性：大招期间以更密间隔倾泻雷神碎冰弹，直到计时结束。
+  if(p.brotherUltimateTimer>0){
+   p.brotherUltimateTimer=Math.max(0,p.brotherUltimateTimer-dt);
+   if(p.brotherUltimateTimer<=0){p.brotherUltimateTimer=0;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;}
+   const gap=spec.brotherUltimateGap||GATLING_SHOT_GAP;
+   p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
+   while(p.brotherUltimateTimer>0&&p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){shoot(s,p,spec,r,c,0);p.brotherUltimateShotTimer+=gap;p.attackFx=gap;}
+   return;
+  }
   if(p.burstRemaining>0){p.burstTimer=(p.burstTimer||GATLING_SHOT_GAP)-dt;while(p.burstRemaining>0&&p.burstTimer<=1e-8){shoot(s,p,spec,r,c,spec.burstShots-p.burstRemaining);p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;}if(!p.burstRemaining)p.burstTimer=0;return;}
   p.fireTimer-=dt;
   const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.row===r&&z.x>x+8);
-  if(p.fireTimer<=1e-8&&target&&s.bullets.length<594){shoot(s,p,spec,r,c,0);p.burstRemaining=spec.burstShots-1;p.burstTimer=GATLING_SHOT_GAP;p.fireTimer=spec.interval;p.attackFx=GATLING_SHOT_GAP;}
+  if(p.fireTimer<=1e-8&&target&&s.bullets.length<594){
+   if(brotherUltimateRoll(spec)){p.hp=p.maxHp;p.brotherUltimateTimer=spec.brotherUltimateDuration||5;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;p.attackFx=.24;return;}
+   shoot(s,p,spec,r,c,0);p.burstRemaining=spec.burstShots-1;p.burstTimer=GATLING_SHOT_GAP;p.fireTimer=spec.interval;p.attackFx=GATLING_SHOT_GAP;
+  }
   return;
  }
  if(spec.damage){

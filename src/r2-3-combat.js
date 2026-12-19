@@ -1,13 +1,15 @@
 // R2-3 ice/electric fusion mechanics; all timing uses simulation seconds.
 export const ICE_ELECTRIC='ice-electric-pea',DOOM_THUNDER='doom-thunder',SHATTER='shatter-ice-pea';
 export const THUNDER_MUSHROOM='thunder-mushroom',THUNDERSTORM_MUSHROOM='thunderstorm-mushroom',THUNDER_SHATTER='thunder-god-shatter';
+export const BROTHER_ULTIMATE_CHANCE=.03;
+export function brotherUltimateRoll(spec,random=Math.random){return !!spec?.brotherUltimate&&random()<(spec.brotherUltimateChance??BROTHER_ULTIMATE_CHANCE);}
 export const R2_3_RECIPES=Object.freeze([
  {id:ICE_ELECTRIC,name:'冰电射手',inputs:['electric-pea','ice-shroom'],icon:ICE_ELECTRIC,hp:300,cooldown:7.5,damage:20,interval:1.5,pierce:true,ultimate:false,xcOriginal:true,desc:'普通融合：冰电子弹贯穿敌人，继承电能连锁，附加10秒寒冰减速。'},
  {id:DOOM_THUNDER,name:'毁雷菇',inputs:['doom','electric-pea'],icon:DOOM_THUNDER,hp:300,cooldown:50,ultimate:false,xcOriginal:true,manualThunder:true,desc:'普通融合：点击引爆，毁灭菇范围内落雷，当前韧性低于5000秒杀，达到5000造成4000伤害。'},
  {id:SHATTER,name:'碎冰射手',inputs:[ICE_ELECTRIC,DOOM_THUNDER],icon:SHATTER,hp:300,cooldown:50,damage:100,interval:3,mystery:true,ultimate:false,xcOriginal:true,desc:'神秘植物：3秒1发，自身及分裂电能弹均不施加寒冰减速。冻结首敌延迟1秒秒杀；减速首敌延迟1秒扣100+满血25%，然后变为穿透电能弹；普通首敌扣100并向右、右上22.5°、右下22.5°分裂电能弹。'},
  {id:THUNDER_MUSHROOM,name:'天雷菇',inputs:[DOOM_THUNDER,'electric-pea'],icon:THUNDER_MUSHROOM,hp:300,cooldown:50,ultimate:true,xcOriginal:true,manualThunderRing:true,ringCount:20,ringRounds:3,desc:'究极植物：手动点击，爆炸机制与毁雷菇相同；爆炸后每18度发射一枚电能豌豆，共3轮。'},
  {id:THUNDERSTORM_MUSHROOM,name:'雷霆菇',inputs:[THUNDER_MUSHROOM,'lightning-reed'],icon:THUNDERSTORM_MUSHROOM,hp:300,cooldown:50,ultimate:true,xcOriginal:true,manualThunderRing:true,ringCount:40,ringRounds:5,desc:'究极植物：手动点击；每9度发射一枚电能豌豆，共5轮。'},
- {id:THUNDER_SHATTER,name:'雷神碎冰射手',inputs:[THUNDERSTORM_MUSHROOM,SHATTER],icon:THUNDER_SHATTER,hp:300,damage:100,interval:1.5,shots:6,burstShots:6,r96Gatling:true,thunderShatter:true,pierce:true,mystery:true,ultimate:true,xcOriginal:true,desc:'神秘究极射手：机枪豌豆射手攻速，每轮6发穿透导电冰弹。普通命中100伤害并附加10秒寒冰减速；命中减速目标额外造成最大生命值50%的伤害并解除减速；冻结目标直接秒杀。子弹继续穿透导电。'},
+ {id:THUNDER_SHATTER,name:'雷神碎冰射手',inputs:[THUNDERSTORM_MUSHROOM,SHATTER],icon:THUNDER_SHATTER,hp:300,damage:100,interval:1.5,shots:6,burstShots:6,r96Gatling:true,thunderShatter:true,pierce:true,mystery:true,ultimate:true,xcOriginal:true,brotherUltimate:true,brotherUltimateChance:.03,brotherUltimateDuration:5,brotherUltimateGap:.04,desc:'神秘究极射手：机枪豌豆射手攻速，每轮6发穿透导电冰弹。普通命中100伤害并附加10秒寒冰减速；命中减速目标额外造成最大生命值50%的伤害并解除减速；冻结目标直接秒杀。子弹继续穿透导电。大哥特性：每轮3%概率开大，回满韧性并进入5秒大招，以0.04秒间隔倾泻雷神碎冰弹。'},
 ]);
 const live=z=>z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.airborne&&!z.r31Soul&&!(z.type==='obsidian-imp'&&z.chargeLeft>0);
 export const thunderDamage=hp=>hp<5000?hp:4000;
