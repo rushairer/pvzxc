@@ -219,8 +219,8 @@ function endScreen(){
   if(won)try{saved=recordAdventureVictory(game);saveAdventure(game);}catch{}
   else try{saveAdventure(game);}catch{}
   const level=getAdventureLevel(game.levelId);
-  heading.textContent=level.name+(won?' · 胜利！':' · 防线失守');
-  description.textContent=won?'获得'+rewardLabel(level,getPlant)+'。'+(saved?'通关进度已保存。':'进度写入失败，请检查本地存储。'):'可以重新挑战本关。';
+  heading.textContent=level.name+(won?' · 🏆 通关！':' · 防线失守');
+  description.textContent=won?'🏆 奖杯 · 获得'+rewardLabel(level,getPlant)+'。'+(saved?'通关与奖杯记录已保存。':'进度写入失败，请检查本地存储。'):'可以重新挑战本关。';
   primary.textContent='▶ 冒险模式 第1关';free.hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;$('loadAction').hidden=false;
   refreshLevelControls();refreshTravelControls();
   overlay.classList.add('is-visible');tone(won?740:190,.22);return;
