@@ -4,7 +4,7 @@ import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art
 import {isWindSun} from './r2-6-wind-sun.js';
 import {drawWindSun,drawWindPetal} from './r2-6-wind-art.js';
 import {isR2_5SquashArt,drawR2_5SquashPlant} from './r2-5-squash-art.js';
-import {isR2_3Art,drawR2_3Plant,drawR2_3Round} from './r2-3-art.js';
+import {isR2_3Art,drawR2_3Plant,drawR2_3Round} from './r2-3-art.js?v=r39';
 import {isR94Art,drawR94Plant} from './r94-reward-art.js';
 import {drawFivepeater} from './r95-fivepeater-art.js';
 import {isR96Art,drawR96Plant} from './r96-plant-art.js';
