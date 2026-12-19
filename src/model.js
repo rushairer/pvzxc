@@ -1,5 +1,5 @@
 import {COLONY,colonyState} from './r2-51-colony.js';
-import {TEMP_PLANTS,TEMP_RECIPES,tempState,LOAN_DOOM,DOOM_LOAN} from './r2-20-temporary.js';
+import {TEMP_PLANTS,TEMP_RECIPES,tempState,LOAN_DOOM,DOOM_LOAN,GOLD_SHIELD} from './r2-20-temporary.js';
 import {WIND_EMPEROR_SPEC,windState} from './r2-6-wind-sun.js';
 import {R2_3_RECIPES} from './r2-3-combat.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT} from './r84-originals.js';
@@ -20,6 +20,7 @@ import { FUSIONS_V10 } from './fusions10.js';
 import {R2_19_RECIPES,R2_19_DERIVED_PLANTS} from './r2-19-fusion-completion.js';
 import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
 import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,FULL_LINE_SHOOTER} from './r88-mystery.js';
+import {PREMIUM_RECIPES} from './r2-67-premium-fusion.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -120,7 +121,8 @@ export const RECIPES = Object.freeze([
   f('doom-kelp','毁灭水草',['tangle','doom'],{icon:'doom-kelp',ordered:true,cost:150,cooldown:30,hp:300,waterPreferred:true,low:true,crushImmune:true,jackImmune:true,explosionImmune:true,doomKelp:true,onDeathExplosion:{damage:1800,radius:3.7}},'有序融合：缠绕水草为底座。仅水路种植，拖走近处可溺死的僵尸后释放1800伤害毁灭爆炸，不留坑。'),
   f('spicy-kelp','火爆水草',['tangle','jalapeno'],{icon:'spicy-kelp',ordered:true,cost:125,cooldown:30,hp:300,waterPreferred:true,low:true,crushImmune:true,jackImmune:true,explosionImmune:true,spicyKelp:true,onDeathRowFire:1800},'有序融合：缠绕水草为底座。仅水路，拖走近处可溺死的僵尸，死亡释放本行1800伤害辣椒火焰。'),
   f('squash-kelp','窝瓜水草',['tangle','squash'],{icon:'squash-kelp',ordered:true,cost:75,cooldown:30,hp:300,waterPreferred:true,low:true,crushImmune:true,jackImmune:true,explosionImmune:true,squashKelp:true},'有序融合：缠绕水草为底座。仅水路，最多溺死三只僵尸，每秒一次，每次对极近的同排敌人造成600伤害。'),
-  ...R2_19_RECIPES
+  ...R2_19_RECIPES,
+  ...PREMIUM_RECIPES
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 const recipes=new Map(RECIPES.filter(recipe=>!recipe.ordered).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
@@ -177,6 +179,8 @@ recipes.set(fusionKey('cherry-repeater','pea'),plantMap.get('cherry-split'));
 recipes.set(fusionKey('repeater','cherry-shooter'),plantMap.get('cherry-split'));
 recipes.set(fusionKey('cherry-split','pea'),plantMap.get('cherry-gatling'));
 for(const p of TEMP_RECIPES)recipes.set(fusionKey(...p.inputs),p);
+// 金盾：临时护盾 + 金盏花 → 纯挡伤害临时植物（不进入 TEMP_RECIPES 的弹夹模式）。
+recipes.set(fusionKey('temp-shield','marigold'),plantMap.get(GOLD_SHIELD));
 export function getPlant(id){return plantMap.get(id)||null;}
 export function recipeFor(first,second){
   const a=Array.isArray(first)?(first.length===1?first[0]:null):first;

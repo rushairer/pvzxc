@@ -1,0 +1,161 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newSandbox,newTravel,spawn,tick,boardFor,plantHere,activatePlant,BOARD} from '../src/engine.js';
+import {createPlant,getPlant,recipeFor,costFor} from '../src/model.js';
+import {
+  SOUTHWEST_SHROOM,SOUTHWEST_HOLY_SHROOM,HONGBO_SHROOM,GOLD_SHIELD,DAZZLE_SHROOM,
+  isSouthwest,isCherry,premiumExtraSun,PREMIUM_RECIPES
+} from '../src/r2-67-premium-fusion.js';
+
+const center=(s,r,c)=>({x:BOARD.x+(c+.5)*BOARD.cw,y:BOARD.y+(r+.55)*boardFor(s).ch});
+
+test('all premium recipes are registered with the mechanism fields',()=>{
+ assert.equal(recipeFor('jalapeno','doom').id,SOUTHWEST_SHROOM);
+ assert.equal(recipeFor(SOUTHWEST_SHROOM,SOUTHWEST_SHROOM).id,SOUTHWEST_HOLY_SHROOM);
+ assert.equal(recipeFor(SOUTHWEST_HOLY_SHROOM,'cherry').id,HONGBO_SHROOM);
+ assert.equal(recipeFor(SOUTHWEST_HOLY_SHROOM,GOLD_SHIELD).id,DAZZLE_SHROOM);
+ assert.equal(recipeFor('temp-shield','marigold').id,GOLD_SHIELD);
+ for(const spec of PREMIUM_RECIPES){
+  assert.equal(spec.highCostFusion,true,spec.id+' 应带高价融合标签');
+  assert.equal(spec.ultimate,true,spec.id+' 应为究极');
+ }
+ assert.equal(getPlant(SOUTHWEST_SHROOM).fusionSunCost,0,'西南菇额外消耗 0 阳光');
+ assert.equal(premiumExtraSun(getPlant(SOUTHWEST_SHROOM)),0);
+ // 机制按配方读取不同额外消耗，非高价融合恒为 0
+ assert.equal(premiumExtraSun({highCostFusion:true,fusionSunCost:300}),300);
+ assert.equal(premiumExtraSun(getPlant('wall')),0);
+});
+
+test('southwest shroom fuses in order; reverse order keeps legacy recipe',()=>{
+ const s=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});
+ s.grid[2][1]=createPlant('jalapeno');
+ assert.equal(plantHere(s,2,1,'doom'),true);
+ assert.equal(s.grid[2][1].id,SOUTHWEST_SHROOM);
+ // 反序得到旧的毁灭辣椒，不受影响。
+ const t=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});
+ t.grid[2][1]=createPlant('doom');
+ assert.equal(plantHere(t,2,1,'jalapeno'),true);
+ assert.equal(t.grid[2][1].id,'doom-jalapeno');
+});
+
+test('gold shield is a pure 10000-toughness temporary plant',()=>{
+ const spec=getPlant(GOLD_SHIELD);
+ assert.equal(spec.hp,10000);
+ assert.equal(spec.temporaryPlant,true);
+ assert.equal(spec.pureShield,true);
+ const p=createPlant(GOLD_SHIELD);
+ assert.equal(p.maxHp,10000);
+});
+
+test('premium fusion charges extra sun through the fusion path',()=>{
+ // Temporarily mark a common recipe as high-cost to verify the charge path.
+ const spec=getPlant('repeater');
+ const prev={highCostFusion:spec.highCostFusion,fusionSunCost:spec.fusionSunCost};
+ spec.highCostFusion=true;spec.fusionSunCost=300;
+ try{
+  const s=newTravel();
+  s.sun=1000;s.grid[2][1]=createPlant('pea');
+  assert.equal(plantHere(s,2,1,'pea'),true);
+  assert.equal(s.grid[2][1].id,'repeater');
+  // 基础价 costFor('pea')=100，额外 300，合计 400。
+  assert.equal(s.sun,600,'高价融合应额外扣 300 阳光');
+ }finally{spec.highCostFusion=prev.highCostFusion;spec.fusionSunCost=prev.fusionSunCost;}
+});
+
+test('southwest shroom contact-detonates without a crater and ignites the whole row',()=>{
+ const s=newSandbox('lab',{map:'day',deckIds:[SOUTHWEST_SHROOM]});
+ const B=boardFor(s),p=createPlant(SOUTHWEST_SHROOM);
+ s.grid[2][1]=p;
+ const {x,y}=center(s,2,1);
+ spawn(s,2,'normal',x);
+ const near=s.zombies.at(-1);Object.assign(near,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
+ spawn(s,2,'normal',B.x+8.4*B.cw);
+ const far=s.zombies.at(-1);Object.assign(far,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
+ const nearHp=near.hp,farHp=far.hp;
+ tick(s,.05);
+ assert.equal(s.grid[2][1],null,'接触引爆后自身消失');
+ assert.ok(near.hp<nearHp,'近处僵尸受毁灭菇爆炸伤害');
+ assert.ok(far.hp<farHp,'远处僵尸受整行辣椒火焰伤害');
+ const jalapenoDmg=getPlant('jalapeno').instant.damage;
+ assert.equal(farHp-far.hp,jalapenoDmg,'远处僵尸仅受一次辣椒行火伤害');
+ assert.equal(s.craters.length,0,'西南菇爆炸不留坑洞');
+});
+
+test('southwest holy shroom click fires two full-field jalapeno waves',()=>{
+ const s=newSandbox('lab',{map:'day',deckIds:[SOUTHWEST_HOLY_SHROOM]});
+ const B=boardFor(s);
+ s.grid[2][1]=createPlant(SOUTHWEST_HOLY_SHROOM);
+ const spawned=[];
+ for(const row of [0,2,4]){
+  // 放在爆炸半径之外，只接受整行辣椒火焰伤害
+  spawn(s,row,'normal',B.x+8.2*B.cw);
+  const z=s.zombies.at(-1);Object.assign(z,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
+  spawned.push({z,hp:z.hp});
+ }
+ assert.equal(activatePlant(s,2,1),true);
+ assert.equal(s.grid[2][1],null,'点击后自身消失');
+ for(const o of spawned){
+  const dmg=getPlant('jalapeno').instant.damage*2;
+  assert.equal(o.hp-o.z.hp,dmg,'每排僵尸受到 2 次辣椒伤害');
+ }
+});
+
+test('hongbo shroom click refills cherry plants and toughens every plant',()=>{
+ const s=newSandbox('lab',{map:'day',deckIds:[HONGBO_SHROOM]});
+ s.grid[2][0]=createPlant(HONGBO_SHROOM);
+ const cherry=createPlant('cherry');cherry.hp=10;s.grid[0][1]=cherry;
+ const pea=createPlant('pea');pea.hp=100;s.grid[1][1]=pea;
+ const wall=createPlant('wall');wall.hp=100;s.grid[3][1]=wall;
+ assert.equal(activatePlant(s,2,0),true);
+ assert.equal(s.grid[2][0],null);
+ assert.equal(cherry.hp,cherry.maxHp,'樱桃植物血量回满');
+ assert.equal(pea.hp,200,'所有植物回复 100 韧性');
+ assert.equal(wall.hp,200);
+});
+
+test('dazzle shroom triggers every plant function once without consuming anything',()=>{
+ const s=newSandbox('lab',{map:'day',deckIds:[DAZZLE_SHROOM]});
+ const B=boardFor(s);
+ s.grid[2][0]=createPlant(DAZZLE_SHROOM);
+ // 西南植物残血
+ const sw=createPlant(SOUTHWEST_SHROOM);sw.hp=10;s.grid[2][1]=sw;
+ // 向日葵（产阳光）
+ const sun=createPlant('sun');sun.hp=300;sun.sunTimer=20;s.grid[0][1]=sun;
+ const sunHp=sun.hp,sunTimer=sun.sunTimer,sunCount=s.suns.length;
+ // 豌豆射手（发子弹）
+ const pea=createPlant('pea');pea.hp=300;pea.fireTimer=1.5;s.grid[1][1]=pea;
+ const peaHp=pea.hp,peaTimer=pea.fireTimer;
+ // 西瓜投手（投西瓜）
+ s.grid[3][1]=createPlant('melon');
+ // 土豆雷
+ s.grid[2][8]=createPlant('potato');
+ // 阳光帝果（保龄球）
+ s.grid[4][4]=createPlant('imitation-solar-emperor');
+ // 供土豆雷爆炸的僵尸（远离西南菇爆炸半径）
+ spawn(s,2,'normal',center(s,2,8).x);
+ const mineZ=s.zombies.at(-1);Object.assign(mineZ,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
+ const mineHp=mineZ.hp;
+
+ assert.equal(activatePlant(s,2,0),true);
+ assert.equal(s.grid[2][0],null);
+ assert.equal(sw.hp,sw.maxHp,'西南植物血量回满');
+ assert.equal(sun.hp,sunHp,'向日葵血量未被消耗');
+ assert.equal(sun.sunTimer,sunTimer,'向日葵产阳光计时未被消耗');
+ assert.ok(s.suns.length>sunCount,'向日葵触发产阳光');
+ assert.equal(pea.hp,peaHp,'豌豆射手血量未被消耗');
+ assert.equal(pea.fireTimer,peaTimer,'豌豆射手冷却未被消耗');
+ assert.ok(s.bullets.some(b=>b.artPlantId==='pea'),'豌豆射手触发发子弹');
+ assert.ok(s.bullets.some(b=>b.icon==='melon'||b.artPlantId==='melon'),'西瓜投手触发投西瓜');
+ assert.ok(mineZ.hp<mineHp,'土豆雷触发爆炸');
+ assert.ok(s.bullets.some(b=>b.visualKind==='solar-emperor-roll'),'阳光帝果触发保龄球');
+ assert.ok(s.grid[2][8]&&s.grid[1][1],'被触发的植物不会被移除');
+});
+
+test('gold shield does not act on its own',()=>{
+ const s=newSandbox('lab',{map:'day',deckIds:[]});
+ s.grid[2][1]=createPlant(GOLD_SHIELD);
+ for(let i=0;i<20;i++)tick(s,.05);
+ assert.equal(s.bullets.length,0,'金盾不发射子弹');
+ assert.equal(s.suns.length,0,'金盾不产阳光');
+ assert.equal(s.grid[2][1].hp,10000,'金盾保持满韧性');
+});

@@ -40,6 +40,7 @@ import {plainColonyRound,colonyRoundIndex,cloneColonyRound,compactColonyRound,re
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,puffBodyScale,isDensePuff} from './r87-dense.js';
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
+import {SOUTHWEST_SHROOM,SOUTHWEST_HOLY_SHROOM,HONGBO_SHROOM,GOLD_SHIELD,DAZZLE_SHROOM,isSouthwest,isCherry,premiumExtraSun} from './r2-67-premium-fusion.js';
 import {validateAdventureDeck} from './r95-adventure-deck.js';
 import {withPlantSource,beginBulletSource,endBulletSource,recordPlantDamage,recordDirectBulletDamage,sourceDamageScale,damageScaleForStats,plantSunAmount,creditPlantSun,hasR96Trait,statFor} from './r96-combat.js';
 export const BOARD=Object.freeze({x:184,y:188,w:1053,h:540,rows:5,cols:9,cw:117,ch:108});
@@ -405,12 +406,14 @@ function plantHereInternal(s,row,col,id,options={}){
   try{return useFusionProduct(s,row,col,item.id,options);}finally{if(old)s.fusionCards[item.id]=old;else delete s.fusionCards[item.id];}
  }
  const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
+ // 高价融合按配方追加额外阳光消耗；西南菇为 0，不改变既有扣费。
+ const chargePrice=price+premiumExtraSun(candidate);
  if(candidate?.id===COLONY){if(!options.preview)message(s,'小蘑菇菌群需要两组三株密植，使用整格手套融合');return false;}
  if(candidate&&!battleCanUse(s,candidate.id,true)){if(!options.preview)message(s,'尚未解锁：'+candidate.name+'，请先完成对应试炼或获得所需词条');return false;}
  if(item.giantProduct||!materialTerrain(s,row,item,cur,candidate))return false;
  const blockedByGrave=s.graves?.some(g=>g.row===row&&g.col===col);
  if(blockedByGrave&&!selected.graveBuster){message(s,'墓碑占据草坪，先用墓碑吞噬者清理！');return false;}
- if(s.sun<price){if(!options.preview)message(s,'阳光不足');return false;}
+ if(s.sun<chargePrice){if(!options.preview)message(s,'阳光不足');return false;}
  if(id===LOAN_DOOM){
   if(cur&&!vacantBody(cur,item,waterRow(s,row)))return false;
   if(options.preview)return true;
@@ -565,7 +568,7 @@ function plantHereInternal(s,row,col,id,options={}){
  }
  if((fusion||item).coverOnPlant)created.cover=Math.max(created.cover,(fusion||item).coverOnPlant);
  if(created.id==='travel-fire-emperor'&&r52HasTrait(s,'妙手回春'))created.hp+=3000;
- s.grid[row][col]=created;applyMagneticShield(s,row,col,getPlant);s.sun-=price;resetCooldown();s.lastPlanted=id;
+ s.grid[row][col]=created;applyMagneticShield(s,row,col,getPlant);s.sun-=chargePrice;resetCooldown();s.lastPlanted=id;
  if(bonus){s.bonusPeas--;if(s.bonusPeas>0)s.cooldowns[id]=0;}
  if(s.mode==='adventure')advanceTutorial(s);
  const {x,y}=center(s,row,col);particles(s,x,y-26,fusion?'#ffe17a':'#d0ef84',fusion?22:8);
@@ -926,6 +929,57 @@ function launchBlastEmperor(s,p,r,c){
 }
 // Waking has priority over any manual skill; the next click activates it.
 export function activatePlant(s,r,c){const p=s.grid[r]?.[c];return p?withPlantSource(s,p,()=>activatePlantInternal(s,r,c)):false;}
+// 炫炫菇：触发某株植物的一次自身功能，只读其攻击参数，不消耗血量、
+// 阳光、冷却、充能，也不移除植物。产生真实的子弹/爆炸/阳光等战场效果。
+function triggerOnePlantFunction(s,p,r,c){
+ const spec=getPlant(p.id);if(!spec||p.hp<=0)return;
+ const {x,y}=center(s,r,c);
+ if(spec.sun){const num=Math.max(1,Math.ceil(spec.sun/25));for(let n=0;n<num;n++)addSun(s,x+(n-(num-1)/2)*24,y-45,spec.sun<num*25?spec.sun:25);}
+ if(spec.instant){
+  if(spec.instant.kind==='row')rowFire(s,r,spec.instant.damage);
+  else if(spec.instant.kind==='doom'||spec.instant.kind==='ice-doom')boom(s,x,y,spec.instant.damage,spec.instant.radius||3.7);
+ }
+ if(spec.explosion)boom(s,x,y,spec.explosion.damage,spec.explosion.radius);
+ if(spec.mine)boom(s,x,y,spec.mine.damage,spec.mine.radius);
+ if(spec.damage&&spec.interval&&!spec.instant&&!spec.mine&&!spec.explosion)shoot(s,p,spec,r,c);
+ if(p.id===BLAST_EMPEROR||p.id==='travel-solar-emperor'||p.id==='blastlight-nut-shooter'||p.id==='imitation-solar-emperor'){
+  const bx=x+BOARD.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage:600,life:6,speed:325,charge:1,rollClock:0,hit:new Set(),torchCells:new Set()});
+ }
+}
+function triggerAllPlantFunctionsOnce(s,skipR,skipC){
+ const B=boardFor(s);
+ for(let r=0;r<B.rows;r++)for(let c=0;c<B.cols;c++){
+  if(r===skipR&&c===skipC)continue;
+  const p=s.grid[r]?.[c];if(p)triggerOnePlantFunction(s,p,r,c);
+ }
+}
+// 全场植物回复韧性（不超过上限）。match 为空时作用于所有植物。
+function healPlants(s,match,amount){
+ const B=boardFor(s);
+ for(let r=0;r<B.rows;r++)for(let c=0;c<B.cols;c++){
+  const p=s.grid[r]?.[c];if(!p||p.hp<=0)continue;
+  if(match&&!match(p))continue;
+  if(amount===Infinity)p.hp=p.maxHp;else p.hp=Math.min(p.maxHp,p.hp+amount);
+ }
+}
+// 高价融合点击技能：爆炸自身并处理专属效果。
+function premiumClickEffect(s,p,r,c,spec){
+ const {x,y}=center(s,r,c),blast=spec.premiumBlast;
+ if(blast)boom(s,x,y,blast.damage,blast.radius);
+ if(spec.premiumClick==='holyFieldFire'){
+  const dmg=getPlant('jalapeno').instant.damage,B=boardFor(s);
+  for(let k=0;k<(spec.holyFieldFireRounds||2);k++)for(let rr=0;rr<B.rows;rr++)rowFire(s,rr,dmg);
+  s.iceTrails=[];
+ }else if(spec.premiumClick==='cherryHeal'){
+  healPlants(s,q=>isCherry(getPlant(q.id)),Infinity);
+  healPlants(s,null,spec.healAllToughness||100);
+ }else if(spec.premiumClick==='dazzleTrigger'){
+  healPlants(s,q=>isSouthwest(q.id),Infinity);
+  triggerAllPlantFunctionsOnce(s,r,c);
+ }
+ p.attackFx=.3;leavePumpkinShell(s,r,c,p);return true;
+}
+
 function activatePlantInternal(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
  if(p.id===COLONY){s.colonyInspect=s.colonyInspect?.plant===p?null:{row:r,col:c,plant:p};return true;}
@@ -985,6 +1039,7 @@ function activatePlantInternal(s,r,c){
   }
   s.shake=10;particles(s,x,y,'#e7edff',24);leavePumpkinShell(s,r,c,p);message(s,'毁雷菇 · 落雷');return true;
  }
+ if(getPlant(p.id)?.premiumClick)return premiumClickEffect(s,p,r,c,getPlant(p.id));
  if(getPlant(p.id)?.manualCherry){
   const {x,y}=center(s,r,c),big=getPlant('second-cherry').explosion,small=p.id==='third-cherry'?getPlant('cherry').explosion:big;
   boom(s,x,y,big.damage,big.radius);boom(s,x,y,small.damage,small.radius);leavePumpkinShell(s,r,c,p);return true;
@@ -1308,6 +1363,7 @@ function updatePlant(s,p,r,c,dt,colonyTargets=null){
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
  if(spec.temporaryPlant){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
+  if(spec.pureShield)return; // 金盾：纯挡伤害，无主动功能
   if(updateTemporary(s,p,r,x,y,dt,{getPlant,hit:r29Hit,addSun:temporarySun,width:boardFor(s).cw}))leavePumpkinShell(s,r,c,p);
   return;
  }
@@ -1755,6 +1811,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   const enemy=s.zombies.find(z=>!z.dead&&z.row===r&&Math.abs(z.x-x)<43);
   if(enemy){
    boom(s,x,y,spec.mine.damage,spec.mine.radius);
+   if(spec.mineRowFire)rowFire(s,r,getPlant('jalapeno').instant.damage);
    if(spec.mine.freeze){
     for(const z of s.zombies){
      if(z.hp>0&&!controlImmune(z)&&Math.hypot(z.x-x,(z.row-r)*boardFor(s).ch)<spec.mine.radius*BOARD.cw){
