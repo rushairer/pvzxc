@@ -14,12 +14,30 @@ function melon(c,x,y,size=1){
  oval(c,-10,-12,5,3,'#edf4a2',null);c.restore();
 }
 function dart(c,scale=1){c.save();c.scale(scale,scale);c.beginPath();c.moveTo(-25,-15);c.quadraticCurveTo(-10,-20,4,-6);c.quadraticCurveTo(19,-24,31,-16);c.quadraticCurveTo(22,0,7,8);c.quadraticCurveTo(-5,19,-25,-15);c.fillStyle='#edaa60';c.fill();c.strokeStyle='#583e31';c.lineWidth=2;c.stroke();c.beginPath();c.moveTo(-19,-12);c.quadraticCurveTo(-3,2,5,3);c.quadraticCurveTo(19,-6,26,-14);c.strokeStyle='#ffe3a1';c.stroke();c.restore();}
-export const R2_42_IDS=Object.freeze(['melon-dart','long-fume','ultimate-dart-emperor']);
+export const R2_42_IDS=Object.freeze(['melon-dart','long-fume','ultimate-dart-emperor','long-boomerang-shooter','ultimate-melon-dart']);
 export function drawR2_42Plant(c,p,time=0,reduced=false){
  if(!R2_42_IDS.includes(p?.id))return false;
  const bob=reduced?0:Math.sin((p.age||time)*2.5)*1.8,attack=Math.max(0,Math.min(1,(p.attackFx||0)/.24));
  c.save();c.lineJoin='round';c.lineCap='round';oval(c,0,5,38,9,'#304b3344',null);c.translate(0,bob);
- if(p.id==='ultimate-dart-emperor'){
+ if(p.id==='long-boomerang-shooter'||p.id==='ultimate-melon-dart'){
+  const supreme=p.id==='ultimate-melon-dart';
+  leaf(c,-7,-1,-.15,1.04);leaf(c,8,-1,Math.PI+.16,1);
+  oval(c,-3,-27,13,29,gradient(c,-5,-30,32,'#c9d5a5','#42765a'),'#305f47',2.5);
+  if(supreme){
+   melon(c,-7,-63,1.43);
+   oval(c,-7,-69,11,14,'#d8f3a9',null);oval(c,-5,-68,4,7,'#263b2b',null);
+   oval(c,14,-73,8,11,'#e8f9c6');oval(c,17,-72,3,5,'#23332a',null);
+   oval(c,24,-48,14,13,gradient(c,23,-48,16,'#d2ed88','#49855c'),'#326343');
+   c.save();c.translate(-13,-94);c.rotate(.32);dart(c,.7);c.restore();
+  }else{
+   oval(c,-10,-69,33,36,gradient(c,-12,-72,38,'#c9b6ed','#735698'),'#523c73',2.5);
+   oval(c,-29,-83,7,5,'#f2dbff',null);oval(c,-6,-95,8,5,'#e9d6ff',null);
+   oval(c,-16,-64,9,12,'#fff2de');oval(c,-12,-63,3.6,7,'#3c2d46',null);
+   oval(c,5,-68,8,11,'#fff2de');oval(c,8,-67,3,6,'#3c2d46',null);
+   oval(c,20,-48,21,14,gradient(c,20,-48,23,'#e6cefa','#8d6bb0'),'#604a7f');
+  }
+  c.save();c.translate(17+attack*5,-53);c.rotate(-.25-attack*.8);c.scale(1.38,1.13);dart(c,1.05);c.restore();
+ }else if(p.id==='ultimate-dart-emperor'){
   // Single root, five curved wind vanes, and one charged central emitter.
   leaf(c,-6,-2,-.22,1.02);leaf(c,7,-2,Math.PI+.12,1.02);
   oval(c,-3,-29,12,29,gradient(c,-4,-30,31,'#bfdc87','#367b5c'),'#325549',2.5);
@@ -57,9 +75,9 @@ export function drawR2_42Plant(c,p,time=0,reduced=false){
  c.restore();return true;
 }
 export function drawR2_42Round(c,b,time=0){
- if(b.artPlantId!=='melon-dart')return false;
+ if(!['melon-dart','long-boomerang-shooter','ultimate-melon-dart'].includes(b.artPlantId))return false;
  c.save();c.translate(b.x,b.y);
- if(b.boomerang){c.rotate(time*17*(b.boomerangReturn?-1:1));dart(c,.59);}
+ if(b.boomerang){c.rotate(time*17*(b.boomerangReturn?-1:1));if(b.longBoomerang)c.scale(1.5,1.05);dart(c,.59);if(b.ultimateMelonDart)melon(c,0,0,.22);}
  else if(b.melonDartRound){c.rotate(time*7);melon(c,0,0,.42);}
  else{c.restore();return false;}
  c.restore();return true;

@@ -1080,6 +1080,11 @@ function emitElectricRing(s,p,r,c,count,delay=0){
  p.attackFx=.28;particles(s,x,y-35,'#a9edff',12);return true;
 }
 function shoot(s,p,spec,row,col,burstIndex=null){
+ if(spec.longBoomerang){
+  if(s.bullets.length>=600)return;
+  const B=boardFor(s),{x,y}=center(s,row,col),bx=x+34,by=y-34,right=B.x+B.w;
+  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,damage:spec.damage*r55DamageScale(p),life:2*Math.max(0,right-bx)/325+1,speed:325,icon:spec.icon,artPlantId:p.id,boomerang:true,longBoomerang:true,boomerangTurnX:right,boomerangOriginX:bx,boomerangReturn:false,through:true,hit:new Set(),torchCells:new Set(),...(spec.ultimateMelonDart?{ultimateMelonDart:true,melonScatterTimer:.2}:{})});return;
+ }
  if(spec.id==='melon-dart'){
   if(s.bullets.length>=600)return;
   const B=boardFor(s),{x,y}=center(s,row,col),bx=x+34,by=y-34;
@@ -1864,6 +1869,43 @@ function advanceHostilePea(s,b,dt){
   particles(s,x,b.y,b.cherry?'#ef6261':'#b9e98a',4);break;
  }
 }
+// Long boomerangs sweep each travelled segment, including an exact reflection
+// at the right edge. The hit ledger is reset only when the return leg starts.
+function advanceLongBoomerang(s,b,dt,lanes){
+ let remaining=dt;
+ const speed=325,targets=lanes[b.row]||[];
+ while(remaining>1e-8&&b.life>0){
+  const direction=b.boomerangReturn?-1:1,end=b.boomerangReturn?b.boomerangOriginX:b.boomerangTurnX;
+  const toEnd=Math.max(0,(end-b.x)*direction/speed);
+  const toScatter=b.ultimateMelonDart?Math.max(0,b.melonScatterTimer??.2):Infinity;
+  const elapsed=Math.min(remaining,toEnd,toScatter,b.life),start=b.x;
+  b.x+=direction*speed*elapsed;remaining-=elapsed;b.life-=elapsed;
+  if(elapsed>0){
+   const left=Math.min(start,b.x)-22,right=Math.max(start,b.x)+22;
+   for(const z of targets){
+    if(z.dead||z.hp<=0||z.charmed||z.airborne||z.submerged||z.type==='obsidian-imp'&&z.chargeLeft>0||b.hit.has(z.id)||z.x<left||z.x>right||Math.abs(z.y-b.y)>=58)continue;
+    b.hit.add(z.id);r29Hit(s,z,b.damage*(z.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));
+   }
+  }
+  if(b.ultimateMelonDart){
+   b.melonScatterTimer=(b.melonScatterTimer??.2)-elapsed;
+   if(b.melonScatterTimer<=1e-8){
+    b.melonScatterTimer+=.2;
+    // Allocate full circles only, sharing the established projectile budget.
+    if(s.bullets.length<=580){
+     const ringId=s.uid++;
+     for(let i=0;i<20;i++){const a=i*Math.PI/10;s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:b.row,damage:80,life:4,speed:speed*Math.cos(a),vy:speed*Math.sin(a),icon:'melon',artPlantId:b.artPlantId,melonDartRound:true,melonRingId:ringId,r96Owner:b.r96Owner,radialPea:true,hit:new Set(),torchCells:new Set()});}
+    }
+   }
+  }
+  if(toEnd<=elapsed+1e-8){
+   b.x=end;
+   if(b.boomerangReturn){b.life=0;break;}
+   b.boomerangReturn=true;b.speed=-speed;b.hit=new Set();
+  }
+  if(elapsed<=1e-8&&toEnd>1e-8&&toScatter>1e-8)break;
+ }
+}
 function advanceProjectiles(s,dt){
  // Row lists preserve original spawn order, but avoid scanning unrelated rows.
  const lanes=Array.from({length:boardFor(s).rows},()=>[]);
@@ -1873,6 +1915,7 @@ function advanceProjectiles(s,dt){
   const previousSource=beginBulletSource(s,b);try{
   if(b.delay>0){b.delay=Math.max(0,b.delay-dt);if(b.delay>0)continue;}
   if(b.hostile){advanceHostilePea(s,b,dt);continue;}
+  if(b.longBoomerang){advanceLongBoomerang(s,b,dt,lanes);continue;}
   if(advanceWindPetal(s,b,dt,lanes,(z,d)=>r29Hit(s,z,d),(x,y,a)=>addSun(s,x,y,a)))continue;
    if(advanceR23(s,b,dt,boardFor(s),{exact:(z,d)=>r23Exact(s,z,d),hit:(z,d)=>r29Hit(s,z,d),immune:controlImmune,electric:(b,z)=>pvz2Impact(s,b,z,boardFor(s),{hit:(target,d)=>r29Hit(s,target,d),immune:controlImmune,leader:leaderImmune}),fx:(kind,x,y,tx,ty)=>pvz2Fx(s,kind,x,y,tx,ty)}))continue;
   const prevX=b.x;

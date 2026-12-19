@@ -108,7 +108,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
 }
 function projectile(b,cols=BOARD.cols,rows=BOARD.rows){
  const copy={...asObject(b)};
- copy.hit=Array.from(b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,b.artPlantId==='blastlight-nut-shooter'||b.artPlantId===BLAST_EMPEROR?400:150);
+ copy.hit=Array.from(b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,b.longBoomerang||b.artPlantId==='blastlight-nut-shooter'||b.artPlantId===BLAST_EMPEROR?400:150);
  copy.torchCells=Array.from(b?.torchCells||[]).filter(x=>Number.isInteger(x)).slice(0,cols);
  if(copy.hitSun?.owner){
   copy.hitSun={row:integer(copy.hitSun.row,0,0,rows-1),col:integer(copy.hitSun.col,0,0,cols-1),each:integer(copy.hitSun.each,3,1,50)};
