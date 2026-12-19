@@ -946,7 +946,7 @@ function activatePlantInternal(s,r,c){
   if((p.thunderRingsLeft||0)>0){message(s,'雷电弹幕仍在释放');return false;}
   const spec=getPlant(p.id),B=boardFor(s),{x,y}=center(s,r,c),radius=getPlant(DOOM_THUNDER).instant?.radius||getPlant('doom').instant.radius;
   for(const z of s.zombies)if(!z.dead&&!z.charmed&&z.hp>0&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*B.cw){pvz2Fx(s,'electric',z.x-18,B.y-18,z.x,z.y-25);pvz2Fx(s,'thunder',z.x,z.y-35,z.x,z.y-35);r23Exact(s,z,thunderDamage(z.hp));}
-  p.thunderRingsLeft=spec.ringRounds-1;p.thunderRingTimer=.22;emitElectricRing(s,p,r,c,spec.ringCount);s.shake=10;p.attackFx=.3;message(s,p.name+' · 雷电环射');return true;
+  for(let wave=0;wave<spec.ringRounds;wave++)emitElectricRing(s,p,r,c,spec.ringCount,wave*.22);leavePumpkinShell(s,r,c,p);s.shake=10;p.attackFx=.3;message(s,p.name+' · '+spec.ringRounds+'轮雷电环射');return true;
  }
  if(p.id===NUCLEAR_NUT){
   const cost=nuclearNutCost(s,r,c);
@@ -1073,10 +1073,10 @@ function shootFullLine(s,p,spec,row,col){
  }
  return true;
 }
-function emitElectricRing(s,p,r,c,count){
+function emitElectricRing(s,p,r,c,count,delay=0){
  const B=boardFor(s),{x,y}=center(s,r,c),originX=x+24,originY=y-36;
  if(s.bullets.length+count>600)return false;
- for(let i=0;i<count;i++){const a=i*Math.PI*2/count,dx=Math.cos(a),dy=Math.sin(a);s.bullets.push({x:originX,y:originY,originX,originY,row:r,damage:20,life:6,speed:325*dx,vy:325*dy,icon:'electric-pea',artPlantId:'electric-pea',radialPea:true,electricRing:true,through:true,hit:new Set(),torchCells:new Set()});}
+ for(let i=0;i<count;i++){const a=i*Math.PI*2/count,dx=Math.cos(a),dy=Math.sin(a);s.bullets.push({x:originX,y:originY,originX,originY,row:r,damage:20,life:6,speed:325*dx,vy:325*dy,icon:'electric-pea',artPlantId:'electric-pea',radialPea:true,electricRing:true,delay,through:true,hit:new Set(),torchCells:new Set()});}
  p.attackFx=.28;particles(s,x,y-35,'#a9edff',12);return true;
 }
 function shoot(s,p,spec,row,col,burstIndex=null){
@@ -1346,10 +1346,6 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    const B=boardFor(s);s.bullets.push({x:B.x-12,originX:B.x-12,y:B.y+B.h*.5,originY:B.y+B.h*.5,row:-1,damage:spec.waveDamage,life:B.w/180+1,speed:180,icon:'full-line-wave',artPlantId:spec.id,fullLineWave:true,fullLineWaveId:s.uid++,pulseTimer:0,pulse:.5,hit:new Set(),torchCells:new Set()});
    p.fullLineWaveTimer+=spec.waveInterval;p.attackFx=.32;
   }
-  return;
- }
- if(p.id===THUNDER_MUSHROOM||p.id===THUNDERSTORM_MUSHROOM){
-  if((p.thunderRingsLeft||0)>0){p.thunderRingTimer=(p.thunderRingTimer||0)-dt;if(p.thunderRingTimer<=1e-8&&s.bullets.length<600){const spec=getPlant(p.id);if(emitElectricRing(s,p,r,c,spec.ringCount)){p.thunderRingsLeft--;p.thunderRingTimer=.22;}}}
   return;
  }
  if(p.id===NUCLEAR_NUT){
