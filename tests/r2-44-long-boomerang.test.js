@@ -5,7 +5,7 @@ import {newAdventure,newTravel,boardFor,spawn,tick} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {getTravelLevel,travelCardPool} from '../src/levels.js';
 const LONG='long-boomerang-shooter',ULT='ultimate-melon-dart';
-function fixture(s,id){s.spawnTimer=s.skyTimer=999;const p=s.grid[2][1]=createPlant(id);p.fireTimer=0;return {s,p,B:boardFor(s)};}
+function fixture(s,id){s.spawnTimer=s.skyTimer=999;s.grid.forEach(row=>row.fill(null));s.graves=[];const p=s.grid[2][1]=createPlant(id);p.fireTimer=0;return {s,p,B:boardFor(s)};}
 function enemy(s,row,x){spawn(s,row,'normal',x);const z=s.zombies.at(-1);z.hp=z.maxHp=100000;z.speed=z.baseSpeed=z.attack=z.armor=0;return z;}
 function step(s,n){for(let i=0;i<n;i++)tick(s,.05);}
 test('R2-44 both recipes are usable in the intended modes',()=>{
@@ -25,9 +25,9 @@ test('R2-44 long boomerang hits all enemies once per leg and returns only at the
   step(s,1);const b=s.bullets.find(q=>q.longBoomerang);assert.ok(b);p.fireTimer=999;assert.equal(b.speed,325);assert.equal(b.boomerangTurnX,B.x+B.w);
   for(let i=0;i<100&&!b.boomerangReturn;i++)step(s,1);
   assert.ok(b.boomerangReturn);assert.equal(b.speed,-325);assert.ok(b.x<=B.x+B.w);
-  assert.ok(enemies.every(z=>z.hp===99980));assert.ok(far.hp<=99980);
+  assert.deepEqual(enemies.map(z=>z.hp),Array(8).fill(99980));assert.ok(far.hp<=99980);
   for(let i=0;i<100&&s.bullets.includes(b);i++)step(s,1);
-  assert.ok(!s.bullets.includes(b));assert.ok(enemies.every(z=>z.hp===99960));assert.equal(far.hp,99960);assert.equal(other.hp,100000);
+  assert.ok(!s.bullets.includes(b));assert.deepEqual(enemies.map(z=>z.hp),Array(8).fill(99960));assert.equal(far.hp,99960);assert.equal(other.hp,100000);
  }
 });
 test('R2-44 ultimate dart emits twenty distinct 18-degree melons after 0.2s without hitting and preserves its scatter timer on save',()=>{
