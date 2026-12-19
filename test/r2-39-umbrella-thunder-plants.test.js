@@ -41,3 +41,10 @@ test('a successful umbrella guard blocks a hostile projectile and launches a 20-
  const x=B.x+(3.5)*B.cw;s.bullets.push({hostile:true,row:2,x:x+45,y:B.y+2.5*B.ch-30,speed:-325,damage:80,life:2,hit:new Set(),cherry:false});
  tick(s,.15);assert.equal(wall.hp,wall.maxHp);assert.equal(s.bullets.filter(b=>b.protectionRay).length,20);
 });
+
+test('thunder god shatter fires six penetrating thunder-shatter rounds per gatling burst',()=>{
+ const s=newSandbox('lab',{map:'day',deckIds:[THUNDER_SHATTER]});const B=boardFor(s),p=createPlant(THUNDER_SHATTER);p.fireTimer=0;s.grid[2][1]=p;
+ spawn(s,2,'normal',B.x+3.8*B.cw);const z=s.zombies.at(-1);Object.assign(z,{hp:10000,maxHp:10000,speed:0,baseSpeed:0,attack:0});
+ tick(s,.01);tick(s,.5);
+ const shots=s.bullets.filter(b=>b.r23Kind==='thunder-shatter');assert.equal(shots.length,6);assert.ok(shots.every(b=>b.through&&b.damage===100&&b.artPlantId==='electric-pea'));
+});
