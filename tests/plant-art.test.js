@@ -15,10 +15,10 @@ test('49 basic plants all have distinct raster atlas tiles',()=>{
  for(const item of SEEDS)assert.equal(resolvePlantSpriteId(item),item.id,item.name);
 });
 test('all non-R2-3 fusions resolve their source materials into atlas art',()=>{
- assert.equal(RECIPES.length,477);
- assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size,469);
+ assert.equal(RECIPES.length,479);
+ assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size,471);
  for(const spec of RECIPES.filter(p=>!R2_3_RECIPE_IDS.has(p.id))){
-  if(['full-line-cannon','wind-dart-shooter','boomerang-umbrella'].includes(spec.id))continue;
+  if(['full-line-cannon','wind-dart-shooter','boomerang-umbrella','melon-dart'].includes(spec.id))continue;
   const roots=resolvePlantRoots(spec);
   assert.ok(roots.length>=2,'no fusion material for '+spec.id);
   assert.ok(PLANT_ATLAS_IDS.includes(resolvePlantSpriteId(spec)),'no image for '+spec.id);
@@ -51,7 +51,7 @@ test('sprites and fusion branches draw correctly with an image-loaded canvas',as
   };
   for(const spec of SEEDS)assert.equal(sprites.drawPlantSprite(c,spec,1.1),true,spec.id);
   for(const spec of RECIPES){
-   if(R2_3_RECIPE_IDS.has(spec.id)||['wind-dart-shooter','boomerang-umbrella'].includes(spec.id))continue;
+   if(R2_3_RECIPE_IDS.has(spec.id)||['wind-dart-shooter','boomerang-umbrella','melon-dart'].includes(spec.id))continue;
    const p=createPlant(spec,spec.inputs);
    assert.equal(sprites.drawPlantSprite(c,p,1),true,spec.id);
    assert.equal(sprites.drawFusionSpriteParts(c,p,1),true,spec.id);

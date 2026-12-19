@@ -24,7 +24,7 @@ test('R2-41 eighth mystery challenge uses the night board, high-HP enemies and p
  }
 });
 
-test('R2-41 trial card is playable before unlock, resumes independently and victory unlocks the cross-mode mystery slot',()=>{
+test('R2-41 trial card is playable before unlock, resumes independently and victory unlocks travel mystery slot without allowing ultimate in ordinary mode',()=>{
  const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
  const s=newTravel(level.id);
  assert.equal(s.sun,8000);assert.equal(s.grid.length,5);
@@ -39,8 +39,10 @@ test('R2-41 trial card is playable before unlock, resumes independently and vict
  assert.equal(resumed.phase,'won');assert.ok(mysteryAvailable(resumed,THUNDER_SHATTER));
  saveTravel(resumed,storage);
  const progress=readTravelProgress(storage);assert.ok(progress.completedLevels.includes(level.id));
- for(const next of [newTravel('classic-survival',null,progress),restoreSnapshot(makeSnapshot(newAdventure('adventure-10')),progress)]){
-  assert.ok(mysteryAvailable(next,THUNDER_SHATTER));next.sun=8000;next.mysterySeed=THUNDER_SHATTER;
-  assert.ok(plantHere(next,0,0,THUNDER_SHATTER,{mystery:true}));assert.equal(next.grid[0][0].id,THUNDER_SHATTER);
- }
+ const next=newTravel('classic-survival',null,progress);
+ assert.ok(mysteryAvailable(next,THUNDER_SHATTER));next.sun=8000;next.mysterySeed=THUNDER_SHATTER;
+ assert.ok(plantHere(next,0,0,THUNDER_SHATTER,{mystery:true}));assert.equal(next.grid[0][0].id,THUNDER_SHATTER);
+ const ordinary=restoreSnapshot(makeSnapshot(newAdventure('adventure-10')),progress);
+ assert.ok(mysteryAvailable(ordinary,THUNDER_SHATTER));ordinary.sun=8000;ordinary.mysterySeed=THUNDER_SHATTER;
+ assert.equal(plantHere(ordinary,0,0,THUNDER_SHATTER,{mystery:true}),false);assert.equal(ordinary.grid[0][0],null);
 });

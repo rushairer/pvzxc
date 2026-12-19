@@ -232,7 +232,7 @@ function copyPlatform(target,source){
  }else{delete target.platformPlantId;delete target.platformMaxHp;}
  target.platformHp=standalone?source.hp:(source.platformHp??getPlant(id).hp);
 }
-function battleCanUse(s,id,forFusion=false,mysterySlot=false){return s.sandbox?.kind==='lab'?!!getPlant(id):canUsePlant(s.mode,id)&&travelAllows(s,id,forFusion)&&(!(s.mode==='travel'&&isMysteryPlant(id)&&getPlant(id)?.ultimate)||mysteryAvailable(s,id)||!!battleLevel(s)?.mystery);}
+function battleCanUse(s,id,forFusion=false,mysterySlot=false){return s.sandbox?.kind==='lab'?!!getPlant(id):canUsePlant(s.mode,id)&&travelAllows(s,id,forFusion)&&(!(s.mode==='travel'&&isMysteryPlant(id))||mysteryAvailable(s,id)||(battleLevel(s)?.mystery===true&&battleLevel(s).required.includes(id)));}
 function battleRecipe(s,a,b){const p=recipeForMode(s.mode,a,b);return p&&battleCanUse(s,p.id,true)?p:null;}
 function bodyDamage(p,amount){
  return amount*(getPlant(attachedPlatform(p))?.passengerDamageScale??1);
@@ -556,7 +556,7 @@ function plantHereInternal(s,row,col,id,options={}){
  if(fusion){
    // Fusion inherits the surviving existing plant's damage and planting age only where appropriate.
    s.solved.add(fusion.id);
-   if(isMysteryPlant(fusion.id)){s.mysteryPlants=[...new Set([...(s.mysteryPlants||[]),fusion.id])];s.mysteryUnlocked=true;s.mysterySeed=fusion.id;}
+   if(isMysteryPlant(fusion.id)&&s.mode!=='travel'){s.mysteryPlants=[...new Set([...(s.mysteryPlants||[]),fusion.id])];s.mysteryUnlocked=true;s.mysterySeed=fusion.id;}
    message(s,'融合成功：'+fusion.name,3);
  }
  if((fusion||item).coverOnPlant)created.cover=Math.max(created.cover,(fusion||item).coverOnPlant);
@@ -1058,7 +1058,7 @@ function fireFume(s,p,spec,row,col){
  for(const z of targets)r29Hit(s,z,spec.damage*r55DamageScale(p)*(z.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));
  // Damage is instantaneous. These fixed-position spores are purely visual.
  const scale=B.rows===6?.8:.9;
- (s.r106Fumes??=[]).push({x:x+34*scale,x2:x+reach,y:B.y+(row+.78)*B.ch-34*scale-(p.platform?8:0),life:.32,seed:(row*31+col*17+Math.round(s.t*100))%97});
+ (s.r106Fumes??=[]).push({x:x+34*scale,x2:Math.min(x+reach,B.x+B.w+45),y:B.y+(row+.78)*B.ch-34*scale-(p.platform?8:0),life:.32,seed:(row*31+col*17+Math.round(s.t*100))%97});
  if(s.r106Fumes.length>80)s.r106Fumes.shift();
 }
 function shootFullLine(s,p,spec,row,col){
@@ -1080,6 +1080,11 @@ function emitElectricRing(s,p,r,c,count,delay=0){
  p.attackFx=.28;particles(s,x,y-35,'#a9edff',12);return true;
 }
 function shoot(s,p,spec,row,col,burstIndex=null){
+ if(spec.id==='melon-dart'){
+  if(s.bullets.length>=600)return;
+  const B=boardFor(s),{x,y}=center(s,row,col),bx=x+34,by=y-34;
+  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,damage:spec.damage*r55DamageScale(p),life:6,speed:325,icon:'boomerang-shooter',artPlantId:p.id,boomerang:true,boomerangTurnX:Math.min(bx+4.5*B.cw,B.x+B.w+70),boomerangOriginX:bx,boomerangReturn:false,boomerangHits:0,through:true,hit:new Set(),torchCells:new Set()});return;
+ }
  if(spec.fullLine){shootFullLine(s,p,spec,row,col);return;}
  if(spec.id===ICE_ELECTRIC||spec.id===SHATTER){const B=boardFor(s);launchR23(s,p,row,B.x+(col+.5)*B.cw+30,B.y+(row+.55)*B.ch-38);return;}
  if((spec.id==='fume'||spec.id==='long-fume')){fireFume(s,p,spec,row,col);return;}
@@ -2039,7 +2044,7 @@ function advanceProjectiles(s,dt){
    if(b.butterChance&&Math.random()<b.butterChance){leaderAwareDamage(s,z,b.butterDamage);if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
    if(b.poison)z.poison=Math.max(z.poison||0,b.poison);
    pvz2Impact(s,b,z,boardFor(s),{hit:(target,d)=>r29Hit(s,target,d),immune:controlImmune,leader:leaderImmune});
-   if(b.boomerang&&b.artPlantId==='melon-dart'&&s.bullets.length<=580){for(let i=0;i<20;i++){const a=i*Math.PI/10;s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:z.row,damage:80,life:4,speed:325*Math.cos(a),vy:325*Math.sin(a),icon:'melon',artPlantId:'melon',radialPea:true,hit:new Set([z.id]),torchCells:new Set()});}}
+   if(b.boomerang&&b.artPlantId==='melon-dart'&&s.bullets.length<=580){for(let i=0;i<20;i++){const a=i*Math.PI/10;s.bullets.push({x:z.x,y:z.y-38,originX:z.x,originY:z.y-38,row:z.row,damage:80,life:4,speed:325*Math.cos(a),vy:325*Math.sin(a),icon:'melon',artPlantId:'melon-dart',melonDartRound:true,r96Owner:b.r96Owner,radialPea:true,hit:new Set([z.id]),torchCells:new Set()});}}
    if(b.boomerang){b.boomerangHits=(b.boomerangHits||0)+1;if(b.boomerangHits>=3){if(!b.boomerangReturn){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);b.hit=new Set();b.boomerangHits=0;}else b.life=-1;}break;}
    if(b.freezeHit&&!controlImmune(z)){if(z.redHeat)z.redHeat=false;else{const before=z.frozen||0;applyFrostHit(z,b);if(z.type==='obsidian-garg'&&z.frozen>before)z.frozen=Math.max(before,z.frozen/2);}}
    if(phoenix||heatFlags>=1&&b.icon==='fire-pea')applyRedHeat(z);

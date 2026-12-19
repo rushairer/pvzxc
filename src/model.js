@@ -39,7 +39,7 @@ function f(id,name,inputs,data,desc){
 const cherrySquashStats=FUSIONS_V6.find(p=>p.id==='v6-cherry-squash');
 const threepeaterStats=SEEDS.find(p=>p.id==='threepeater');
 export const RECIPES = Object.freeze([
-  f('melon-dart','镖瓜',['boomerang-shooter','melon'],{icon:'boomerang-shooter',hp:300,damage:20,interval:2.85,cooldown:7.5,r53Mode:'boomerang',pierce:true,ultimate:false,xcOriginal:true},'普通融合：回旋镖射手＋西瓜投手。每次回旋镖命中向每18度发射一枚西瓜子弹。'),
+  f('melon-dart','镖瓜',['boomerang-shooter','melon'],{icon:'boomerang-shooter',hp:300,damage:20,interval:2.85,cooldown:7.5,r53Mode:'boomerang',pierce:true,ultimate:false,xcOriginal:true},'普通融合：回旋镖射手＋西瓜投手。每次回旋镖命中向每18度发射一枚80伤害的西瓜子弹。'),
   f('long-fume','长喷菇',['fume','fume'],{...SEEDS.find(p=>p.id==='fume'),id:'long-fume',name:'长喷菇',icon:'fume',range:10,ultimate:false,xcOriginal:true},'普通融合：大喷菇＋大喷菇，整行穿透喷射。'),
   f('boomerang-umbrella','回旋镖伞',['boomerang-shooter','umbrella'],{icon:'boomerang-umbrella',hp:1000,damage:1,interval:2.85,cooldown:7.5,protectiveUmbrella:true,umbrella:true,ultimate:false,xcOriginal:true},'普通融合：回旋镖射手＋叶子保护伞。1000韧性，自身保护周围植物；自动投出保护回旋镖，飞行和折返途中持续保护其下方植物，离开后保护结束。每次成功保护时向周围每18度发射一枚保护回旋镖。'),
   f('wind-dart-shooter','风镖射手',['blover','boomerang-shooter'],{icon:'wind-dart-shooter',hp:300,damage:1,interval:20,cooldown:7.5,windDart:true,antiAir:true,pierce:true,xcOriginal:true,ultimate:false},'普通融合：三叶草＋回旋镖射手。每20秒发射一枚慢速风镖，速度为豌豆子弹的0.1倍；风镖只攻击本行、可穿透，接触僵尸期间每帧造成1点伤害，吹走气球僵尸并持续驱散迷雾。'),

@@ -9,7 +9,7 @@ import {SURVIVAL_ID,CLASSIC_BRANCHES,classicConfig,classicSavePrefix,survivalLev
 import {nextSurvivalRound,survivalSceneRefund} from './engine.js';
 import {snapBoardCell,visualPlantCell,seedDropCell,pickZombie} from './drag-geometry.js';
 import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,canStartAdventure,rewardLabel,readAdventureProgress,recordAdventureVictory,adventureFertilizerAvailable,readTravelProgress,TRAVEL_LEVELS,TRAVEL_MENU_LEVELS,getTravelLevel,canStartTravel,travelCardPool,temporaryReplant} from './levels.js';
-import {SEEDS,RECIPES,getPlant,recipeFor,costFor,temporaryQuote} from './model.js';
+import {SEEDS,RECIPES,getPlant,recipeFor,costFor,temporaryQuote,canUsePlant} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,r83Targets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit,fireGiantCannon} from './engine.js';
@@ -86,18 +86,18 @@ for(const [id,b] of temporaryChoices)b.addEventListener('click',()=>{
 closeTemporaryPanel();syncTemporaryAim();
 function closeMysteryPanel(){mysteryPanel.hidden=true;mysteryButton.setAttribute('aria-expanded','false');}
 function refreshMysterySlot(){
- const visible=!!(game?.mysteryUnlocked&&scene==='playing'),cd=game?.mysteryCooldown||0;
+ const visible=!!(game&&scene==='playing'&&MYSTERY_BUTTONS.some(([id])=>mysteryAvailable(game,id)&&canUsePlant(game.mode,id))),cd=game?.mysteryCooldown||0;
  mysteryButton.hidden=!visible;
  const label=mysteryArmed?'神秘卡槽 · 选地':cd>0?'神秘卡槽 '+Math.ceil(cd)+'s':'神秘卡槽';
  if(mysteryButton.textContent!==label)mysteryButton.textContent=label;
  mysteryButton.setAttribute('aria-pressed',String(!!mysteryArmed));
  if(!visible)closeMysteryPanel();
  if(!mysteryPanel.hidden){$('mysterySlotInfo').textContent=cd>0?'共用冷却 '+Math.ceil(cd)+' 秒（切换不重置）':'选择神秘植物，再点击草坪种植 · 原价';
- for(const [id,key] of MYSTERY_BUTTONS){const b=$(key),unlocked=mysteryAvailable(game,id);b.hidden=!unlocked;labelPlantButton(b,getPlant(id).name+' ☀'+costFor(id),id);b.disabled=!unlocked||!playable()||cd>1e-8;b.setAttribute('aria-pressed',String(game?.mysterySeed===id));}}
+ for(const [id,key] of MYSTERY_BUTTONS){const b=$(key),unlocked=mysteryAvailable(game,id)&&canUsePlant(game.mode,id);b.hidden=!unlocked;labelPlantButton(b,getPlant(id).name+' ☀'+costFor(id),id);b.disabled=!unlocked||!playable()||cd>1e-8;b.setAttribute('aria-pressed',String(game?.mysterySeed===id));}}
 }
 mysteryButton.addEventListener('click',()=>{if(!game?.mysteryUnlocked||!playable())return;if(!mysteryPanel.hidden){closeMysteryPanel();return;}cancelDrag();mysteryPanel.hidden=false;mysteryButton.setAttribute('aria-expanded','true');refreshMysterySlot();});
 $('mysterySlotClose').addEventListener('click',closeMysteryPanel);
-for(const [id,key] of MYSTERY_BUTTONS)$(key).addEventListener('click',()=>{if(!playable()||!mysteryAvailable(game,id)||game.mysteryCooldown>1e-8)return;cancelDrag();game.mysterySeed=id;mysteryArmed=id;game.selected=id;game.tool='seed';game.shovel=false;game.glovePickup=null;refreshMysterySlot();notify('神秘卡槽：已选 '+getPlant(id).name+'，点击目标格');});
+for(const [id,key] of MYSTERY_BUTTONS)$(key).addEventListener('click',()=>{if(!playable()||!mysteryAvailable(game,id)||!canUsePlant(game.mode,id)||game.mysteryCooldown>1e-8)return;cancelDrag();game.mysterySeed=id;mysteryArmed=id;game.selected=id;game.tool='seed';game.shovel=false;game.glovePickup=null;refreshMysterySlot();notify('神秘卡槽：已选 '+getPlant(id).name+'，点击目标格');});
 function syncSpecialAim(){const active=!!(specialArmed||fusionArmed),n=fusionCardCount(game),label=fusionArmed?'融合卡 · 选地':specialArmed?'特殊卡槽 · 选地':n?'特殊卡槽 · 融合卡×'+n:'特殊卡槽';specialButton.setAttribute('aria-pressed',String(active));if(specialButton.textContent!==label)specialButton.textContent=label;}
 function closeSpecialPanel(){specialPanel.hidden=true;specialButton.setAttribute('aria-expanded','false');}
 function clearSpecialAim(){tempArmed=false;closeTemporaryPanel();syncTemporaryAim();specialArmed=false;fusionArmed=null;mysteryArmed=null;closeMysteryPanel();refreshMysterySlot();syncSpecialAim();if(game){game.giantAim=null;if(!drag){game.specialSelected=false;game.selected=null;}}closeSpecialPanel();}
@@ -146,6 +146,7 @@ function updateResume(){
 const levelControls=[['levelTwo','resumeTwo'],['levelThree','resumeThree'],['levelFour','resumeFour'],['levelFive','resumeFive'],['levelSix','resumeSix'],...Array.from({length:ADVENTURE_LEVELS.length-6},(_,i)=>['level'+(i+7),'resume'+(i+7)])];
 function refreshLevelControls(visible=true){
  const progress=readAdventureProgress();
+ primary.textContent=(progress.completedLevels.includes(ADVENTURE_ONE.id)?'🏆 ':'▶ ')+'冒险模式 第1关';
  for(const [i,[startId,resumeId]] of levelControls.entries()){
   const level=ADVENTURE_LEVELS[i+1],button=$(startId),resume=$(resumeId);
   button.hidden=resume.hidden=!visible;
@@ -169,7 +170,7 @@ function selectCampaign(mode){
  if(scene==='menu'){
   const a=readAdventureProgress(),t=readTravelProgress(),levels=travel?TRAVEL_MENU_LEVELS:ADVENTURE_LEVELS,done=(travel?t:a).completedLevels.filter(id=>levels.some(l=>l.id===id)),canStart=travel?canStartTravel:canStartAdventure,progress=travel?t:a;
   const next=levels.find(l=>!done.includes(l.id)&&canStart(l.id,progress));
-  description.textContent=(travel?'旅行冒险':'普通冒险')+' · 本机已通关 '+done.length+'/'+levels.length+'关 · '+(travel?'可自由选关 · 奖杯 '+t.trophies.filter(id=>levels.some(l=>l.id===id)).length+'/'+levels.length:next?'下一关：第'+next.number+'关':done.length===levels.length?'全部已通关':'查看已解锁关卡')+'（仅本机记录）';
+  description.textContent=(travel?'旅行冒险':'普通冒险')+' · 本机已通关 '+done.length+'/'+levels.length+'关 · '+(travel?'可自由选关 · 奖杯 '+t.trophies.filter(id=>levels.some(l=>l.id===id)).length+'/'+levels.length:'奖杯 '+done.length+'/'+levels.length+' · '+(next?'下一关：第'+next.number+'关':done.length===levels.length?'全部已通关':'查看已解锁关卡'))+'（仅本机记录）';
  }
 }
 $('campaignAdventure').addEventListener('click',()=>selectCampaign('adventure'));
@@ -182,7 +183,7 @@ function menu(){
  heading.textContent='植物大战僵尸 新刺版';
  selectCampaign(campaignMode);
  refreshLevelControls();refreshTravelControls();refreshClassicResume();
- primary.textContent='▶ 冒险模式 第1关';secondary.textContent='✦ 融合图鉴';
+ secondary.textContent='✦ 融合图鉴';
  $('legacyAction').hidden=true;$('adventureResume').hidden=false;
  try{$('adventureResume').disabled=loadAdventure()?.phase!=='playing';}catch{$('adventureResume').disabled=true;}
 
@@ -211,7 +212,7 @@ function endScreen(){
   const l=getTravelLevel(game.levelId),saved=readTravelProgress().completedLevels.includes(l.id);
   heading.textContent=travelTitle(l)+(won?' · 🏆 通关！':' · 防线失守');
   description.textContent=won?'🏆 奖杯 · 配方奖励：'+rewardLabel(l,getPlant)+'。'+(saved?'通关与奖杯记录已保存。':'通关纪录写入失败。')+' 可直接选择其他旅行关卡。':'可重新挑战本关，其他关卡存档不受影响。';
-  primary.textContent='▶ 冒险模式 第1关';free.hidden=true;$('legacyAction').hidden=true;$('loadAction').hidden=false;
+  free.hidden=true;$('legacyAction').hidden=true;$('loadAction').hidden=false;
   refreshLevelControls();overlay.classList.add('is-visible');tone(won?740:190,.22);return;
  }
  if(game.mode==='adventure'){
@@ -221,13 +222,13 @@ function endScreen(){
   const level=getAdventureLevel(game.levelId);
   heading.textContent=level.name+(won?' · 🏆 通关！':' · 防线失守');
   description.textContent=won?'🏆 奖杯 · 获得'+rewardLabel(level,getPlant)+'。'+(saved?'通关与奖杯记录已保存。':'进度写入失败，请检查本地存储。'):'可以重新挑战本关。';
-  primary.textContent='▶ 冒险模式 第1关';free.hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;$('loadAction').hidden=false;
+  free.hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;$('loadAction').hidden=false;
   refreshLevelControls();refreshTravelControls();
   overlay.classList.add('is-visible');tone(won?740:190,.22);return;
  }
  heading.textContent='第 '+game.wave+' 波 · 防线失守';
  description.textContent='你击败了 '+game.kills+' 个僵尸，累计收集 '+game.totalSuns+' 阳光，曾融合 '+game.solved.size+' 种植物。可以新开战场或读取以前的存档。';
- primary.textContent='▶ 冒险模式 第1关';$('legacyAction').hidden=true;
+ $('legacyAction').hidden=true;
  free.hidden=true;$('loadAction').hidden=false;
  overlay.classList.add('is-visible');tone(190,.22);
 }
@@ -390,7 +391,7 @@ function renderCampaignSlots(){
   const info=document.createElement('div');info.className='save-slot-info';
   const label=document.createElement('strong');
   const l=slot.mode==='travel'?travelDisplay(slot.id):null;
-  label.textContent=slot.mode==='classic'?slot.label+(slot.round?' · 第'+slot.round+'/'+slot.totalRounds+'轮':''):slot.mode==='travel'?'旅行冒险 '+l.number+'. '+l.name:slot.label;
+  label.textContent=slot.mode==='classic'?slot.label+(slot.round?' · 第'+slot.round+'/'+slot.totalRounds+'轮':''):slot.mode==='travel'&&l?'旅行冒险 '+l.number+'. '+l.name:slot.label;
   const meta=document.createElement('small');
   const status=slot.invalid?'无法读取':slot.phase==='playing'?'进行中':slot.resumable?'待进入下一轮':slot.phase==='won'?'已通关':'已结束';
   meta.textContent=slot.invalid?slot.error:status+' · 第 '+slot.wave+' 波 · ☀ '+slot.sun+' 阳光 · '+slot.coins+' 金币 · '+slot.kills+' 击败 · '+slot.plants+' 株植物'+(slot.savedAt!==null?' · '+new Date(slot.savedAt).toLocaleString('zh-CN'):' · 时间未知');

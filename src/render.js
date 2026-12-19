@@ -279,7 +279,9 @@ import {isR2_18GarlicArt,drawR2_18Garlic} from './r2-18-garlic-art.js';
 import {isR2_19PuffArt,drawR2_19Puff} from './r2-19-puff-art.js';
 import {isR2_30SplitPea,drawR2_30SplitPea} from './r2-30-splitpea-art.js';
 import {drawFoldbackShooter} from './r2-31-foldback-art.js';
+import {drawR2_42Plant,drawR2_42Round,R2_42_IDS} from './r2-42-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
+ if(R2_42_IDS.includes(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_42Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
  if(p.id==='full-line-cannon'){c.save();c.translate(x,y);c.scale(scale,scale);drawFullLineCannon(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_30SplitPea(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_30SplitPea(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -825,7 +827,7 @@ export function drawScene(c,s,options){
      oval(c,-5,0,15,3,'#faffb370');oval(c,0,0,11,4,'#934431');oval(c,1,-1,10,2.3,'#ffd786');c.restore();continue;
     }
     if(p.fullLineWave){c.save();c.translate(p.x,p.y);const pulse=.75+.25*Math.sin(s.t*9);c.globalAlpha=.38*pulse;c.fillStyle='#d9f6a0';c.fillRect(-18,-B.h*.52,38,B.h*1.04);c.globalAlpha=.9;c.strokeStyle='#efffc0';c.lineWidth=5;c.beginPath();c.moveTo(0,-B.h*.52);c.lineTo(0,B.h*.52);c.stroke();c.strokeStyle='#8fcf64';c.lineWidth=2;c.beginPath();c.moveTo(-9,-B.h*.52);c.lineTo(-9,B.h*.52);c.moveTo(9,-B.h*.52);c.lineTo(9,B.h*.52);c.stroke();c.restore();continue;}
-    if(drawFullLineRound(c,p))continue;
+    if(drawR2_42Round(c,p,s.t)||drawFullLineRound(c,p))continue;
     if(drawWindPetal(c,p,s.t))continue;
      if(drawR2_3Round(c,p))continue;
     if(drawR105Spore(c,p,s.t,prefersReducedMotion)||drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;
