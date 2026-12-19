@@ -151,7 +151,7 @@ function refreshLevelControls(visible=true){
   button.hidden=resume.hidden=!visible;
   const allowed=canStartAdventure(level.id,progress);
   button.disabled=!allowed;
-  button.textContent=allowed?'▶ '+level.name:'第'+level.number+'关 · 未解锁';
+  button.textContent=allowed?(progress.completedLevels.includes(level.id)?'🏆 ':'▶ ')+level.name:'第'+level.number+'关 · 未解锁';
   try{resume.disabled=loadAdventure(undefined,level.id)?.phase!=='playing';}catch{resume.disabled=true;}
  }
 }
