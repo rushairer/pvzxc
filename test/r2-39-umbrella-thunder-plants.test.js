@@ -17,14 +17,14 @@ test('thunder mushroom and thunderstorm mushroom retain manual activation and co
 
 test('manual thunder mushroom emits three 20-way electric rings',()=>{
  const s=newSandbox('lab',{map:'day',deckIds:[THUNDER_MUSHROOM]});const p=createPlant(THUNDER_MUSHROOM);s.grid[2][2]=p;
- assert.equal(activatePlant(s,2,2),true);assert.equal(s.bullets.filter(b=>b.electricRing).length,20);
- for(let i=0;i<12;i++)tick(s,.05);assert.equal(s.bullets.filter(b=>b.electricRing).length,60);
+ assert.equal(activatePlant(s,2,2),true);assert.equal(s.bullets.filter(b=>b.electricRing).length,60);
+ assert.deepEqual([...new Set(s.bullets.filter(b=>b.electricRing).map(b=>b.delay))].sort((a,b)=>a-b),[0,.22,.44]);
 });
 
 test('thunderstorm mushroom emits five 40-way electric rings',()=>{
  const s=newSandbox('lab',{map:'day',deckIds:[THUNDERSTORM_MUSHROOM]});const p=createPlant(THUNDERSTORM_MUSHROOM);s.grid[2][2]=p;
- assert.equal(activatePlant(s,2,2),true);assert.equal(s.bullets.filter(b=>b.electricRing).length,40);
- for(let i=0;i<24;i++)tick(s,.05);assert.equal(s.bullets.filter(b=>b.electricRing).length,200);
+ assert.equal(activatePlant(s,2,2),true);assert.equal(s.bullets.filter(b=>b.electricRing).length,200);
+ assert.deepEqual([...new Set(s.bullets.filter(b=>b.electricRing).map(b=>b.delay))].sort((a,b)=>a-b),[0,.22,.44,.66,.88]);
 });
 
 test('thunder god shatter is mystery and ultimate with six-shot gatling cadence',()=>{
