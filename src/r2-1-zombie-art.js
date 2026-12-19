@@ -36,7 +36,14 @@ function body(c,q){
   shape(c,k=>{k.moveTo(foot-18,-8);k.quadraticCurveTo(foot-17,-16,foot-6,-14);k.lineTo(foot+9,-12);k.quadraticCurveTo(foot+16,-4,foot+12,2);k.lineTo(foot-21,2);k.quadraticCurveTo(foot-26,-4,foot-18,-8);},linear(c,foot,-14,foot,3,['#b3916c','#7b6047','#46382e']),'#41372e',1.9);
   line(c,[[foot-20,1],[foot+10,1]],'#c2ac95',1.25);c.restore();
  }
+ // Rear shoulder, elbow and hand track the opposite stride. The original
+ // foreground arm and torso cover their shared joint; no extra live layers.
+ const backElbow=28+q.arm*7,backHand=-10+q.arm*8-q.bite*13,backY=-66-q.bite*9-q.arm*4;
  c.save();c.translate(-q.hit*2,q.step*.7);
+ line(c,[[20,-101],[backElbow,-79],[backHand,backY]],'#4d493e',12);
+ line(c,[[22,-100],[backElbow+1,-80],[backHand,backY-1]],'#887b60',1.8);
+ oval(c,backHand-4,backY,8,6,grad(c,backHand-4,backY,11,skin),'#465942',1.4);
+ for(let i=0;i<2;i++)line(c,[[backHand-8,backY-2+i*3],[backHand-3,backY-2+i*3]],'#758a61',1);
  shape(c,k=>{k.moveTo(-24,-106);k.quadraticCurveTo(-4,-117,19,-110);k.bezierCurveTo(36,-100,39,-69,24,-48);k.quadraticCurveTo(2,-41,-20,-52);k.quadraticCurveTo(-30,-82,-24,-106);},grad(c,3,-84,53,['#c4a588','#916e53','#493c36']),'#493c33',2.5);
  poly(c,[[-15,-107],[10,-108],[12,-65],[-9,-62]],linear(c,-10,-105,9,-62,['#f6eaca','#dbcfad','#aa9f84']),'#6c6555',1.1);
  poly(c,[[-7,-104],[0,-99],[8,-70],[0,-62],[-6,-69]],linear(c,-5,-104,8,-66,['#e68d6b','#b94b44','#703739']),'#754338',1);
@@ -109,7 +116,7 @@ function paper(c,q){
  if(q.paperWear>0)crack(c,-23,12,'#ad9978',.85);
  oval(c,-23,12,6,10,grad(c,-23,12,13,skin));oval(c,29,11,6,10,grad(c,29,11,13,skin));c.restore();
 }
-function direct(c,id,q){c.save();c.scale(fits[id],fits[id]);body(c,q);c.save();c.translate(-7+q.bite*4-q.hit*2,-116+q.head*1.5);c.rotate(q.head*.025);enhancedHead(c,id,q);if(id.endsWith('-box')){c.translate(0,-23);helmet(c,id,q);}c.restore();if(q.paper)paper(c,q);c.restore();}
+function direct(c,id,q){c.save();c.scale(fits[id],fits[id]);body(c,q);c.save();c.translate(-7+q.bite*4-q.hit*2,-116+q.head*1.5);c.rotate(q.head*.025-q.step*.016-q.bite*.025);enhancedHead(c,id,q);if(id.endsWith('-box')){c.translate(0,-23);helmet(c,id,q);}c.restore();if(q.paper)paper(c,q);c.restore();}
 function sprite(id,q){
  if(typeof document==='undefined'||typeof document.createElement!=='function')return null;
  const key=id+':'+Object.values(q).join(':');
