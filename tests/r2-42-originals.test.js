@@ -20,7 +20,7 @@ test('melon dart creates a returning boomerang and exactly twenty radial melons 
   p.fireTimer=999;
   for(let i=0;i<40&&!s.bullets.some(b=>b.melonDartRound);i++)tick(s,.05);
   const rounds=s.bullets.filter(b=>b.melonDartRound);assert.equal(rounds.length,20);
-  assert.ok(rounds.every(b=>b.damage===80&&b.r96Owner===dart.r96Owner));
+  assert.ok(rounds.every(b=>b.damage===getPlant('melon').damage&&b.splash.damage===getPlant('melon').splash.damage&&b.splash.radius===getPlant('melon').splash.radius&&b.r96Owner===dart.r96Owner));
   assert.equal(new Set(rounds.map(b=>Math.atan2(b.vy,b.speed).toFixed(4))).size,20);
   for(let i=0;i<60&&!dart.boomerangReturn;i++)tick(s,.05);
   assert.equal(dart.boomerangReturn,true);
