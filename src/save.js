@@ -121,6 +121,7 @@ function restoreProjectile(b){
  copy.torchCells=new Set(Array.isArray(b.torchCells)?b.torchCells:[]);
  if(copy.artPlantId==='spore-shroom'&&copy.visualKind==='spore-shroom-lob'){copy.sporeTarget=integer(copy.sporeTarget,-1,-1,Number.MAX_SAFE_INTEGER);copy.lob=true;copy.lobDuration=number(copy.lobDuration,1,.55,2.4);copy.lobElapsed=number(copy.lobElapsed,0,0,copy.lobDuration);copy.lobHeight=number(copy.lobHeight,60,0,120);copy.damage=number(copy.damage,50,0,1e7);copy.speed=0;}
  if((copy.artPlantId==='imitation-solar-emperor'||copy.artPlantId===BLAST_EMPEROR)&&copy.visualKind==='sun-blast'){copy.blastLevel=integer(copy.blastLevel,1,1,5);copy.damage=0;copy.speed=325;copy.through=true;}
+ if(copy.melonDartRound&&copy.artPlantId==='ultimate-melon-dart'&&!copy.splash){const melon=getPlant('melon');copy.damage=melon.damage;copy.splash={...melon.splash};}
  if(!Number.isFinite(copy.range))copy.range=Infinity;
  return copy;
 }

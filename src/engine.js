@@ -1893,8 +1893,8 @@ function advanceLongBoomerang(s,b,dt,lanes){
     b.melonScatterTimer+=.2;
     // Allocate full circles only, sharing the established projectile budget.
     if(s.bullets.length<=580){
-     const ringId=s.uid++;
-     for(let i=0;i<20;i++){const a=i*Math.PI/10;s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:b.row,damage:80,life:4,speed:speed*Math.cos(a),vy:speed*Math.sin(a),icon:'melon',artPlantId:b.artPlantId,melonDartRound:true,melonRingId:ringId,r96Owner:b.r96Owner,radialPea:true,hit:new Set(),torchCells:new Set()});}
+     const ringId=s.uid++,melon=getPlant('melon');
+     for(let i=0;i<20;i++){const a=i*Math.PI/10;s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:b.row,damage:melon.damage,splash:{...melon.splash},life:4,speed:speed*Math.cos(a),vy:speed*Math.sin(a),icon:'melon',artPlantId:b.artPlantId,melonDartRound:true,melonRingId:ringId,r96Owner:b.r96Owner,radialPea:true,hit:new Set(),torchCells:new Set()});}
     }
    }
   }

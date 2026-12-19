@@ -35,11 +35,28 @@ test('R2-44 ultimate dart emits twenty distinct 18-degree melons after 0.2s with
  step(s,1);const b=s.bullets.find(q=>q.ultimateMelonDart);assert.ok(b);p.fireTimer=999;
  step(s,2);assert.equal(s.bullets.filter(q=>q.melonDartRound).length,0);
  step(s,1);const rounds=s.bullets.filter(q=>q.melonDartRound);assert.equal(rounds.length,20);
- assert.ok(rounds.every(q=>q.damage===80&&q.r96Owner===b.r96Owner));assert.equal(new Set(rounds.map(q=>Math.atan2(q.vy,q.speed).toFixed(5))).size,20);
+ assert.ok(rounds.every(q=>q.damage===getPlant('melon').damage&&q.splash.damage===getPlant('melon').splash.damage&&q.splash.radius===getPlant('melon').splash.radius&&q.r96Owner===b.r96Owner));assert.equal(new Set(rounds.map(q=>Math.atan2(q.vy,q.speed).toFixed(5))).size,20);
  const restored=restoreSnapshot(makeSnapshot(s)),rb=restored.bullets.find(q=>q.ultimateMelonDart);
  assert.equal(rb.melonScatterTimer,b.melonScatterTimer);assert.equal(rb.boomerangTurnX,b.boomerangTurnX);assert.equal(rb.longBoomerang,true);
  for(let i=0;i<100&&!b.boomerangReturn;i++)step(s,1);
  assert.ok(b.boomerangReturn);
  const oldIds=new Set(s.bullets.map(q=>q.melonRingId));step(s,8);
  assert.ok(s.bullets.some(q=>q.melonDartRound&&!oldIds.has(q.melonRingId)));
+});
+
+test('R2-45 ultimate melon rounds use the original melon pult direct and splash damage, including old in-flight saves',()=>{
+ const {s,p,B}=fixture(newTravel('classic-survival'),ULT);enemy(s,2,B.x+B.w-8);
+ step(s,1);p.fireTimer=999;step(s,3);
+ const round=s.bullets.find(q=>q.melonDartRound&&Math.abs(q.vy)<1e-8&&q.speed>0);assert.ok(round);
+ s.grid[2][1]=null;s.bullets=[round];s.zombies=[];
+ const primary=enemy(s,2,round.x+round.speed*.05),near=enemy(s,2,primary.x+75),far=enemy(s,2,primary.x+160);
+ const melon=getPlant('melon');const old=makeSnapshot(s);old.state.bullets[0].damage=80;delete old.state.bullets[0].splash;
+ // Existing R2-44 saved bullets are normalized on restore.
+ const resumed=restoreSnapshot(old),restoredRound=resumed.bullets[0];
+ assert.equal(restoredRound.damage,melon.damage);assert.deepEqual(restoredRound.splash,melon.splash);
+ step(s,1);
+ assert.equal(primary.hp,100000-melon.damage-melon.splash.damage);
+ assert.equal(near.hp,100000-melon.splash.damage);
+ assert.equal(far.hp,100000);
+ assert.equal(s.bullets.length,0);
 });
