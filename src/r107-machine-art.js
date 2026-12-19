@@ -89,12 +89,11 @@ function boss(c,q){
  for(const x of [-33,33])rivet(c,x,-188,2.5);
  c.restore();
 }
-function bowling(c,z,q){
- const big=z.type==='ultimate-mecha-nut',r=big?48:32,metal=big?dark:steel,accent=big?purple:brass;
- oval(c,0,4,r*.88,6,'#263c3260');
- c.save();c.translate(0,-r);
- // Rotation applies only to the tread shell, not to the central face.
- c.save();c.rotate(q.wheel);
+// Static tread and face layers retain the original paths and gradients. The
+// tread rotates at the exact original angle; no quantization or skipped frames.
+const wheelArt=new Map();
+export const r265WheelCacheSize=()=>wheelArt.size;
+function shellArt(c,big,wear){const r=big?48:32,metal=big?dark:steel,accent=big?purple:brass;
  oval(c,0,0,r,r,grad(c,-r*.12,-r*.15,r+4,metal),ink,2.5);
  for(let i=0;i<(big?12:10);i++){
   const a=i*T/(big?12:10);c.save();c.rotate(a);
@@ -105,13 +104,28 @@ function bowling(c,z,q){
  oval(c,0,0,r*.69,r*.69,lin(c,-r,-r,r,r,metal),ink,2.1);
  oval(c,0,0,r*.54,r*.54,'#334151','#202c38',1.5);
  for(let i=0;i<6;i++){const a=i*T/6; rivet(c,Math.cos(a)*r*.61,Math.sin(a)*r*.61,big?2.8:2);}
- for(let i=0;i<q.wear;i++){const a=i*T/3;c.save();c.rotate(a);line(c,[[-4,-r*.94],[0,-r*.87],[-2,-r*.78]],'#353d4a',1.5);c.restore();}
- c.restore();
+ for(let i=0;i<wear;i++){const a=i*T/3;c.save();c.rotate(a);line(c,[[-4,-r*.94],[0,-r*.87],[-2,-r*.78]],'#353d4a',1.5);c.restore();}
+
+}
+function wheelFace(c,big){const r=big?48:32;
  oval(c,0,0,r*.42,r*.42,grad(c,-r*.05,-r*.08,r*.58,big?['#fff1bb','#e3a367','#a55448','#60343e']:['#f5d59c','#c69b60','#957044','#594838']),ink,1.8);
  const eyeS=big?1:.72;
  eye(c,-6*eyeS,-4*eyeS,4.2*eyeS,5.3*eyeS);eye(c,6*eyeS,-4*eyeS,4.2*eyeS,5.3*eyeS);
  line(c,[[-7*eyeS,6*eyeS],[0,4*eyeS],[7*eyeS,6*eyeS]],'#694738',1.7);
  if(big){for(const x of [-1,1])poly(c,[[x*r*.53,-4],[x*r*.43,0],[x*r*.53,4]],'#e1c3fa','#473b66',1);}
+
+}
+function drawWheelLayer(c,key,r,paint){
+ if(typeof document==='undefined'||typeof document.createElement!=='function'||typeof c.drawImage!=='function'||(typeof c.globalAlpha==='number'&&c.globalAlpha!==1)||(typeof c.globalCompositeOperation==='string'&&c.globalCompositeOperation!=='source-over')){paint(c);return;}
+ let cv=wheelArt.get(key);const span=2*(r+4);
+ if(!cv){cv=document.createElement('canvas');cv.width=cv.height=span*3;const g=cv.getContext('2d');if(!g){paint(c);return;}g.scale(3,3);g.translate(span/2,span/2);paint(g);if(wheelArt.size>=10)wheelArt.delete(wheelArt.keys().next().value);wheelArt.set(key,cv);}
+ c.drawImage(cv,-span/2,-span/2,span,span);
+}
+function bowling(c,z,q){
+ const big=z.type==='ultimate-mecha-nut',r=big?48:32;
+ oval(c,0,4,r*.88,6,'#263c3260');c.save();c.translate(0,-r);
+ c.save();c.rotate(q.wheel);drawWheelLayer(c,'shell:'+big+':'+q.wear,r,g=>shellArt(g,big,q.wear));c.restore();
+ drawWheelLayer(c,'face:'+big,r,g=>wheelFace(g,big));
  if(q.hit||q.bite){oval(c,0,0,r*.76,r*.76,'#00000000',big?'#f7cb8f':'#e2e0b4',1.5+q.hit*1.8);}
  c.restore();
 }

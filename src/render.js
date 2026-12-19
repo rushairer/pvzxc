@@ -766,6 +766,17 @@ function plainRoundSprite(c,col,ice,sun){
  return sprite;
 }
 function drawCachedPlainRound(c,x,y,col,ice,sun){const sprite=plainRoundSprite(c,col,ice,sun);if(!sprite)return false;c.drawImage(sprite,x-12,y-12,24,24);return true;}
+// R2-65: stars use identical vector coordinates at every angle. Construct the
+// path once rather than evaluating 20 trigonometric functions per projectile.
+const starVertices=Array.from({length:10},(_,k)=>{const a=k*Math.PI/5-Math.PI/2,r=k%2?7:14;return [Math.cos(a)*r,Math.sin(a)*r];});
+const starPath=typeof Path2D==='function'?new Path2D():null;
+function traceStar(path){for(let k=0;k<starVertices.length;k++){const [x,y]=starVertices[k];if(k===0)path.moveTo(x,y);else path.lineTo(x,y);}path.closePath();}
+if(starPath)traceStar(starPath);
+export function drawR265Star(c,x,y,angle,col){
+ c.save();c.translate(x,y);c.rotate(angle);c.fillStyle=col;
+ if(starPath)c.fill(starPath);else{c.beginPath();traceStar(c);c.fill();}
+ c.restore();
+}
 export function drawScene(c,s,options){
  const B=options.BOARD;c.clearRect(0,0,1440,820);
  c.save();
@@ -953,13 +964,7 @@ export function drawScene(c,s,options){
    }
    let col=p.freezeHit?'#a5efff':p.butterChance?'#f9d477':p.icon.includes('ice')?'#a4eeff':p.icon.includes('blaze')||p.icon.includes('fire')?'#ff9d4e':p.icon.includes('cherry')?'#f39b54':p.icon.includes('sun')?'#f7d75a':p.icon.includes('nut')?'#b79d62':p.icon.includes('puff')||p.icon.includes('fume')?'#bb9dea':'#8bbf4c';
    if(p.star){
-    c.save();c.translate(p.x,p.y);c.rotate(s.t*3);c.beginPath();
-    for(let k=0;k<10;k++){
-     const a=k*Math.PI/5-Math.PI/2,r=k%2?7:14;
-     if(k===0)c.moveTo(Math.cos(a)*r,Math.sin(a)*r);
-     else c.lineTo(Math.cos(a)*r,Math.sin(a)*r);
-    }
-    c.closePath();c.fillStyle=col;c.fill();c.restore();
+    drawR265Star(c,p.x,p.y,s.t*3,col);
 
    }else{
     const icon=String(p.icon||''),fire=icon.includes('fire')||icon.includes('blaze')||p.burn,ice=p.freezeHit||icon.includes('ice');

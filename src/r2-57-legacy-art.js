@@ -7,6 +7,7 @@ const cache=new Map(),newHeads=new Map(),knownLayers=new WeakSet();
 const NEW_MAX=64;
 const r263Heads=new Map(),R263_MAX=72;
 const r264Heads=new Map(),R264_MAX=64;
+const r265Heads=new Map();
 const palettes={
  green:['#e2f6ad','#82bd5a','#306e4c'],
  ice:['#e8fdff','#81ced9','#3d7899'],
@@ -302,6 +303,33 @@ export const r264LegacyIds=Object.freeze([...r264Families.keys()]);
 export const r264HeadCacheSize=()=>r264Heads.size;
 const r264Ground=f=>f==='kelp'||f==='burrow'||f==='bastion';
 export function r264OrganPose(p,f,t=0,reduced=false){const q=legacyDetailPose(p,t,reduced),attack=reduced?0:Math.max(0,Math.min(1,(p.attackFx||0)/.24)),still=r264Ground(f),sleep=p.sleeping?.42:1;return {...q,headX:still?q.headX*.24:q.headX,headY:still?q.headY*.3:q.headY-(f==='fruit'?attack*4:0),tilt:still?q.tilt*.32:q.tilt*sleep-(f==='fruit'?attack*.1:0),sx:1+(f==='pod'?attack*.08:0),sy:1-(f==='pod'?attack*.05:0)};}
+// R2-65 final low-detail families: identity-specific composite anatomy,
+// not a replacement of any already-dedicated or raster character.
+function armoredThorns(c,p,id){
+ thornHead(c,p,id);
+ if(id!=='spikerock-upgrade'){oval(c,0,-12,24,19,gradient(c,-5,-21,30,palettes.green),INK,2);for(const x of [-13,0,13])curve(c,'#325e3f',2,x,-28,x-5,-21,x+5,-7,x,4);eyes(c,0,-14);}
+}
+function luminousShroom(c,p,id){
+ const gold=palettes.gold;
+ oval(c,0,14,16,22,gradient(c,-4,7,27,['#fff9d8','#d4c39b','#8a8065']),INK,1.9);
+ shape(c,k=>{k.moveTo(-37,-1);k.bezierCurveTo(-33,-30,-19,-39,0,-40);k.bezierCurveTo(19,-42,35,-26,37,-1);k.quadraticCurveTo(0,11,-37,-1);},gradient(c,-8,-23,45,gold),INK,2.4);
+ for(const [x,y] of [[-20,-17],[-7,-30],[9,-27],[24,-13]])oval(c,x,y,5,3,'#fff3bd',gold[2],.7);
+ eyes(c,0,11);if(id==='sun-peashroom'){oval(c,28,-8,18,12,gradient(c,22,-12,24,palettes.green),INK,1.8);oval(c,43,-8,7,10,palettes.green[2],INK,1.3);oval(c,44,-8,3,6,'#253b31',null);}
+}
+function frostLight(c,p,id){
+ dreamHead(c,p,id);if(id==='v10-ice-plantern'){oval(c,0,-22,18,21,gradient(c,-4,-30,27,['#fffdeb','#c9f0dd','#68b6bb']),'#4e7c8f',1.8);for(const x of [-13,13])curve(c,'#5c8d9f',1.5,x,-39,x-3,-28,x-3,-17,x,-6);oval(c,0,-22,8,11,'#edfef3',null);}
+}
+function arsenalTrio(c,p,id){
+ const kind=id.endsWith('wall')?'wall':id.endsWith('fume')?'fume':id.endsWith('plantern')?'light':'cabbage';
+ for(const [x,y,rot] of [[-20,-26,-.26],[-20,25,.25],[17,0,0]]){c.save();c.translate(x,y);c.rotate(rot);c.scale(.52,.52);
+  if(kind==='wall'){bastionHead(c,p,id);oval(c,17,4,19,12,gradient(c,12,0,22,palettes.green),INK,2);oval(c,32,4,6,9,palettes.green[2],INK,1.6);}
+  else if(kind==='fume')sporeHead(c,palettes.violet,id);else if(kind==='light')lamp(c,palettes.gold);else cabbageHead(c,palettes.green);
+  c.restore();}
+}
+const r265Art={armorThorn:armoredThorns,lumishroom:luminousShroom,frostlight:frostLight,arsenal:arsenalTrio};
+const r265Families=new Map();for(const [kind,ids] of Object.entries({armorThorn:['spikerock-upgrade','melon-spike','garg-piercer'],lumishroom:['gold-sun','sun-peashroom'],frostlight:['v10-ice-hypno','v10-ice-plantern'],arsenal:['v10-three-wall','v10-three-fume','v10-three-plantern','v10-three-cabbage']}))for(const id of ids)r265Families.set(id,kind);
+export const r265LegacyIds=Object.freeze([...r265Families.keys()]);
+export const r265HeadCacheSize=()=>r265Heads.size;
 const rootBounds=[112,76,56,67],headBounds=[116,108,58,54],leafBounds=[54,34,5,20];
 // Bound memory independently of the number of plants or projectiles. Cache
 // static parts, never time-varying full portraits.
@@ -327,7 +355,7 @@ export function legacyDetailKind(id='',icon=''){
   if(value==='umbrella'||value.includes('umbrella'))return 'canopy';
   if(value==='cattail'||value.includes('cattail'))return 'reed';
  }
- return extraFamilies.get(id)||r263Families.get(id)||r264Families.get(id)||null;
+ return extraFamilies.get(id)||r263Families.get(id)||r264Families.get(id)||r265Families.get(id)||null;
 }
 function material(p,f){
  const name=(p.id||'')+' '+(p.icon||'');
@@ -348,6 +376,7 @@ export function drawR257Legacy(c,p,t=0,reduced=false){
  const f=legacyDetailKind(p.id,p.icon);if(!f)return false;
  if(r263Art[f])return drawR263(c,p,f,t,reduced);
  if(r264Art[f])return drawR264(c,p,f,t,reduced);
+ if(r265Art[f])return drawR265(c,p,f,t,reduced);
  const extra=extraHeads[f],mat=material(p,f),pal=palettes[mat],q=legacyDetailPose(p,t,reduced);
  const floating=f==='sea'||f==='sunpad',height=floating?-29:f==='garlic'?-36:-58;
  if(f==='garlic'){c.save();c.scale(1,.62);}
@@ -388,5 +417,14 @@ function drawR264(c,p,f,t,reduced){
  c.save();c.translate(q.headX,height+q.headY);c.rotate(q.tilt);c.scale(q.sx,q.sy);
  const color=f==='twin'?(p.id.includes('silver')?'silver':p.id.includes('doom')?'ash':'gold'):extraMaterial(p.id,f);
  layer(c,'head:'+p.id,headBounds,g=>{r264Art[f](g,palettes[color],p.id);fusionOrgan(g,p.id);},r264Heads,R264_MAX);
+ if(q.hurt>0)oval(c,0,0,21,13,'#ff975521',null);c.restore();return true;
+}
+
+function drawR265(c,p,f,t,reduced){
+ const q=legacyDetailPose(p,t,reduced),mat=material(p,f),pal=palettes[mat],ground=f==='armorThorn',height=ground?-23:-48;
+ if(ground)layer(c,'body:pad:green',rootBounds,g=>body(g,'sunpad',palettes.green));
+ else{c.save();c.scale(1,.83);layer(c,'body:stem:'+mat,rootBounds,g=>body(g,f,pal));c.restore();for(const d of [-1,1]){c.save();c.translate(d*5,-8);c.scale(d,1);c.rotate(-.37+(d===1?q.right:q.left));layer(c,'leaf:'+mat,leafBounds,g=>leaf(g,pal));c.restore();}}
+ c.save();c.translate(q.headX*(ground?.2:1),height+q.headY*(ground?.3:1));c.rotate(q.tilt*(ground?.3:1));
+ layer(c,'head:'+p.id,headBounds,g=>r265Art[f](g,pal,p.id),r265Heads,16);
  if(q.hurt>0)oval(c,0,0,21,13,'#ff975521',null);c.restore();return true;
 }

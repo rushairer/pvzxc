@@ -87,7 +87,7 @@ function giant(c,q){
  facet(c,0,-86,78,79,obs);
  for(const d of [-1,1]){facet(c,d*30,-112,36,32,obs);poly(c,[[d*20,-124],[d*30,-140],[d*41,-123]],linear(c,d*20,-140,d*42,-119,obs),INK,1.7);stud(c,d*29,-115);}
  gem(c,0,-87,14,18);line(c,[[-25,-63],[0,-57],[25,-63]],'#a794c1',2.2);
- line(c,[[31,-98],[45+q.thrown*9,-67-q.thrown*15]],'#625774',19);facet(c,45+q.thrown*9,-62-q.thrown*15,24,29);
+ line(c,[[31,-98],[39-q.arm*4,-82-q.thrown*5],[45+q.thrown*9,-67-q.thrown*15]],'#625774',19);facet(c,45+q.thrown*9,-62-q.thrown*15,24,29);
  face(c,-3,-139,.92,q.bite);
  if(q.armor)obsidianHelm(c,-3,-145,.99);
  if(q.wear)crack(c,-23,-80);if(q.wear>1)crack(c,21,-103,.8);
@@ -97,7 +97,7 @@ function imp(c,q){
  oval(c,0,4,27,6,'#293d3250');
  c.save();c.scale(.62,.62);c.translate(-q.hit*2,0);if(q.charge)c.rotate(-.12);
  limbs(c,q,.76);facet(c,0,-74,49,51,obs);gem(c,0,-72,9,11);
- for(const d of [-1,1]){line(c,[[d*20,-88],[d*30-q.bite*9+d*q.arm*5,-64]],'#6d617d',12);facet(c,d*30-q.bite*9+d*q.arm*5,-61,17,17,obs);}
+ for(const d of [-1,1]){line(c,[[d*20,-88],[d*26-d*q.arm*3,-77-q.bite*3],[d*30-q.bite*9+d*q.arm*5,-64]],'#6d617d',12);facet(c,d*30-q.bite*9+d*q.arm*5,-61,17,17,obs);}
  face(c,-4,-113,.85,q.bite);obsidianHelm(c,-4,-123,.82);
  if(q.wear>1)crack(c,14,-78,.64);c.restore();
  // A compact trail marks the existing charge state without implying a new attack.
@@ -123,7 +123,7 @@ function nutFace(c,x,y,bite){
 function football(c,q,nut){
  oval(c,0,4,nut?32:37,7,'#293d3255');limbs(c,q,1,metal);c.save();c.translate(-q.bite*4,-1);
  facet(c,0,-79,nut?53:70,62,nut?wood:metal);
- for(const d of [-1,1]){facet(c,d*30,-105,29,25,metal);line(c,[[d*29,-92],[d*42-q.bite*8+d*q.arm*6,-62]],'#596555',15);facet(c,d*42-q.bite*8+d*q.arm*6,-61,18,24,metal);}
+ for(const d of [-1,1]){facet(c,d*30,-105,29,25,metal);line(c,[[d*29,-92],[d*36-d*q.arm*4,-77-q.bite*4],[d*42-q.bite*8+d*q.arm*6,-62]],'#596555',15);facet(c,d*42-q.bite*8+d*q.arm*6,-61,18,24,metal);}
  if(nut){
   if(q.shell){nutFace(c,-2,-120,q.bite);facet(c,-2,-148,59,14,metal);}
   else face(c,-2,-120,.9,q.bite);
