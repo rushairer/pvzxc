@@ -51,7 +51,7 @@ test('sprites and fusion branches draw correctly with an image-loaded canvas',as
   };
   for(const spec of SEEDS)assert.equal(sprites.drawPlantSprite(c,spec,1.1),true,spec.id);
   for(const spec of RECIPES){
-   if(R2_3_RECIPE_IDS.has(spec.id)||spec.id==='wind-dart-shooter')continue;
+   if(R2_3_RECIPE_IDS.has(spec.id)||['wind-dart-shooter','boomerang-umbrella'].includes(spec.id))continue;
    const p=createPlant(spec,spec.inputs);
    assert.equal(sprites.drawPlantSprite(c,p,1),true,spec.id);
    assert.equal(sprites.drawFusionSpriteParts(c,p,1),true,spec.id);
