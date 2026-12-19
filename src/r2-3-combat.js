@@ -7,7 +7,7 @@ export const R2_3_RECIPES=Object.freeze([
  {id:SHATTER,name:'碎冰射手',inputs:[ICE_ELECTRIC,DOOM_THUNDER],icon:SHATTER,hp:300,cooldown:50,damage:100,interval:3,mystery:true,ultimate:false,xcOriginal:true,desc:'神秘植物：3秒1发，自身及分裂电能弹均不施加寒冰减速。冻结首敌延迟1秒秒杀；减速首敌延迟1秒扣100+满血25%，然后变为穿透电能弹；普通首敌扣100并向右、右上22.5°、右下22.5°分裂电能弹。'},
  {id:THUNDER_MUSHROOM,name:'天雷菇',inputs:[DOOM_THUNDER,'electric-pea'],icon:THUNDER_MUSHROOM,hp:300,cooldown:50,ultimate:true,xcOriginal:true,manualThunderRing:true,ringCount:20,ringRounds:3,desc:'究极植物：手动点击，爆炸机制与毁雷菇相同；爆炸后每18度发射一枚电能豌豆，共3轮。'},
  {id:THUNDERSTORM_MUSHROOM,name:'雷霆菇',inputs:[THUNDER_MUSHROOM,'lightning-reed'],icon:THUNDERSTORM_MUSHROOM,hp:300,cooldown:50,ultimate:true,xcOriginal:true,manualThunderRing:true,ringCount:40,ringRounds:5,desc:'究极植物：手动点击；每9度发射一枚电能豌豆，共5轮。'},
- {id:THUNDER_SHATTER,name:'雷神碎冰射手',inputs:[THUNDERSTORM_MUSHROOM,SHATTER],icon:THUNDER_SHATTER,hp:300,damage:100,interval:1.5,shots:6,burstShots:6,r96Gatling:true,thunderShatter:true,pierce:true,mystery:true,ultimate:true,xcOriginal:true,desc:'神秘究极射手：机枪豌豆射手攻速，每轮6发穿透导电冰弹。命中先施加寒冰减速；再次命中减速目标造成高额伤害并解除减速。任何僵尸最多承受4发。'},
+ {id:THUNDER_SHATTER,name:'雷神碎冰射手',inputs:[THUNDERSTORM_MUSHROOM,SHATTER],icon:THUNDER_SHATTER,hp:300,damage:100,interval:1.5,shots:6,burstShots:6,r96Gatling:true,thunderShatter:true,pierce:true,mystery:true,ultimate:true,xcOriginal:true,desc:'神秘究极射手：机枪豌豆射手攻速，每轮6发穿透导电冰弹。普通命中100伤害并附加10秒寒冰减速；命中减速目标额外造成最大生命值50%的伤害并解除减速；冻结目标直接秒杀。子弹继续穿透导电。'},
 ]);
 const live=z=>z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.airborne&&!z.r31Soul&&!(z.type==='obsidian-imp'&&z.chargeLeft>0);
 export const thunderDamage=hp=>hp<5000?hp:4000;
@@ -30,14 +30,18 @@ export function advanceR23(s,b,dt,B,api){
  for(const {z} of hits){b.hit.add(z.id);z.hitFx=.26;
   if(b.r23Kind==='thunder-shatter'){
    const state=coldState(z);
-   if(state==='slow'||state==='frozen'){
-    // A cold-marked target takes a heavy follow-up hit, then the mark is consumed.
-    const durability=Math.max(1,(z.maxHp||z.hp)+(z.armorMax||z.armor||0));
-    api.exact(z,Math.ceil(durability*.5));
-    z.slow=0;z.r54Frost=0;z.frost=0;
+   if(state==='frozen'){
+    api.exact(z,z.hp);
+   }else if(z.slow>0){
+    // HP already includes armor. Consume the cold effect after the additional 50% max-HP hit.
+    api.exact(z,100+(z.maxHp||z.hp)*.5);
+    z.slow=0;z.r54Frost=0;z.r54Shadow=0;z.frost=0;
    }else{
     api.exact(z,100);
-    if(!api.immune(z)&&!z.redHeat){z.slow=Math.max(z.slow||0,10);z.r54Frost=Math.max(z.r54Frost||0,10);}
+    if(z.hp>0&&!api.immune(z)){
+     z.redHeat=false;
+     z.slow=10;z.r54Frost=10;
+    }
    }
    api.electric({...b,artPlantId:'electric-pea'},z);
    continue;

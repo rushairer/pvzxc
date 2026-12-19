@@ -1085,7 +1085,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.id==='fume'){fireFume(s,p,spec,row,col);return;}
  if(spec.r53Mode==='spore'||spec.r53Mode==='small-spore'){shootSporeShroom(s,p,spec,row,col);return;}
  if(spec.thunderShatter){
-  const B=boardFor(s),muzzleX=center(s,row,col).x+35,muzzleY=center(s,row,col).y-36;
+  const B=boardFor(s),muzzleX=center(s,row,col).x+54,muzzleY=center(s,row,col).y-42;
   s.bullets.push({x:muzzleX,y:muzzleY,originX:muzzleX,originY:muzzleY,row,damage:100,life:6,speed:325,icon:'thunder-god-shatter',artPlantId:'electric-pea',r23Kind:'thunder-shatter',through:true,hit:new Set(),torchCells:new Set()});return;
  }
  if(spec.windDart){

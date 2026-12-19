@@ -36,7 +36,32 @@ function direct(c,p,q){const id=p.id,a=q.attack;c.save();c.translate(q.sway,-q.w
   for(let i=0;i<5;i++)line(c,[[-30+i*15,-58],[-25+i*13,-79],[-15+i*8,-91]],'#eaffc0',2);
   mushroom(c,0,-2,.72,P.green);for(let i=0;i<2;i++){const x=i?25:-25;line(c,[[x,-67],[x+8,-90],[x+21,-94]],'#e6c15c',4);}
  }else if(id==='thunder-god-shatter'){
-  leaf(c,-2,0,2.8,.9,P.ice);leaf(c,2,0,-.3,.9,P.ice);mushroom(c,0,0,.92,P.ice);for(let i=0;i<6;i++){const a=i*Math.PI/3;bolt(c,Math.cos(a)*33,-70+Math.sin(a)*20,.42,'#fff18b');}
+  // Original frost-thunder marksman: exposed stem, layered ice leaves, a faceted
+  // shooting head and a forward-facing crystal muzzle (not a mushroom cap).
+  const deep=['#ecffff','#92e7f8','#418dbd','#1e456d'],metal=['#f9ffff','#a6d7e9','#4f8bad','#204c76'];
+  leaf(c,-3,0,2.95,.96,deep);leaf(c,5,0,-.32,.9,deep);
+  leaf(c,-2,-2,3.55,.56,P.ice);leaf(c,4,-1,.25,.5,P.ice);
+  shape(c,k=>{k.moveTo(-13,0);k.quadraticCurveTo(-15,-23,-8,-42);k.lineTo(10,-45);k.quadraticCurveTo(4,-18,10,0);},grad(c,-2,-21,30,deep),deep[3],2.4);
+  line(c,[[-5,-1],[-7,-20],[-3,-39]],'#d8fcff',2.6);
+  c.save();c.translate(-a*4,0);
+  // Jagged crystalline crown, never a cap: pointed long crystals radiate backward.
+  for(const [x,y,s,rot] of [[-29,-76,.79,-.58],[-17,-95,1,-.2],[1,-97,.94,.27],[19,-86,.67,.65]]){
+   c.save();c.translate(x,y);c.rotate(rot);crystal(c,0,0,s);c.restore();
+  }
+  shape(c,k=>{k.moveTo(-29,-44);k.lineTo(-39,-62);k.quadraticCurveTo(-42,-76,-28,-88);k.lineTo(-8,-96);k.lineTo(13,-91);k.quadraticCurveTo(28,-84,30,-64);k.lineTo(26,-51);k.lineTo(15,-39);k.lineTo(-10,-33);k.quadraticCurveTo(-22,-34,-29,-44);},grad(c,-8,-68,44,deep),deep[3],2.7);
+  shape(c,k=>{k.moveTo(-28,-83);k.lineTo(-10,-93);k.lineTo(2,-86);k.lineTo(-18,-65);k.lineTo(-32,-61);},'#c9f5ff',null);
+  shape(c,k=>{k.moveTo(6,-92);k.lineTo(17,-87);k.lineTo(26,-65);k.lineTo(10,-70);},'#5eacd1','#3d84ae',1.1);
+  eye(c,-10,-62,1.12);line(c,[[-23,-72],[-12,-69],[-3,-65]],'#173c61',4.1);
+  // Long icy barrel, with an open luminous forward hole and a reinforced ice ring.
+  shape(c,k=>{k.moveTo(9,-60);k.quadraticCurveTo(23,-62,40,-58);k.lineTo(50,-51);k.lineTo(50,-32);k.lineTo(36,-26);k.quadraticCurveTo(22,-29,13,-35);k.lineTo(7,-45);},grad(c,28,-45,32,metal),deep[3],2.7);
+  line(c,[[16,-55],[32,-53],[43,-49]],'#efffff',2.7);
+  shape(c,k=>{k.moveTo(38,-60);k.lineTo(50,-58);k.lineTo(58,-48);k.lineTo(58,-33);k.lineTo(49,-24);k.lineTo(38,-28);k.quadraticCurveTo(40,-43,38,-60);},grad(c,48,-42,24,metal),'#245879',2.6);
+  oval(c,51,-42,7,14,'#133656','#c2f5ff',2.1);oval(c,52,-42,3.5,8,'#69dfff');
+  if(a>0){oval(c,57,-42,7*a+2,8*a+2,'#d7ffff');line(c,[[60,-43],[67,-46],[72,-40]],'#fff5a1',2.5);}
+  bolt(c,-26,-45,.57,'#fff3a0');bolt(c,12,-78,.58,'#fff3a0');bolt(c,-21,-94,.38,'#fff5ae');
+  line(c,[[-33,-59],[-46,-72],[-43,-84],[-33,-91]],'#fbf1a4',2.2);
+  line(c,[[16,-89],[29,-102],[35,-95],[43,-103]],'#ffffc5',2.1);
+  c.restore();
  }else if(id==='ice-electric-pea'||id==='shatter-ice-pea'){
   leaf(c,-2,0,2.8,.8,P.ice);leaf(c,1,0,-.2,.75,P.ice);shape(c,k=>{k.moveTo(-10,0);k.quadraticCurveTo(-14,-27,-5,-50);k.lineTo(10,-51);k.quadraticCurveTo(4,-25,8,0);},grad(c,0,-24,32,P.ice),'#2a6385',2);pea(c,-8-a*4,-62,1.05,P.ice);bolt(c,-14,-77,.67);
   if(id==='shatter-ice-pea')for(const [x,y,s] of [[-31,-89,.85],[-8,-102,.9],[14,-87,.6],[-22,-29,.45]])crystal(c,x,y,s);else{bolt(c,-30,-65,.46,'#fff3a1');bolt(c,-15,-41,.46,'#fff3a1');}
