@@ -1072,6 +1072,12 @@ function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.id===ICE_ELECTRIC||spec.id===SHATTER){const B=boardFor(s);launchR23(s,p,row,B.x+(col+.5)*B.cw+30,B.y+(row+.55)*B.ch-38);return;}
  if(spec.id==='fume'){fireFume(s,p,spec,row,col);return;}
  if(spec.r53Mode==='spore'||spec.r53Mode==='small-spore'){shootSporeShroom(s,p,spec,row,col);return;}
+ if(spec.windDart){
+  const B=boardFor(s),{x,y}=center(s,row,col),bx=x+35,by=y-36;
+  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,damage:0,life:45,speed:32.5,icon:'wind-dart',artPlantId:spec.id,windDart:true,through:true,antiAir:true,hit:new Set(),torchCells:new Set()});
+  if(battleLevel(s)?.map==='fog')s.fogClear=Math.max(s.fogClear||0,1);
+  particles(s,bx,by,'#d9f3a1',7);return;
+ }
  const travelDoom=s.mode==='travel'&&spec.id==='doom-gatling';const doomFlags=s.levelId===TRAVEL_ONE.id?s.flags:0;
  const {x,y}=center(s,row,col),count=burstIndex!==null?1:spec.shots||1;
  const reach=spec.laneReach??(spec.triple?1:0);
@@ -1829,6 +1835,18 @@ function advanceProjectiles(s,dt){
   // Screen-edge reflection: preserve remaining motion in the same tick.
   if(b.reboundLeft&&b.speed<0&&b.x<=12){b.x=24-b.x;b.speed=Math.abs(b.speed);b.reboundLeft=false;b.reflectedPea=true;}
   if(b.moneyCoin)moneyFlight(b,dt,boardFor(s));
+  if(b.windDart){
+   const B=boardFor(s);
+   if(battleLevel(s)?.map==='fog')s.fogClear=Math.max(s.fogClear||0,.25);
+   for(const z of lanes[b.row]||[]){
+    if(z.hp<=0||z.dead||z.charmed||Math.abs(z.x-b.x)>26)continue;
+    if(z.type==='balloon'&&z.airborne){const before=z.hp;z.hp=0;z.airborne=false;markBodyNestOpened(z);recordPlantDamage(s,z,before);particles(s,z.x,z.y-105,'#d9f4ff',18);continue;}
+    if(z.airborne||z.submerged)continue;
+    r29Hit(s,z,1);z.hitFx=.08;
+   }
+   if(b.x>B.x+B.w+70)b.life=0;
+   continue;
+  }
   if(b.fullLineWave){
    const B=boardFor(s);
    b.pulseTimer-=dt;
