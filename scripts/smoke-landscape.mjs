@@ -54,15 +54,15 @@ try{
  const navigation=await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
  if(navigation.errorText)throw Error('Game navigation failed: '+navigation.errorText);
  try{await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'game initializes');}catch(e){console.error('Browser document:',await evaluate("JSON.stringify({title:document.title,url:location.href,text:document.body?.innerText?.slice(0,350)})").catch(()=>'(unavailable)'));console.error('Browser errors:',browserErrors);throw e;}
- // R2-13: production canvases for all 32 travel/mystery entries and resume buttons.
+ // R2-13: production canvases for all 33 travel/mystery entries and resume buttons.
  await click('campaignTravel');
- const entryCount=await evaluate("(()=>{document.querySelectorAll('#travelPanel details').forEach(d=>d.open=true);return document.querySelectorAll('#travelPanel .level-portraits').length})()");assert.equal(entryCount,64);
+ const entryCount=await evaluate("(()=>{document.querySelectorAll('#travelPanel details').forEach(d=>d.open=true);return document.querySelectorAll('#travelPanel .level-portraits').length})()");assert.equal(entryCount,66);
  for(let i=0;i<entryCount;i++){
   const selector="document.querySelectorAll('#travelPanel .level-portraits')["+i+"]";
   await evaluate(selector+".scrollIntoView({block:'center',inline:'nearest'})");
   await until(()=>evaluate("(()=>{const a=[..."+selector+".querySelectorAll('canvas')];return a.length>=2&&a.length<=4&&a.every(c=>c.dataset.portraitReady==='true'&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,j)=>j%4===3&&v>8))})()"),'actual nonempty portrait entry '+i);
  }
- console.log('R2-13 actual portrait pixels: 64 travel/mystery start and resume entries');
+ console.log('R2-13 actual portrait pixels: 66 travel/mystery start and resume entries');
  await click('campaignAdventure');
  await click('landscapeToggle');await until(()=>evaluate(cls('landscape-rotated')),'forced landscape');
  await sleep(100);checkLayout(await bounds());
