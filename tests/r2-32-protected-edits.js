@@ -2,7 +2,7 @@
 export const R2_32_EDITS={
  "src/render.js":[
   [
-   "import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r55';\nimport {drawFullLineCannon} from './r53-art.js';",
+   "import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r56';\nimport {drawFullLineCannon} from './r53-art.js';",
    "import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from './r53-art.js?v=r54';"
   ],
   [
