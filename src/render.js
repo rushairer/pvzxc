@@ -284,7 +284,9 @@ import {plainColonyRound} from './r2-52-colony-perf.js';
 import {drawR2_42Plant,drawR2_42Round,R2_42_IDS,drawUltimateDartWave} from './r2-42-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
  // The dense dispatcher calls this per individual. Never bend the whole group.
- if(typeof c.transform!=='function'||(isDensePuff(p.id)&&puffCount(p)>1))return paintPlantBody(c,p,x,y,scale,time);
+ // These two HD rigs already articulate their own stems/caps and have
+ // an exact-pixel direct-render invariant; do not double-transform them.
+ if(p.id==='puff'||p.id==='puff-squash'||typeof c.transform!=='function'||(isDensePuff(p.id)&&puffCount(p)>1))return paintPlantBody(c,p,x,y,scale,time);
  const q=plantRootPose(p,time,prefersReducedMotion,x);
  if(q.shear===0&&q.stretch===1)return paintPlantBody(c,p,x,y,scale,time);
  c.save();c.translate(x,y);c.transform(1,0,q.shear,q.stretch,0,0);
