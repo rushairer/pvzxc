@@ -41,3 +41,13 @@ test('new original plants have distinct dedicated drawing routes',()=>{
  }
  assert.notEqual(signatures[0],signatures[1]);
 });
+
+test('R2-47 three redesigned plants are visually distinct and animate without mutating their state',()=>{
+ const ids=['long-boomerang-shooter','melon-dart','ultimate-melon-dart'],signatures=[];
+ function draw(p,reduced){const calls=[];let depth=0;
+  const c=new Proxy({save(){depth++},restore(){depth--},createRadialGradient(){return {addColorStop(){}}}},{get(o,k){return k in o?o[k]:(...args)=>calls.push([k,...args]);},set(o,k,v){if(k==='fillStyle'||k==='strokeStyle')calls.push([k,typeof v==='string'?v:'gradient']);return true;}});
+  const copy=structuredClone(p);assert.ok(drawR2_42Plant(c,p,.3,reduced));assert.equal(depth,0);assert.deepEqual(p,copy);return JSON.stringify(calls);
+ }
+ for(const id of ids){const p=createPlant(id);const idle=draw(p,true);p.attackFx=.24;const attack=draw(p,true);assert.notEqual(idle,attack);signatures.push(idle);}
+ assert.equal(new Set(signatures).size,3);
+});
