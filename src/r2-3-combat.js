@@ -28,6 +28,13 @@ export function advanceR23(s,b,dt,B,api){
  const dx=b.x-x,dy=b.y-y,d2=dx*dx+dy*dy||1;
  const hits=s.zombies.filter(z=>live(z)&&!b.hit.has(z.id)).map(z=>{const u=Math.max(0,Math.min(1,((z.x-x)*dx+(z.y-38-y)*dy)/d2));return {z,u,dist:Math.hypot(z.x-x-u*dx,z.y-38-y-u*dy)};}).filter(q=>q.dist<=23).sort((a,b)=>a.u-b.u||a.z.x-b.z.x||a.z.id-b.z.id);
  for(const {z} of hits){b.hit.add(z.id);z.hitFx=.26;
+  if(b.r23Kind==='thunder-shatter'){
+   const state=coldState(z);
+   if(state==='frozen'&&!api.leader(z))api.exact(z,z.hp);
+   else{api.exact(z,100+(state==='slow'?z.maxHp*.5:0));}
+   api.electric({...b,artPlantId:'electric-pea'},z);
+   continue;
+  }
   if(b.r23Kind==='shatter'){b.x=z.x;b.y=z.y-38;b.row=z.row;const state=coldState(z);if(state==='normal'){api.exact(z,100);split(s,b,[0,-Math.PI/8,Math.PI/8]);}else{b.r23Target=z.id;b.r23State=state;b.r23Wait=1;b.life=Math.max(b.life,2);}return true;}
   api.hit(z,b.damage);if(b.r23Kind==='ice-electric'&&!api.immune(z)){if(z.redHeat)z.redHeat=false;else{z.slow=Math.max(z.slow||0,10);z.r54Frost=Math.max(z.r54Frost||0,10);}}
   api.electric(b,z);
