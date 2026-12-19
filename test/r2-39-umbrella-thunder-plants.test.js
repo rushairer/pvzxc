@@ -38,8 +38,8 @@ test('boomerang umbrella automatically launches a forward-and-return protective 
 
 test('a successful umbrella guard blocks a hostile projectile and launches a 20-way protection ring',()=>{
  const s=newSandbox('lab',{map:'day',deckIds:['boomerang-umbrella','wall']});const B=boardFor(s),guard=createPlant('boomerang-umbrella'),wall=createPlant('wall');s.grid[2][2]=guard;s.grid[2][3]=wall;
- const x=B.x+(3.5)*B.cw;s.bullets.push({hostile:true,row:2,x:x+45,y:B.y+2.5*B.ch-30,speed:-325,damage:80,life:2,hit:new Set(),cherry:false});
- tick(s,.15);assert.equal(wall.hp,wall.maxHp);assert.equal(s.bullets.filter(b=>b.protectionRay).length,20);
+ const x=B.x+(3.5)*B.cw;s.bullets.push({hostile:true,row:2,x:x+10,y:B.y+2.55*B.ch,speed:-325,damage:80,life:2,hit:new Set(),cherry:false});
+ tick(s,.05);assert.equal(wall.hp,wall.maxHp);assert.equal(s.bullets.filter(b=>b.protectionRay).length,20);
 });
 
 test('thunder god shatter fires six penetrating thunder-shatter rounds per gatling burst',()=>{
