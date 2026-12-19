@@ -36,7 +36,7 @@ import {SEEDS,RECIPES,getPlant,recipeFor,recipeForMode,canUsePlant,giftCandidate
 import {deckFromIds,DEFAULT_DECK,SPECIAL_SEEDS,specialSeedId} from './deck.js';
 // Keep the original logical cell coordinates and physics for historical endless saves.
 import {COLONY,colonyPopulation,loseColonyBody,growColony} from './r2-51-colony.js';
-import {plainColonyRound,colonyRoundIndex,cloneColonyRound} from './r2-52-colony-perf.js';
+import {plainColonyRound,colonyRoundIndex,cloneColonyRound,compactColonyRound,recordColonyHit,colonyHitTarget,colonyTargetRows,colonyHasTarget} from './r2-52-colony-perf.js';
 import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puffGeometry,puffBodyScale,isDensePuff} from './r87-dense.js';
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
@@ -1291,7 +1291,7 @@ function updateGiant(s,p,r,c,dt){
  }
 }
 function windBlow(s,seconds=2.5){for(const z of s.zombies)if(z.airborne&&z.hp>0&&!z.dead){z.hp=0;particles(s,z.x,z.y-108,'#baf1f6',22);}s.windLeft=Math.max(s.windLeft||0,seconds);if(battleLevel(s)?.map==='fog')s.fogClear=30;}
-function updatePlant(s,p,r,c,dt){
+function updatePlant(s,p,r,c,dt,colonyTargets=null){
  const spec=getPlant(p.id),{x,y}=center(s,r,c);
  if(!spec)return;
  if(p.id===COLONY&&p.hp>0)growColony(p,dt);
@@ -1317,20 +1317,21 @@ function updatePlant(s,p,r,c,dt){
   const puff=getPlant('puff');
   // One target lookup per tile, independent firing clocks, real projectiles.
   // No volley truncation: a colony retains every living member's shot.
-  const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.submerged&&!z.airborne&&z.row===r&&z.x>x+8&&z.x<x+puff.range*BOARD.cw);
-  const interval=puff.interval*(p.boostLeft>0?.55:1);
-  let template=null,fired=0;
-  // Every due clock still produces its own projectile. Run the exact generic
-  // launch once per tile/tick, then copy its scalar payload for identical shots.
-  const fire=m=>{
-   m.fireTimer=Math.max(0,m.fireTimer-dt);
-   if(!target||m.fireTimer>1e-8)return;
-   if(!template){shoot(s,p,puff,r,c);template=s.bullets.at(-1);template.colonyRound=true;}
-   else s.bullets.push(cloneColonyRound(template));
-   m.fireTimer=interval;fired++;
-  };
-  fire(p);for(const member of p.colonyMembers)fire(member);
-  if(fired)p.attackFx=.24;
+  const target=colonyTargets?colonyHasTarget(colonyTargets,r,x+8,x+puff.range*BOARD.cw):s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.submerged&&!z.airborne&&z.row===r&&z.x>x+8&&z.x<x+puff.range*BOARD.cw);
+  const interval=puff.interval*(p.boostLeft>0?.55:1),members=p.colonyMembers;
+  let fired=0;
+  // All 250 independent timers are still evaluated, with exactly the same
+  // rounding and cooldown. Allocate the real shots after counting due clocks.
+  for(let i=-1;i<members.length;i++){
+   const m=i<0?p:members[i];m.fireTimer=Math.max(0,m.fireTimer-dt);
+   if(target&&m.fireTimer<=1e-8){m.fireTimer=interval;fired++;}
+  }
+  if(fired){
+   shoot(s,p,puff,r,c);const last=s.bullets.length-1,original=s.bullets[last];original.colonyRound=true;
+   const template=compactColonyRound(original)||original;s.bullets[last]=template;
+   for(let i=1;i<fired;i++)s.bullets.push(cloneColonyRound(template));
+   p.attackFx=.24;
+  }
   return;
  }
  if(isDensePuff(p.id)&&!spec.instant&&(p.id==='puff'||puffCount(p)>1)){
@@ -1962,13 +1963,13 @@ function colonyCrossesHazard(b,dt,hazards,B){
 function advanceColonySpore(s,b,dt,lanes,index){
  b.x+=b.speed*dt;b.life-=dt;
  if(Math.abs(b.x-b.originX)>b.range||b.y<BOARD.y-60||b.y>BOARD.y+BOARD.h+60||b.life<=0){b.life=-1;return;}
- const candidates=index?index.candidates(b.row,b.x):lanes[b.row]||[];
- for(const z of candidates){
-  if(!(Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58)||z.dead||z.hp<=0||z.charmed||z.type==='obsidian-imp'&&z.chargeLeft>0||z.row!==b.row||z.submerged||z.airborne)continue;
+ let z=index?index.first(b.row,b.x,b.y):null;
+ if(!index){for(const candidate of lanes[b.row]||[])if(colonyHitTarget(candidate,b.row,b.x,b.y)){z=candidate;break;}}
+ if(z){
   // This unmodified puff has exactly the normal one-body, one-hit damage
   // path. Leader protection, nested armour, heat, score and hit FX remain.
   const source=beginBulletSource(s,b);try{
-   b.hit.add(z.id);z.hitFx=.26;
+   recordColonyHit(b,z.id);z.hitFx=.26;
    const beforeHit=z.hp,heatFlags=phoenixFlags(s);
    const hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(z.redHeat?(heatFlags>=1?2.5:1.5):1),index?.leaders);
    const nest=ZOMBIE_TYPES[z.type]?.nextForm;
@@ -1977,7 +1978,6 @@ function advanceColonySpore(s,b,dt,lanes,index){
    markBodyNestOpened(z);recordPlantDamage(s,z,beforeHit);
    particles(s,b.x,b.y,'#c3dc7b',4);b.life=-1;
   }finally{endBulletSource(s,source);}
-  break;
  }
 }
 function advanceProjectiles(s,dt){
@@ -2231,7 +2231,10 @@ function advanceProjectiles(s,dt){
   }
   }finally{endBulletSource(s,previousSource);}
  }
- s.bullets=s.bullets.filter(b=>b.life>0&&(b.windPetal&&b.x>=0||b.reboundLeft||b.reflectedPea&&b.x>=12||b.x>70)&&b.x<1480);
+ // Stable in-place compaction: keep every surviving shot in its exact order.
+ const bullets=s.bullets;let liveCount=0;
+ for(let i=0;i<bullets.length;i++){const b=bullets[i];if(b.life>0&&(b.windPetal&&b.x>=0||b.reboundLeft||b.reflectedPea&&b.x>=12||b.x>70)&&b.x<1480)bullets[liveCount++]=b;}
+ bullets.length=liveCount;
 }
 // Scoped Fusion garlic status: only the two verified toxic-bite plants use
 // this system. Legacy experimental poison remains independent for compatibility.
@@ -2488,7 +2491,18 @@ export function tick(s,dt){
   }
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
  const general=s.hasLeaders?leaderActive(s,'football-general'):null;
- for(let r=0;r<boardFor(s).rows;r++)for(let c=0;c<boardFor(s).cols;c++){const p=s.grid[r][c];if(p&&(!isGiantBody(p.id)||p.giantCol===c)){const before=p.hp;withPlantSource(s,p,()=>updatePlant(s,p,r,c,dt));if(general&&general.hp>0&&s.grid[r][c]===p&&p.hp>before){general.hp-=Math.min(general.maxHp*.01,(p.hp-before)*.1);p.hp=before;}}}
+ const plantBoard=boardFor(s);let colonyTargets=null;
+ for(let r=0;r<plantBoard.rows;r++)for(let c=0;c<plantBoard.cols;c++){
+  const p=s.grid[r][c];if(!p||isGiantBody(p.id)&&p.giantCol!==c)continue;
+  const before=p.hp;
+  // Ordinary colony updates cannot alter enemy health/position. A magnetic
+  // shell, death or any other plant must retain the full attribution path
+  // and invalidate the shared target lookup before the next colony.
+  const projectileOnly=p.id===COLONY&&p.hp>0&&!(s.mode==='travel'&&p.cover>0&&magneticShell(p.shellPlantId));
+  if(projectileOnly)colonyTargets??=colonyTargetRows(s.zombies,plantBoard.rows);else colonyTargets=null;
+  withPlantSource(s,p,()=>updatePlant(s,p,r,c,dt,colonyTargets),projectileOnly);
+  if(general&&general.hp>0&&s.grid[r][c]===p&&p.hp>before){general.hp-=Math.min(general.maxHp*.01,(p.hp-before)*.1);p.hp=before;colonyTargets=null;}
+ }
  if(s.mode==='travel'&&s.magicDrones?.length){for(const d of s.magicDrones){d.timer-=dt;while(d.remaining>0&&d.timer<=1e-8){d.remaining--;d.timer+=.05;if(s.bullets.length>=590)continue;const {x,y}=center(s,d.row,d.col);s.bullets.push({x:x-32,y:y-34,originX:x-32,originY:y-34,visualLaunchX:25+R51_DRONE_OFFSET[0],visualLaunchY:-2+R51_DRONE_OFFSET[1],row:d.row,icon:'pea',artPlantId:'travel-magic-drone',damage:magicDamage(s,true),speed:325,life:4.6,hit:new Set(),torchCells:new Set()});}}s.magicDrones=s.magicDrones.filter(d=>d.remaining>0);}
  advanceProjectiles(s,dt);advanceR31(s,dt,boardFor(s),(z,d)=>r29Hit(s,z,d));advanceZombies(s,dt);reconcileGiantFootprints(s);
  for(const u of s.suns){u.phase+=dt*4;u.y+=Math.min(Math.max(0,u.target-u.y),dt*75);u.life-=dt;}

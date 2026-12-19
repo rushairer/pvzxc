@@ -135,24 +135,51 @@ function melonBoomerangPortrait(c,attack,supreme){
  c.restore();
 }
 
+// Identical vector artwork, shared at 4x resolution across every colony.
+const COLONY_CAPS=Object.freeze([[-30,-16,.62,0],[30,-17,.66,1],[-18,-37,.78,1],[22,-38,.76,0],[0,-61,1.04,0],[-37,-2,.58,1],[35,0,.57,0],[-12,-1,.85,0],[13,0,.82,1]]);
+function colonyMouth(c,attack){oval(c,11+attack*3,-5,6,4,'#7b5d9c','#504464',1.4);}
+function colonyVectors(c,attack,includeMouth){
+ oval(c,0,-3,40,11,gradient(c,0,-4,43,'#d6ef9b','#416b5d'),'#34574c');
+ for(const [dx,dy,k,green] of COLONY_CAPS){
+  c.save();c.translate(dx,dy);c.scale(k,k);
+  oval(c,0,-13,9,18,gradient(c,-2,-16,21,'#f8edfb','#a49aab'),'#5a586c',1.6);
+  oval(c,0,-30,23,16,gradient(c,-3,-34,24,green?'#d6f298':'#f6caff',green?'#4b9c79':'#8150a6'),'#4b5369',2);
+  oval(c,-8,-35,5,3,green?'#f6ffd6':'#ffeaff',null);
+  oval(c,7,-29,3,2,green?'#def3ac':'#e5a9f5',null);
+  if(k>1){
+   oval(c,-6,-13,3.7,5,'#fff6e5',null);oval(c,5,-13,3.7,5,'#fff6e5',null);
+   oval(c,-4.8,-12.8,1.8,3,'#3f304e',null);oval(c,6.2,-12.8,1.8,3,'#3f304e',null);
+   if(includeMouth)colonyMouth(c,attack);
+  }
+  c.restore();
+ }
+}
+let colonyPortraitCache=null;
+function colonyPortrait(c,attack){
+ // Semi-transparent drag previews must retain original per-shape blending.
+ const transform=c.getTransform?.(),oversized=transform&&Math.max(Math.hypot(transform.a,transform.b),Math.hypot(transform.c,transform.d))>4;
+ if(typeof document==='undefined'||typeof c.drawImage!=='function'||c.globalAlpha!==1||c.globalCompositeOperation!=='source-over'||oversized){colonyVectors(c,attack,true);return;}
+ if(!colonyPortraitCache){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=576;
+  const g=canvas.getContext?.('2d');if(!g){colonyVectors(c,attack,true);return;}
+  g.scale(4,4);g.translate(64,116);g.lineJoin='round';g.lineCap='round';
+  colonyVectors(g,0,false);colonyPortraitCache=canvas;
+ }
+ // The only animated detail is the central mouth. Its area is entirely
+ // above the later foreground mushrooms, so the original layer order and
+ // continuous attack displacement are preserved. Bob/shadow remain vector.
+ c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.drawImage(colonyPortraitCache,-64,-116,128,144);
+ c.translate(0,-61);c.scale(1.04,1.04);colonyMouth(c,attack);c.restore();
+}
+
 export const R2_42_IDS=Object.freeze(['small-mushroom-colony','melon-dart','long-fume','ultimate-dart-emperor','long-boomerang-shooter','ultimate-melon-dart']);
 export function drawR2_42Plant(c,p,time=0,reduced=false){
  if(!R2_42_IDS.includes(p?.id))return false;
  const bob=reduced?0:Math.sin((p.age||time)*2.5)*1.8,attack=Math.max(0,Math.min(1,(p.attackFx||0)/.24));
  c.save();c.lineJoin='round';c.lineCap='round';oval(c,0,5,38,9,'#304b3344',null);c.translate(0,bob);
  if(p.id==='small-mushroom-colony'){
-  // Original colony silhouette: a low network of mycelium and layered,
-  // luminous caps, with one recognizable central mushroom face.
-  oval(c,0,-3,40,11,gradient(c,0,-4,43,'#d6ef9b','#416b5d'),'#34574c');
-  for(const [dx,dy,k,green] of [[-30,-16,.62,0],[30,-17,.66,1],[-18,-37,.78,1],[22,-38,.76,0],[0,-61,1.04,0],[-37,-2,.58,1],[35,0,.57,0],[-12,-1,.85,0],[13,0,.82,1]]){
-   c.save();c.translate(dx,dy);c.scale(k,k);
-   oval(c,0,-13,9,18,gradient(c,-2,-16,21,'#f8edfb','#a49aab'),'#5a586c',1.6);
-   oval(c,0,-30,23,16,gradient(c,-3,-34,24,green?'#d6f298':'#f6caff',green?'#4b9c79':'#8150a6'),'#4b5369',2);
-   oval(c,-8,-35,5,3,green?'#f6ffd6':'#ffeaff',null);
-   oval(c,7,-29,3,2,green?'#def3ac':'#e5a9f5',null);
-   if(k>1){oval(c,-6,-13,3.7,5,'#fff6e5',null);oval(c,5,-13,3.7,5,'#fff6e5',null);oval(c,-4.8,-12.8,1.8,3,'#3f304e',null);oval(c,6.2,-12.8,1.8,3,'#3f304e',null);oval(c,11+attack*3,-5,6,4,'#7b5d9c','#504464',1.4);}
-   c.restore();
-  }
+  colonyPortrait(c,attack);
  }else if(p.id==='long-boomerang-shooter'){
   longBoomerangPortrait(c,attack);
  }else if(p.id==='ultimate-melon-dart'){

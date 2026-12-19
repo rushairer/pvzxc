@@ -21,16 +21,16 @@ export function recordPlantDamage(s,z,before){
  if(z.hp<=0){q.kills++;if(ctx?.tracking){ctx.killed??=new Set();ctx.killed.add(z);}}
  return n;
 }
-export function withPlantSource(s,p,fn){
+export function withPlantSource(s,p,fn,projectileOnly=false){
  if(!p)return fn();statFor(s,p);
  const prior=source(s),start=s.bullets.length,ctx={id:p.r96Id,tracking:true,accounted:null,killed:null};
  // Snapshot only living enemy HP. This also covers direct one-shot skills
  // and specialized plant routines that do not pass through the main damage API.
- const enemies=[];for(const z of s.zombies)if(z.hp>0&&!z.charmed&&!z.dead)enemies.push(z,z.hp);
+ const enemies=projectileOnly?null:[];if(enemies)for(const z of s.zombies)if(z.hp>0&&!z.charmed&&!z.dead)enemies.push(z,z.hp);
  active.set(s,ctx);
  try{return fn();}finally{
   const q=s.r96Stats[ctx.id];
-  for(let i=0;i<enemies.length;i+=2){const z=enemies[i],before=enemies[i+1];
+  for(let i=0;enemies&&i<enemies.length;i+=2){const z=enemies[i],before=enemies[i+1];
    const remainder=Math.max(0,before-Math.max(0,z.hp)-(ctx.accounted?.get(z)||0));
    if(remainder>0&&!z.charmed){let extra=0;if(z.hp>0&&hasR96Trait(s,'越战越勇')){extra=Math.min(z.hp,remainder*(sourceDamageScale(s)-1));z.hp-=extra;z.armor=Math.max(0,(z.armor||0)-extra);}
     q.damage+=remainder+extra;if(z.hp<=0&&!ctx.killed?.has(z))q.kills++;}

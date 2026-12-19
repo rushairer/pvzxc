@@ -1,4 +1,5 @@
 import {COLONY,restoreColony} from './r2-51-colony.js';
+import {CompactColonyRound,compactColonyRound} from './r2-52-colony-perf.js';
 import {restoreTemp,tempSeedId} from './r2-20-temporary.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT,validateNuclearNutLayout} from './r84-originals.js';
 import {GIANT_PRODUCTS,isGiantBody} from './r82-giants.js';
@@ -113,8 +114,9 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
 function retainedProjectiles(bullets,stats){return bullets.filter((b,i)=>i<600||b.colonyRound===true||stats?.[b.r96Owner]?.plantId===COLONY);}
 function projectile(b,cols=BOARD.cols,rows=BOARD.rows){
  const copy={...asObject(b)};
- copy.hit=Array.from(b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,b.longBoomerang||b.artPlantId==='blastlight-nut-shooter'||b.artPlantId===BLAST_EMPEROR?400:150);
- copy.torchCells=Array.from(b?.torchCells||[]).filter(x=>Number.isInteger(x)).slice(0,cols);
+ const compact=b instanceof CompactColonyRound;
+ copy.hit=compact&&b.hitEmpty()?[]:Array.from(compact?b.hitValues():b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,b.longBoomerang||b.artPlantId==='blastlight-nut-shooter'||b.artPlantId===BLAST_EMPEROR?400:150);
+ copy.torchCells=compact&&b.torchEmpty()?[]:Array.from(compact?b.torchValues():b?.torchCells||[]).filter(x=>Number.isInteger(x)).slice(0,cols);
  if(copy.hitSun?.owner){
   copy.hitSun={row:integer(copy.hitSun.row,0,0,rows-1),col:integer(copy.hitSun.col,0,0,cols-1),each:integer(copy.hitSun.each,3,1,50)};
  }
@@ -128,7 +130,7 @@ function restoreProjectile(b){
  if((copy.artPlantId==='imitation-solar-emperor'||copy.artPlantId===BLAST_EMPEROR)&&copy.visualKind==='sun-blast'){copy.blastLevel=integer(copy.blastLevel,1,1,5);copy.damage=0;copy.speed=325;copy.through=true;}
  if(copy.melonDartRound&&['melon-dart','ultimate-melon-dart'].includes(copy.artPlantId)&&!copy.splash){const melon=getPlant('melon');copy.damage=melon.damage;copy.splash={...melon.splash};}
  if(!Number.isFinite(copy.range))copy.range=Infinity;
- return copy;
+ return copy.colonyRound===true?(compactColonyRound(copy)||copy):copy;
 }
 export function makeSnapshot(s,now=Date.now()){
  if(!s||s.sandbox||!['endless','adventure','travel'].includes(s.mode))throw new Error('无效的战场状态（实验室与自定义关卡不写入正式存档）');
