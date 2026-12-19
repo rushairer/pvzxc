@@ -5,17 +5,19 @@ import {newGame,spawn,tick,BOARD} from '../src/engine.js';
 import {withPlantSource,recordPlantDamage,statFor} from '../src/r96-combat.js';
 import {createPlant} from '../src/model.js';
 
-test('R2-48 melon sprite cache draws all shots while generating each unique original bitmap once',()=>{
+test('R2-48 melon sprite cache draws all shots while generating each original bitmap once per shared animation frame',()=>{
  const before=globalThis.document;let sprites=0,vectorOps=0,blits=0,balanced=0;
  const ctx=new Proxy({save(){balanced++},restore(){balanced--},drawImage(){blits++},createRadialGradient(){vectorOps++;return {addColorStop(){}}}}, {get(o,k){return k in o?o[k]:(...args)=>{}},set(o,k,v){return true}});
  globalThis.document={createElement(tag){assert.equal(tag,'canvas');sprites++;return {getContext(){return ctx;}};}};
  try{
   const families=['melon-dart','ultimate-melon-dart'];
-  for(let i=0;i<600;i++){const b={artPlantId:families[i%2],melonDartRound:true,x:i,y:200};const copy={...b};assert.ok(drawR2_42Round(ctx,b,i/60));assert.deepEqual(b,copy);}
+  for(let i=0;i<600;i++){const b={artPlantId:families[i%2],melonDartRound:true,x:i,y:200};const copy={...b};assert.ok(drawR2_42Round(ctx,b,1/60));assert.deepEqual(b,copy);}
   assert.equal(sprites,2);assert.equal(vectorOps,2);assert.equal(blits,600);assert.equal(balanced,0);
+  for(const artPlantId of families)assert.ok(drawR2_42Round(ctx,{artPlantId,melonDartRound:true,x:20,y:20},2/60));
+  assert.equal(sprites,2);assert.equal(vectorOps,4);assert.equal(blits,602);
   for(const b of [{artPlantId:'long-boomerang-shooter',boomerang:true,longBoomerang:true},{artPlantId:'melon-dart',boomerang:true},{artPlantId:'ultimate-melon-dart',boomerang:true,longBoomerang:true,ultimateMelonDart:true}]){
    const shot={...b,x:20,y:20};assert.ok(drawR2_42Round(ctx,shot,.3));assert.ok(drawR2_42Round(ctx,shot,.6));}
-  assert.equal(sprites,5);assert.equal(blits,606);assert.equal(balanced,0);
+  assert.equal(sprites,5);assert.equal(blits,608);assert.equal(balanced,0);
  }finally{if(before===undefined)delete globalThis.document;else globalThis.document=before;}
 });
 test('R2-48 exact radial hit and melon splash retain boundary, order and damage',()=>{

@@ -10,15 +10,17 @@ export const LEADER_ZOMBIES=Object.freeze({
  'black-football-nut':{name:'黑橄榄高坚果僵尸',hp:5000,bodyShellArt:12000,speed:36,attack:100,period:.5,approximate:true}
 });
 export const LEADER_CATALOG=Object.freeze(['究极黑曜石巨人','究极渊海三叉戟','究极机械保龄球','究极黑橄榄将军','究极鱼型裂空机甲','究极舞台巡演车','究极Z教授','究极玩偶匣皇后','究极黑橄榄大帅','机枪黑橄榄大帅','究极小鬼国王','小鬼国王僵尸','究极阿尔法小队','究极万年不化骨','究极古鲸骑士','究极僵尸火红莲','究极超时空撑杆僵尸','究极傀儡师','究极魅惑辣椒矿工','究极雪原女皇','究极重火力D教授']);
-export const leaderActive=(s,type)=>s.zombies.find(z=>z.type===type&&!z.charmed&&z.hp>0&&!z.dead);
+const activeLeaderIn=(zombies,type)=>zombies.find(z=>z.type===type&&!z.charmed&&z.hp>0&&!z.dead);
+export const leaderActive=(s,type)=>activeLeaderIn(s.zombies,type);
 export const leaderImmune=z=>!!LEADER_ZOMBIES[z.type]?.leader;
 // Exact armor conversion is not yet verified; expose the observed coefficient
 // and use the standard diminishing-return approximation for this preview.
-export function leaderDamage(s,z,damage){
+export function leaderDamage(s,z,damage,leaderPool=null){
  if(!(damage>0)||(!s.classic&&!s.hasLeaders))return damage;if(z.type==='obsidian-imp'&&z.chargeLeft>0)return 0;
- const protection=leaderActive(s,'obsidian-garg');const armor=(leaderImmune(z)?100:0)+(protection&&!z.charmed?500:0);
+ const source=leaderPool??s.zombies;
+ const protection=activeLeaderIn(source,'obsidian-garg');const armor=(leaderImmune(z)?100:0)+(protection&&!z.charmed?500:0);
  let n=classicOutgoing(s,damage)*100/(100+armor);if(s.classic?.traits.includes('精准打击'))n*=1.2;
- const ball=leaderActive(s,'ultimate-mecha-nut');if(ball&&ball!==z&&z.type!=='ultimate-mecha-nut'&&!z.charmed&&!z.type.endsWith('-box')){const amount=Math.min(300,n*100/200);ball.hp-=amount;ball.hitFx=.26;n=1;}
+ const ball=activeLeaderIn(source,'ultimate-mecha-nut');if(ball&&ball!==z&&z.type!=='ultimate-mecha-nut'&&!z.charmed&&!z.type.endsWith('-box')){const amount=Math.min(300,n*100/200);ball.hp-=amount;ball.hitFx=.26;n=1;}
  if(s.classic?.traits.includes('致命一击')&&n>1800)n+=1800;
  return z.type==='ultimate-mecha-nut'?Math.min(300,n):leaderImmune(z)&&n>=z.hp?Math.min(5000,n):n;
 }

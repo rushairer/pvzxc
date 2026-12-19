@@ -194,8 +194,25 @@ function cachedRound(c,key){
  }
  c.drawImage(sprite,-ROUND_SIZE/2,-ROUND_SIZE/2,ROUND_SIZE,ROUND_SIZE);
 }
+// All scattered melons of one family have exactly the same animation angle
+// during a frame. Redraw the original vector at 3x once per time value, then
+// blit every fruit without per-shot save/translate/rotate/restore. The 32px
+// logical crop keeps more than 3px of transparent padding around the art.
+const MELON_FRAME_SIZE=32,melonFrames=new Map();
+function drawMelonFrame(c,key,x,y,time){
+ if(typeof document==='undefined'||typeof c.drawImage!=='function')return false;
+ let frame=melonFrames.get(key);
+ if(!frame){const sprite=document.createElement('canvas');sprite.width=sprite.height=MELON_FRAME_SIZE*ROUND_DENSITY;
+  const g=sprite.getContext?.('2d');if(!g)return false;frame={sprite,g,time:NaN};melonFrames.set(key,frame);}
+ if(frame.time!==time){const g=frame.g,half=MELON_FRAME_SIZE*ROUND_DENSITY/2;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,frame.sprite.width,frame.sprite.height);
+  g.setTransform(ROUND_DENSITY,0,0,ROUND_DENSITY,half,half);g.save();g.rotate(time*7);roundArtwork(g,key);g.restore();frame.time=time;
+ }
+ c.drawImage(frame.sprite,x-MELON_FRAME_SIZE/2,y-MELON_FRAME_SIZE/2,MELON_FRAME_SIZE,MELON_FRAME_SIZE);return true;
+}
 export function drawR2_42Round(c,b,time=0){
  if(!['melon-dart','long-boomerang-shooter','ultimate-melon-dart'].includes(b.artPlantId)||!b.boomerang&&!b.melonDartRound)return false;
+ if(!b.boomerang&&drawMelonFrame(c,b.artPlantId==='ultimate-melon-dart'?'melon-ultimate':'melon-normal',b.x,b.y,time))return true;
  c.save();c.translate(b.x,b.y);
  if(b.boomerang){c.rotate(time*17*(b.boomerangReturn?-1:1));if(b.longBoomerang)c.scale(1.35,1.05);cachedRound(c,b.ultimateMelonDart?'blade-ultimate':b.longBoomerang?'blade-long':'blade-melon');}
  else{c.rotate(time*7);cachedRound(c,b.artPlantId==='ultimate-melon-dart'?'melon-ultimate':'melon-normal');}

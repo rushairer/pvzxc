@@ -1,3 +1,4 @@
+import {plainMelonRound,melonTargetIndex} from './r2-49-melon-index.js';
 import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_SHIELD,temporarySeed,settleLoans,updateTemporary} from './r2-20-temporary.js';
 import {WIND_EMPEROR,isWindSun,startWindEmperor,updateWindSun,advanceWindPetal,windDamage,windInvincible} from './r2-6-wind-sun.js';
 import {ICE_ELECTRIC,DOOM_THUNDER,SHATTER,THUNDER_MUSHROOM,THUNDERSTORM_MUSHROOM,THUNDER_SHATTER,launchR23,advanceR23,thunderDamage} from './r2-3-combat.js';
@@ -832,7 +833,7 @@ export function spawn(s,row,type='normal',x=1418){
  if(hasR96Trait(s,'极限挑战')&&!s.zombies.at(-1).charmed){const z=s.zombies.at(-1);z.hp*=2;z.maxHp*=2;z.armor*=2;z.armorMax*=2;}
 }
 function markBodyNestOpened(z){if(z.hp<=0&&!z.charmed&&z.nestOpened!==false&&ZOMBIE_TYPES[z.type]?.nextForm&&!ZOMBIE_TYPES[z.type].armor)z.nestOpened=true;}
-function leaderAwareDamage(s,z,damage){const before=z.hp,n=leaderDamage(s,z,damage*sourceDamageScale(s));z.hp-=n;if(LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-n);if(before>0)markBodyNestOpened(z);recordPlantDamage(s,z,before);}
+function leaderAwareDamage(s,z,damage,leaderPool=null){const before=z.hp,n=leaderDamage(s,z,damage*sourceDamageScale(s),leaderPool);z.hp-=n;if(LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-n);if(before>0)markBodyNestOpened(z);recordPlantDamage(s,z,before);}
 // Fixed-value damage, recorded without ordinary damage modifiers.
 function r23Exact(s,z,amount){if(z.dead||z.charmed||z.hp<=0)return;const before=z.hp,n=Math.max(0,Math.min(before,amount));z.hp-=n;z.armor=Math.max(0,(z.armor||0)-n);z.hitFx=.26;markBodyNestOpened(z);recordPlantDamage(s,z,before);}
 function rowFire(s,row,damage,hostileOnly=false){
@@ -850,11 +851,11 @@ function phoenixFieldFire(s){for(let rr=0;rr<boardFor(s).rows;rr++)rowFire(s,rr,
 function phoenixFlags(s){return s.mode==='travel'&&s.levelId==='travel-6'?s.flags:0;}
 function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;z.r54Frost=0;z.r54Shadow=0;delete z.r53Poison;z.garlicLevel=0;z.garlicPoisonLeft=0;}
 function heatBlast(s,z,damage){for(const other of s.zombies){if(other===z||other.charmed||other.dead||other.hp<=0||Math.hypot((other.x-z.x)/BOARD.cw,(other.row-z.row))>1)continue;r29Hit(s,other,damage*(other.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));applyRedHeat(other);}particles(s,z.x,z.y-25,'#ff9143',8);}
-function boom(s,x,y,damage,radius){
+function boom(s,x,y,damage,radius,index=null){
  const reach=radius*BOARD.cw;
  // Cheap AABB rejection before the original exact circular test. Preserve
  // spawn order, allied/dead filtering and all damage attribution.
- for(const z of s.zombies){if(z.dead)continue;const dx=z.x-x,dy=(z.y-y)*1.22;if(Math.abs(dx)>=reach||Math.abs(dy)>=reach)continue;if(Math.hypot(dx,dy)<reach)leaderAwareDamage(s,z,damage);}
+ for(const z of index?index.candidates(x,y,reach,reach/1.22):s.zombies){if(z.dead)continue;const dx=z.x-x,dy=(z.y-y)*1.22;if(Math.abs(dx)>=reach||Math.abs(dy)>=reach)continue;if(Math.hypot(dx,dy)<reach)leaderAwareDamage(s,z,damage,index?.leaders);}
  particles(s,x,y,'#fcb04e',28);s.shake=12;
 }
 function leavePumpkinShell(s,r,c,p){
@@ -1915,7 +1916,9 @@ function advanceProjectiles(s,dt){
  // Row lists preserve original spawn order, but avoid scanning unrelated rows.
  const lanes=Array.from({length:boardFor(s).rows},()=>[]);
  for(const z of s.zombies)lanes[z.row]?.push(z);
+ let melonIndex=null,melonRun=0;
  for(const b of s.bullets){
+  const melon=plainMelonRound(b);if(melon)melonRun++;else{melonIndex=null;melonRun=0;}
   const radial=b.radialCherry||b.radialPea;
   const previousSource=beginBulletSource(s,b);try{
   if(b.delay>0){b.delay=Math.max(0,b.delay-dt);if(b.delay>0)continue;}
@@ -2013,7 +2016,7 @@ function advanceProjectiles(s,dt){
   // Restrict to actually crossed columns. Fire lotus absorbs both allegiances.
   for(let c=Math.max(0,Math.floor((Math.min(prevX,b.x)-BOARD.x-20)/BOARD.cw));c<Math.min(boardFor(s).cols,Math.floor((Math.max(prevX,b.x)-BOARD.x+20)/BOARD.cw)+1);c++){
    const p=s.grid[b.row]?.[c],cx=center(s,b.row,c).x;
-   if(getPlant(p?.id)?.absorbsShots&&Math.min(prevX,b.x)<=cx+20&&Math.max(prevX,b.x)>=cx-20){absorbShot(s,b.row,c,p);b.life=-1;break;}
+   if(getPlant(p?.id)?.absorbsShots&&Math.min(prevX,b.x)<=cx+20&&Math.max(prevX,b.x)>=cx-20){absorbShot(s,b.row,c,p);melonIndex=null;melonRun=0;b.life=-1;break;}
   }
   if(b.life<=0)continue;
   // Sun blast: one explosion per distinct contacted zombie, nearest first.
@@ -2044,7 +2047,10 @@ function advanceProjectiles(s,dt){
   }
   if(b.life<=0)continue;
   const crossLane=b.star||b.homing||radial||b.foldback;
-  for(const z of (b.artPlantId===XC_NUT||b.artPlantId==='blastlight-nut-shooter'?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):crossLane?s.zombies:lanes[b.row]||[])){
+  // Only consecutive position-invariant melon rounds share the index. A
+  // different projectile, e.g. a knockback wave, always invalidates it.
+  const hitIndex=melon&&melonRun>=3&&s.zombies.length>=24?(melonIndex??=melonTargetIndex(s.zombies)):null;
+  for(const z of (hitIndex?hitIndex.candidates(b.x,b.y+38,35,35):b.artPlantId===XC_NUT||b.artPlantId==='blastlight-nut-shooter'?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):crossLane?s.zombies:lanes[b.row]||[])){
    // No eligibility or hit order changes: reject only points provably beyond the exact hit radius.
    if(!b.lob&&(Math.abs(z.x-b.x)>=(crossLane?35:22)||Math.abs(z.y-(crossLane?38:0)-b.y)>=(crossLane?35:58)))continue;
    if(z.dead||z.hp<=0||z.charmed||z.type==='obsidian-imp'&&z.chargeLeft>0||(!b.star&&!b.homing&&!radial&&!b.foldback&&z.row!==b.row)||b.hit.has(z.id))continue;
@@ -2073,7 +2079,7 @@ function advanceProjectiles(s,dt){
      const speed=325;s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:z.row,damage:20,life:4.6,speed:speed*Math.cos(angle),vy:Math.abs(speed*Math.sin(angle))<1e-8?0:speed*Math.sin(angle),icon:'pea',artPlantId:'foldback-shooter',foldback:true,hit:new Set([z.id]),torchCells:new Set()});
     }
    }
-   const beforeHit=z.hp,garlicLevelBefore=z.garlicLevel||0,kelpBonus=b.kelpHit?applyKelpStack(s,z,!!b.kelpLandHit):0,hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(b.garlicCactus?Math.min(5,1+garlicLevelBefore):1)*(b.artPlantId==='travel-ice-pharos'?(z.frozen>0?4:z.slow>0?2:1):1)*(z.redHeat?(heatFlags>=1?2.5:1.5):1));
+   const beforeHit=z.hp,garlicLevelBefore=z.garlicLevel||0,kelpBonus=b.kelpHit?applyKelpStack(s,z,!!b.kelpLandHit):0,hitDamage=leaderDamage(s,z,sourceDamageScale(s)*coldImpactDamage(b,z)*(b.garlicCactus?Math.min(5,1+garlicLevelBefore):1)*(b.artPlantId==='travel-ice-pharos'?(z.frozen>0?4:z.slow>0?2:1):1)*(z.redHeat?(heatFlags>=1?2.5:1.5):1),hitIndex?.leaders);
    if(b.artPlantId==='travel-frost-gatling'&&b.iceTrait>=1&&!b.iceSplit&&b.hit.size<=5&&s.bullets.length<590){for(const d of [-1,1])s.bullets.push({...b,x:b.x+4,originX:b.x,y:b.y,damage:b.damage*(1+.2*b.hit.size),speed:325*Math.cos(Math.PI/12),vy:d*325*Math.sin(Math.PI/12),iceSplit:true,hit:new Set([z.id]),torchCells:new Set(),life:Math.min(3,b.life)});}
    // A direct hit opens the first armor layer, not every nested form at once.
    const nest=ZOMBIE_TYPES[z.type]?.nextForm;
@@ -2119,7 +2125,7 @@ function advanceProjectiles(s,dt){
     particles(s,z.x,z.y,'#ba84dd',28);s.shake=12;
    }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash)){
     if(b.kelpSplash){const victims=s.zombies.filter(q=>q!==z&&q.hp>0&&!q.dead&&!q.charmed&&waterRow(s,q.row)&&Math.hypot(q.x-z.x,(q.y-z.y)*1.22)<b.splash.radius*BOARD.cw).map(q=>[q,applyKelpStack(s,q,false)]);boom(s,z.x,z.y,b.splash.damage,b.splash.radius);for(const [q,bonus] of victims){if(bonus>0&&q.hp>0)leaderAwareDamage(s,q,bonus);if(q.hp<=0)spawnKelpSeedling(s,q);}}
-    else boom(s,z.x,z.y,b.splash.damage,b.splash.radius);
+    else boom(s,z.x,z.y,b.splash.damage,b.splash.radius,hitIndex);
    }
    if(b.r55SunHit&&b.hit.size<=2)addSun(s,z.x,z.y-38,5);
    if(b.hitSun){b.hitSun.owner.shotsHit++;if(b.hitSun.owner.shotsHit%b.hitSun.each===0)addSun(s,z.x,z.y-38,5);}
