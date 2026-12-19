@@ -588,7 +588,7 @@ function cardName(c,name,x,y){
 const cardPortraits=new Map();
 function cardPortrait(c,item,x,y){
  const model={...item,parts:item.inputs||[item.id],age:22};
- const cacheable=typeof document!=='undefined'&&(isFullLineArt(item.id)||isR2_5SquashArt(item.id)||isR2_3Art(item.id)||isR2_2Art(item.id)||isR106Art(item.id)||isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||(isPvz2(item.id)||item.id==='small-spore-shroom')||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
+ const cacheable=typeof document!=='undefined'&&(R2_42_IDS.includes(item.id)||isFullLineArt(item.id)||isR2_5SquashArt(item.id)||isR2_3Art(item.id)||isR2_2Art(item.id)||isR106Art(item.id)||isR105Art(item.id)||isR96Art(item.id)||item.id==='fivepeater'||isR94Art(item.id)||isR86FusionArt(item.id)||(isPvz2(item.id)||item.id==='small-spore-shroom')||isR84Art(item.id)||isR52Art(item.id)||isR51Art(item.id)||isR48Art(item.id)||isR47Art(item.id)||isR46Art(item.id)||isR45Art(item.id)||isR44Art(item.id)||isR43Art(item.id)||isR42Art(item.id)||isR41Art(item.id)||isR40Art(item.id)||isR39Art(item.id)||isR38Art(item.id)||isR37Art(item.id)||isR36Art(item.id)||isR31Art(item.id)||isR29Art(item.id)||isR27Art(item.id)||isR20Art(item.id)||isR15Art(item.id)||isR14Art(item.id)||isR13Art(item.id)||item.id==='doom-gatling'||REFERENCE_FUSION_IDS.includes(item.id)||(isPlantAtlasReady()&&PLANT_ATLAS_IDS.includes(item.id)));
  if(!cacheable){paintPlant(c,model,x,y,.34,0);return;}
  let sprite=cardPortraits.get(item.id);
  if(!sprite){
@@ -708,6 +708,22 @@ function status(c,s){
  }
 }
 function L_DECK_X(index){return DECK_LAYOUT.x+(index%5)*DECK_LAYOUT.columnStep;}
+// Ordinary pea bodies are immutable gradients in local coordinates. Cache
+// them at 3x rather than constructing a fresh gradient for every bullet.
+// Fire and rolling-nut bodies keep their original specialized drawing path.
+const plainRoundSprites=new Map();
+function drawCachedPlainRound(c,col,ice,sun){
+ if(typeof document==='undefined'||typeof c.drawImage!=='function')return false;
+ const key=[col,!!ice,!!sun].join(':');let sprite=plainRoundSprites.get(key);
+ if(!sprite){sprite=document.createElement('canvas');sprite.width=sprite.height=72;
+  const g=sprite.getContext?.('2d');if(!g)return false;g.scale(3,3);g.translate(12,12);
+  const grad=g.createRadialGradient(-3,-4,1,0,0,10);
+  grad.addColorStop(0,ice?'#e1fbff':sun?'#fff5a1':'#dfff9d');grad.addColorStop(.5,col);grad.addColorStop(1,ice?'#367caf':sun?'#a87621':'#386b24');
+  g.beginPath();g.ellipse(0,0,8.5,8,0,0,TAU);g.fillStyle=grad;g.fill();g.strokeStyle=ice?'#255f8d':sun?'#9c691c':'#305f21';g.lineWidth=1.1;g.stroke();
+  if(plainRoundSprites.size>=32)plainRoundSprites.delete(plainRoundSprites.keys().next().value);plainRoundSprites.set(key,sprite);
+ }
+ c.drawImage(sprite,-12,-12,24,24);return true;
+}
 export function drawScene(c,s,options){
  const B=options.BOARD;c.clearRect(0,0,1440,820);
  c.save();
@@ -900,6 +916,7 @@ export function drawScene(c,s,options){
     const icon=String(p.icon||''),fire=icon.includes('fire')||icon.includes('blaze')||p.burn,ice=p.freezeHit||icon.includes('ice');
     const nut=icon.includes('nut')||icon.includes('wall'),sun=icon.includes('sun');
     c.save();c.translate(shotPos.x,shotPos.y);
+    if(!fire&&!nut&&drawCachedPlainRound(c,col,ice,sun)){c.restore();continue;}
     if(fire&&!ice){c.scale(p.speed<0?-1:1,1);c.beginPath();c.moveTo(-17,5);c.quadraticCurveTo(-8,-2,-16,-10);c.quadraticCurveTo(8,-14,11,0);c.quadraticCurveTo(11,12,-17,5);c.fillStyle='#ef7929';c.fill();}
     const g=c.createRadialGradient(-3,-4,1,0,0,10);
     g.addColorStop(0,ice?'#e1fbff':fire?'#fff5ad':sun?'#fff5a1':nut?'#f6d39b':'#dfff9d');

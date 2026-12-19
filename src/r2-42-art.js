@@ -175,12 +175,30 @@ export function drawR2_42Plant(c,p,time=0,reduced=false){
  if(p.sleeping&&p.id==='long-fume'){c.fillStyle='#e8e6ff';c.font='bold 19px sans-serif';c.fillText('Z',30,-105);}
  c.restore();return true;
 }
+// Fixed local-space artwork: render once at 3x, then keep the exact per-shot
+// transform and rotation. Neither the bullet count nor simulation is changed.
+const roundSprites=new Map();
+const ROUND_SIZE=48,ROUND_DENSITY=3;
+function roundArtwork(c,key){
+ const supreme=key.endsWith('-ultimate');
+ if(key.startsWith('melon-'))fruitBody(c,0,0,11,10,supreme?THEMES.ultimate:THEMES.melon,supreme);
+ else{const T=supreme?THEMES.ultimate:key==='blade-long'?THEMES.long:THEMES.melon;craftedDart(c,T,.55,supreme);if(supreme)oval(c,6,9,3.5,3.5,'#b3f0a3','#428351',1);}
+}
+function cachedRound(c,key){
+ if(typeof document==='undefined'||typeof c.drawImage!=='function'){roundArtwork(c,key);return;}
+ let sprite=roundSprites.get(key);
+ if(!sprite){
+  sprite=document.createElement('canvas');sprite.width=sprite.height=ROUND_SIZE*ROUND_DENSITY;
+  const g=sprite.getContext?.('2d');if(!g){roundArtwork(c,key);return;}
+  g.scale(ROUND_DENSITY,ROUND_DENSITY);g.translate(ROUND_SIZE/2,ROUND_SIZE/2);roundArtwork(g,key);roundSprites.set(key,sprite);
+ }
+ c.drawImage(sprite,-ROUND_SIZE/2,-ROUND_SIZE/2,ROUND_SIZE,ROUND_SIZE);
+}
 export function drawR2_42Round(c,b,time=0){
- if(!['melon-dart','long-boomerang-shooter','ultimate-melon-dart'].includes(b.artPlantId))return false;
+ if(!['melon-dart','long-boomerang-shooter','ultimate-melon-dart'].includes(b.artPlantId)||!b.boomerang&&!b.melonDartRound)return false;
  c.save();c.translate(b.x,b.y);
- if(b.boomerang){const T=b.ultimateMelonDart?THEMES.ultimate:b.longBoomerang?THEMES.long:THEMES.melon;c.rotate(time*17*(b.boomerangReturn?-1:1));if(b.longBoomerang)c.scale(1.35,1.05);craftedDart(c,T,.55,!!b.ultimateMelonDart);if(b.ultimateMelonDart)oval(c,6,9,3.5,3.5,'#b3f0a3','#428351',1);}
- else if(b.melonDartRound){c.rotate(time*7);fruitBody(c,0,0,11,10,b.artPlantId==='ultimate-melon-dart'?THEMES.ultimate:THEMES.melon,b.artPlantId==='ultimate-melon-dart');}
- else{c.restore();return false;}
+ if(b.boomerang){c.rotate(time*17*(b.boomerangReturn?-1:1));if(b.longBoomerang)c.scale(1.35,1.05);cachedRound(c,b.ultimateMelonDart?'blade-ultimate':b.longBoomerang?'blade-long':'blade-melon');}
+ else{c.rotate(time*7);cachedRound(c,b.artPlantId==='ultimate-melon-dart'?'melon-ultimate':'melon-normal');}
  c.restore();return true;
 }
 

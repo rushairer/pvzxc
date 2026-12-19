@@ -851,7 +851,10 @@ function phoenixFlags(s){return s.mode==='travel'&&s.levelId==='travel-6'?s.flag
 function applyRedHeat(z){z.redHeat=true;z.slow=0;z.frozen=0;z.frost=0;z.frostCycle=false;z.poison=0;z.r54Frost=0;z.r54Shadow=0;delete z.r53Poison;z.garlicLevel=0;z.garlicPoisonLeft=0;}
 function heatBlast(s,z,damage){for(const other of s.zombies){if(other===z||other.charmed||other.dead||other.hp<=0||Math.hypot((other.x-z.x)/BOARD.cw,(other.row-z.row))>1)continue;r29Hit(s,other,damage*(other.redHeat?(phoenixFlags(s)>=1?2.5:1.5):1));applyRedHeat(other);}particles(s,z.x,z.y-25,'#ff9143',8);}
 function boom(s,x,y,damage,radius){
- for(const z of s.zombies)if(!z.dead&&Math.hypot(z.x-x,(z.y-y)*1.22)<radius*BOARD.cw){leaderAwareDamage(s,z,damage);}
+ const reach=radius*BOARD.cw;
+ // Cheap AABB rejection before the original exact circular test. Preserve
+ // spawn order, allied/dead filtering and all damage attribution.
+ for(const z of s.zombies){if(z.dead)continue;const dx=z.x-x,dy=(z.y-y)*1.22;if(Math.abs(dx)>=reach||Math.abs(dy)>=reach)continue;if(Math.hypot(dx,dy)<reach)leaderAwareDamage(s,z,damage);}
  particles(s,x,y,'#fcb04e',28);s.shake=12;
 }
 function leavePumpkinShell(s,r,c,p){
@@ -1871,6 +1874,8 @@ function advanceHostilePea(s,b,dt){
 }
 // Long boomerangs sweep each travelled segment, including an exact reflection
 // at the right edge. The hit ledger is reset only when the return leg starts.
+// Both melon dart families share these immutable, exact 18-degree velocity vectors.
+const MELON_RING_VELOCITIES=Object.freeze(Array.from({length:20},(_,i)=>{const a=i*Math.PI/10;return Object.freeze([325*Math.cos(a),325*Math.sin(a)]);}));
 function advanceLongBoomerang(s,b,dt,lanes){
  let remaining=dt;
  const speed=325,targets=lanes[b.row]||[];
@@ -1894,7 +1899,7 @@ function advanceLongBoomerang(s,b,dt,lanes){
     // Allocate full circles only, sharing the established projectile budget.
     if(s.bullets.length<=580){
      const ringId=s.uid++,melon=getPlant('melon');
-     for(let i=0;i<20;i++){const a=i*Math.PI/10;s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:b.row,damage:melon.damage,splash:{...melon.splash},life:4,speed:speed*Math.cos(a),vy:speed*Math.sin(a),icon:'melon',artPlantId:b.artPlantId,melonDartRound:true,melonRingId:ringId,r96Owner:b.r96Owner,radialPea:true,hit:new Set(),torchCells:new Set()});}
+     for(const [vx,vy] of MELON_RING_VELOCITIES){s.bullets.push({x:b.x,y:b.y,originX:b.x,originY:b.y,row:b.row,damage:melon.damage,splash:{...melon.splash},life:4,speed:vx,vy,icon:'melon',artPlantId:b.artPlantId,melonDartRound:true,melonRingId:ringId,r96Owner:b.r96Owner,radialPea:true,hit:new Set(),torchCells:new Set()});}
     }
    }
   }
@@ -2038,14 +2043,17 @@ function advanceProjectiles(s,dt){
      b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);}
   }
   if(b.life<=0)continue;
-  for(const z of (b.artPlantId===XC_NUT||b.artPlantId==='blastlight-nut-shooter'?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):b.star||b.homing||radial||b.foldback?s.zombies:lanes[b.row]||[])){
+  const crossLane=b.star||b.homing||radial||b.foldback;
+  for(const z of (b.artPlantId===XC_NUT||b.artPlantId==='blastlight-nut-shooter'?[...(lanes[b.row]||[])].sort((a,z)=>a.x-z.x||a.id-z.id):crossLane?s.zombies:lanes[b.row]||[])){
+   // No eligibility or hit order changes: reject only points provably beyond the exact hit radius.
+   if(!b.lob&&(Math.abs(z.x-b.x)>=(crossLane?35:22)||Math.abs(z.y-(crossLane?38:0)-b.y)>=(crossLane?35:58)))continue;
    if(z.dead||z.hp<=0||z.charmed||z.type==='obsidian-imp'&&z.chargeLeft>0||(!b.star&&!b.homing&&!radial&&!b.foldback&&z.row!==b.row)||b.hit.has(z.id))continue;
    if(b.bounceStartX!==undefined&&(z.x<=b.bounceStartX||z.x>b.bounceStartX+1.11*BOARD.cw))continue;
    if(z.submerged&&!b.lob&&!b.homing&&!b.star)continue;
    if(z.airborne&&!b.antiAir&&!b.star&&!b.homing)continue;
    const hit=b.lob
     ? b.lobElapsed>=b.lobDuration*.92&&Math.abs(z.x-b.x)<48&&Math.abs(z.y-(BOARD.y+(b.row+.55)*boardFor(s).ch))<58
-    : b.star||b.homing||radial||b.foldback?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
+    : crossLane?Math.hypot(z.x-b.x,(z.y-38)-b.y)<35
     :Math.abs(z.x-b.x)<22&&Math.abs(z.y-b.y)<58;
    if(!hit)continue;
    if(b.fullLineVolleyId!==undefined){for(const q of s.bullets)if(q.fullLineVolleyId===b.fullLineVolleyId)q.hit.add(z.id);}else b.hit.add(z.id);z.hitFx=.26;
@@ -2093,7 +2101,7 @@ function advanceProjectiles(s,dt){
    if(b.butterChance&&Math.random()<b.butterChance){leaderAwareDamage(s,z,b.butterDamage);if(!controlImmune(z)){z.frozen=Math.max(z.frozen||0,b.butterStun);z.butter=Math.max(z.butter||0,b.butterStun);particles(s,z.x,z.y-100,'#ffe883',12);}}
    if(b.poison)z.poison=Math.max(z.poison||0,b.poison);
    pvz2Impact(s,b,z,boardFor(s),{hit:(target,d)=>r29Hit(s,target,d),immune:controlImmune,leader:leaderImmune});
-   if(b.boomerang&&b.artPlantId==='melon-dart'&&s.bullets.length<=580){const melon=getPlant('melon');for(let i=0;i<20;i++){const a=i*Math.PI/10;s.bullets.push({x:z.x,y:z.y-38,originX:z.x,originY:z.y-38,row:z.row,damage:melon.damage,splash:{...melon.splash},life:4,speed:325*Math.cos(a),vy:325*Math.sin(a),icon:'melon',artPlantId:'melon-dart',melonDartRound:true,r96Owner:b.r96Owner,radialPea:true,hit:new Set([z.id]),torchCells:new Set()});}}
+   if(b.boomerang&&b.artPlantId==='melon-dart'&&s.bullets.length<=580){const melon=getPlant('melon');for(const [vx,vy] of MELON_RING_VELOCITIES){s.bullets.push({x:z.x,y:z.y-38,originX:z.x,originY:z.y-38,row:z.row,damage:melon.damage,splash:{...melon.splash},life:4,speed:vx,vy,icon:'melon',artPlantId:'melon-dart',melonDartRound:true,r96Owner:b.r96Owner,radialPea:true,hit:new Set([z.id]),torchCells:new Set()});}}
    if(b.boomerang){b.boomerangHits=(b.boomerangHits||0)+1;if(b.boomerangHits>=3){if(!b.boomerangReturn){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);b.hit=new Set();b.boomerangHits=0;}else b.life=-1;}break;}
    if(b.freezeHit&&!controlImmune(z)){if(z.redHeat)z.redHeat=false;else{const before=z.frozen||0;applyFrostHit(z,b);if(z.type==='obsidian-garg'&&z.frozen>before)z.frozen=Math.max(before,z.frozen/2);}}
    if(phoenix||heatFlags>=1&&b.icon==='fire-pea')applyRedHeat(z);
