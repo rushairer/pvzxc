@@ -14,7 +14,8 @@ export const TEMP_PLANTS=[
 // 金盾是「临时护盾＋金盏花」的纯护盾产物，不属于「基础卡＋临时弹夹」体系，
 // 单独注册配方，避免破坏按 TEMP_CLIP 模式遍历的卡槽与计价逻辑。
 export const TEMP_RECIPES=TEMP_PLANTS.filter(p=>p.inputs&&!p.pureShield);
-export const TEMP_SLOT_IDS=[TEMP_CLIP,LOAN_DOOM,...TEMP_PLANTS.filter(p=>p.id!==TEMP_CLIP&&p.id!==LOAN_DOOM).map(p=>p.id)];
+// 金盾是融合产物，不进入可选临时弹夹卡槽（否则会被当作独立临时卡单独种植）。
+export const TEMP_SLOT_IDS=[TEMP_CLIP,LOAN_DOOM,...TEMP_PLANTS.filter(p=>p.id!==TEMP_CLIP&&p.id!==LOAN_DOOM&&!p.pureShield).map(p=>p.id)];
 export const tempSeedId=s=>TEMP_SLOT_IDS.includes(s?.tempSeed)?s.tempSeed:TEMP_CLIP;
 export const nextTempSeed=s=>TEMP_SLOT_IDS[(TEMP_SLOT_IDS.indexOf(tempSeedId(s))+1)%TEMP_SLOT_IDS.length];
 // Fusion products can be bought only through the selected temporary slot.
