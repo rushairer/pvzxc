@@ -53,6 +53,22 @@ test('a triggered brother ultimate refills toughness and enters a five-second ba
  const shots=s.bullets.filter(b=>b.r23Kind==='thunder-shatter'&&b.r96Owner===p.r96Id);
  assert.ok(shots.length>6,'大招应倾泻超过一轮6发的雷神碎冰弹');
  assert.ok(shots.every(b=>b.damage===100&&b.through&&b.icon==='thunder-god-shatter'));
+ assert.ok(shots.some(b=>b.vy>0)&&shots.some(b=>b.vy<0),'大招子弹应扇形散开：上下两个方向都要有');
+ assert.ok(shots.every(b=>Number.isFinite(b.vy)),'每发子弹都要有垂直速度');
+});
+
+test('ordinary thunder shatter burst stays horizontal while the ultimate fans out',()=>{
+ const s=newSandbox('lab',{map:'day',deckIds:[THUNDER_SHATTER]});
+ const B=boardFor(s),p=createPlant(THUNDER_SHATTER);
+ p.fireTimer=0;s.grid[2][1]=p;
+ spawn(s,2,'normal',B.x+3.8*B.cw);
+ const z=s.zombies.at(-1);Object.assign(z,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
+ // 强制不开大，验证普通 6 连发仍是水平直线
+ const orig=Math.random;Math.random=()=>.5;
+ try{for(let i=0;i<12;i++)tick(s,.05);}finally{Math.random=orig;}
+ const normal=s.bullets.filter(b=>b.r23Kind==='thunder-shatter'&&b.r96Owner===p.r96Id);
+ assert.ok(normal.length>=6);
+ assert.ok(normal.every(b=>b.vy===0),'普通连发必须水平，不应带散射角');
 });
 
 test('brother-ultimate timers survive travel save and load',()=>{

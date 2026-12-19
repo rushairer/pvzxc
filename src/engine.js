@@ -1092,7 +1092,7 @@ function emitElectricRing(s,p,r,c,count,delay=0){
  for(let i=0;i<count;i++){const a=i*Math.PI*2/count,dx=Math.cos(a),dy=Math.sin(a);s.bullets.push({x:originX,y:originY,originX,originY,row:r,damage:20,life:6,speed:325*dx,vy:325*dy,icon:'electric-pea',artPlantId:'electric-pea',radialPea:true,electricRing:true,delay,through:true,hit:new Set(),torchCells:new Set()});}
  p.attackFx=.28;particles(s,x,y-35,'#a9edff',12);return true;
 }
-function shoot(s,p,spec,row,col,burstIndex=null){
+function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
  if(spec.longBoomerang){
   if(s.bullets.length>=600)return;
   const B=boardFor(s),{x,y}=center(s,row,col),bx=x+34,by=y-34,right=B.x+B.w;
@@ -1109,7 +1109,8 @@ function shoot(s,p,spec,row,col,burstIndex=null){
  if(spec.r53Mode==='spore'||spec.r53Mode==='small-spore'){shootSporeShroom(s,p,spec,row,col);return;}
  if(spec.thunderShatter){
   const B=boardFor(s),muzzleX=center(s,row,col).x+54,muzzleY=center(s,row,col).y-42;
-  s.bullets.push({x:muzzleX,y:muzzleY,originX:muzzleX,originY:muzzleY,row,damage:100,life:6,speed:325,icon:'thunder-god-shatter',artPlantId:'electric-pea',r23Kind:'thunder-shatter',through:true,hit:new Set(),torchCells:new Set()});return;
+  const speed=325*Math.cos(spread),vy=325*Math.sin(spread);
+  s.bullets.push({x:muzzleX,y:muzzleY,originX:muzzleX,originY:muzzleY,row,damage:100,life:6,speed,vy,icon:'thunder-god-shatter',artPlantId:'electric-pea',r23Kind:'thunder-shatter',through:true,hit:new Set(),torchCells:new Set()});return;
  }
  if(spec.windDart){
   const B=boardFor(s),{x,y}=center(s,row,col),bx=x+35,by=y-36;
@@ -1792,7 +1793,14 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    if(p.brotherUltimateTimer<=0){p.brotherUltimateTimer=0;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;}
    const gap=spec.brotherUltimateGap||GATLING_SHOT_GAP;
    p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
-   while(p.brotherUltimateTimer>0&&p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){shoot(s,p,spec,r,c,0);p.brotherUltimateShotTimer+=gap;p.attackFx=gap;}
+   while(p.brotherUltimateTimer>0&&p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){
+    // 大哥倾泻：子弹在 ±spread 之间来回扫，形成扇形而非一条直线。
+    const spread=(spec.brotherUltimateSpread||5)*Math.PI/180;
+    const idx=p.brotherUltimateShotIndex=(p.brotherUltimateShotIndex||0)+1;
+    const angle=spread*(((idx%10)-4.5)/4.5);
+    shoot(s,p,spec,r,c,0,angle);
+    p.brotherUltimateShotTimer+=gap;p.attackFx=gap;
+   }
    return;
   }
   if(p.burstRemaining>0){p.burstTimer=(p.burstTimer||GATLING_SHOT_GAP)-dt;while(p.burstRemaining>0&&p.burstTimer<=1e-8){shoot(s,p,spec,r,c,spec.burstShots-p.burstRemaining);p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;}if(!p.burstRemaining)p.burstTimer=0;return;}
