@@ -1095,7 +1095,7 @@ function shoot(s,p,spec,row,col,burstIndex=null){
  }
  if(spec.windDart){
   const B=boardFor(s),{x,y}=center(s,row,col),bx=x+35,by=y-36;
-  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,damage:0,life:45,speed:32.5,icon:'wind-dart',artPlantId:spec.id,windDart:true,through:true,antiAir:true,hit:new Set(),torchCells:new Set()});
+  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,damage:spec.ultimateDartWave?spec.damage:0,life:45,speed:32.5,icon:spec.ultimateDartWave?'ultimate-dart-wave':'wind-dart',artPlantId:spec.id,windDart:true,through:true,antiAir:true,...(spec.ultimateDartWave?{ultimateDartWave:true,waveFirstRow:Math.max(0,row-spec.laneReach),waveLastRow:Math.min(B.rows-1,row+spec.laneReach)}:{}),hit:new Set(),torchCells:new Set()});
   if(battleLevel(s)?.map==='fog')s.fogClear=Math.max(s.fogClear||0,1);
   particles(s,bx,by,'#d9f3a1',7);return;
  }
@@ -1340,6 +1340,11 @@ function updatePlant(s,p,r,c,dt){
 // Run the original action (including travel traits, timed bursts, chewing,
 // and mine triggers) once per body. A consumed member leaves its neighbours.
 function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
+ if(spec.ultimateDartWave){
+  p.fireTimer-=dt;
+  if(p.fireTimer<=1e-8&&s.bullets.length<600){shoot(s,p,spec,r,c);p.fireTimer+=spec.interval;p.attackFx=.32;}
+  return;
+ }
  if(spec.protectiveUmbrella){
   p.fireTimer-=dt;
   if(p.fireTimer<=1e-8&&s.bullets.length<600){const bx=x+26,by=y-52;s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,damage:0,life:8,speed:325,icon:'protection-boomerang',artPlantId:p.id,protectionBoomerang:true,boomerang:true,boomerangTurnX:bx+4.5*BOARD.cw,boomerangOriginX:bx,boomerangReturn:false,boomerangHits:0,hit:new Set(),torchCells:new Set()});p.fireTimer=spec.interval;p.attackFx=.25;}
@@ -1896,11 +1901,12 @@ function advanceProjectiles(s,dt){
   if(b.windDart){
    const B=boardFor(s);
    if(battleLevel(s)?.map==='fog')s.fogClear=Math.max(s.fogClear||0,.25);
-   for(const z of lanes[b.row]||[]){
+   const windTargets=b.ultimateDartWave?lanes.slice(b.waveFirstRow,b.waveLastRow+1).flat():lanes[b.row]||[];
+   for(const z of windTargets){
     if(z.hp<=0||z.dead||z.charmed||Math.abs(z.x-b.x)>26)continue;
     if(z.type==='balloon'&&z.airborne){const before=z.hp;z.hp=0;z.airborne=false;markBodyNestOpened(z);recordPlantDamage(s,z,before);particles(s,z.x,z.y-105,'#d9f4ff',18);continue;}
     if(z.airborne||z.submerged)continue;
-    r29Hit(s,z,1);z.hitFx=.08;
+    r29Hit(s,z,b.ultimateDartWave?b.damage:1);z.hitFx=.08;
    }
    if(b.x>B.x+B.w+70)b.life=0;
    continue;

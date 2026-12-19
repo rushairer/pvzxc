@@ -39,6 +39,7 @@ function f(id,name,inputs,data,desc){
 const cherrySquashStats=FUSIONS_V6.find(p=>p.id==='v6-cherry-squash');
 const threepeaterStats=SEEDS.find(p=>p.id==='threepeater');
 export const RECIPES = Object.freeze([
+  f('ultimate-dart-emperor','终极镖帝',['wind-dart-shooter','fivepeater'],{icon:'ultimate-dart-emperor',hp:300,damage:10,interval:3,cooldown:7.5,windDart:true,ultimateDartWave:true,laneReach:2,antiAir:true,pierce:true,ultimate:true,xcOriginal:true},'究极融合：风镖射手＋五线射手。每3秒发射一道覆盖本行和上下各两行的穿透风波，移动速度与风镖相同（豌豆的0.1倍），接触僵尸每帧10点伤害；继承驱雾和吹走气球效果。'),
   f('melon-dart','镖瓜',['boomerang-shooter','melon'],{icon:'boomerang-shooter',hp:300,damage:20,interval:2.85,cooldown:7.5,r53Mode:'boomerang',pierce:true,ultimate:false,xcOriginal:true},'普通融合：回旋镖射手＋西瓜投手。每次回旋镖命中向每18度发射一枚80伤害的西瓜子弹。'),
   f('long-fume','长喷菇',['fume','fume'],{...SEEDS.find(p=>p.id==='fume'),id:'long-fume',name:'长喷菇',icon:'fume',range:10,ultimate:false,xcOriginal:true},'普通融合：大喷菇＋大喷菇，整行穿透喷射。'),
   f('boomerang-umbrella','回旋镖伞',['boomerang-shooter','umbrella'],{icon:'boomerang-umbrella',hp:1000,damage:1,interval:2.85,cooldown:7.5,protectiveUmbrella:true,umbrella:true,ultimate:false,xcOriginal:true},'普通融合：回旋镖射手＋叶子保护伞。1000韧性，自身保护周围植物；自动投出保护回旋镖，飞行和折返途中持续保护其下方植物，离开后保护结束。每次成功保护时向周围每18度发射一枚保护回旋镖。'),
