@@ -60,3 +60,20 @@ test('R2-45 ultimate melon rounds use the original melon pult direct and splash 
  assert.equal(far.hp,100000);
  assert.equal(s.bullets.length,0);
 });
+
+test('R2-46 normal melon dart emits twenty splashing melon pult rounds on contact and upgrades old saved rounds',()=>{
+ const {s,p,B}=fixture(newTravel('classic-survival'),'melon-dart'),source=enemy(s,2,B.x+3*B.cw);
+ step(s,1);p.fireTimer=999;
+ for(let i=0;i<40&&!s.bullets.some(q=>q.melonDartRound);i++)step(s,1);
+ const rounds=s.bullets.filter(q=>q.melonDartRound),melon=getPlant('melon');
+ assert.equal(rounds.length,20);assert.equal(source.hp,99980);
+ assert.ok(rounds.every(q=>q.damage===melon.damage&&q.splash.damage===melon.splash.damage&&q.splash.radius===melon.splash.radius&&q.hit.has(source.id)));
+ const round=rounds.find(q=>Math.abs(q.vy)<1e-8&&q.speed>0);assert.ok(round);
+ s.grid[2][1]=null;s.bullets=[round];s.zombies=[];
+ const primary=enemy(s,2,round.x+round.speed*.05),near=enemy(s,2,primary.x+75),far=enemy(s,2,primary.x+160);
+ const old=makeSnapshot(s);old.state.bullets[0].damage=80;delete old.state.bullets[0].splash;
+ const resumed=restoreSnapshot(old),rb=resumed.bullets[0];
+ assert.equal(rb.damage,melon.damage);assert.deepEqual(rb.splash,melon.splash);
+ step(s,1);assert.equal(primary.hp,100000-melon.damage-melon.splash.damage);
+ assert.equal(near.hp,100000-melon.splash.damage);assert.equal(far.hp,100000);assert.equal(s.bullets.length,0);
+});
