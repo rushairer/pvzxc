@@ -7,15 +7,11 @@ export const TEMP_PLANTS=[
  {id:TEMP_MELON,name:'临时西瓜弹夹',inputs:['melon',TEMP_CLIP],desc:'初始 50 能量。每 0.2 秒消耗 1 点，在最靠近家门的敌人身上生成西瓜并溅射。无敌人时每 5 秒回 1 点，最多回到 10 点，正好 10 点改产 5 阳光。耗尽即消失。'},
  {id:TEMP_SUN,name:'临时阳光补给',inputs:['sun',TEMP_CLIP],desc:'初始 1000 韧性。每次点击消耗 250 韧性，产出 25 阳光。低于 250 时不能用，正好 250 时产出后消失。空闲不产阳光。'},
  {id:TEMP_SHIELD,name:'临时护盾',inputs:['wall',TEMP_CLIP],hp:6000,desc:'6000 韧性。以毁灭菇3.7格范围判定保护区域，替区域内所有植物承担爆炸伤害。'},
- {id:GOLD_SHIELD,name:'金盾',inputs:[TEMP_SHIELD,'marigold'],hp:10000,pureShield:true,desc:'10000 韧性，无其他效果，纯挡伤害。临时护盾＋金盏花合成。'},
  {id:TEMP_CONTROL,name:'临时控场工具',cost:50,desc:'消耗50阳光，无融合配方。放置后等待僵尸出现，将所有僵尸（包括泳池僵尸）传送到本体位置，然后自身消失。'},
  {id:LOAN_DOOM,name:'贷款毁灭菇',cost:0,cooldown:5,desc:'种下立刻爆炸，不留弹坑。10 秒后阳光至少 200 时扣 200，否则扣 300，可欠至负数。每次独立结算。'}
 ].map(p=>({...p,icon:p.id,hp:p.hp??(p.id===TEMP_SUN?1000:300),temporaryPlant:true,cooldown:5,ultimate:false,xcOriginal:true}));
-// 金盾是「临时护盾＋金盏花」的纯护盾产物，不属于「基础卡＋临时弹夹」体系，
-// 单独注册配方，避免破坏按 TEMP_CLIP 模式遍历的卡槽与计价逻辑。
-export const TEMP_RECIPES=TEMP_PLANTS.filter(p=>p.inputs&&!p.pureShield);
-// 金盾是融合产物，不进入可选临时弹夹卡槽（否则会被当作独立临时卡单独种植）。
-export const TEMP_SLOT_IDS=[TEMP_CLIP,LOAN_DOOM,...TEMP_PLANTS.filter(p=>p.id!==TEMP_CLIP&&p.id!==LOAN_DOOM&&!p.pureShield).map(p=>p.id)];
+export const TEMP_RECIPES=TEMP_PLANTS.filter(p=>p.inputs);
+export const TEMP_SLOT_IDS=[TEMP_CLIP,LOAN_DOOM,...TEMP_PLANTS.filter(p=>p.id!==TEMP_CLIP&&p.id!==LOAN_DOOM).map(p=>p.id)];
 export const tempSeedId=s=>TEMP_SLOT_IDS.includes(s?.tempSeed)?s.tempSeed:TEMP_CLIP;
 export const nextTempSeed=s=>TEMP_SLOT_IDS[(TEMP_SLOT_IDS.indexOf(tempSeedId(s))+1)%TEMP_SLOT_IDS.length];
 // Fusion products can be bought only through the selected temporary slot.
