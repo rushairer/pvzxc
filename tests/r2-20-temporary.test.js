@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newGame,newTravel,spawn,tick,activatePlant,canPlantHere,plantHere,boardFor} from '../src/engine.js';
+import {newGame,newTravel,newSandbox,spawn,tick,activatePlant,canPlantHere,plantHere,boardFor} from '../src/engine.js';
 import {getPlant,recipeFor,createPlant} from '../src/model.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {TEMP_CLIP,TEMP_CAT,TEMP_MELON,TEMP_SUN,TEMP_GUN,LOAN_DOOM,TEMP_RECIPES,TEMP_SHIELD,TEMP_CONTROL} from '../src/r2-20-temporary.js';
@@ -26,12 +26,19 @@ test('independent temporary slot charges 25, has no recipe and cannot plant unse
  assert.ok(plantHere(s,2,3,TEMP_CLIP));assert.equal(s.sun,0);assert.deepEqual(s.decks,deck);
  assert.equal(getPlant(TEMP_CLIP).inputs,undefined);
  assert.equal(fusionGraph(TEMP_CLIP).incoming.length,0);assert.equal(fusionGraph(TEMP_CLIP).outgoing.length,5);
- for(const item of TEMP_RECIPES){
+ for(const item of TEMP_RECIPES.filter(p=>p.inputs.includes(TEMP_CLIP))){
   const [base]=item.inputs;
   assert.equal(recipeFor(TEMP_CLIP,base).id,item.id);
   const g=field(base);assert.equal(g.grid[2][3].id,item.id);assert.equal(g.sun,975);
   assert.equal(plantHere(g,2,4,item.id),false);
  }
+ // 金盾是「临时护盾＋金盏花」的纯护盾产物，不走 clip 模式，但仍须可融合且价格正确。
+ const gold=getPlant('gold-shield');
+ assert.equal(gold.hp,10000);assert.equal(gold.pureShield,true);
+ assert.equal(recipeFor('temp-shield','marigold').id,gold.id);
+ const gs=newSandbox('lab',{map:'day',deckIds:['marigold']});gs.grid[2][3]=createPlant('temp-shield');
+ assert.ok(plantHere(gs,2,3,'marigold'));
+ assert.equal(gs.grid[2][3].id,gold.id);
 });
 test('manual clip waits, rejects a second activation, fires 5 complete 18-degree rings and preserves its platform',()=>{
  let s=field();advance(s,60);assert.equal(s.bullets.length,0);

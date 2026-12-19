@@ -44,22 +44,14 @@ export const PREMIUM_RECIPES=Object.freeze([
   // 恢复满所有樱桃植物血量；所有植物回复 100 韧性。
   premium(HONGBO_SHROOM,'宏波菇',[SOUTHWEST_HOLY_SHROOM,'cherry'],{
     icon:'hongbo-shroom',hp:300,cooldown:50,
-    premiumClick:'cherryHeal',healCherryFull:true,healAllToughness:100,
+    premiumClick:'cherryHeal',holyFieldFireRounds:2,healCherryFull:true,healAllToughness:100,
     premiumBlast:{damage:1800,radius:3.7}
-  },'普通融合究极：西南神圣菇＋樱桃炸弹。点击引爆，恢复满所有樱桃植物血量，并让全场所有植物回复 100 韧性。'),
+  },'普通融合究极：西南神圣菇＋樱桃炸弹。点击引爆，附带西南神圣菇同款全场 2 次辣椒伤害；恢复满所有樱桃植物血量，并让全场所有植物回复 100 韧性。'),
   // 炫炫菇：西南神圣菇 + 金盾，普通融合，究极。点击爆炸；
   // 恢复满所有西南植物血量；所有植物触发一次自己的功能，不消耗任何东西。
   premium(DAZZLE_SHROOM,'炫炫菇',[SOUTHWEST_HOLY_SHROOM,GOLD_SHIELD],{
     icon:'dazzle-shroom',hp:300,cooldown:50,
-    premiumClick:'dazzleTrigger',healSouthwestFull:true,triggerAllOnce:true,
+    premiumClick:'dazzleTrigger',holyFieldFireRounds:2,healSouthwestFull:true,triggerAllOnce:true,
     premiumBlast:{damage:1800,radius:3.7}
-  },'普通融合究极：西南神圣菇＋金盾。点击引爆，恢复满所有西南植物血量，并让全场所有植物各自触发一次自身功能（产阳光、发子弹、投西瓜、地雷爆炸、阳光帝果保龄球等），不消耗血量、阳光、冷却或充能。')
+  },'普通融合究极：西南神圣菇＋金盾。点击引爆，附带西南神圣菇同款全场 2 次辣椒伤害；恢复满所有西南植物血量，并让全场所有植物各自触发一次自身功能（产阳光、发子弹、投西瓜、地雷爆炸、阳光帝果保龄球等），不消耗血量、阳光、冷却或充能。')
 ]);
-
-// 金盾：临时护盾 + 金盏花 → 纯挡伤害的临时植物。独立注册，不进入
-// RECIPES / TEMP_PLANTS / TEMP_RECIPES / TEMP_SLOT_IDS，避免破坏「基础卡＋临时弹夹」体系。
-export const GOLD_SHIELD_SPEC=Object.freeze({
-  id:GOLD_SHIELD,name:'金盾',icon:GOLD_SHIELD,inputs:Object.freeze(['temp-shield','marigold']),
-  hp:10000,cost:0,cooldown:5,temporaryPlant:true,ultimate:false,xcOriginal:true,pureShield:true,
-  desc:'临时融合植物：临时护盾＋金盏花。10000 韧性，无其他效果，纯挡伤害。'
-});

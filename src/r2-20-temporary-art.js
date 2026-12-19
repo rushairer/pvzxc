@@ -1,4 +1,5 @@
-import {TEMP_CLIP,TEMP_CAT,TEMP_GUN,TEMP_MELON,TEMP_SUN,LOAN_DOOM,TEMP_SHIELD,TEMP_CONTROL} from './r2-20-temporary.js';
+import {TEMP_CLIP,TEMP_CAT,TEMP_GUN,TEMP_MELON,TEMP_SUN,LOAN_DOOM,TEMP_SHIELD,TEMP_CONTROL,GOLD_SHIELD} from './r2-20-temporary.js';
+import {drawGoldShieldBody} from './r2-67-premium-art.js';
 
 const tau=Math.PI*2,ink='#193f35';
 // Visual state only. The age/time and effect timers already belong to the
@@ -133,6 +134,11 @@ function shieldNut(c,p,q){
   for(let i=0;i<6;i++){c.rotate(tau/6);oval(c,0,-radius+1,3,2,'#e5ffff');}c.restore();
  }
 }
+// 金盾：复用高价融合专属立绘的金属盾牌，不套用植物叶片骨架。
+function goldShield(c,p,q){
+ drawGoldShieldBody(c,p,{idle:q.idle,tilt:q.tilt,attack:q.fx,hurt:q.hurt,spin:q.spin,
+  shieldFx:q.shield,ratio:p.maxHp>0?Math.max(0,Math.min(1,p.hp/p.maxHp)):1});
+}
 function controlDevice(c,q){
  const fx=q.fx;
  c.save();c.translate(0,-36);c.rotate(q.tilt+Math.sin(fx*Math.PI)*.06);
@@ -159,7 +165,8 @@ function solar(c,p,q){
 export function drawTemporary(c,p,x,y,scale,t){
  c.save();c.translate(x,y);c.scale(scale,scale);c.lineCap='round';
  const q=temporaryPose(p,t);
- if(p.id===TEMP_CAT)reed(c,p,q);
+ if(p.id===GOLD_SHIELD)goldShield(c,p,q);
+ else if(p.id===TEMP_CAT)reed(c,p,q);
  else{
   // Rear leaves stay tied to the ground; the upper organ is a separate rig.
   leaf(c,0,-4,3.65+q.leafL,40);leaf(c,0,-4,-.5+q.leafR,40);
@@ -182,6 +189,7 @@ export function drawTemporary(c,p,x,y,scale,t){
  c.restore();
 }
 export function temporaryLabel(p){
+ if(p.id===GOLD_SHIELD)return '纯挡伤害';
  if(p.id===TEMP_SUN)return p.hp<250?'不足':'+25 ×'+Math.floor(p.hp/250);
  if(p.id===TEMP_MELON)return '能量 '+p.tempEnergy;
  if(p.id===TEMP_CLIP&&!p.tempActive)return '点击启动';

@@ -7,6 +7,7 @@ export const TEMP_PLANTS=[
  {id:TEMP_MELON,name:'临时西瓜弹夹',inputs:['melon',TEMP_CLIP],desc:'初始 50 能量。每 0.2 秒消耗 1 点，在最靠近家门的敌人身上生成西瓜并溅射。无敌人时每 5 秒回 1 点，最多回到 10 点，正好 10 点改产 5 阳光。耗尽即消失。'},
  {id:TEMP_SUN,name:'临时阳光补给',inputs:['sun',TEMP_CLIP],desc:'初始 1000 韧性。每次点击消耗 250 韧性，产出 25 阳光。低于 250 时不能用，正好 250 时产出后消失。空闲不产阳光。'},
  {id:TEMP_SHIELD,name:'临时护盾',inputs:['wall',TEMP_CLIP],hp:6000,desc:'6000 韧性。以毁灭菇3.7格范围判定保护区域，替区域内所有植物承担爆炸伤害。'},
+ {id:GOLD_SHIELD,name:'金盾',inputs:[TEMP_SHIELD,'marigold'],hp:10000,pureShield:true,desc:'10000 韧性，无其他效果，纯挡伤害。临时护盾＋金盏花合成。'},
  {id:TEMP_CONTROL,name:'临时控场工具',cost:50,desc:'消耗50阳光，无融合配方。放置后等待僵尸出现，将所有僵尸（包括泳池僵尸）传送到本体位置，然后自身消失。'},
  {id:LOAN_DOOM,name:'贷款毁灭菇',cost:0,cooldown:5,desc:'种下立刻爆炸，不留弹坑。10 秒后阳光至少 200 时扣 200，否则扣 300，可欠至负数。每次独立结算。'}
 ].map(p=>({...p,icon:p.id,hp:p.hp??(p.id===TEMP_SUN?1000:300),temporaryPlant:true,cooldown:5,ultimate:false,xcOriginal:true}));

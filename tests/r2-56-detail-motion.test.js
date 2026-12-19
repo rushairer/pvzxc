@@ -10,7 +10,7 @@ function record(doRecord=true){
  const c=new Proxy({save(){depth++},restore(){depth--;assert.ok(depth>=0)},createRadialGradient(){return gradient},createLinearGradient(){return gradient}},{get(o,k){if(k in o)return o[k];return (...args)=>{for(const a of args)if(typeof a==='number')assert.ok(Number.isFinite(a),String(k));if(doRecord)calls.push([k,...args]);}},set(o,k,v){o[k]=v;return true}});
  return {c,calls,depth:()=>depth};
 }
-test('eight temporary originals have distinct refined silhouettes, separate leaf motion and unchanged state',()=>{
+test('nine temporary originals have distinct refined silhouettes, separate leaf motion and unchanged state',()=>{
  const hashes=new Set();
  for(const model of TEMP_PLANTS){
   const p={...model,age:1,attackFx:0,hp:model.hp,maxHp:model.hp};
@@ -20,7 +20,7 @@ test('eight temporary originals have distinct refined silhouettes, separate leaf
   assert.notDeepEqual(a.calls,b.calls,model.id);assert.ok(a.calls.length>50,model.id);
   hashes.add(JSON.stringify(a.calls));
  }
- assert.equal(hashes.size,8);
+ assert.equal(hashes.size,9);
  const reduced=temporaryPose({},0);assert.equal(reduced.idle,0);assert.equal(reduced.leafL,0);assert.equal(reduced.leafR,0);
  const active=temporaryPose({attackFx:.1},.5);assert.equal(active.kick,5);assert.equal(active.shield,1);
 });

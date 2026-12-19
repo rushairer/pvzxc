@@ -962,15 +962,19 @@ function healPlants(s,match,amount){
   if(amount===Infinity)p.hp=p.maxHp;else p.hp=Math.min(p.maxHp,p.hp+amount);
  }
 }
+// 西南神圣菇同款爆炸：全场每一排各造成 2 次辣椒伤害，并清除冰道。
+// 宏波菇与炫炫菇的点击爆炸同样包含这一段。
+function holyFieldFire(s,rounds){
+ const dmg=getPlant('jalapeno').instant.damage,B=boardFor(s);
+ for(let k=0;k<rounds;k++)for(let rr=0;rr<B.rows;rr++)rowFire(s,rr,dmg);
+ s.iceTrails=[];
+}
 // 高价融合点击技能：爆炸自身并处理专属效果。
 function premiumClickEffect(s,p,r,c,spec){
  const {x,y}=center(s,r,c),blast=spec.premiumBlast;
  if(blast)boom(s,x,y,blast.damage,blast.radius);
- if(spec.premiumClick==='holyFieldFire'){
-  const dmg=getPlant('jalapeno').instant.damage,B=boardFor(s);
-  for(let k=0;k<(spec.holyFieldFireRounds||2);k++)for(let rr=0;rr<B.rows;rr++)rowFire(s,rr,dmg);
-  s.iceTrails=[];
- }else if(spec.premiumClick==='cherryHeal'){
+ holyFieldFire(s,spec.holyFieldFireRounds||getPlant(SOUTHWEST_HOLY_SHROOM).holyFieldFireRounds||2);
+ if(spec.premiumClick==='cherryHeal'){
   healPlants(s,q=>isCherry(getPlant(q.id)),Infinity);
   healPlants(s,null,spec.healAllToughness||100);
  }else if(spec.premiumClick==='dazzleTrigger'){

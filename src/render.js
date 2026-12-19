@@ -6,6 +6,7 @@ import {drawWindSun,drawWindPetal} from './r2-6-wind-art.js';
 import {isR2_5SquashArt,drawR2_5SquashPlant} from './r2-5-squash-art.js';
 import {isR2_3Art,drawR2_3Plant,drawR2_3Round} from './r2-3-art.js?v=r39';
 import {isR94Art,drawR94Plant} from './r94-reward-art.js';
+import {isR2_67Art,drawR2_67Plant} from './r2-67-premium-art.js';
 import {drawFivepeater} from './r95-fivepeater-art.js';
 import {isR96Art,drawR96Plant} from './r96-plant-art.js';
 import {drawR104Plant} from './r104-fivepeater-art.js';
@@ -296,6 +297,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
 function paintPlantBody(c,p,x,y,scale=1,time=0){
  if(R2_42_IDS.includes(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_42Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
+ if(isR2_67Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_67Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id==='full-line-cannon'){c.save();c.translate(x,y);c.scale(scale,scale);drawFullLineCannon(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_30SplitPea(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_30SplitPea(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id==='foldback-shooter'){c.save();c.translate(x,y);c.scale(scale,scale);drawFoldbackShooter(c,p,time,prefersReducedMotion);c.restore();return;}

@@ -8,6 +8,21 @@ import {
 } from '../src/r2-67-premium-fusion.js';
 
 const center=(s,r,c)=>({x:BOARD.x+(c+.5)*BOARD.cw,y:BOARD.y+(r+.55)*boardFor(s).ch});
+// 放在所有爆炸半径之外，只接受整行辣椒火焰伤害。
+function farProbes(s,col=8.2){
+ const B=boardFor(s),out=[];
+ for(const row of [0,2,4]){
+  spawn(s,row,'normal',B.x+col*B.cw);
+  const z=s.zombies.at(-1);Object.assign(z,{hp:100000,maxHp:100000,armor:0,speed:0,baseSpeed:0,attack:0});
+  out.push({z,hp:z.hp});
+ }
+ return out;
+}
+function assertHolyFieldFire(s,probes){
+ const dmg=getPlant('jalapeno').instant.damage*2;
+ for(const o of probes)assert.equal(o.hp-o.z.hp,dmg,'每排僵尸受到 2 次辣椒伤害');
+ assert.deepEqual(s.iceTrails,[],'全场火焰清除冰道');
+}
 
 test('all premium recipes are registered with the mechanism fields',()=>{
  assert.equal(recipeFor('jalapeno','doom').id,SOUTHWEST_SHROOM);
@@ -83,21 +98,12 @@ test('southwest shroom contact-detonates without a crater and ignites the whole 
 
 test('southwest holy shroom click fires two full-field jalapeno waves',()=>{
  const s=newSandbox('lab',{map:'day',deckIds:[SOUTHWEST_HOLY_SHROOM]});
- const B=boardFor(s);
  s.grid[2][1]=createPlant(SOUTHWEST_HOLY_SHROOM);
- const spawned=[];
- for(const row of [0,2,4]){
-  // 放在爆炸半径之外，只接受整行辣椒火焰伤害
-  spawn(s,row,'normal',B.x+8.2*B.cw);
-  const z=s.zombies.at(-1);Object.assign(z,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
-  spawned.push({z,hp:z.hp});
- }
+ s.iceTrails=[{row:1}];
+ const probes=farProbes(s);
  assert.equal(activatePlant(s,2,1),true);
  assert.equal(s.grid[2][1],null,'点击后自身消失');
- for(const o of spawned){
-  const dmg=getPlant('jalapeno').instant.damage*2;
-  assert.equal(o.hp-o.z.hp,dmg,'每排僵尸受到 2 次辣椒伤害');
- }
+ assertHolyFieldFire(s,probes);
 });
 
 test('hongbo shroom click refills cherry plants and toughens every plant',()=>{
@@ -106,11 +112,14 @@ test('hongbo shroom click refills cherry plants and toughens every plant',()=>{
  const cherry=createPlant('cherry');cherry.hp=10;s.grid[0][1]=cherry;
  const pea=createPlant('pea');pea.hp=100;s.grid[1][1]=pea;
  const wall=createPlant('wall');wall.hp=100;s.grid[3][1]=wall;
+ s.iceTrails=[{row:1}];
+ const probes=farProbes(s);
  assert.equal(activatePlant(s,2,0),true);
  assert.equal(s.grid[2][0],null);
  assert.equal(cherry.hp,cherry.maxHp,'樱桃植物血量回满');
  assert.equal(pea.hp,200,'所有植物回复 100 韧性');
  assert.equal(wall.hp,200);
+ assertHolyFieldFire(s,probes);
 });
 
 test('dazzle shroom triggers every plant function once without consuming anything',()=>{
@@ -135,6 +144,9 @@ test('dazzle shroom triggers every plant function once without consuming anythin
  spawn(s,2,'normal',center(s,2,8).x);
  const mineZ=s.zombies.at(-1);Object.assign(mineZ,{hp:100000,maxHp:100000,speed:0,baseSpeed:0,attack:0});
  const mineHp=mineZ.hp;
+ // 三排探针同时避开炫炫菇、西南菇与土豆雷的爆炸半径。
+ s.iceTrails=[{row:1}];
+ const probes=farProbes(s,6.6);
 
  assert.equal(activatePlant(s,2,0),true);
  assert.equal(s.grid[2][0],null);
@@ -149,6 +161,7 @@ test('dazzle shroom triggers every plant function once without consuming anythin
  assert.ok(mineZ.hp<mineHp,'土豆雷触发爆炸');
  assert.ok(s.bullets.some(b=>b.visualKind==='solar-emperor-roll'),'阳光帝果触发保龄球');
  assert.ok(s.grid[2][8]&&s.grid[1][1],'被触发的植物不会被移除');
+ assertHolyFieldFire(s,probes);
 });
 
 test('gold shield does not act on its own',()=>{

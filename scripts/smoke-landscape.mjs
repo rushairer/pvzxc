@@ -96,9 +96,9 @@ try{
  await click('temporarySlotButton');
  const tempPicker=await evaluate("document.getElementById('temporarySlotPanel').getBoundingClientRect().toJSON()");
  contained(tempPicker,844,390,'temporary picker');assert.ok(tempPicker.width>200);
- await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===8"),'temporary portraits');
+ await until(()=>evaluate("document.querySelectorAll('#temporarySlotPanel canvas[data-portrait-ready=true]').length===9"),'temporary portraits');
  const choices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
- assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 10秒后 ☀200/300','猫尾草临时弹夹 ☀250','临时机枪弹夹 ☀425','临时西瓜弹夹 ☀325','临时阳光补给 ☀75','临时护盾 ☀75','临时控场工具 ☀50']);
+ assert.deepEqual(choices,['临时弹夹 ☀25','贷款毁灭菇 10秒后 ☀200/300','猫尾草临时弹夹 ☀250','临时机枪弹夹 ☀425','临时西瓜弹夹 ☀325','临时阳光补给 ☀75','临时护盾 ☀75','金盾 ☀100','临时控场工具 ☀50']);
  assert.ok(await evaluate("document.getElementById('temporaryCostInfo').textContent.includes('实验室内种植不扣阳光')||document.getElementById('temp-gatling').textContent.includes('425')"));
  await click('temp-sun');await drag(480,258,480,258);
  assert.ok(await evaluate("document.getElementById('saveIndicator').textContent.includes('实扣 75 阳光')"));
@@ -227,7 +227,7 @@ try{
  await evaluate("document.getElementById('labZombie').value='normal';document.getElementById('labRow').value='2';");await click('labSpawn');await click('labToolsClose');
  await click('temporarySlotButton');
  const labPrices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
- assert.equal(labPrices.length,8);assert.ok(labPrices.every(t=>t.endsWith(' ☀0')));
+ assert.equal(labPrices.length,9);assert.ok(labPrices.every(t=>t.endsWith(' ☀0')));
  await click('temp-gatling');await drag(480,258,480,258);
  assert.ok(await evaluate("document.getElementById('saveIndicator').textContent.includes('实扣 0 阳光')"));
  await click('plantStatsButton');assert.equal(await evaluate("document.getElementById('plantStatsPanel').hidden"),false);await click('plantStatsClose');await click('quickSave');await click('toMenu');
@@ -418,23 +418,25 @@ try{
   }
   return rows;
  })()`);
- assert.equal(receipts.length,32);
+ assert.equal(receipts.length,36);
  receipts.forEach(([label,before,after,actual],i)=>{
-  const cost=i>=24?0:[25,0,250,425,325,75,75,50][i%8];
-  assert.equal(label,i<24&&i%8===1?'10秒后 ☀200/300':'☀'+cost);
+  const cost=i>=27?0:[25,0,250,425,325,75,75,100,50][i%9];
+  assert.equal(label,i<27&&i%9===1?'10秒后 ☀200/300':'☀'+cost);
   assert.equal(after,actual);assert.equal(before-after,cost);
  });
- console.log('R2-24 Chromium: 32 temporary card HUD prices and balance changes verified');
+ console.log('R2-24 Chromium: 36 temporary card HUD prices and balance changes verified');
  const temporary=await evaluate(`(async()=>{
-  const {TEMP_PLANTS,TEMP_CLIP,LOAN_DOOM}=await import('./src/r2-20-temporary.js');
+  const {TEMP_PLANTS,TEMP_CLIP,LOAN_DOOM,GOLD_SHIELD}=await import('./src/r2-20-temporary.js');
   const {paintPlant,drawScene}=await import('./src/render.js');
   const {createPlant,SEEDS,RECIPES,getPlant,recipeFor}=await import('./src/model.js');
   const {newGame,boardFor,ENDLESS,ZOMBIE_IDS,plantHere,activatePlant,tick,spawn}=await import('./src/engine.js');
   const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=820;
   const c=canvas.getContext('2d',{willReadFrequently:true}),s=newGame();s.sun=99999;
   const frames=TEMP_PLANTS.map((v,i)=>{
-   s.cooldowns={};s.tempSeed=v.inputs?TEMP_CLIP:v.id;
-   if(v.inputs)s.grid[2][i]=createPlant(v.inputs[0]);
+   // 金盾是独立卡槽产物（纯挡伤害），不走「底座＋弹夹」融合路径。
+   const pure=v.id===GOLD_SHIELD;
+   s.cooldowns={};s.tempSeed=pure?v.id:v.inputs?TEMP_CLIP:v.id;
+   if(v.inputs&&!pure)s.grid[2][i]=createPlant(v.inputs[0]);
    if(!plantHere(s,2,i,s.tempSeed))throw Error(v.id);
    const p=v.id===LOAN_DOOM?createPlant(v.id):s.grid[2][i];p.age=1;
    if(p.id!==v.id)throw Error(v.id);
@@ -448,11 +450,11 @@ try{
   drawScene(c,s,{SEEDS,RECIPES,BOARD:boardFor(s),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor});
   return {frames,loans:s.doomLoans.length,spent:s.grid[2].slice(0,5).map(p=>p.shotsFired),hp:s.grid[2][4].hp,sun:s.sun};
  })()`);
- assert.equal(new Set(temporary.frames.map(f=>f.h)).size,8);
+ assert.equal(new Set(temporary.frames.map(f=>f.h)).size,9);
  assert.ok(temporary.frames.every(f=>f.n>1500));
  assert.deepEqual(temporary.spent,[20,2,2,1,0]);
  assert.equal(temporary.loans,1);assert.equal(temporary.hp,750);assert.equal(temporary.sun,350);
- console.log('R2-20 Chromium: eight temporary plants, loan, cost, fusion, actions and battle rendering passed');
+ console.log('R2-20 Chromium: nine temporary plants, loan, cost, fusion, actions and battle rendering passed');
  // R2-56 real-browser coverage: verify enhanced bodies remain visible,
  // independent, unclipped and animated while the simulation state stays intact.
  const details256=await evaluate(`(async()=>{
@@ -466,11 +468,11 @@ try{
   const walkers=['pogo','yeti','ducky','duck-cone','duck-bucket','bungee'].map(type=>{const z={type,anim:.25,x:800,y:400,hp:900,maxHp:1000,armor:500,armorMax:500},before=JSON.stringify(z);function draw(model){c.save();c.translate(130,380);drawR17Zombie(c,model);c.restore();}const a=stamp(()=>draw(z)),b=stamp(()=>draw({...z,anim:.9}));return {type,a,b,intact:before===JSON.stringify(z)};});
   return {temp,walkers,cache:r17WalkerCacheSize()};
  })()`);
- assert.equal(new Set(details256.temp.map(v=>v.a.h)).size,8);
+ assert.equal(new Set(details256.temp.map(v=>v.a.h)).size,9);
  assert.equal(new Set(details256.walkers.map(v=>v.a.h)).size,6);
  assert.ok([...details256.temp,...details256.walkers].every(v=>v.intact&&v.a.n>1000&&v.b.n>1000&&v.a.h!==v.b.h&&!v.a.clip&&!v.b.clip),JSON.stringify(details256));
  assert.ok(details256.cache>0&&details256.cache<=64);
- console.log('R2-56 Chromium: 8 improved temporary plants, 6 articulated special zombie bodies, state retained, bounded 3x cache');
+ console.log('R2-56 Chromium: 9 improved temporary plants, 6 articulated special zombie bodies, state retained, bounded 3x cache');
  // R2-57: exercise the cached drawable in actual Chromium and confirm that
  // the production dispatcher reaches it only for genuine old fallbacks.
  const details257=await evaluate(`(async()=>{

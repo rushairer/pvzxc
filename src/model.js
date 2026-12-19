@@ -1,5 +1,5 @@
 import {COLONY,colonyState} from './r2-51-colony.js';
-import {TEMP_PLANTS,TEMP_RECIPES,tempState,LOAN_DOOM,DOOM_LOAN,GOLD_SHIELD} from './r2-20-temporary.js';
+import {TEMP_PLANTS,TEMP_RECIPES,tempState,LOAN_DOOM,DOOM_LOAN} from './r2-20-temporary.js';
 import {WIND_EMPEROR_SPEC,windState} from './r2-6-wind-sun.js';
 import {R2_3_RECIPES} from './r2-3-combat.js';
 import {BLAST_EMPEROR,NUCLEAR_NUT} from './r84-originals.js';
@@ -20,7 +20,7 @@ import { FUSIONS_V10 } from './fusions10.js';
 import {R2_19_RECIPES,R2_19_DERIVED_PLANTS} from './r2-19-fusion-completion.js';
 import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
 import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,FULL_LINE_SHOOTER} from './r88-mystery.js';
-import {PREMIUM_RECIPES,GOLD_SHIELD_SPEC} from './r2-67-premium-fusion.js';
+import {PREMIUM_RECIPES} from './r2-67-premium-fusion.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -138,7 +138,7 @@ export const ADVENTURE_SEEDS=Object.freeze([
  {id:'passion-double-cannon',name:'百香双响炮',icon:'cobcannon',cost:500,cooldown:50,hp:500,damage:100,interval:3,shots:2,lob:true,splash:{damage:35,radius:1.1},approximate:true,desc:'第45关奖励。双发抛射炮弹的可玩近似，原版装填与弹道待核。'},
  {id:'small-pine-stove',name:'小松炉',icon:'torch',cost:175,cooldown:50,hp:500,torchBonus:40,burn:2,approximate:true,desc:'第45关奖励。强化经过的豌豆并附加灼烧，原版范围与热量机制待核。'}
 ]);
-const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...RECIPES,...TRAVEL_VARIANTS,...R82_PLANTS,...R2_19_DERIVED_PLANTS,...TEMP_PLANTS,GOLD_SHIELD_SPEC].map(x=>[x.id,x]));
+const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...RECIPES,...TRAVEL_VARIANTS,...R82_PLANTS,...R2_19_DERIVED_PLANTS,...TEMP_PLANTS].map(x=>[x.id,x]));
 // Conservative classification of known ultimate families and their descendants.
 // Legacy experimental recipes remain available only in the old sandbox or travel.
 const travelRoots=new Set([...FUSIONS_ULTIMATE,...FUSIONS_V8,...FUSIONS_V9].map(p=>p.id));
@@ -179,8 +179,6 @@ recipes.set(fusionKey('cherry-repeater','pea'),plantMap.get('cherry-split'));
 recipes.set(fusionKey('repeater','cherry-shooter'),plantMap.get('cherry-split'));
 recipes.set(fusionKey('cherry-split','pea'),plantMap.get('cherry-gatling'));
 for(const p of TEMP_RECIPES)recipes.set(fusionKey(...p.inputs),p);
-// 金盾：临时护盾 + 金盏花 → 纯挡伤害临时植物（不进入 TEMP_RECIPES 的弹夹模式）。
-recipes.set(fusionKey('temp-shield','marigold'),plantMap.get(GOLD_SHIELD));
 export function getPlant(id){return plantMap.get(id)||null;}
 export function recipeFor(first,second){
   const a=Array.isArray(first)?(first.length===1?first[0]:null):first;
