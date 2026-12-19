@@ -105,10 +105,11 @@ export function atlasBodyPose(z,q,width,height){
  // Armor and carried objects remain attached to the shoulders; dancers
  // transfer more weight through the hips, and heavy walkers compress knees.
  const hip=stride*width*.027*waist;
- const nod=q.head*width*.025*head;
+ const nod=(q.head*.025-stride*.008)*width*head;
  const crouch=up*height*.014*knee;
+ const chew=q.bite*height*.008;
  return {x0:-nod-q.bite*width*.04,x1:hip-q.bite*width*.02,x2:-hip*.60*knee,
-  y0:crouch*.45+q.bite*2,y1:-crouch*.45,y2:-crouch*.80};
+  y0:crouch*.45+q.bite*2+chew,y1:-crouch*.45+chew*.35,y2:-crouch*.80};
 }
 function drawWalkerBands(c,tile,width,height,z,q){
  const [sx,sy,sw,sh]=tile,left=-width/2;
