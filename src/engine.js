@@ -232,7 +232,7 @@ function copyPlatform(target,source){
  }else{delete target.platformPlantId;delete target.platformMaxHp;}
  target.platformHp=standalone?source.hp:(source.platformHp??getPlant(id).hp);
 }
-function battleCanUse(s,id,forFusion=false,mysterySlot=false){return s.sandbox?.kind==='lab'?!!getPlant(id):(canUsePlant(s.mode,id)||(mysterySlot&&!forFusion&&s.mode==='adventure'&&id===THUNDER_SHATTER&&mysteryAvailable(s,id)))&&travelAllows(s,id,forFusion);}
+function battleCanUse(s,id,forFusion=false,mysterySlot=false){return s.sandbox?.kind==='lab'?!!getPlant(id):canUsePlant(s.mode,id)&&travelAllows(s,id,forFusion);}
 function battleRecipe(s,a,b){const p=recipeForMode(s.mode,a,b);return p&&battleCanUse(s,p.id,true)?p:null;}
 function bodyDamage(p,amount){
  return amount*(getPlant(attachedPlatform(p))?.passengerDamageScale??1);
