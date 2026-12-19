@@ -157,7 +157,7 @@ function layer(c,key,draw){
 }
 export function r13Pose(p={},time=0,reduced=false,phase=0){
  const t=(Number.isFinite(p.age)?p.age:time)+phase,attack=clamp((p.attackFx||0)/.24);
- return {bob:reduced?0:Math.sin(t*2.7)*1.3,tilt:reduced?0:Math.sin(t*2.7+.4)*.035,kick:attack*3.2,squash:1-attack*.10,t};
+ return {bob:reduced?0:Math.sin(t*2.7)*1.8,tilt:reduced?0:Math.sin(t*2.7+.4)*.052-attack*.025,kick:attack*4.2,squash:1-attack*.10,t};
 }
 function individual(c,p,time,reduced,phase=0){
  const id=p.id,pose=r13Pose(p,time,reduced,phase),damage=(Number.isFinite(p.hp)&&p.maxHp>0?p.hp/p.maxHp:1)<1/3?2:(p.hp/p.maxHp<2/3?1:0);

@@ -119,11 +119,11 @@ function drawAnimatedTile(c,id,x,y,width,height,time,p,reducedMotion=false){
  const cut=Math.max(8,Math.min(sh-8,Math.round(sh*ratio))),overlap=4;
  // Fixed lower organ / root. The overlapping source pixels hide seams at the joint.
  c.drawImage(atlas,sx,sy+cut-overlap,sw,sh-cut+overlap,
-  left+stemX,top+(cut-overlap)*k,f.w,(sh-cut+overlap)*k);
+  left,top+(cut-overlap)*k,f.w,(sh-cut+overlap)*k);
  // Head, cap, flower, cannon or upper branch moves independently at its hinge.
- const pivotX=x,pivotY=top+cut*k+headY;
+ const pivotX=x+stemX,pivotY=top+cut*k;
  c.save();c.translate(pivotX,pivotY);c.rotate(headAngle);c.scale(breathX,breathY);c.translate(-pivotX,-pivotY);
- c.drawImage(atlas,sx,sy,sw,cut+overlap,left,top+headY,f.w,(cut+overlap)*k);
+ c.drawImage(atlas,sx,sy,sw,cut+overlap,left+stemX,top+headY*.55,f.w,(cut+overlap)*k);
  c.restore();return true;
 }
 
@@ -198,10 +198,10 @@ export function drawStarterPlant(c,p,time=0,reduced=false){
  const part=(poly,pivot,dx,dy,a,sx,sy)=>atlasPart(c,id,poly,pivot,dx,dy,a,sx,sy);
  if(id==='pea'||id==='sun'){
   const pea=id==='pea',seam=pea?154:177;
-  part(area(0,seam-7,256,263-seam));
+  part(area(0,seam-7,256,263-seam),[128,247],0,0,q.idle*.018,1,1);
   // Head remains connected to the fixed foot and the neck. Flatten the
   // sunflower disk toward the older gameplay silhouette, not a tall circle.
-  part(area(0,0,256,seam+7),[128,seam],q.idle*2-(pea?q.shoot*9:0),0,q.idle*.027,1+(pea?q.shoot*.065:q.production*.035),pea?1-q.shoot*.045:.87+q.production*.03);
+  part(area(0,0,256,seam+7),[128,seam],q.idle*3-(pea?q.shoot*9:0),0,q.idle*.045-(pea?q.shoot*.025:0),1+(pea?q.shoot*.065:q.production*.035),pea?1-q.shoot*.045:.87+q.production*.03);
  }else if(id==='cherry'){
   // Each fruit has a separate pivot at the stalk; the fork stays attached.
   const swell=1+q.fuse*.065,tilt=q.idle*.018;

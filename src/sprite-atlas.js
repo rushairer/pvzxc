@@ -1,3 +1,4 @@
+import {zombieLimbPose} from './animation.js';
 /**
  * Original hand-painted character illustrations, isolated from the concept art.
  * One transparent atlas avoids extra fetches during gameplay.
@@ -88,25 +89,49 @@ export function zombieTileRect(type){
  return i===undefined?null:[(i%4)*ZOMBIE_TILE,Math.floor(i/4)*ZOMBIE_TILE,ZOMBIE_TILE,ZOMBIE_TILE];
 }
 
-export function drawZombieSprite(c,z,t=0){
+// Retain the original bitmap pixels. Three joined body bands bend from
+// the knees and waist instead of translating the whole character. The
+// shared boundary positions keep the silhouette connected across a stride.
+const FLOATING=new Set(['balloon','snorkel','dolphin']);
+function drawWalkerBands(c,tile,width,height,q){
+ const [sx,sy,sw,sh]=tile,left=-width/2;
+ const cuts=[0,Math.round(sh*.43),Math.round(sh*.72),sh];
+ const hip=q.step*width*.027;
+ const offsets=[-q.head*width*.023-q.bite*width*.035,hip-q.bite*width*.020,-hip*.55,0];
+ const unit=height/sh;
+ for(let i=0;i<3;i++){
+  const start=cuts[i],end=cuts[i+1],span=end-start,top=-height+start*unit;
+  const shear=(offsets[i+1]-offsets[i])/(span*unit);
+  c.save();c.transform(1,0,shear,1,offsets[i]-shear*top,0);
+  // One source pixel of overlap prevents subpixel seams; no atlas resampling.
+  const a=Math.max(0,start-1),b=Math.min(sh,end+1);
+  c.drawImage(zombieAtlasImage,sx,sy+a,sw,b-a,left,-height+a*unit,width,(b-a)*unit);
+  c.restore();
+ }
+}
+export function drawZombieSprite(c,z,t=0,reduced=false){
  const type=z?.type;
  const tile=zombieTileRect(type);
  if(zombieReady&&tile&&typeof c.drawImage==='function'){
   const [width,height]=zombieSizes[type];
   c.save();
-  c.translate(z.frozen>0||z.butter>0?0:Math.sin((z.anim||0)*5.2)*.45,0);
+  const q=zombieLimbPose(z,reduced);
   // Diggers reverse direction after surfacing on the defender's side.
   if(z.returning&&typeof c.scale==='function')c.scale(-1,1);
-  const bounce=z.frozen>0||z.butter>0?0:Math.sin((z.anim||0)*3.2)*.35;
-  c.drawImage(zombieAtlasImage,...tile,-width/2,-height+bounce,width,height);
+  if(!FLOATING.has(type)&&typeof c.transform==='function'&&(q.walking||q.bite>0)){
+   drawWalkerBands(c,tile,width,height,q);
+  }else{
+   const bounce=q.stopped?0:FLOATING.has(type)?Math.sin((z.anim||0)*3.2)*2.3:0;
+   c.drawImage(zombieAtlasImage,...tile,-width/2,-height+bounce,width,height);
+  }
   c.restore();
   return true;
  }
  // Offline or image decode failure: keep existing four hand-painted sprites.
  const dimensions=zombies[type];if(!dimensions)return false;
  c.save();
- c.translate(Math.sin(t*5+(z.anim||0))*1.6,0);
- const painted=draw(c,type,dimensions[0],dimensions[1],t);
+ c.translate(reduced||z.frozen>0||z.butter>0?0:Math.sin((z.anim||0)*5)*1.6,0);
+ const painted=draw(c,type,dimensions[0],dimensions[1],reduced||z.frozen>0||z.butter>0?0:(z.anim||0));
  c.restore();
  return painted;
 }

@@ -1,3 +1,4 @@
+import {zombieLimbPose} from './animation.js';
 // R107 independent mechanical zombie artwork. No change to collision, combat,
 // animation timing, body/armor HP, or previously shipped raster/vector assets.
 export const R107_IDS=Object.freeze(['zomboss','mecha-nut','ultimate-mecha-nut']);
@@ -31,11 +32,11 @@ function piston(c,x,y,X,Y,w=10){line(c,[[x,y],[X,Y]],'#23303e',w+4);line(c,[[x,y
 function eye(c,x,y,rx,ry){oval(c,x,y,rx,ry,'#f8edbe','#49513a',1.5);oval(c,x-rx*.24,y+1,rx*.35,ry*.51,'#384435');oval(c,x-rx*.33,y-ry*.25,rx*.13,ry*.16,'#fff8df');}
 export function r107Pose(z={},reduced=false){
  const still=reduced||z.frozen>0||z.butter>0||Number.isFinite(z.deathElapsed);
- const t=Number(z.anim)||0,step=still||z.eating?0:Math.round(Math.sin(t*5.2)*2)/2;
+ const gait=zombieLimbPose(z,reduced,12),step=gait.step;
  const hit=still?0:Math.round(clamp((z.hitFx||0)/.26)*3)/3;
- const bite=still?0:Math.round(clamp((z.biteFx||0)/.3)*3)/3;
+ const bite=still?0:Math.round(gait.bite*4)/4;
  const wear=clamp(1-(Number(z.hp)||0)/Math.max(1,Number(z.maxHp)||1));
- return {step,hit,bite,wear:Math.min(3,Math.floor(wear*4)),wheel:reduced?0:(Number(z.x)||0)/(z.type==='ultimate-mecha-nut'?49:32),still:!!still};
+ return {step,liftLeft:gait.liftLeft,liftRight:gait.liftRight,arm:gait.arm,hit,bite,wear:Math.min(3,Math.floor(wear*4)),wheel:reduced?0:(Number(z.x)||0)/(z.type==='ultimate-mecha-nut'?49:32),still:!!still};
 }
 function face(c,q){
  // Zomboss's oversized organic head remains visibly separate from his machinery.
@@ -50,16 +51,16 @@ function face(c,q){
  oval(c,20,-30,5,2.3,'#e1e8bd',null,0,-.4);
 }
 function leg(c,x,q,d){
- const step=q.step*d,foot=x+step*12,knee=x-step*8;
- piston(c,x,-119,knee,-63,18);piston(c,knee,-63,foot,-19,15);
- plate(c,x,-93,36,44);ring(c,knee,-62,17);
- plate(c,foot,-37,31,35,dark);
+ const step=q.step*d,foot=x+step*12,knee=x-step*8,lift=(d===1?q.liftLeft:q.liftRight)*9;
+ piston(c,x,-119,knee,-63-lift*.5,18);piston(c,knee,-63-lift*.5,foot,-19-lift,15);
+ plate(c,x,-93,36,44);ring(c,knee,-62-lift*.5,17);
+ c.save();c.translate(0,-lift);plate(c,foot,-37,31,35,dark);
  poly(c,[[foot-22,-18],[foot+22,-18],[foot+31,-4],[foot+29,4],[foot-37,4],[foot-43,-3]],lin(c,foot,-20,foot,5,steel),ink,2.5);
  for(let i=0;i<3;i++)line(c,[[foot-27+i*18,-5],[foot-27+i*18,2]],'#566775',2.2);
- rivet(c,foot+21,-11,3);
+ rivet(c,foot+21,-11,3);c.restore();
 }
 function arm(c,x,d,q){
- c.save();c.translate(x,-155);c.rotate(d*(.12+q.bite*.38));
+ c.save();c.translate(x,-155);c.rotate(d*(.12+q.bite*.38+q.arm*.16));
  ring(c,0,0,18);plate(c,d*2,25,29,35,dark);
  piston(c,d*2,30,d*7,63,15);ring(c,d*7,56,11);
  plate(c,d*7,70,32,30);vent(c,d*7,70,18,16,3);
@@ -119,7 +120,7 @@ function cachedBoss(z,q){
  // Only boss frames need expensive gradients; rolling shells are drawn live
  // to retain their smooth angular motion. Cache stays strictly bounded.
  if(typeof document==='undefined'||typeof document.createElement!=='function')return null;
- const key=[q.step,q.bite,q.hit,q.wear].join(':');
+ const key=[q.step,q.liftLeft,q.liftRight,q.arm,q.bite,q.hit,q.wear].join(':');
  if(caches.has(key)){const v=caches.get(key);caches.delete(key);caches.set(key,v);return v;}
  const b=shapes.zomboss,cv=document.createElement('canvas');cv.width=b.w*RES;cv.height=b.h*RES;
  const c=cv.getContext('2d');if(!c)return null;c.scale(RES,RES);c.translate(b.x,b.y);boss(c,q);

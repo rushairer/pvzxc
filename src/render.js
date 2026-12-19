@@ -72,7 +72,7 @@ import {drawR15Plant,drawR15Payload,r15PayloadPosition,isR15Art} from './plant-a
 import {drawFusionV8Sprite} from './fusion-sprites8.js';
 import {drawFusionV9Sprite} from './fusion-sprites9.js';
 import {drawFusionV10Sprite} from './fusion-sprites10.js';
-import {plantPose,zombiePose} from './animation.js';
+import {plantPose,zombiePose,plantRootPose,zombieLimbPose} from './animation.js';
 const prefersReducedMotion=typeof window!=='undefined'&&
  typeof window.matchMedia==='function'&&
  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -283,6 +283,14 @@ import {COLONY,colonyPopulation,COLONY_MAX} from './r2-51-colony.js';
 import {plainColonyRound} from './r2-52-colony-perf.js';
 import {drawR2_42Plant,drawR2_42Round,R2_42_IDS,drawUltimateDartWave} from './r2-42-art.js';
 export function paintPlant(c,p,x,y,scale=1,time=0){
+ // The dense dispatcher calls this per individual. Never bend the whole group.
+ if(typeof c.transform!=='function'||(isDensePuff(p.id)&&puffCount(p)>1))return paintPlantBody(c,p,x,y,scale,time);
+ const q=plantRootPose(p,time,prefersReducedMotion,x);
+ if(q.shear===0&&q.stretch===1)return paintPlantBody(c,p,x,y,scale,time);
+ c.save();c.translate(x,y);c.transform(1,0,q.shear,q.stretch,0,0);
+ try{return paintPlantBody(c,p,0,0,scale,time);}finally{c.restore();}
+}
+function paintPlantBody(c,p,x,y,scale=1,time=0){
  if(R2_42_IDS.includes(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_42Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
  if(p.id==='full-line-cannon'){c.save();c.translate(x,y);c.scale(scale,scale);drawFullLineCannon(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -426,16 +434,16 @@ export function paintZombie(c,z,t,topLimit=0,rowHeight=108){
  const fit=layout.scale;
  c.scale(fit*(articulated?1:pose.scaleX),fit*(articulated?1-pose.death*.20:pose.scaleY));
  c.globalAlpha*=pose.opacity;
- const step=pose.walking?Math.sin((z.anim||0)*5.2)*6:0;
- const hasIllustration=drawR2_1Zombie(c,z,prefersReducedMotion)||drawR108Leader(c,z,prefersReducedMotion)||drawR107Machine(c,z,prefersReducedMotion)||drawR38Zombie(c,z,prefersReducedMotion)||drawLeader(c,z,prefersReducedMotion)||drawR18Zombie(c,z,prefersReducedMotion)||drawR17Zombie(c,z,prefersReducedMotion)||drawZombieSprite(c,z,t);
+ const hasIllustration=drawR2_1Zombie(c,z,prefersReducedMotion)||drawR108Leader(c,z,prefersReducedMotion)||drawR107Machine(c,z,prefersReducedMotion)||drawR38Zombie(c,z,prefersReducedMotion)||drawLeader(c,z,prefersReducedMotion)||drawR18Zombie(c,z,prefersReducedMotion)||drawR17Zombie(c,z,prefersReducedMotion)||drawZombieSprite(c,z,t,prefersReducedMotion);
  if(!hasIllustration){
+ const limbs=zombieLimbPose(z,prefersReducedMotion),step=limbs.step*6;
  oval(c,0,7,32,9,'#30492aa3');
- line(c,[[-11,-31],[-14+step,0]],'#464955',14);
- line(c,[[14,-31],[12-step,0]],'#464955',14);
- oval(c,-16+step,0,14,7,'#2f3033');oval(c,17-step,1,14,7,'#2f3033');
+ line(c,[[-11,-31],[-12-step*.5,-16-limbs.liftLeft*3],[-14+step,-limbs.liftLeft*7]],'#464955',14);
+ line(c,[[14,-31],[13+step*.5,-16-limbs.liftRight*3],[12-step,-limbs.liftRight*7]],'#464955',14);
+ oval(c,-16+step,-limbs.liftLeft*7,14,7,'#2f3033');oval(c,17-step,1-limbs.liftRight*7,14,7,'#2f3033');
  box(c,-26,-99,54,69,9,'#574c43');
- line(c,[[-23,-83],[-39,-52]],'#879883',12);
- line(c,[[23,-83],[38,-66]],'#8d9a85',12);
+ line(c,[[-23,-83],[-29-limbs.arm*6,-69],[-39-limbs.arm*9-limbs.bite*9,-52-limbs.bite*7]],'#879883',12);
+ line(c,[[23,-83],[31+limbs.arm*5,-76],[38+limbs.arm*9-limbs.bite*12,-66-limbs.bite*6]],'#8d9a85',12);
  if(z.type==='pea-zombie'){
   // Independent hollow pea head, facing the plants; not a pasted plant sprite.
   const recoil=z.biteFx>0?Math.min(1,z.biteFx/.24):0;
@@ -447,7 +455,7 @@ export function paintZombie(c,z,t,topLimit=0,rowHeight=108){
  oval(c,-2,-128,29,35,'#8c9a7e');oval(c,7,-130,24,29,'#a9b79c');
  oval(c,-12,-137,8,10,'#f0efda');oval(c,10,-134,8,10,'#f0efda');
  circle(c,-9,-136,3,'#30322b');circle(c,13,-135,3,'#30322b');
- oval(c,8,-111,15,8,'#514535');
+ oval(c,8,-111+limbs.bite*2,15,8+limbs.bite*4,'#514535');
  for(let i=0;i<4;i++)box(c,1+i*7,-118,5,9,1,'#efe6ca');
  }
  if(['diamond-box','gold-box','silver-box'].includes(z.type)){

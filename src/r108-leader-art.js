@@ -1,3 +1,4 @@
+import {zombieLimbPose} from './animation.js';
 // R108 original leader-family illustrations. Only rendering changes.
 // Previous art, combat definitions, hitboxes, HP and save schema are retained.
 export const R108_IDS=Object.freeze(['obsidian-garg','obsidian-imp','football-general','black-football-nut']);
@@ -48,19 +49,19 @@ function face(c,x,y,s,bite=0){
  oval(c,14,-29,4,2,'#dce9bc',null,0,-.3);c.restore();
 }
 function limbs(c,q,w=1,p=obs){
- for(const d of [1,-1]){const x=d*17*w,a=q.step*d;
- line(c,[[x,-51],[x+a*9,-25]],'#343648',16*w);
- line(c,[[x+a*9,-25],[x-a*7,-6]],'#49485c',14*w);
- facet(c,x+a*9,-26,20*w,17*w,p);
+ for(const d of [1,-1]){const x=d*17*w,a=-q.step*d,lift=(d===1?q.liftLeft:q.liftRight)*7*w;
+ line(c,[[x,-51],[x+a*9,-25-lift*.5]],'#343648',16*w);
+ line(c,[[x+a*9,-25-lift*.5],[x-a*7,-6-lift]],'#49485c',14*w);
+ facet(c,x+a*9,-26-lift*.5,20*w,17*w,p);c.save();c.translate(0,-lift);
  shape(c,k=>{k.moveTo(x-a*7-16*w,-9);k.lineTo(x-a*7+9*w,-12);k.quadraticCurveTo(x-a*7+18*w,-4,x-a*7+13*w,3);k.lineTo(x-a*7-18*w,3);k.quadraticCurveTo(x-a*7-23*w,-3,x-a*7-16*w,-9);},linear(c,x,-10,x,4,metal),INK,2);
- line(c,[[x-a*7-14*w,1],[x-a*7+10*w,1]],'#a4a4af',1.2);}
+ line(c,[[x-a*7-14*w,1],[x-a*7+10*w,1]],'#a4a4af',1.2);c.restore();}
 }
 export function r108Pose(z={},reduced=false){
  const stopped=reduced||z.frozen>0||z.butter>0||Number.isFinite(z.deathElapsed),t=Number(z.anim)||0;
- const step=stopped||z.eating?0:Math.round(Math.sin(t*5.8)*(z.slow>0?.5:1)*2)/2;
+ const gait=zombieLimbPose(z,reduced,12,5.8),step=gait.step;
  const armor=!!(z.armor>0),shell=armor||z.bodyShellArt>0&&z.hp>0;
  const wear=Math.min(3,Math.floor(clamp(1-(Number(z.hp)||0)/Math.max(1,Number(z.maxHp)||1))*4));
- return {step,bite:stopped?0:quant((z.biteFx||0)/.3,3),hit:quant((z.hitFx||0)/.26,3),wind:stopped||!z.eating?0:quant(1-(z.biting||0)/(z.period||1.6),3),thrown:stopped?0:quant((z.leaderThrowFx||0)/.55,3),grow:stopped?0:quant((z.leaderGrowthFx||0)/.45,3),charge:!stopped&&z.type==='obsidian-imp'&&z.chargeLeft>0,armor,shell,wear};
+ return {step,liftLeft:gait.liftLeft,liftRight:gait.liftRight,arm:gait.arm,bite:stopped?0:quant(gait.bite,4),hit:quant((z.hitFx||0)/.26,3),wind:stopped||!z.eating?0:quant(1-(z.biting||0)/(z.period||1.6),3),thrown:stopped?0:quant((z.leaderThrowFx||0)/.55,3),grow:stopped?0:quant((z.leaderGrowthFx||0)/.45,3),charge:!stopped&&z.type==='obsidian-imp'&&z.chargeLeft>0,armor,shell,wear};
 }
 function obsidianHelm(c,x,y,s=1){
  c.save();c.translate(x,y);c.scale(s,s);
@@ -71,7 +72,7 @@ function obsidianHelm(c,x,y,s=1){
 }
 function hammer(c,q){
  // Articulated hammer: the arm moves with the real windup, strike and throw flags.
- const angle=-.56-q.wind*.42+q.bite*1.04-q.thrown*.48;
+ const angle=-.56-q.wind*.42+q.bite*1.04-q.thrown*.48+q.arm*.11;
  c.save();c.translate(-34,-102);c.rotate(angle);
  line(c,[[0,0],[-11,35]],'#615970',17);facet(c,-10,32,24,25);
  line(c,[[-10,40],[-10,-26]],'#443747',10);line(c,[[-12,38],[-12,-26]],'#b0a0a7',2.1);
@@ -96,7 +97,7 @@ function imp(c,q){
  oval(c,0,4,27,6,'#293d3250');
  c.save();c.scale(.62,.62);c.translate(-q.hit*2,0);if(q.charge)c.rotate(-.12);
  limbs(c,q,.76);facet(c,0,-74,49,51,obs);gem(c,0,-72,9,11);
- for(const d of [-1,1]){line(c,[[d*20,-88],[d*30-q.bite*9,-64]],'#6d617d',12);facet(c,d*30-q.bite*9,-61,17,17,obs);}
+ for(const d of [-1,1]){line(c,[[d*20,-88],[d*30-q.bite*9+d*q.arm*5,-64]],'#6d617d',12);facet(c,d*30-q.bite*9+d*q.arm*5,-61,17,17,obs);}
  face(c,-4,-113,.85,q.bite);obsidianHelm(c,-4,-123,.82);
  if(q.wear>1)crack(c,14,-78,.64);c.restore();
  // A compact trail marks the existing charge state without implying a new attack.
@@ -122,7 +123,7 @@ function nutFace(c,x,y,bite){
 function football(c,q,nut){
  oval(c,0,4,nut?32:37,7,'#293d3255');limbs(c,q,1,metal);c.save();c.translate(-q.bite*4,-1);
  facet(c,0,-79,nut?53:70,62,nut?wood:metal);
- for(const d of [-1,1]){facet(c,d*30,-105,29,25,metal);line(c,[[d*29,-92],[d*42-q.bite*8,-62]],'#596555',15);facet(c,d*42-q.bite*8,-61,18,24,metal);}
+ for(const d of [-1,1]){facet(c,d*30,-105,29,25,metal);line(c,[[d*29,-92],[d*42-q.bite*8+d*q.arm*6,-62]],'#596555',15);facet(c,d*42-q.bite*8+d*q.arm*6,-61,18,24,metal);}
  if(nut){
   if(q.shell){nutFace(c,-2,-120,q.bite);facet(c,-2,-148,59,14,metal);}
   else face(c,-2,-120,.9,q.bite);

@@ -1,3 +1,4 @@
+import {zombieLimbPose} from './animation.js';
 // Stage 2 revision 1. Expanded vector art based on the original R18 character identities.
 // Only visual state is read; no changes to game balance or stored entities.
 export const R2_1_IDS=Object.freeze(['pea-zombie','iron-pea-zombie','iron-nut-zombie','cherry-nut-zombie','cherry-newspaper','silver-box','gold-box','diamond-box']);
@@ -19,19 +20,21 @@ function curve(c,fn,color,w=1.5){c.beginPath();fn(c);c.strokeStyle=color;c.lineW
 function bolt(c,x,y,r=2.4){oval(c,x,y,r,r,grad(c,x,y,r+2,steel),'#4b5960',.8);line(c,[[x-r*.5,y+.4],[x+r*.5,y-.4]],'#4d5c66',.75);}
 function crack(c,x,y,color='#6b554c',s=1){line(c,[[x-7*s,y-8*s],[x,y],[x-3*s,y+6*s],[x+6*s,y+12*s]],color,1.8*s);}
 export function r2_1Pose(z={},reduced=false){
- const still=reduced||z.frozen>0||z.butter>0||Number.isFinite(z.deathElapsed),t=Number(z.anim)||0;
+ const still=reduced||z.frozen>0||z.butter>0||Number.isFinite(z.deathElapsed);
  const rage=z.type==='cherry-newspaper'&&!(z.armor>0);
  const shell=!!(z.armor>0||z.bodyShellArt>0&&z.hp>0);
- return {step:still||z.eating?0:Math.round(Math.sin(t*(rage?8:5.2))*(z.slow>0?.55:1)*2)/2,head:still?0:Math.round(Math.sin(t*3.3)*2)/2,bite:still?0:quant((z.biteFx||0)/.24,3),hit:quant((z.hitFx||0)/.26,3),wear:Math.min(3,Math.floor(clamp(1-(Number(z.hp)||0)/Math.max(1,Number(z.maxHp)||1))*4)),shell,armor:shell?1:0,rage,paper:!rage&&z.type==='cherry-newspaper',paperWear:z.type==='cherry-newspaper'?Math.min(3,Math.floor(clamp(1-(z.armor||0)/Math.max(1,z.armorMax||400))*4)):0};
+ const gait=zombieLimbPose(z,reduced,12,rage?8:5.2);
+ return {step:gait.step,head:gait.head,liftLeft:gait.liftLeft,liftRight:gait.liftRight,arm:gait.arm,bite:still?0:quant(gait.bite,4),hit:quant((z.hitFx||0)/.26,3),wear:Math.min(3,Math.floor(clamp(1-(Number(z.hp)||0)/Math.max(1,Number(z.maxHp)||1))*4)),shell,armor:shell?1:0,rage,paper:!rage&&z.type==='cherry-newspaper',paperWear:z.type==='cherry-newspaper'?Math.min(3,Math.floor(clamp(1-(z.armor||0)/Math.max(1,z.armorMax||400))*4)):0};
 }
 function body(c,q){
  oval(c,0,4,34,8,'#283e3255',null);
  for(const [x,d] of [[-13,1],[17,-1]]){
-  const knee=x+q.step*d*8,foot=x-q.step*d*6;
-  line(c,[[x,-55],[knee,-29],[foot,-8]],'#353c4c',16);
-  line(c,[[x-3,-52],[knee-3,-29],[foot-3,-9]],'#68758a',2.2);
+  const lift=(d===1?q.liftLeft:q.liftRight)*7,knee=x-q.step*d*7,foot=x+q.step*d*10;
+  line(c,[[x,-55],[knee,-29-lift*.45],[foot,-8-lift]],'#353c4c',16);
+  line(c,[[x-3,-52],[knee-3,-29-lift*.45],[foot-3,-9-lift]],'#68758a',2.2);
+  c.save();c.translate(0,-lift);
   shape(c,k=>{k.moveTo(foot-18,-8);k.quadraticCurveTo(foot-17,-16,foot-6,-14);k.lineTo(foot+9,-12);k.quadraticCurveTo(foot+16,-4,foot+12,2);k.lineTo(foot-21,2);k.quadraticCurveTo(foot-26,-4,foot-18,-8);},linear(c,foot,-14,foot,3,['#b3916c','#7b6047','#46382e']),'#41372e',1.9);
-  line(c,[[foot-20,1],[foot+10,1]],'#c2ac95',1.25);
+  line(c,[[foot-20,1],[foot+10,1]],'#c2ac95',1.25);c.restore();
  }
  c.save();c.translate(-q.hit*2,q.step*.7);
  shape(c,k=>{k.moveTo(-24,-106);k.quadraticCurveTo(-4,-117,19,-110);k.bezierCurveTo(36,-100,39,-69,24,-48);k.quadraticCurveTo(2,-41,-20,-52);k.quadraticCurveTo(-30,-82,-24,-106);},grad(c,3,-84,53,['#c4a588','#916e53','#493c36']),'#493c33',2.5);
@@ -40,8 +43,8 @@ function body(c,q){
  poly(c,[[-23,-105],[-8,-108],[-15,-94],[-6,-85],[-16,-68]],'#7e5e49','#514236',1.15);
  poly(c,[[18,-106],[7,-108],[17,-96],[8,-84],[22,-64]],'#b08e6b','#514236',1.15);
  for(const y of [-77,-61])bolt(c,19,y,1.7);
- const ax=-27-q.bite*10,ay=-67-q.bite*4;
- line(c,[[21,-96],[-3,-77],[ax,ay]],'#5e4939',13);line(c,[[18,-98],[-3,-79],[ax,ay-2]],'#a18566',2.1);
+ const ax=-27-q.bite*10-q.arm*8,ay=-67-q.bite*6+q.arm*3;
+ line(c,[[21,-96],[-3-q.arm*5,-77-q.bite*3],[ax,ay]],'#5e4939',13);line(c,[[18,-98],[-3-q.arm*5,-79-q.bite*3],[ax,ay-2]],'#a18566',2.1);
  oval(c,ax-5,ay,9,7,grad(c,ax-5,ay,12,skin),'#465942',1.6);
  for(let i=0;i<3;i++)line(c,[[ax-10,ay-4+i*3],[ax-4,ay-4+i*3]],'#758a61',1);
  c.restore();

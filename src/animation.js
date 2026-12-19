@@ -52,7 +52,7 @@ export function plantPose(p={},time=0,reducedMotion=false){
  */
 export function zombiePose(z={},time=0,reducedMotion=false){
  const phase=hash(z.type)+((z.anim||0)*5.2);
- const walking=!!(!z.eating&&!z.frozen&&!z.butter&&!(z.rageLeft>0));
+ const walking=!!(!z.eating&&!z.frozen&&!z.butter&&!(z.rageLeft>0)&&!Number.isFinite(z.deathElapsed));
  const weight=/garg|zomboss|football|zomboni/.test(z.type||'')?.62:1;
  const slow=z.slow>0?.56:1;
  const movement=(walking&&!reducedMotion?1:0)*weight*slow;
@@ -82,9 +82,46 @@ export function basePlantPartsPose(p={},time=0,reducedMotion=false){
  const phase=t*2.2;
  const recoil=p.id==='pea'?pulse(p.attackFx,.24):0;
  const idle=reducedMotion?0:Math.sin(phase);
- return {stemX:idle*2.8,headAngle:reducedMotion?0:Math.sin(phase+.58)*.065,
-  leafLeft:reducedMotion?0:Math.sin(phase-1.1)*.075,
-  leafRight:reducedMotion?0:Math.sin(phase+1.0)*.065,
+ return {stemX:idle*3.8-recoil*1.6,headAngle:reducedMotion?0:Math.sin(phase+.58)*.085-recoil*.055,
+  leafLeft:reducedMotion?0:Math.sin(phase-1.1)*.125+recoil*.065,
+  leafRight:reducedMotion?0:Math.sin(phase+1.0)*.115-recoil*.065,
   headX:-recoil*6,headScaleX:1+recoil*.055,headScaleY:1-recoil*.04,
   muzzleScale:1+recoil*.12,petalScale:1+(reducedMotion?0:Math.sin(phase-.35)*.035)};
+}
+
+// Shared physical gait: alternate ground contact and swing, with elbows and
+// knees following the opposite limb. A fixed number of phase bins is optional
+// for existing bounded high-resolution artwork caches.
+export function zombieLimbPose(z={},reduced=false,frames=0,rate=5.2){
+ const stopped=!!(reduced||z.frozen>0||z.butter>0||Number.isFinite(z.deathElapsed)||z.rageLeft>0);
+ const walking=!stopped&&!z.eating;
+ const t=Number.isFinite(z.anim)?z.anim:0;
+ let phase=t*rate;
+ if(frames>0)phase=Math.round(phase/TAU*frames)%frames*TAU/frames;
+ const slow=z.slow>0?.58:1;
+ const stride=walking?Math.sin(phase)*slow:0, swing=walking?Math.cos(phase)*slow:0;
+ // Each foot is planted for half the cycle. Only the advancing foot lifts.
+ const liftLeft=Math.max(0,swing),liftRight=Math.max(0,-swing);
+ const bite=stopped?0:pulse(z.biteFx,.30);
+ const chew=!stopped&&z.eating?Math.sin(t*11)**2*.24:0;
+ const jaw=clamp(bite+chew);
+ return {walking,stopped,step:stride,liftLeft,liftRight,arm:stride*.85,
+  head:walking?Math.sin(phase+.65)*slow:0,bite:jaw,lean:jaw*.12};
+}
+
+// One root-anchored secondary bend for all flexible plant artwork, including
+// legacy single-image and dedicated vector routes. No simulation writes.
+export function plantRootPose(p={},time=0,reduced=false,seed=0){
+ const id=p.id||'',spec=p.spec||p;
+ const rigid=!!(spec.platform||spec.low||spec.spike||spec.giant||/wall|nut|pumpkin|spike|potato|lilypad|flowerpot|kelp|tangle|shell|armor|mine|cannon|shield/.test(id));
+ const sleeping=!!p.sleeping;
+ const t=Number.isFinite(p.age)?p.age:time;
+ if(reduced||(!(time>0||t>0)&&!p.attackFx&&!p.hurtFx))return {shear:0,stretch:1};
+ const phase=t*(sleeping?1.4:2.4)+seed*.021;
+ const attack=clamp((p.attackFx||0)/.24),hurt=clamp((p.hurtFx||0)/.26);
+ const strength=rigid?.23:1;
+ const idle=Math.sin(phase);
+ const flex=attack*(sleeping?0:1);
+ return {shear:strength*(idle*.032+flex*.034+hurt*Math.sin(t*35)*.025),
+  stretch:1+strength*(Math.sin(phase+.7)*.012-flex*.018+hurt*.008)};
 }
