@@ -106,7 +106,7 @@ test('R2-68 brother ultimate pours five pea variants, each actually flying at it
  const batch=s.bullets.slice(0,6).map(b=>({ref:b,y0:b.y,vy:b.vy}));
  const kinds=new Map();
  for(const x of batch){const b=x.ref;
-  const kind=b.poison?'蒜毒':b.charmChance?'魅惑':b.freezeHit?'冰':b.firePeaShot?'火':'普通';
+  const kind=b.poison?'蒜毒':b.charmOnKill?'魅惑':b.charmChance?'魅惑':b.freezeHit?'冰':b.firePeaShot?'火':'普通';
   kinds.set(kind,(kinds.get(kind)||0)+1);
   assert.equal(b.r68Directed,true,'须标记斜飞');
  }
@@ -118,9 +118,29 @@ test('R2-68 brother ultimate pours five pea variants, each actually flying at it
  // 再持续倾泻覆盖全部 5 种属性
  for(let n=0;n<8;n++)tick(s,.05);
  const all=new Map();
- for(const b of s.bullets){const kind=b.poison?'蒜毒':b.charmChance?'魅惑':b.freezeHit?'冰':b.firePeaShot?'火':'普通';all.set(kind,(all.get(kind)||0)+1);}
+ for(const b of s.bullets){const kind=b.poison?'蒜毒':b.charmOnKill?'魅惑':b.charmChance?'魅惑':b.freezeHit?'冰':b.firePeaShot?'火':'普通';all.set(kind,(all.get(kind)||0)+1);}
  for(const kind of ['普通','火','冰','蒜毒','魅惑'])assert.ok(all.get(kind)>0,'缺少子弹 '+kind);
  assert.ok(new Set(s.bullets.map(b=>b.vy.toFixed(3))).size>1,'每发方向应散乱不同');
+});
+
+function hypnoHit(hp,maxHp){
+ const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;
+ spawn(s,2,'normal',1400);const z=s.zombies[0];
+ z.speed=0;z.hp=hp;z.maxHp=maxHp;z.armor=0;
+ s.bullets.push({x:z.x-1,y:z.y-24,row:2,damage:20,life:1,speed:0,icon:'hypno-pea',artPlantId:'hypno-pea',charmOnKill:true,hit:new Set(),torchCells:new Set()});
+ tick(s,.01);
+ return z;
+}
+
+test('R2-68 hypno pea charms only after a lethal hit and revives at half health',()=>{
+ const lethal=hypnoHit(20,200);
+ assert.equal(lethal.hp,100);
+ assert.equal(lethal.charmed,true);
+ assert.equal(lethal.dead,false);
+ const nonLethal=hypnoHit(1500,1500);
+ assert.equal(nonLethal.hp,1480);
+ assert.equal(nonLethal.charmed,false);
+ assert.equal(nonLethal.dead,false);
 });
 
 test('R2-68 thunder shatter brother ultimate stays unchanged: thunder-shatter bullets only',()=>{

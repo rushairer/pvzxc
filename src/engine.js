@@ -1230,7 +1230,7 @@ function r68VaryBullet(b,angle=0,random=Math.random){
   {icon:'fire-pea',artPlantId:'fire-peashooter',firePeaShot:true,burn:3},
   {icon:'ice-pea',artPlantId:'ice-pea',freezeHit:10},
   {icon:'pea',artPlantId:'garlic-pea',poison:5},
-  {icon:'hypno-pea',artPlantId:'hypno-pea',charmChance:.3}
+  {icon:'hypno-pea',artPlantId:'hypno-pea',charmOnKill:true}
  ];
  const v=variants[Math.floor(random()*variants.length)];
  const speed=325*Math.cos(angle),vy=325*Math.sin(angle);
@@ -2325,6 +2325,8 @@ function advanceProjectiles(s,dt){
     else if(z.hp<=0&&!z.nestOpened&&!leaderImmune(z)){z.hp=Math.max(1,Math.ceil(z.maxHp*.5));z.armor=0;charmZombie(s,z);z.burn=0;z.poison=0;}
    }
    if(b.charmChance&&Math.random()<b.charmChance)charmZombie(s,z);
+   // R2-68 魅惑弹：击杀后魅惑。命中致死后将僵尸恢复半血并转为魅惑，而非命中即魅惑。
+   if(b.charmOnKill&&z.hp<=0&&!z.nestOpened&&!leaderImmune(z)){z.hp=Math.max(1,Math.ceil((z.maxHp||200)*.5));z.armor=0;charmZombie(s,z);z.burn=0;z.poison=0;}
    if(b.selectedButterStun&&!controlImmune(z)){
     z.butter=Math.max(z.butter||0,b.selectedButterStun*(z.type==='obsidian-garg'?.5:1));z.butterSilent=false;
     particles(s,z.x,z.y-100,'#ffe883',12);

@@ -603,7 +603,13 @@ try{
   for(let n=0;n<3;n++)tick(gt,.02);
   const moved=flight.filter(x=>Math.abs(x.vy)>2).every(x=>Math.sign(x.ref.y-x.y0)===Math.sign(x.vy));
   for(let n=0;n<8;n++)tick(gt,.05);
-  const ult=gt.bullets.map(b=>({kind:b.poison?'蒜毒':b.charmChance?'魅惑':b.freezeHit?'冰':b.firePeaShot?'火':'普通',vy:b.vy}));
+  const ult=gt.bullets.map(b=>({kind:b.poison?'蒜毒':b.charmOnKill?'魅惑':b.charmChance?'魅惑':b.freezeHit?'冰':b.firePeaShot?'火':'普通',vy:b.vy}));
+  // 魅惑弹：致命命中后恢复半血并魅惑，非致命命中不直接魅惑
+  const hypno=(hp,maxHp)=>{const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;
+   spawn(s,2,'normal',1400);const z=s.zombies[0];z.speed=0;z.hp=hp;z.maxHp=maxHp;z.armor=0;
+   s.bullets.push({x:z.x-1,y:z.y-24,row:2,damage:20,life:1,speed:0,icon:'hypno-pea',artPlantId:'hypno-pea',charmOnKill:true,hit:new Set(),torchCells:new Set()});
+   tick(s,.01);return {hp:z.hp,charmed:z.charmed,dead:z.dead};};
+  const lethal=hypno(20,200),nonLethal=hypno(1500,1500);
   // 雷神碎冰大招保持原样
   const ts=deck('thunder-god-shatter');plantHere(ts,2,0,'thunder-god-shatter');
   spawn(ts,2,'zomboni',1000);ts.zombies[0].speed=0;
@@ -614,7 +620,7 @@ try{
   const pass=props=>{const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;plantHere(s,2,2,'torch');
    s.bullets.push({x:BOARD.x+1.5*BOARD.cw,y:BOARD.y+2.5*BOARD.ch,row:2,originX:BOARD.x+1.5*BOARD.cw,life:6,speed:325,damage:20,icon:'pea',hit:new Set(),torchCells:new Set(),...props});
    const b=s.bullets[0];for(let i=0;i<30;i++)tick(s,.02);return {icon:b.icon,damage:b.damage,freezeHit:b.freezeHit};};
-  return {names,labels,recipe,artIds:R2_68_ART_IDS.length,sniper,ult,thunderIcons,moved,
+  return {names,labels,recipe,artIds:R2_68_ART_IDS.length,sniper,ult,lethal,nonLethal,thunderIcons,moved,
    normal:pass({icon:'pea',damage:20}),ice:pass({icon:'ice-pea',damage:20,freezeHit:10}),
    fire:pass({icon:'fire-pea',damage:40,firePeaShot:true}),poison:pass({icon:'pea',damage:20,poison:5,noIgnite:true,artPlantId:'goo-pea'}),
    electric:pass({icon:'electric-pea',damage:20,pierce:true,artPlantId:'electric-pea'})};
@@ -626,11 +632,13 @@ try{
  for(const kind of ['普通','火','冰','蒜毒','魅惑'])assert.ok(pea.ult.some(b=>b.kind===kind),'大招缺少 '+kind);
  assert.ok(new Set(pea.ult.map(b=>b.vy.toFixed(3))).size>1,'每发方向应散乱不同');
  assert.equal(pea.moved,true,'子弹须真实按 vy 斜飞，而非只有方向字段');
+ assert.deepEqual(pea.lethal,{hp:100,charmed:true,dead:false},'魅惑弹致命命中后应恢复半血并魅惑');
+ assert.deepEqual(pea.nonLethal,{hp:1480,charmed:false,dead:false},'魅惑弹非致命命中不应直接魅惑');
  assert.deepEqual(pea.thunderIcons,['thunder-god-shatter'],'雷神碎冰大招应保持原样');
  assert.equal(pea.normal.icon,'fire-pea');assert.equal(pea.normal.damage,40);
  assert.equal(pea.ice.icon,'pea');assert.equal(pea.ice.freezeHit,0);
  assert.equal(pea.fire.icon,'fire-pea');assert.equal(pea.fire.damage,40);
  assert.equal(pea.poison.icon,'pea');assert.equal(pea.poison.damage,20);
  assert.equal(pea.electric.icon,'electric-pea');assert.equal(pea.electric.damage,20);
- console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, five-variant directional brother ultimate, thunder-shatter unchanged, official torch rules');
+ console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, five-variant directional brother ultimate, lethal-hit charm, thunder-shatter unchanged, official torch rules');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
