@@ -852,8 +852,8 @@ export function drawScene(c,s,options){
    c.save();if(s.dragPreview?.pickup?.kind==='plant'&&s.dragPreview.pickup.entity===p)c.globalAlpha*=.42;
    paintPlant(c,{...p,spec,...(p.id==='shadow-pea'?{r53Powered:shadowPowered(s,row,col)}:{})},x,y-(support||giant&&p.giantBases?.some(Boolean)?8:0),plantScale,s.t);c.restore();
    if(spec?.temporaryPlant){
-    box(c,x-34,y-11,68,20,9,'#153e34ed','#ffde80',1);
-    text(c,temporaryLabel(p),x,y-1,13,'#fff2ae','900','center');
+    const label=temporaryLabel(p);
+    if(label){box(c,x-34,y-11,68,20,9,'#153e34ed','#ffde80',1);text(c,label,x,y-1,13,'#fff2ae','900','center');}
    }
    if(p.cover>0){
     c.save();c.globalAlpha=.56;

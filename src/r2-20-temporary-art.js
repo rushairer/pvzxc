@@ -189,7 +189,8 @@ export function drawTemporary(c,p,x,y,scale,t){
  c.restore();
 }
 export function temporaryLabel(p){
- if(p.id===GOLD_SHIELD)return '纯挡伤害';
+ // 金盾、临时护盾、临时控场工具不显示战场标注；名字与功能保持不变。
+ if(p.id===GOLD_SHIELD||p.id===TEMP_SHIELD||p.id===TEMP_CONTROL)return '';
  if(p.id===TEMP_SUN)return p.hp<250?'不足':'+25 ×'+Math.floor(p.hp/250);
  if(p.id===TEMP_MELON)return '能量 '+p.tempEnergy;
  if(p.id===TEMP_CLIP&&!p.tempActive)return '点击启动';
