@@ -594,18 +594,17 @@ try{
   spawn(sn,0,'zomboni',1000);sn.zombies[0].speed=0;
   let shot=null;for(let i=0;i<70&&!shot;i++){tick(sn,.05);shot=sn.bullets[0]||null;}
   const sniper=shot&&{icon:shot.icon,sniper:shot.sniper,homing:shot.homing,antiAir:shot.antiAir,damage:shot.damage};
-  // 大哥大招属性弹
+  // 大哥大招：大哥同款带方向雷神碎冰弹，只发一种
   const gt=deck('super-gatling');plantHere(gt,2,0,'super-gatling');
   spawn(gt,2,'zomboni',1000);gt.zombies[0].speed=0;
   const gp=gt.grid[2][0];gp.brotherUltimateTimer=1;gp.brotherUltimateShotTimer=0;
-  const seq=[0,.2,.4,.6,.8,.01,.21,.41,.61,.81];let k=0;const orig=Math.random;Math.random=()=>seq[k++%seq.length];
-  try{for(let n=0;n<4;n++)tick(gt,.05);}finally{Math.random=orig;}
-  const icons=[...new Set(gt.bullets.map(b=>b.icon))];
+  tick(gt,.05);
+  const ult=gt.bullets.map(b=>({icon:b.icon,art:b.artPlantId,r23:b.r23Kind,dmg:b.damage,vy:b.vy,through:b.through}));
   // 过火炬：冰融化、火不重燃、普通点燃、毒电不点燃
   const pass=props=>{const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;plantHere(s,2,2,'torch');
    s.bullets.push({x:BOARD.x+1.5*BOARD.cw,y:BOARD.y+2.5*BOARD.ch,row:2,originX:BOARD.x+1.5*BOARD.cw,life:6,speed:325,damage:20,icon:'pea',hit:new Set(),torchCells:new Set(),...props});
    const b=s.bullets[0];for(let i=0;i<30;i++)tick(s,.02);return {icon:b.icon,damage:b.damage,freezeHit:b.freezeHit};};
-  return {names,labels,recipe,artIds:R2_68_ART_IDS.length,sniper,icons,
+  return {names,labels,recipe,artIds:R2_68_ART_IDS.length,sniper,ult,
    normal:pass({icon:'pea',damage:20}),ice:pass({icon:'ice-pea',damage:20,freezeHit:10}),
    fire:pass({icon:'fire-pea',damage:40,firePeaShot:true}),poison:pass({icon:'pea',damage:20,poison:5,noIgnite:true,artPlantId:'goo-pea'}),
    electric:pass({icon:'electric-pea',damage:20,pierce:true,artPlantId:'electric-pea'})};
@@ -613,11 +612,13 @@ try{
  assert.deepEqual(pea.names,['火焰豌豆射手','豌豆迫击炮','狙击射手','超级机枪射手']);
  assert.equal(pea.labels,true);assert.equal(pea.recipe,'super-gatling');assert.equal(pea.artIds,4);
  assert.deepEqual(pea.sniper,{icon:'sniper-pea',sniper:true,homing:true,antiAir:true,damage:500});
- for(const icon of ['fire-pea','ice-pea','pea','electric-pea'])assert.ok(pea.icons.includes(icon),'大招缺少属性 '+icon);
+ assert.ok(pea.ult.length>=3,'大招应倾泻多发');
+ for(const b of pea.ult){assert.equal(b.icon,'thunder-god-shatter');assert.equal(b.art,'electric-pea');assert.equal(b.r23,'thunder-shatter');assert.equal(b.dmg,100);assert.equal(b.through,true);assert.ok(Number.isFinite(b.vy));}
+ assert.ok(new Set(pea.ult.map(b=>b.vy.toFixed(3))).size>1,'每发方向应散乱不同');
  assert.equal(pea.normal.icon,'fire-pea');assert.equal(pea.normal.damage,40);
  assert.equal(pea.ice.icon,'pea');assert.equal(pea.ice.freezeHit,0);
  assert.equal(pea.fire.icon,'fire-pea');assert.equal(pea.fire.damage,40);
  assert.equal(pea.poison.icon,'pea');assert.equal(pea.poison.damage,20);
  assert.equal(pea.electric.icon,'electric-pea');assert.equal(pea.electric.damage,20);
- console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, varied brother ultimate, official torch rules');
+ console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, directional thunder-shatter brother ultimate, official torch rules');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

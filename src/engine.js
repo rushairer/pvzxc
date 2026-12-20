@@ -1223,18 +1223,6 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
   for(let k=0;k<spec.reboundShots;k++)s.bullets.push({x:x-32+k*13,y:y-24+k*7,row,damage:spec.damage,life:12,speed:-325,icon:spec.icon,artPlantId:spec.id,reboundLeft:true,hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
  }else if(spec.backShot)s.bullets.push({x:x-26,y:y-20,row,damage:20,life:3.8,speed:-280,icon:'pea',hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
 }
-// R2-68 大哥大招：每发随机切换豌豆属性，火焰/寒冰/毒液/电能/普通。
-function r68VaryBullet(b,random=Math.random){
- const variants=[
-  {icon:'pea',artPlantId:'super-gatling'},
-  {icon:'fire-pea',artPlantId:'fire-peashooter',firePeaShot:true,burn:3},
-  {icon:'ice-pea',artPlantId:'ice-pea',freezeHit:10},
-  {icon:'pea',artPlantId:'goo-pea',poison:5},
-  {icon:'electric-pea',artPlantId:'electric-pea',pierce:true}
- ];
- const v=variants[Math.floor(random()*variants.length)];
- Object.assign(b,v);b.through=!!v.pierce;b.noIgnite=!!v.poison;b.torchCells=new Set();
-}
 function fireStars(s,p,spec,row,col){
  const {x,y}=center(s,row,col);
  const directions=[[-1,0],[0,-1],[0,1],[.76,-.65],[.76,.65]];
@@ -1878,10 +1866,16 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    const gap=spec.brotherUltimateGap||GATLING_SHOT_GAP;
    p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
    while(p.brotherUltimateTimer>0&&p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){
-    // 大哥倾泻：每批多发，每发独立随机角度（±5°），散乱无规律。
-    const first=s.bullets.length;
-    for(const angle of brotherUltimateAngles(spec)){if(s.bullets.length>=594)break;shoot(s,p,spec,r,c,0,angle);}
-    if(spec.brotherUltimateVariety)for(let i=first;i<s.bullets.length;i++)r68VaryBullet(s.bullets[i]);
+    // 大哥倾泻：与雷神碎冰大招一致，每发独立随机角度（±5°）的雷神碎冰弹，散乱有方向。
+    for(const angle of brotherUltimateAngles(spec)){
+     if(s.bullets.length>=594)break;
+     if(spec.brotherUltimateVariety){
+      // 超级机枪大招：大哥同款带方向雷神碎冰弹，只发这一种，不附加其他属性。
+      const mu=center(s,r,c),muzzleX=mu.x+54,muzzleY=mu.y-42;
+      const speed=325*Math.cos(angle),vy=325*Math.sin(angle);
+      s.bullets.push({x:muzzleX,y:muzzleY,originX:muzzleX,originY:muzzleY,row:r,damage:100,life:6,speed,vy,icon:'thunder-god-shatter',artPlantId:'electric-pea',r23Kind:'thunder-shatter',through:true,hit:new Set(),torchCells:new Set()});
+     }else shoot(s,p,spec,r,c,0,angle);
+    }
     p.brotherUltimateShotTimer+=gap;p.attackFx=gap;
    }
    return;

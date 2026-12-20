@@ -96,22 +96,26 @@ test('R2-68 brother ultimate refills toughness on the 3% roll',()=>{
  assert.ok(p.brotherUltimateTimer>0);
 });
 
-test('R2-68 brother ultimate pours varied pea bullets',()=>{
+test('R2-68 brother ultimate pours directional thunder-shatter bullets only',()=>{
  const s=deckGame('super-gatling');
  assert.ok(plantHere(s,2,0,'super-gatling'));
  spawn(s,2,'zomboni',1000);s.zombies[0].speed=0;
  const p=s.grid[2][0];p.brotherUltimateTimer=1;p.brotherUltimateShotTimer=0;
- // 固定序列覆盖 5 种属性（普通/火/冰/毒/电），消除随机性。
- const seq=[0,.2,.4,.6,.8,.01,.21,.41,.61,.81];let i=0;
- const origRandom=Math.random;Math.random=()=>seq[i++%seq.length];
- try{for(let n=0;n<4;n++)tick(s,.05);}finally{Math.random=origRandom;}
- const icons=new Set(s.bullets.map(b=>b.icon));
- assert.ok(icons.has('fire-pea'));assert.ok(icons.has('ice-pea'));
- assert.ok(icons.has('pea'));assert.ok(icons.has('electric-pea'));
- const fire=s.bullets.find(b=>b.icon==='fire-pea');assert.equal(fire.firePeaShot,true);
- const ice=s.bullets.find(b=>b.icon==='ice-pea');assert.equal(ice.freezeHit,10);
- const electric=s.bullets.find(b=>b.icon==='electric-pea');assert.equal(electric.pierce,true);assert.equal(electric.through,true);
- const poison=s.bullets.find(b=>b.artPlantId==='goo-pea');if(poison)assert.equal(poison.noIgnite,true);
+ tick(s,.05);
+ // 与融合版大哥大招同款：只倾泻 thunder-god-shatter 一种，每发带独立方向。
+ assert.ok(s.bullets.length>=3);
+ for(const b of s.bullets){
+  assert.equal(b.icon,'thunder-god-shatter');
+  assert.equal(b.artPlantId,'electric-pea');
+  assert.equal(b.r23Kind,'thunder-shatter');
+  assert.equal(b.damage,100);
+  assert.equal(b.through,true);
+  assert.ok(Number.isFinite(b.vy)&&Math.abs(b.speed)>0,'每发须有方向');
+ }
+ assert.ok(new Set(s.bullets.map(b=>b.vy.toFixed(3))).size>1,'每发方向应散乱不同');
+ // 不应出现之前误加的普通/火/冰/毒/电属性弹。
+ for(const icon of ['fire-pea','ice-pea','electric-pea'])assert.ok(!s.bullets.some(b=>b.icon===icon));
+ assert.ok(!s.bullets.some(b=>b.artPlantId==='goo-pea'));
 });
 
 function torchField(){const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;assert.ok(plantHere(s,2,2,'torch'));return s;}
