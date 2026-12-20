@@ -55,6 +55,7 @@ import {drawR18Zombie,isR18Zombie,R18_ZOMBIE_HEIGHT} from './zombie-art-r18.js';
 import {finishPlantArt,plantContactShadow,paintZombieSurface,paintWorldAtmosphere} from './painterly.js';
 import {drawZombieSprite} from './sprite-atlas.js';
 import {drawPlantSprite,PLANT_ATLAS_IDS,isPlantAtlasReady,drawStarterPlant,STARTER_ART_IDS} from './plant-sprites.js';
+import {isBwikiPortrait,drawBwikiPortrait} from './bwiki-portraits.js';
 import {gardenBackground} from './garden-art.js';
 import {fogVisible,magneticShell} from './r26-fields.js';
 import {drawFusionPlantSprite} from './fusion-sprites.js';
@@ -353,6 +354,8 @@ function paintPlantBody(c,p,x,y,scale=1,time=0){
   // R2-25 dedicated first-generation vector artwork for selected legacy plants.
  }else if(PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite(c,p,time,prefersReducedMotion))){
   // Fusion-style original atlas replaces only generic legacy silhouettes; dedicated HD art above remains untouched.
+ }else if(isBwikiPortrait(p.id)&&(raster=drawBwikiPortrait(c,p,time,prefersReducedMotion))){
+  // Original BWIKI portrait replaces only the lowest generic fallback; dedicated HD art above still wins.
  }else if(!isPvz2(p.id)&&drawR257Legacy(c,p,time,prefersReducedMotion)){
   // Only upgrade the low-detail fallback; every dedicated or loaded HD tile above wins.
  }else if(!isPvz2(p.id)&&(drawClassicPlant(c,p.id,bob,p.age||time)||drawClassicPlant(c,icon,bob,p.age||time))){

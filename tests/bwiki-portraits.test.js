@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {artStatus} from '../src/art-audit.js';
+
+globalThis.Image=class{
+ constructor(){this.naturalWidth=0;this.naturalHeight=0;this.decoding='';this.onload=null;this.onerror=null;}
+ set src(value){this.naturalWidth=1024;this.naturalHeight=768;queueMicrotask(()=>this.onload?.());}
+};
+const portraits=await import('../src/bwiki-portraits.js');
+await new Promise(resolve=>setTimeout(resolve,0));
+const {BWIKI_PORTRAIT_IDS,BWIKI_PORTRAIT_SOURCES,isBwikiPortrait,isBwikiPortraitReady,bwikiPortraitStatus,bwikiPortraitRect,drawBwikiPortrait}=portraits;
+
+function record(){
+ let depth=0;const calls=[];
+ const c=new Proxy({save(){depth++},restore(){depth--;assert.ok(depth>=0)}},{
+  get(o,k){if(k in o)return o[k];return(...a)=>{for(const v of a)if(typeof v==='number')assert.ok(Number.isFinite(v),String(k));calls.push([k,...a]);};},
+  set(o,k,v){o[k]=v;return true;}
+ });
+ return {c,calls,depth:()=>depth};
+}
+
+test('BWIKI portraits cover ten genuine fallbacks with traceable original sources',()=>{
+ assert.equal(BWIKI_PORTRAIT_IDS.length,10);
+ assert.equal(new Set(BWIKI_PORTRAIT_IDS).size,10);
+ for(const id of BWIKI_PORTRAIT_IDS){
+  assert.equal(isBwikiPortrait(id),true,id);
+  assert.equal(artStatus(id),'fallback',id+' must not replace dedicated artwork');
+  const src=BWIKI_PORTRAIT_SOURCES[id];
+  assert.ok(src?.name&&src.page.startsWith('https://wiki.biligame.com/pvzrh/'),id);
+  assert.ok(src.asset.startsWith('https://patchwiki.biligame.com/images/pvzrh/')&&src.asset.endsWith('.png'),id);
+  const rect=bwikiPortraitRect(id);
+  assert.ok(Array.isArray(rect)&&rect.length===4&&rect.every(Number.isInteger),id);
+  assert.ok(rect[0]>=0&&rect[0]+rect[2]<=1024&&rect[1]>=0&&rect[1]+rect[3]<=768,id);
+ }
+ assert.equal(isBwikiPortrait('pea'),false);
+ assert.equal(isBwikiPortraitReady(),true);
+ assert.deepEqual(bwikiPortraitStatus(),{loaded:true,failed:false,tiles:10,width:1024,height:768});
+});
+
+test('BWIKI atlas is a separate lossless WebP resource',()=>{
+ const bytes=readFileSync(new URL('../assets/fusion-portraits.webp',import.meta.url));
+ assert.equal(bytes.toString('ascii',0,4),'RIFF');
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');
+ assert.ok(bytes.length>100000);
+ const protectedAtlas=readFileSync(new URL('../assets/plants-49.webp',import.meta.url));
+ assert.ok(protectedAtlas.length>0);
+});
+
+test('BWIKI portraits draw distinct animated poses without mutating plant state',()=>{
+ const signatures=new Set();
+ for(const id of BWIKI_PORTRAIT_IDS){
+  const p={id,age:0,attackFx:0,hurtFx:0,hp:300,maxHp:300};
+  const before=structuredClone(p),a=record(),b=record();
+  assert.equal(drawBwikiPortrait(a.c,{...p,age:.4},.4,false),true,id);
+  assert.equal(drawBwikiPortrait(b.c,{...p,age:.95},.95,false),true,id);
+  assert.equal(a.depth(),0,id);assert.equal(b.depth(),0,id);
+  assert.ok(a.calls.some(call=>call[0]==='drawImage'),id);
+  assert.deepEqual(p,before,id);
+  assert.notDeepEqual(a.calls,b.calls,id+' should animate');
+  signatures.add(JSON.stringify(a.calls));
+ }
+ assert.equal(signatures.size,BWIKI_PORTRAIT_IDS.length);
+ assert.equal(drawBwikiPortrait(record().c,{id:'pea'}),false);
+});
+
+test('BWIKI hook replaces only the lowest generic fallback, after dedicated art',()=>{
+ const render=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
+ assert.ok(render.includes("import {isBwikiPortrait,drawBwikiPortrait} from './bwiki-portraits.js';"));
+ const atlas=render.indexOf('PLANT_ATLAS_IDS.includes(p.id)&&(raster=drawPlantSprite');
+ const bwiki=render.indexOf('isBwikiPortrait(p.id)&&(raster=drawBwikiPortrait');
+ const legacy=render.indexOf('drawR257Legacy(c,p,time,prefersReducedMotion)');
+ assert.ok(atlas>0&&bwiki>atlas&&legacy>bwiki,'hook order must preserve dedicated and base art');
+});
