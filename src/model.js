@@ -21,6 +21,7 @@ import {R2_19_RECIPES,R2_19_DERIVED_PLANTS} from './r2-19-fusion-completion.js';
 import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
 import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,FULL_LINE_SHOOTER} from './r88-mystery.js';
 import {PREMIUM_RECIPES} from './r2-67-premium-fusion.js';
+import {PEA_FAMILY_SEEDS,PEA_FAMILY_RECIPES} from './r2-68-pea-family.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -122,7 +123,8 @@ export const RECIPES = Object.freeze([
   f('spicy-kelp','火爆水草',['tangle','jalapeno'],{icon:'spicy-kelp',ordered:true,cost:125,cooldown:30,hp:300,waterPreferred:true,low:true,crushImmune:true,jackImmune:true,explosionImmune:true,spicyKelp:true,onDeathRowFire:1800},'有序融合：缠绕水草为底座。仅水路，拖走近处可溺死的僵尸，死亡释放本行1800伤害辣椒火焰。'),
   f('squash-kelp','窝瓜水草',['tangle','squash'],{icon:'squash-kelp',ordered:true,cost:75,cooldown:30,hp:300,waterPreferred:true,low:true,crushImmune:true,jackImmune:true,explosionImmune:true,squashKelp:true},'有序融合：缠绕水草为底座。仅水路，最多溺死三只僵尸，每秒一次，每次对极近的同排敌人造成600伤害。'),
   ...R2_19_RECIPES,
-  ...PREMIUM_RECIPES
+  ...PREMIUM_RECIPES,
+  ...PEA_FAMILY_RECIPES
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 // 正常配方与高价融合配方分表：高价融合只在选项开启时参与解析，且顺序无关。
@@ -141,7 +143,7 @@ export const ADVENTURE_SEEDS=Object.freeze([
  {id:'passion-double-cannon',name:'百香双响炮',icon:'cobcannon',cost:500,cooldown:50,hp:500,damage:100,interval:3,shots:2,lob:true,splash:{damage:35,radius:1.1},approximate:true,desc:'第45关奖励。双发抛射炮弹的可玩近似，原版装填与弹道待核。'},
  {id:'small-pine-stove',name:'小松炉',icon:'torch',cost:175,cooldown:50,hp:500,torchBonus:40,burn:2,approximate:true,desc:'第45关奖励。强化经过的豌豆并附加灼烧，原版范围与热量机制待核。'}
 ]);
-const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...RECIPES,...TRAVEL_VARIANTS,...R82_PLANTS,...R2_19_DERIVED_PLANTS,...TEMP_PLANTS].map(x=>[x.id,x]));
+const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...PEA_FAMILY_SEEDS,...RECIPES,...TRAVEL_VARIANTS,...R82_PLANTS,...R2_19_DERIVED_PLANTS,...TEMP_PLANTS].map(x=>[x.id,x]));
 // Conservative classification of known ultimate families and their descendants.
 // Legacy experimental recipes remain available only in the old sandbox or travel.
 const travelRoots=new Set([...FUSIONS_ULTIMATE,...FUSIONS_V8,...FUSIONS_V9].map(p=>p.id));

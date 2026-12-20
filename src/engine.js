@@ -1165,6 +1165,15 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
   s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,damage:spec.damage*r55DamageScale(p),life:6,speed:325,icon:'boomerang-shooter',artPlantId:p.id,boomerang:true,boomerangTurnX:Math.min(bx+4.5*B.cw,B.x+B.w+70),boomerangOriginX:bx,boomerangReturn:false,boomerangHits:0,through:true,hit:new Set(),torchCells:new Set()});return;
  }
  if(spec.fullLine){shootFullLine(s,p,spec,row,col);return;}
+ if(spec.sniper){
+  if(s.bullets.length>=600)return;
+  const {x,y}=center(s,row,col),alive=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed);
+  const target=alive.filter(z=>z.x>=x-20).sort((a,b)=>a.x-b.x)[0]||alive.sort((a,b)=>b.x-a.x)[0];
+  s.bullets.push({x:x+42,y:y-44,originX:x+42,originY:y-44,row,damage:spec.damage,life:6,speed:900,
+   icon:spec.icon,artPlantId:p.id,sniper:true,homing:true,antiAir:true,
+   r52Target:target?.id,hit:new Set(),torchCells:new Set()});
+  return;
+ }
  if(spec.id===ICE_ELECTRIC||spec.id===SHATTER){const B=boardFor(s);launchR23(s,p,row,B.x+(col+.5)*B.cw+30,B.y+(row+.55)*B.ch-38);return;}
  if((spec.id==='fume'||spec.id==='long-fume')){fireFume(s,p,spec,row,col);return;}
  if(spec.r53Mode==='spore'||spec.r53Mode==='small-spore'){shootSporeShroom(s,p,spec,row,col);return;}
@@ -1213,6 +1222,18 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
  if(spec.reboundShots){
   for(let k=0;k<spec.reboundShots;k++)s.bullets.push({x:x-32+k*13,y:y-24+k*7,row,damage:spec.damage,life:12,speed:-325,icon:spec.icon,artPlantId:spec.id,reboundLeft:true,hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
  }else if(spec.backShot)s.bullets.push({x:x-26,y:y-20,row,damage:20,life:3.8,speed:-280,icon:'pea',hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
+}
+// R2-68 大哥大招：每发随机切换豌豆属性，火焰/寒冰/毒液/电能/普通。
+function r68VaryBullet(b,random=Math.random){
+ const variants=[
+  {icon:'pea',artPlantId:'super-gatling'},
+  {icon:'fire-pea',artPlantId:'fire-peashooter',firePeaShot:true,burn:3},
+  {icon:'ice-pea',artPlantId:'ice-pea',freezeHit:10},
+  {icon:'pea',artPlantId:'goo-pea',poison:5},
+  {icon:'electric-pea',artPlantId:'electric-pea',pierce:true}
+ ];
+ const v=variants[Math.floor(random()*variants.length)];
+ Object.assign(b,v);b.through=!!v.pierce;b.noIgnite=!!v.poison;b.torchCells=new Set();
 }
 function fireStars(s,p,spec,row,col){
  const {x,y}=center(s,row,col);
@@ -1849,8 +1870,8 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   }
   return;
  }
- if(spec.thunderShatter){
-  // 大哥特性：大招期间以更密间隔倾泻雷神碎冰弹，直到计时结束。
+ if(spec.thunderShatter||spec.brotherUltimate){
+  // 大哥特性：大招期间以更密间隔倾泻弹幕，直到计时结束。
   if(p.brotherUltimateTimer>0){
    p.brotherUltimateTimer=Math.max(0,p.brotherUltimateTimer-dt);
    if(p.brotherUltimateTimer<=0){p.brotherUltimateTimer=0;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;}
@@ -1858,7 +1879,9 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
    while(p.brotherUltimateTimer>0&&p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){
     // 大哥倾泻：每批多发，每发独立随机角度（±5°），散乱无规律。
+    const first=s.bullets.length;
     for(const angle of brotherUltimateAngles(spec)){if(s.bullets.length>=594)break;shoot(s,p,spec,r,c,0,angle);}
+    if(spec.brotherUltimateVariety)for(let i=first;i<s.bullets.length;i++)r68VaryBullet(s.bullets[i]);
     p.brotherUltimateShotTimer+=gap;p.attackFx=gap;
    }
    return;
@@ -1878,7 +1901,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    const afraid=spec.scaredy&&r43Afraid(s,r,x,BOARD.cw);
    const target=spec.fullLine
     ? s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.x>x+8)
-    : (spec.id==='fume'||spec.id==='long-fume')?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing
+    : (spec.id==='fume'||spec.id==='long-fume')?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing||spec.sniper
     ? s.zombies.some(z=>z.hp>0&&!z.charmed)
     : s.zombies.some(z=>!z.dead&&!z.charmed&&(!denseMember||(z.hp>0&&!z.submerged))&&
       Math.abs(z.row-r)<=(spec.laneReach??(spec.triple?1:0))&&
@@ -2103,8 +2126,8 @@ function advanceProjectiles(s,dt){
    let target=b.artPlantId==='travel-ice-pharos'?s.zombies.find(z=>z.id===b.r52Target&&z.hp>0&&!z.charmed&&!z.dead):null,best=Infinity;
    if(!target)for(const z of s.zombies){if(z.hp<=0||z.charmed)continue;const d=(z.x-b.x)**2+(z.y-b.y)**2;if(d<best){best=d;target=z;}}
    if(target){
-    const d=Math.hypot(target.x-b.x,target.y-40-b.y)||1;
-    const vx=(target.x-b.x)/d*370,vy=(target.y-40-b.y)/d*370;
+    const d=Math.hypot(target.x-b.x,target.y-40-b.y)||1,shotSpeed=b.sniper?900:370;
+    const vx=(target.x-b.x)/d*shotSpeed,vy=(target.y-40-b.y)/d*shotSpeed;
     if(b.tempThorn||b.artPlantId==='travel-magic-cattail'||b.artPlantId==='travel-ice-pharos'){b.visualVX=vx;b.visualVY=vy;}
     b.x+=vx*dt;b.y+=vy*dt;
    }else b.x+=b.speed*dt;
@@ -2219,9 +2242,21 @@ function advanceProjectiles(s,dt){
   for(let c=torchStart;torchEligible&&c<=torchEnd;c++){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(spec?.id==='travel-money-torch'&&moneyConvert(s,b,b.row,c,boardFor(s),prevX))break;
-   if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0||b.icon.includes('ice'))continue;
-   if(b.x>=tx-7&&b.x<=tx+22){b.torchCells.add(c);b.damage+=spec.torchBonus;if(p.id==='blaze-torch')p.attackFx=.24;if(spec.kelpTorch){b.kelpHit=true;b.kelpSplash=true;p.kelpTorchCount=(p.kelpTorchCount||0)+1;if(p.kelpTorchCount>=100){const nextCol=c+1;if(nextCol<boardFor(s).cols&&!s.grid[b.row][nextCol]){s.grid[b.row][nextCol]=createPlant('glowing-kelp');p.kelpTorchCount-=100;particles(s,tx+BOARD.cw,b.y,'#f6d77c',16);}}}
-     b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);}
+   if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0)continue;
+   if(b.x>=tx-7&&b.x<=tx+22){
+    b.torchCells.add(c);if(p.id==='blaze-torch')p.attackFx=.24;
+    // 正版规则：寒冰豌豆融化为普通豌豆并失去减速，再经过下一座火炬才点燃。
+    if(b.icon==='ice-pea'||b.icon==='snow-pea'){
+     b.icon='pea';b.freezeHit=0;if(b.iceTrait)b.iceTrait=0;particles(s,b.x,b.y,'#d8f4ff',6);continue;
+    }
+    // 火焰豌豆、已点燃弹与毒液/电能等属性弹不会被普通火炬重复点燃。
+    if(b.icon==='fire-pea'||b.firePeaShot||b.noIgnite)continue;
+    // 普通豌豆（及火炬水草的水草弹）才点燃：伤害加成并附带溅射。
+    if(b.icon!=='pea'&&!(b.kelpHit&&spec.kelpTorch))continue;
+    b.damage+=spec.torchBonus;
+    if(spec.kelpTorch){b.kelpHit=true;b.kelpSplash=true;p.kelpTorchCount=(p.kelpTorchCount||0)+1;if(p.kelpTorchCount>=100){const nextCol=c+1;if(nextCol<boardFor(s).cols&&!s.grid[b.row][nextCol]){s.grid[b.row][nextCol]=createPlant('glowing-kelp');p.kelpTorchCount-=100;particles(s,tx+BOARD.cw,b.y,'#f6d77c',16);}}}
+    b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);
+   }
   }
   if(b.life<=0)continue;
   if(melon&&!plainVolleyRound(b)){melonIndex=null;melonRun=0;}
@@ -2295,6 +2330,7 @@ function advanceProjectiles(s,dt){
    pvz2Impact(s,b,z,boardFor(s),{hit:(target,d)=>r29Hit(s,target,d),immune:controlImmune,leader:leaderImmune});
    if(b.boomerang&&b.artPlantId==='melon-dart'&&s.bullets.length<=580){const melon=getPlant('melon');for(const [vx,vy] of MELON_RING_VELOCITIES){s.bullets.push({x:z.x,y:z.y-38,originX:z.x,originY:z.y-38,row:z.row,damage:melon.damage,splash:{...melon.splash},life:4,speed:vx,vy,icon:'melon',artPlantId:'melon-dart',melonDartRound:true,r96Owner:b.r96Owner,radialPea:true,hit:new Set([z.id]),torchCells:new Set()});}}
    if(b.boomerang){b.boomerangHits=(b.boomerangHits||0)+1;if(b.boomerangHits>=3){if(!b.boomerangReturn){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);b.hit=new Set();b.boomerangHits=0;}else b.life=-1;}break;}
+   if(b.firePeaShot||b.icon==='fire-pea'){z.slow=0;z.frost=0;z.frostCycle=false;if(!(z.butter>0))z.frozen=0;z.r54Frost=0;}
    if(b.freezeHit&&!controlImmune(z)){if(z.redHeat)z.redHeat=false;else{const before=z.frozen||0;applyFrostHit(z,b);if(z.type==='obsidian-garg'&&z.frozen>before)z.frozen=Math.max(before,z.frozen/2);}}
    if(phoenix||heatFlags>=1&&b.icon==='fire-pea')applyRedHeat(z);
    if(phoenix&&heatFlags>=2)heatBlast(s,z,b.damage);
