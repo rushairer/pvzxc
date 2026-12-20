@@ -20,7 +20,7 @@ export const PEA_FAMILY_RECIPES=Object.freeze([
   ultimate:true,xcOriginal:false,brotherUltimate:true,brotherUltimateChance:.03,
   brotherUltimateDuration:5,brotherUltimateGap:.04,brotherUltimateShots:3,brotherUltimateSpread:5,
   brotherUltimateVariety:true
- },'究极植物：狙击射手＋豌豆射手。每轮6发20伤害豌豆；每轮3%概率开大，回满韧性并进入5秒大招，以0.04秒间隔倾泻3发带方向的雷神碎冰弹（与大哥大招同款，每发独立角度散乱无规律）。')
+ },'究极植物：狙击射手＋豌豆射手。每轮6发20伤害豌豆；每轮3%概率开大，回满韧性并进入5秒大招，以0.04秒间隔倾泻3发带方向的豌豆，每发随机为普通、火焰、寒冰、蒜毒或魅惑弹，独立角度散乱无规律。')
 ]);
 export const PEA_FAMILY_IDS=Object.freeze([...PEA_FAMILY_SEEDS,...PEA_FAMILY_RECIPES].map(p=>p.id));
 export const isPeaFamily=id=>PEA_FAMILY_IDS.includes(id);
