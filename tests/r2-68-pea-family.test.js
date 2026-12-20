@@ -96,19 +96,30 @@ test('R2-68 brother ultimate refills toughness on the 3% roll',()=>{
  assert.ok(p.brotherUltimateTimer>0);
 });
 
-test('R2-68 brother ultimate pours five pea variants, each with its own direction',()=>{
+test('R2-68 brother ultimate pours five pea variants, each actually flying at its own angle',()=>{
  const s=deckGame('super-gatling');
  assert.ok(plantHere(s,2,0,'super-gatling'));
  spawn(s,2,'zomboni',1000);s.zombies[0].speed=0;
  const p=s.grid[2][0];p.brotherUltimateTimer=1;p.brotherUltimateShotTimer=0;
- for(let n=0;n<8;n++)tick(s,.05);
+ // 先倾泻一批，再追踪这批子弹的实际 y 位移，确认方向真正生效（不是只有 vy 字段）。
+ tick(s,.05);
+ const batch=s.bullets.slice(0,6).map(b=>({ref:b,y0:b.y,vy:b.vy}));
  const kinds=new Map();
- for(const b of s.bullets){
+ for(const x of batch){const b=x.ref;
   const kind=b.poison?'蒜毒':b.charmChance?'魅惑':b.freezeHit?'冰':b.firePeaShot?'火':'普通';
   kinds.set(kind,(kinds.get(kind)||0)+1);
-  assert.ok(Number.isFinite(b.vy)&&Math.abs(b.speed)>0,'每发须有方向');
+  assert.equal(b.r68Directed,true,'须标记斜飞');
  }
- for(const kind of ['普通','火','冰','蒜毒','魅惑'])assert.ok(kinds.get(kind)>0,'缺少子弹 '+kind);
+ for(let n=0;n<3;n++)tick(s,.02);
+ for(const x of batch){
+  const dy=x.ref.y-x.y0;
+  if(Math.abs(x.vy)>2)assert.ok(Math.sign(dy)===Math.sign(x.vy),'子弹位移方向应与 vy 一致');
+ }
+ // 再持续倾泻覆盖全部 5 种属性
+ for(let n=0;n<8;n++)tick(s,.05);
+ const all=new Map();
+ for(const b of s.bullets){const kind=b.poison?'蒜毒':b.charmChance?'魅惑':b.freezeHit?'冰':b.firePeaShot?'火':'普通';all.set(kind,(all.get(kind)||0)+1);}
+ for(const kind of ['普通','火','冰','蒜毒','魅惑'])assert.ok(all.get(kind)>0,'缺少子弹 '+kind);
  assert.ok(new Set(s.bullets.map(b=>b.vy.toFixed(3))).size>1,'每发方向应散乱不同');
 });
 

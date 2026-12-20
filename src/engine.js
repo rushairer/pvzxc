@@ -1234,7 +1234,7 @@ function r68VaryBullet(b,angle=0,random=Math.random){
  ];
  const v=variants[Math.floor(random()*variants.length)];
  const speed=325*Math.cos(angle),vy=325*Math.sin(angle);
- Object.assign(b,v,{speed,vy,through:!!v.pierce,noIgnite:!!v.poison,torchCells:new Set()});
+ Object.assign(b,v,{speed,vy,r68Directed:true,through:!!v.pierce,noIgnite:!!v.poison,torchCells:new Set()});
 }
 function fireStars(s,p,spec,row,col){
  const {x,y}=center(s,row,col);
@@ -2181,6 +2181,7 @@ function advanceProjectiles(s,dt){
   }
 
   if(b.star||b.iceSplit||radial||b.foldback)b.y+=(b.vy||0)*dt;
+  if(b.r68Directed){b.y+=(b.vy||0)*dt;b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));}
   if(b.radialPea&&(b.y<BOARD.y-36||b.y>BOARD.y+boardFor(s).h+36)){b.life=0;continue;}
   if(radial)b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));
   if(b.iceSplit)b.row=Math.max(0,Math.min(boardFor(s).rows-1,Math.floor((b.y-BOARD.y+24)/boardFor(s).ch)));

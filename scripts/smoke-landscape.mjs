@@ -598,6 +598,10 @@ try{
   const gt=deck('super-gatling');plantHere(gt,2,0,'super-gatling');
   spawn(gt,2,'zomboni',1000);gt.zombies[0].speed=0;
   const gp=gt.grid[2][0];gp.brotherUltimateTimer=1;gp.brotherUltimateShotTimer=0;
+  tick(gt,.05);
+  const flight=gt.bullets.slice(0,6).map(b=>({ref:b,y0:b.y,vy:b.vy,directed:b.r68Directed}));
+  for(let n=0;n<3;n++)tick(gt,.02);
+  const moved=flight.filter(x=>Math.abs(x.vy)>2).every(x=>Math.sign(x.ref.y-x.y0)===Math.sign(x.vy));
   for(let n=0;n<8;n++)tick(gt,.05);
   const ult=gt.bullets.map(b=>({kind:b.poison?'蒜毒':b.charmChance?'魅惑':b.freezeHit?'冰':b.firePeaShot?'火':'普通',vy:b.vy}));
   // 雷神碎冰大招保持原样
@@ -610,7 +614,7 @@ try{
   const pass=props=>{const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;plantHere(s,2,2,'torch');
    s.bullets.push({x:BOARD.x+1.5*BOARD.cw,y:BOARD.y+2.5*BOARD.ch,row:2,originX:BOARD.x+1.5*BOARD.cw,life:6,speed:325,damage:20,icon:'pea',hit:new Set(),torchCells:new Set(),...props});
    const b=s.bullets[0];for(let i=0;i<30;i++)tick(s,.02);return {icon:b.icon,damage:b.damage,freezeHit:b.freezeHit};};
-  return {names,labels,recipe,artIds:R2_68_ART_IDS.length,sniper,ult,thunderIcons,
+  return {names,labels,recipe,artIds:R2_68_ART_IDS.length,sniper,ult,thunderIcons,moved,
    normal:pass({icon:'pea',damage:20}),ice:pass({icon:'ice-pea',damage:20,freezeHit:10}),
    fire:pass({icon:'fire-pea',damage:40,firePeaShot:true}),poison:pass({icon:'pea',damage:20,poison:5,noIgnite:true,artPlantId:'goo-pea'}),
    electric:pass({icon:'electric-pea',damage:20,pierce:true,artPlantId:'electric-pea'})};
@@ -621,6 +625,7 @@ try{
  assert.ok(pea.ult.length>=3,'大招应倾泻多发');
  for(const kind of ['普通','火','冰','蒜毒','魅惑'])assert.ok(pea.ult.some(b=>b.kind===kind),'大招缺少 '+kind);
  assert.ok(new Set(pea.ult.map(b=>b.vy.toFixed(3))).size>1,'每发方向应散乱不同');
+ assert.equal(pea.moved,true,'子弹须真实按 vy 斜飞，而非只有方向字段');
  assert.deepEqual(pea.thunderIcons,['thunder-god-shatter'],'雷神碎冰大招应保持原样');
  assert.equal(pea.normal.icon,'fire-pea');assert.equal(pea.normal.damage,40);
  assert.equal(pea.ice.icon,'pea');assert.equal(pea.ice.freezeHit,0);
