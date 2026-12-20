@@ -160,15 +160,24 @@ export function canUsePlant(mode,id){
  if(!travelCache.has(id))travelCache.set(id,requiresTravel(id));
  return !travelCache.get(id);
 }
-export function recipeForMode(mode,a,b){
- const result=mode==='travel'&&travelRecipeId(a,b)?getPlant(travelRecipeId(a,b)):recipeFor(a,b);
+// 高价融合是可选项：关闭时跳过高价融合配方，保留该组合原有的普通配方
+// （例如 jalapeno + doom 仍得到「毁灭辣椒」），其余有序配方不受影响。
+function legacyRecipeFor(a,b){
+ if(fusionKey(a,b)===fusionKey('split-pea','pea'))return plantMap.get('gatling-pea');
+ const ordered=orderedRecipes.get(a+'>'+b);
+ if(ordered&&!ordered.highCostFusion)return ordered;
+ const plain=recipes.get(fusionKey(a,b));
+ return plain&&!plain.highCostFusion?plain:null;
+}
+export function recipeForMode(mode,a,b,premiumFusion=true){
+ const result=mode==='travel'&&travelRecipeId(a,b)?getPlant(travelRecipeId(a,b)):(premiumFusion?recipeFor(a,b):legacyRecipeFor(a,b));
  return result&&canUsePlant(mode,a)&&canUsePlant(mode,b)&&canUsePlant(mode,result.id)?result:null;
 }
-export function giftCandidates(mode,current){
+export function giftCandidates(mode,current,premiumFusion=true){
  if(!current)return SEEDS.filter(p=>canUsePlant(mode,p.id));
  if(getPlant(current)?.absorbsShots)return [];
  const unique=new Map();
- for(const seed of SEEDS){const result=recipeForMode(mode,current,seed.id);if(result&&!result.ingredientCounts)unique.set(result.id,result);}
+ for(const seed of SEEDS){const result=recipeForMode(mode,current,seed.id,premiumFusion);if(result&&!result.ingredientCounts)unique.set(result.id,result);}
  return [...unique.values()];
 }
 for(const pair of XC_RECIPES)recipes.set(fusionKey(...pair),plantMap.get(XC_NUT));

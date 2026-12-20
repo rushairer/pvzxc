@@ -120,6 +120,9 @@ refreshAutoSun();
 function refreshSleepPlanting(){const b=$('sleepPlantingToggle');b.textContent='沉睡种植：'+(game?.sleepPlanting?'开':'关');b.setAttribute('aria-pressed',String(game?.sleepPlanting===true));b.disabled=!game||scene!=='playing';}
 $('sleepPlantingToggle').addEventListener('click',()=>{if(!playable())return;game.sleepPlanting=!game.sleepPlanting;refreshSleepPlanting();notify(game.sleepPlanting?'沉睡种植已开启，点击植物唤醒':'沉睡种植已关闭，已沉睡植物仍需点击唤醒');});
 refreshSleepPlanting();
+function refreshPremiumFusion(){const b=$('premiumFusionToggle'),on=game?.premiumFusion===true;b.textContent='高价融合：'+(on?'开':'关');b.setAttribute('aria-pressed',String(on));b.disabled=!game||scene!=='playing';}
+$('premiumFusionToggle').addEventListener('click',()=>{if(!playable())return;game.premiumFusion=!game.premiumFusion;refreshPremiumFusion();notify(game.premiumFusion?'高价融合已开启：可用西南菇等配方，并按配方追加阳光消耗':'高价融合已关闭：火爆辣椒＋毁灭菇仍是毁灭辣椒');});
+refreshPremiumFusion();
 let campaignMode=new URLSearchParams(window.location?.search||'').get('mode')==='travel'?'travel':'adventure';
 function tone(freq=440,duration=.08){
  try{
@@ -179,7 +182,7 @@ $('campaignTravel').addEventListener('click',()=>selectCampaign('travel'));
 function menu(){
  $('classicReward').hidden=true;cancelDrag();
  if(game&&!game.sandbox&&game.phase==='playing')try{if(game.mode==='adventure')saveAdventure(game);else if(game.mode==='travel')saveTravel(game);else saveGame(game,'auto');}catch{}
- scene='menu';game=null;refreshSandboxTools();refreshSleepPlanting();refreshCollectiveGlove();refreshMysterySlot();
+ scene='menu';game=null;refreshSandboxTools();refreshSleepPlanting();refreshPremiumFusion();refreshCollectiveGlove();refreshMysterySlot();
  heading.textContent='植物大战僵尸 新刺版';
  selectCampaign(campaignMode);
  refreshLevelControls();refreshTravelControls();refreshClassicResume();
@@ -193,7 +196,7 @@ function menu(){
 function start(g=null){
  $('classicReward').hidden=true;if(!g||g.mode==='endless')return;
  cancelDrag();game=g;mergeMysteryPlants(game,readTravelProgress());refreshAutoSun();campaignMode=g.mode==='travel'?'travel':'adventure';game.paused=false;game.selected=null;game.specialSelected=false;game.dragPreview=null;
- scene='playing';refreshSandboxTools();refreshSleepPlanting();refreshCollectiveGlove();refreshMysterySlot();autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
+ scene='playing';refreshSandboxTools();refreshSleepPlanting();refreshPremiumFusion();refreshCollectiveGlove();refreshMysterySlot();autosaveElapsed=0;if(typeof window.scrollTo==='function')window.scrollTo({top:0,behavior:'instant'});
  overlay.classList.remove('is-visible');closeGuide();closeSave(false);closeDeck();
  free.hidden=true;$('loadAction').hidden=true;$('legacyAction').hidden=true;$('adventureResume').hidden=true;refreshLevelControls(false);refreshTravelControls(false);
  notify(game.sandbox?game.sandbox.level.name+' · 不写入正式存档':game.mode==='adventure'?getAdventureLevel(game.levelId).name+' · 拖拽卡牌开始':game.mode==='travel'?travelTitle(getTravelLevel(game.levelId)):g?'已恢复第 '+game.wave+' 波与原10张卡组':'新战场已建立 · 卡组10张已锁定');

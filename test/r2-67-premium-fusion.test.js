@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSandbox,newTravel,spawn,tick,boardFor,plantHere,activatePlant,BOARD} from '../src/engine.js';
-import {createPlant,getPlant,recipeFor,costFor} from '../src/model.js';
+import {createPlant,getPlant,recipeFor,recipeForMode,costFor,giftCandidates} from '../src/model.js';
+import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {
   SOUTHWEST_SHROOM,SOUTHWEST_HOLY_SHROOM,HONGBO_SHROOM,GOLD_SHIELD,DAZZLE_SHROOM,
   isSouthwest,isCherry,premiumExtraSun,PREMIUM_RECIPES
@@ -34,6 +35,9 @@ test('all premium recipes are registered with the mechanism fields',()=>{
   assert.equal(spec.highCostFusion,true,spec.id+' 应带高价融合标签');
   assert.equal(spec.ultimate,true,spec.id+' 应为究极');
  }
+ // 高价融合是可选项：关闭时回到旧的毁灭辣椒，开启时才解析高级配方。
+ assert.equal(recipeForMode('travel','jalapeno','doom',false).id,'doom-jalapeno');
+ assert.equal(recipeForMode('travel','jalapeno','doom').id,SOUTHWEST_SHROOM);
  assert.equal(getPlant(SOUTHWEST_SHROOM).fusionSunCost,0,'西南菇额外消耗 0 阳光');
  assert.equal(premiumExtraSun(getPlant(SOUTHWEST_SHROOM)),0);
  // 机制按配方读取不同额外消耗，非高价融合恒为 0
@@ -41,16 +45,37 @@ test('all premium recipes are registered with the mechanism fields',()=>{
  assert.equal(premiumExtraSun(getPlant('wall')),0);
 });
 
-test('southwest shroom fuses in order; reverse order keeps legacy recipe',()=>{
- const s=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});
+test('premium fusion is opt-in; without the option both orders keep doom-jalapeno',()=>{
+ for(const [base,add] of [['jalapeno','doom'],['doom','jalapeno']]){
+  const s=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});
+  assert.equal(s.premiumFusion,false);
+  s.grid[2][1]=createPlant(base);
+  assert.equal(plantHere(s,2,1,add),true);
+  assert.equal(s.grid[2][1].id,'doom-jalapeno','高价融合关闭时不覆盖毁灭辣椒');
+ }
+});
+test('with the option enabled southwest shroom fuses in order; reverse keeps legacy recipe',()=>{
+ const s=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});s.premiumFusion=true;
  s.grid[2][1]=createPlant('jalapeno');
  assert.equal(plantHere(s,2,1,'doom'),true);
  assert.equal(s.grid[2][1].id,SOUTHWEST_SHROOM);
- // 反序得到旧的毁灭辣椒，不受影响。
- const t=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});
+ const t=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});t.premiumFusion=true;
  t.grid[2][1]=createPlant('doom');
  assert.equal(plantHere(t,2,1,'jalapeno'),true);
  assert.equal(t.grid[2][1].id,'doom-jalapeno');
+});
+test('gift box recipes respect the premium fusion option',()=>{
+ const off=giftCandidates('travel','jalapeno',false).map(p=>p.id);
+ const on=giftCandidates('travel','jalapeno',true).map(p=>p.id);
+ assert.ok(off.includes('doom-jalapeno')&&!off.includes(SOUTHWEST_SHROOM));
+ assert.ok(on.includes(SOUTHWEST_SHROOM)&&!on.includes('doom-jalapeno'));
+});
+test('premium fusion option survives saving and loading',()=>{
+ const s=newTravel();s.premiumFusion=true;
+ const on=restoreSnapshot(JSON.parse(JSON.stringify(makeSnapshot(s))));
+ assert.equal(on.premiumFusion,true);
+ const off=restoreSnapshot(JSON.parse(JSON.stringify(makeSnapshot(newTravel()))));
+ assert.equal(off.premiumFusion,false);
 });
 
 test('gold shield is a pure 10000-toughness temporary plant',()=>{
@@ -68,7 +93,7 @@ test('premium fusion charges extra sun through the fusion path',()=>{
  const prev={highCostFusion:spec.highCostFusion,fusionSunCost:spec.fusionSunCost};
  spec.highCostFusion=true;spec.fusionSunCost=300;
  try{
-  const s=newTravel();
+  const s=newTravel();s.premiumFusion=true;
   s.sun=1000;s.grid[2][1]=createPlant('pea');
   assert.equal(plantHere(s,2,1,'pea'),true);
   assert.equal(s.grid[2][1].id,'repeater');

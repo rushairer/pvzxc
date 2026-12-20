@@ -90,7 +90,7 @@ function rnd(a,b){return a+Math.random()*(b-a);}
 export function newGame(deckIds=DEFAULT_DECK){
  const chosen=deckFromIds(deckIds);
  return {mode:'endless',phase:'playing',paused:false,t:0,sun:ENDLESS.initialSun,
-  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,mysteryUnlocked:false,mysteryPlants:[],mysterySeed:MYSTERY_KING,mysteryCooldown:0,
+  grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,premiumFusion:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,mysteryUnlocked:false,mysteryPlants:[],mysterySeed:MYSTERY_KING,mysteryCooldown:0,
   mowers:Array(5).fill(true),craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
   decks:chosen,cooldowns:{},fusionCards:{},giantAim:null,selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
   tool:'seed',gloveMode:'plant',gloveCollective:false,gloveCooldown:{plant:0,zombie:0},glovePickup:null,
@@ -237,7 +237,9 @@ function copyPlatform(target,source){
  target.platformHp=standalone?source.hp:(source.platformHp??getPlant(id).hp);
 }
 function battleCanUse(s,id,forFusion=false,mysterySlot=false){return s.sandbox?.kind==='lab'?!!getPlant(id):canUsePlant(s.mode,id)&&travelAllows(s,id,forFusion)&&(!(s.mode==='travel'&&isMysteryPlant(id))||mysteryAvailable(s,id)||(battleLevel(s)?.mystery===true&&battleLevel(s).required.includes(id)));}
-function battleRecipe(s,a,b){const p=recipeForMode(s.mode,a,b);return p&&battleCanUse(s,p.id,true)?p:null;}
+// 高价融合开关只影响战场配方解析，图鉴与融合树仍展示全部配方。
+function stateRecipe(s,a,b){return recipeForMode(s.mode,a,b,s.premiumFusion===true);}
+function battleRecipe(s,a,b){const p=stateRecipe(s,a,b);return p&&battleCanUse(s,p.id,true)?p:null;}
 function bodyDamage(p,amount){
  return amount*(getPlant(attachedPlatform(p))?.passengerDamageScale??1);
 }
@@ -334,7 +336,7 @@ export function plantHere(s,row,col,id,options={}){
  const belt=!fromTempSlot&&!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard;
  const refund=!fromTempSlot&&s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;
  const previous=s.grid[row]?.[col],previousId=previous?.id,placed=plantHereInternal(s,row,col,id,options);
- if(placed&&!options.preview&&previous&&id&&hasR96Trait(s,'融合治疗')){const next=s.grid[row]?.[col],recipe=recipeForMode(s.mode,previousId,id);if(next&&recipe?.id===next.id)next.hp=Math.max(next.hp,next.maxHp);}
+ if(placed&&!options.preview&&previous&&id&&hasR96Trait(s,'融合治疗')){const next=s.grid[row]?.[col],recipe=stateRecipe(s,previousId,id);if(next&&recipe?.id===next.id)next.hp=Math.max(next.hp,next.maxHp);}
  if(placed&&!options.preview&&s.sandbox?.kind==='lab'){s.sun=999999;s.cooldowns={};s.specialCooldown=s.mysteryCooldown=0;}
  if(placed&&!options.preview&&id&&id!==FUSION_POTATO&&!options.fusionCard&&s.sleepPlanting&&s.grid[row]?.[col]&&!getPlant(s.grid[row][col].id)?.temporaryPlant&&s.grid[row][col]!==previous)s.grid[row][col].sleeping=true;
  if(refund&&placed&&!options.preview)s.finalRefunds[id]--;
@@ -405,7 +407,7 @@ function plantHereInternal(s,row,col,id,options={}){
   const old=s.fusionCards[item.id]||0;s.fusionCards[item.id]=old+1;
   try{return useFusionProduct(s,row,col,item.id,options);}finally{if(old)s.fusionCards[item.id]=old;else delete s.fusionCards[item.id];}
  }
- const candidate=cur?recipeForMode(s.mode,cur.id,item.id):null;
+ const candidate=cur?stateRecipe(s,cur.id,item.id):null;
  // 高价融合按配方追加额外阳光消耗；西南菇为 0，不改变既有扣费。
  const chargePrice=price+premiumExtraSun(candidate);
  if(candidate?.id===COLONY){if(!options.preview)message(s,'小蘑菇菌群需要两组三株密植，使用整格手套融合');return false;}
@@ -438,7 +440,7 @@ function plantHereInternal(s,row,col,id,options={}){
   s.grid[row][col]=next;s.sun-=price;resetCooldown();advanceTutorial(s);return true;
  }
  if(id==='gift-box'){
-  const candidates=giftCandidates(s.mode,cur?.id).filter(p=>battleCanUse(s,p.id,true)&&poolTerrain(s,row,p,cur)&&(p.id!==NUCLEAR_NUT||canPlaceNuclearNut(s,row,col)));
+  const candidates=giftCandidates(s.mode,cur?.id,s.premiumFusion===true).filter(p=>battleCanUse(s,p.id,true)&&poolTerrain(s,row,p,cur)&&(p.id!==NUCLEAR_NUT||canPlaceNuclearNut(s,row,col)));
   if(!candidates.length)return false;if(options.preview)return true;
   const result=candidates[Math.floor(Math.random()*candidates.length)],next=createPlant(result);
   if(cur){if(cur.pumpkinShell)copyShell(next,cur);if(attachedPlatform(cur))copyPlatform(next,cur);inheritDensity(cur,next);s.solved.add(result.id);}
@@ -686,7 +688,7 @@ export function gloveAction(s,row,col,options={}){
   const plant=split?singlePuff(source,memberIndex):source;
   const movingSpec=getPlant(plant.id);
   // Move all layers intact, only into legal unoccupied ground.
-  const colonyPair=other&&recipeForMode(s.mode,other.id,plant.id)?.id===COLONY;
+  const colonyPair=other&&stateRecipe(s,other.id,plant.id)?.id===COLONY;
   if(collective&&!isGiantBody(plant.id)&&!colonyPair){
    if(other)return false;
    const base=attachedPlatform(plant);
@@ -706,7 +708,7 @@ export function gloveAction(s,row,col,options={}){
    clearGiant(s,pickup.row,plant);putGiant(s,row,anchor,plant,bases);s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'巨型植物整体搬运完成');return true;
   }
   if(isGiantBody(other?.id))return false;
-  const proposed=other?recipeForMode(s.mode,other.id,plant.id):null;
+  const proposed=other?stateRecipe(s,other.id,plant.id):null;
   if(!materialTerrain(s,row,movingSpec,other,proposed))return false;
   if(isDensePuff(plant.id)&&other?.id===plant.id){
    if(puffCount(other)>=3)return false;

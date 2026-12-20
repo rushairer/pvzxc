@@ -548,4 +548,20 @@ try{
  assert.ok(perf265.exact&&perf265.continuous&&perf265.cacheStable,JSON.stringify(perf265));
  console.log('R2-65 Chromium: star vector pixels identical; mechanical tread rotates continuously with stable cached layers');
  console.log('R2-57 Chromium: genuine old fallback plants upgraded:',details257.actual.filter(id=>!details257.actual262.includes(id)&&!details257.actual263.includes(id)&&!details257.actual264.includes(id)&&!details257.actual265.includes(id)).join(', '));
+ // R2-67: high-cost fusion is opt-in, so the legacy doom-jalapeno recipe is never overwritten.
+ const premium=await evaluate(`(async()=>{
+  const {newSandbox,plantHere}=await import('./src/engine.js');
+  const {createPlant}=await import('./src/model.js');
+  const run=enabled=>{const s=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});s.premiumFusion=enabled;s.grid[2][1]=createPlant('jalapeno');const ok=plantHere(s,2,1,'doom');return {ok,id:s.grid[2][1]?.id};};
+  return {off:run(false),on:run(true)};
+ })()`);
+ assert.deepEqual(premium.off,{ok:true,id:'doom-jalapeno'});
+ assert.deepEqual(premium.on,{ok:true,id:'southwest-shroom'});
+ await click('labStart');await until(()=>evaluate("!document.getElementById('sandboxSetup').hidden"),'R2-67 lab setup');
+ await click('sandboxBegin');await until(()=>evaluate("!document.getElementById('labToolsButton').hidden"),'R2-67 lab game');
+ assert.equal(await evaluate("document.getElementById('premiumFusionToggle').getAttribute('aria-pressed')"),'false');
+ await click('premiumFusionToggle');
+ assert.equal(await evaluate("document.getElementById('premiumFusionToggle').getAttribute('aria-pressed')"),'true');
+ assert.ok(await evaluate("document.getElementById('premiumFusionToggle').textContent.includes('开')"));
+ console.log('R2-67 Chromium: opt-in premium fusion keeps doom-jalapeno and the toolbar toggle works');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

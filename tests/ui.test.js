@@ -44,6 +44,10 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   el('campaignAdventure').fire('click');assert.equal(el('adventurePanel').hidden,false);assert.equal(el('travelPanel').hidden,true);
   assert.equal(el('levelTwo').disabled,true);assert.equal(el('levelThree').disabled,true);assert.equal(el('levelFour').disabled,true);
   el('primaryAction').fire('click');
+  assert.equal(el('premiumFusionToggle').attributes['aria-pressed'],'false');
+  el('premiumFusionToggle').fire('click');assert.equal(el('premiumFusionToggle').attributes['aria-pressed'],'true');
+  el('quickSave').fire('click');assert.equal(JSON.parse(store.get('pvzxc.adventure.battle.v1')).state.premiumFusion,true);
+  el('premiumFusionToggle').fire('click');assert.equal(el('premiumFusionToggle').attributes['aria-pressed'],'false');
   const advCanvas=el('game');
   const mouse=(type,x,y)=>advCanvas.fire(type,{clientX:x,clientY:y,pointerId:1,pointerType:'mouse'});
   mouse('pointerdown',220,20);mouse('pointermove',240,258);mouse('pointercancel',240,258);
