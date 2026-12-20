@@ -10,7 +10,8 @@ test('48 new experimental formulas are unique, resolvable and correctly register
  assert.equal(SEEDS.length,49);
  assert.equal(FUSIONS_V10.length,48);
  assert.equal(RECIPES.length,487);
- const keys=RECIPES.map(r=>r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
+ // 高价融合配方与普通配方分表，同一材料组合允许各占一条独立键。
+ const keys=RECIPES.map(r=>r.highCostFusion?'premium:'+fusionKey(...r.inputs):r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
  assert.equal(new Set(keys).size,487);
  const ids=new Set(RECIPES.map(r=>r.id));
  assert.equal(ids.size,487);

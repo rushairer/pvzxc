@@ -548,15 +548,18 @@ try{
  assert.ok(perf265.exact&&perf265.continuous&&perf265.cacheStable,JSON.stringify(perf265));
  console.log('R2-65 Chromium: star vector pixels identical; mechanical tread rotates continuously with stable cached layers');
  console.log('R2-57 Chromium: genuine old fallback plants upgraded:',details257.actual.filter(id=>!details257.actual262.includes(id)&&!details257.actual263.includes(id)&&!details257.actual264.includes(id)&&!details257.actual265.includes(id)).join(', '));
- // R2-67: high-cost fusion is opt-in, so the legacy doom-jalapeno recipe is never overwritten.
+ // R2-67: high-cost fusion is opt-in and order-independent; premium mode never yields normal plants.
  const premium=await evaluate(`(async()=>{
   const {newSandbox,plantHere}=await import('./src/engine.js');
   const {createPlant}=await import('./src/model.js');
-  const run=enabled=>{const s=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});s.premiumFusion=enabled;s.grid[2][1]=createPlant('jalapeno');const ok=plantHere(s,2,1,'doom');return {ok,id:s.grid[2][1]?.id};};
-  return {off:run(false),on:run(true)};
+  const run=(enabled,base,add,deck)=>{const s=newSandbox('lab',{map:'day',deckIds:deck||['doom','jalapeno']});s.premiumFusion=enabled;s.grid[2][1]=createPlant(base);const ok=plantHere(s,2,1,add);return {ok,id:s.grid[2][1]?.id};};
+  return {offA:run(false,'jalapeno','doom'),offB:run(false,'doom','jalapeno'),
+   onA:run(true,'jalapeno','doom'),onB:run(true,'doom','jalapeno'),
+   plain:run(true,'sun','pea',['sun','pea'])};
  })()`);
- assert.deepEqual(premium.off,{ok:true,id:'doom-jalapeno'});
- assert.deepEqual(premium.on,{ok:true,id:'southwest-shroom'});
+ for(const key of ['offA','offB'])assert.deepEqual(premium[key],{ok:true,id:'doom-jalapeno'});
+ for(const key of ['onA','onB'])assert.deepEqual(premium[key],{ok:true,id:'southwest-shroom'});
+ assert.deepEqual(premium.plain,{ok:true,id:'solar-pea'});
  await click('labStart');await until(()=>evaluate("!document.getElementById('sandboxSetup').hidden"),'R2-67 lab setup');
  await click('sandboxBegin');await until(()=>evaluate("!document.getElementById('labToolsButton').hidden"),'R2-67 lab game');
  assert.equal(await evaluate("document.getElementById('premiumFusionToggle').getAttribute('aria-pressed')"),'false');

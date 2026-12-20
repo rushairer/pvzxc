@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSandbox,newTravel,spawn,tick,boardFor,plantHere,activatePlant,BOARD} from '../src/engine.js';
-import {createPlant,getPlant,recipeFor,recipeForMode,costFor,giftCandidates} from '../src/model.js';
+import {createPlant,getPlant,recipeFor,recipeForMode,premiumRecipeFor,costFor,giftCandidates} from '../src/model.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {
   SOUTHWEST_SHROOM,SOUTHWEST_HOLY_SHROOM,HONGBO_SHROOM,GOLD_SHIELD,DAZZLE_SHROOM,
@@ -26,18 +26,24 @@ function assertHolyFieldFire(s,probes){
 }
 
 test('all premium recipes are registered with the mechanism fields',()=>{
- assert.equal(recipeFor('jalapeno','doom').id,SOUTHWEST_SHROOM);
- assert.equal(recipeFor(SOUTHWEST_SHROOM,SOUTHWEST_SHROOM).id,SOUTHWEST_HOLY_SHROOM);
- assert.equal(recipeFor(SOUTHWEST_HOLY_SHROOM,'cherry').id,HONGBO_SHROOM);
- assert.equal(recipeFor(SOUTHWEST_HOLY_SHROOM,GOLD_SHIELD).id,DAZZLE_SHROOM);
+ assert.equal(premiumRecipeFor('jalapeno','doom').id,SOUTHWEST_SHROOM);
+ assert.equal(premiumRecipeFor(SOUTHWEST_SHROOM,SOUTHWEST_SHROOM).id,SOUTHWEST_HOLY_SHROOM);
+ assert.equal(premiumRecipeFor(SOUTHWEST_HOLY_SHROOM,'cherry').id,HONGBO_SHROOM);
+ assert.equal(premiumRecipeFor(SOUTHWEST_HOLY_SHROOM,GOLD_SHIELD).id,DAZZLE_SHROOM);
  assert.equal(recipeFor('temp-shield','marigold').id,GOLD_SHIELD);
  for(const spec of PREMIUM_RECIPES){
   assert.equal(spec.highCostFusion,true,spec.id+' 应带高价融合标签');
   assert.equal(spec.ultimate,true,spec.id+' 应为究极');
  }
- // 高价融合是可选项：关闭时回到旧的毁灭辣椒，开启时才解析高级配方。
- assert.equal(recipeForMode('travel','jalapeno','doom',false).id,'doom-jalapeno');
- assert.equal(recipeForMode('travel','jalapeno','doom').id,SOUTHWEST_SHROOM);
+ // 高价融合是可选项，且顺序不决定结果。
+ assert.equal(premiumRecipeFor('doom','jalapeno').id,SOUTHWEST_SHROOM,'高价配方顺序无关');
+ assert.equal(recipeFor('doom','jalapeno').id,'doom-jalapeno','正常配方表仍保留毁灭辣椒');
+ for(const [a,b] of [['jalapeno','doom'],['doom','jalapeno']]){
+  assert.equal(recipeForMode('travel',a,b,false).id,'doom-jalapeno','未开启高价时走正常配方');
+  assert.equal(recipeForMode('travel',a,b).id,SOUTHWEST_SHROOM,'开启高价时两个方向都只得到高价植物');
+ }
+ assert.equal(recipeForMode('travel','sun','pea',true).id,'solar-pea','没有高价配方的组合仍是正常融合');
+ assert.equal(getPlant(SOUTHWEST_SHROOM).ordered,undefined,'高价配方不再靠先后顺序区分');
  assert.equal(getPlant(SOUTHWEST_SHROOM).fusionSunCost,0,'西南菇额外消耗 0 阳光');
  assert.equal(premiumExtraSun(getPlant(SOUTHWEST_SHROOM)),0);
  // 机制按配方读取不同额外消耗，非高价融合恒为 0
@@ -54,15 +60,18 @@ test('premium fusion is opt-in; without the option both orders keep doom-jalapen
   assert.equal(s.grid[2][1].id,'doom-jalapeno','高价融合关闭时不覆盖毁灭辣椒');
  }
 });
-test('with the option enabled southwest shroom fuses in order; reverse keeps legacy recipe',()=>{
- const s=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});s.premiumFusion=true;
- s.grid[2][1]=createPlant('jalapeno');
- assert.equal(plantHere(s,2,1,'doom'),true);
- assert.equal(s.grid[2][1].id,SOUTHWEST_SHROOM);
- const t=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});t.premiumFusion=true;
- t.grid[2][1]=createPlant('doom');
- assert.equal(plantHere(t,2,1,'jalapeno'),true);
- assert.equal(t.grid[2][1].id,'doom-jalapeno');
+test('with the option enabled both orders produce only the premium shroom',()=>{
+ for(const [base,add] of [['jalapeno','doom'],['doom','jalapeno']]){
+  const s=newSandbox('lab',{map:'day',deckIds:['doom','jalapeno']});s.premiumFusion=true;
+  s.grid[2][1]=createPlant(base);
+  assert.equal(plantHere(s,2,1,add),true);
+  assert.equal(s.grid[2][1].id,SOUTHWEST_SHROOM,'高价融合不能合成普通植物');
+ }
+ // 没有高价配方的材料组合，开启选项后依然是正常融合。
+ const t=newSandbox('lab',{map:'day',deckIds:['sun','pea']});t.premiumFusion=true;
+ t.grid[2][1]=createPlant('sun');
+ assert.equal(plantHere(t,2,1,'pea'),true);
+ assert.equal(t.grid[2][1].id,'solar-pea');
 });
 test('gift box recipes respect the premium fusion option',()=>{
  const off=giftCandidates('travel','jalapeno',false).map(p=>p.id);

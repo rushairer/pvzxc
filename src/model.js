@@ -125,8 +125,10 @@ export const RECIPES = Object.freeze([
   ...PREMIUM_RECIPES
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
-const recipes=new Map(RECIPES.filter(recipe=>!recipe.ordered).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
-const orderedRecipes=new Map(RECIPES.filter(recipe=>recipe.ordered).map(recipe=>[recipe.inputs.join('>'),recipe]));
+// 正常配方与高价融合配方分表：高价融合只在选项开启时参与解析，且顺序无关。
+const recipes=new Map(RECIPES.filter(recipe=>!recipe.ordered&&!recipe.highCostFusion).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
+const orderedRecipes=new Map(RECIPES.filter(recipe=>recipe.ordered&&!recipe.highCostFusion).map(recipe=>[recipe.inputs.join('>'),recipe]));
+const premiumRecipes=new Map(PREMIUM_RECIPES.map(recipe=>[fusionKey(...recipe.inputs),recipe]));
 // Preserve the historical legacy catalog/deck while registering Fusion-specific seeds.
 export const ADVENTURE_SEEDS=Object.freeze([
  {id:'gift-box',name:'惊喜礼盒',icon:'gift-box',cost:100,cooldown:15,hp:300,desc:'空格开出基础植物；在植物上随机进行合法的基础卡融合，失败返还卡。'},
@@ -160,17 +162,20 @@ export function canUsePlant(mode,id){
  if(!travelCache.has(id))travelCache.set(id,requiresTravel(id));
  return !travelCache.get(id);
 }
-// 高价融合是可选项：关闭时跳过高价融合配方，保留该组合原有的普通配方
-// （例如 jalapeno + doom 仍得到「毁灭辣椒」），其余有序配方不受影响。
+// 高价融合配方独立注册，顺序无关；只能由开启的选项解析。
+export function premiumRecipeFor(a,b){return premiumRecipes.get(fusionKey(a,b))||null;}
+// 正常配方解析：高价融合配方已单独注册，这里永远只返回普通植物。
 function legacyRecipeFor(a,b){
  if(fusionKey(a,b)===fusionKey('split-pea','pea'))return plantMap.get('gatling-pea');
- const ordered=orderedRecipes.get(a+'>'+b);
- if(ordered&&!ordered.highCostFusion)return ordered;
- const plain=recipes.get(fusionKey(a,b));
- return plain&&!plain.highCostFusion?plain:null;
+ return orderedRecipes.get(a+'>'+b)||recipes.get(fusionKey(a,b))||null;
 }
+// 高价融合是可选项：开启时该材料组合若有高价配方则必须走高价配方
+// （两个方向都得到同一株高价植物，绝不回落成普通植物）；没有高价配方的
+// 组合仍走正常融合。关闭时全部走正常融合，例如 jalapeno + doom 是毁灭辣椒。
 export function recipeForMode(mode,a,b,premiumFusion=true){
- const result=mode==='travel'&&travelRecipeId(a,b)?getPlant(travelRecipeId(a,b)):(premiumFusion?recipeFor(a,b):legacyRecipeFor(a,b));
+ const special=mode==='travel'&&travelRecipeId(a,b)?getPlant(travelRecipeId(a,b)):null;
+ const premium=premiumFusion?premiumRecipeFor(a,b):null;
+ const result=premium||special||legacyRecipeFor(a,b);
  return result&&canUsePlant(mode,a)&&canUsePlant(mode,b)&&canUsePlant(mode,result.id)?result:null;
 }
 export function giftCandidates(mode,current,premiumFusion=true){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SEEDS,RECIPES,getPlant,recipeFor,createPlant,fusionKey,unlockedSeeds,canUsePlant} from '../src/model.js';
+import {SEEDS,RECIPES,getPlant,recipeFor,premiumRecipeFor,createPlant,fusionKey,unlockedSeeds,canUsePlant} from '../src/model.js';
 import {BOARD,ENDLESS,ZOMBIE_TYPES,ZOMBIE_IDS,newGame,newTravel,plantHere,collectAt,spawn,tick} from '../src/engine.js';
 import {SAVE_VERSION,makeSnapshot,restoreSnapshot,saveGame,loadGame,listSaves,deleteSave} from '../src/save.js';
 import {drawScene} from '../src/render.js';
@@ -37,10 +37,13 @@ test('487 distinct fusion recipes have resolvable ingredients and products',()=>
  const ids=new Set(SEEDS.map(s=>s.id)),recipeIds=RECIPES.map(r=>r.id);
  assert.equal(new Set(recipeIds).size,recipeIds.length);
  assert.equal(recipeIds.filter(x=>ids.has(x)).length,0);
- const keys=RECIPES.map(r=>r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
+ // 高价融合配方与普通配方分表，同一材料组合可以各有一条，命名空间需分开计。
+ const keys=RECIPES.map(r=>r.highCostFusion?'premium:'+fusionKey(...r.inputs):r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
  assert.equal(new Set(keys).size,keys.length);
  for(const r of RECIPES){
-  assert.equal(recipeFor(r.inputs[0],r.inputs[1])?.id,r.id,r.id);
+  // 高价融合配方走独立表，普通配方的解析结果不能被它覆盖。
+  const resolved=r.highCostFusion?premiumRecipeFor(r.inputs[0],r.inputs[1]):recipeFor(r.inputs[0],r.inputs[1]);
+  assert.equal(resolved?.id,r.id,r.id);
   assert.ok(getPlant(r.id)&&r.hp>0);
   assert.ok(getPlant(r.inputs[0])&&getPlant(r.inputs[1]),r.id);
  }

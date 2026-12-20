@@ -28,12 +28,12 @@ export const PREMIUM_RECIPES=Object.freeze([
   // 西南菇：毁灭菇 + 火爆辣椒，高价融合额外 0 阳光，究极。
   // 接触引爆：复用 mine 判定（arm 0 武装后接触 43px 内僵尸），
   // 爆炸不留坑（不设 instant.crater），并附带整行辣椒火焰（mineRowFire）。
-  // 有序配方：火爆辣椒为底座再放毁灭菇。无序 doom+jalapeno 已被旧「毁灭辣椒」占用，
-  // 采用 jalapeno>doom 方向，使两个方向各有归属、旧配方仍可正向解析。
+  // 高价融合配方与正常配方分表注册，顺序无关：开启高价融合时两个方向
+  // 都只能得到西南菇，不会回落成普通「毁灭辣椒」；关闭时才回到普通配方。
   premium(SOUTHWEST_SHROOM,'西南菇',['jalapeno','doom'],{
-    icon:'southwest-shroom',hp:300,cooldown:50,ordered:true,
+    icon:'southwest-shroom',hp:300,cooldown:50,
     mine:{arm:0,damage:1800,radius:3.7},mineRowFire:true
-  },'高价融合究极：火爆辣椒＋毁灭菇（有序融合），额外消耗 0 阳光。武装后碰到僵尸即引爆，造成毁灭菇1800伤害、3.7格范围爆炸，不留坑洞；同时引爆整行火爆辣椒火焰。'),
+  },'高价融合究极：火爆辣椒＋毁灭菇，额外消耗 0 阳光。开启高价融合后不分先后顺序，只合成高价植物；关闭高价融合时这两种材料仍是普通「毁灭辣椒」。武装后碰到僵尸即引爆，造成毁灭菇1800伤害、3.7格范围爆炸，不留坑洞；同时引爆整行火爆辣椒火焰。'),
   // 西南神圣菇：西南菇 + 西南菇，普通融合，究极。点击爆炸；全场 2 次辣椒伤害。
   premium(SOUTHWEST_HOLY_SHROOM,'西南神圣菇',[SOUTHWEST_SHROOM,SOUTHWEST_SHROOM],{
     icon:'southwest-holy-shroom',hp:300,cooldown:50,
