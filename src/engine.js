@@ -556,7 +556,7 @@ function plantHereInternal(s,row,col,id,options={}){
    s.grid[row][col]=newPlant;
    s.sun-=price;resetCooldown();s.lastPlanted=id;if(item.id==='travel-phoenix'&&!s.sleepPlanting)phoenixFieldFire(s);return true;
  }
- if(cur&&!fusion){message(s,'这两种植物没有对应融合配方',3);return false;}
+ if(cur&&!fusion){message(s,s.premiumFusion===true&&recipeForMode(s.mode,cur.id,item.id,false)?'高价融合已开启：普通融合配方暂不可用':'这两种植物没有对应融合配方',3);return false;}
  if(options.preview)return true;
  const created=createPlant(fusion||item,cur?[...cur.parts,item.id]:(item.inputs||[item.id]));
  if(cur?.pumpkinShell&&cur.cover>0)copyShell(created,cur);
@@ -964,8 +964,8 @@ function healPlants(s,match,amount){
   if(amount===Infinity)p.hp=p.maxHp;else p.hp=Math.min(p.maxHp,p.hp+amount);
  }
 }
-// 西南神圣菇同款爆炸：全场每一排各造成 2 次辣椒伤害，并清除冰道。
-// 宏波菇与炫炫菇的点击爆炸同样包含这一段。
+// 西南神圣菇同款爆炸：全场每一排各造成 rounds 次辣椒伤害，并清除冰道。
+// 西南神圣菇 3 次，宏波菇与炫炫菇各 1 次。
 function holyFieldFire(s,rounds){
  const dmg=getPlant('jalapeno').instant.damage,B=boardFor(s);
  for(let k=0;k<rounds;k++)for(let rr=0;rr<B.rows;rr++)rowFire(s,rr,dmg);
@@ -975,7 +975,7 @@ function holyFieldFire(s,rounds){
 function premiumClickEffect(s,p,r,c,spec){
  const {x,y}=center(s,r,c),blast=spec.premiumBlast;
  if(blast)boom(s,x,y,blast.damage,blast.radius);
- holyFieldFire(s,spec.holyFieldFireRounds||getPlant(SOUTHWEST_HOLY_SHROOM).holyFieldFireRounds||2);
+ holyFieldFire(s,spec.holyFieldFireRounds||getPlant(SOUTHWEST_HOLY_SHROOM).holyFieldFireRounds||3);
  if(spec.premiumClick==='cherryHeal'){
   healPlants(s,q=>isCherry(getPlant(q.id)),Infinity);
   healPlants(s,null,spec.healAllToughness||100);

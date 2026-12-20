@@ -126,9 +126,10 @@ export const RECIPES = Object.freeze([
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 // 正常配方与高价融合配方分表：高价融合只在选项开启时参与解析，且顺序无关。
+// 只有带 highCostFusion 的配方进入高价分表，其余配方仍走正常解析。
 const recipes=new Map(RECIPES.filter(recipe=>!recipe.ordered&&!recipe.highCostFusion).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
 const orderedRecipes=new Map(RECIPES.filter(recipe=>recipe.ordered&&!recipe.highCostFusion).map(recipe=>[recipe.inputs.join('>'),recipe]));
-const premiumRecipes=new Map(PREMIUM_RECIPES.map(recipe=>[fusionKey(...recipe.inputs),recipe]));
+const premiumRecipes=new Map(PREMIUM_RECIPES.filter(recipe=>recipe.highCostFusion).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
 // Preserve the historical legacy catalog/deck while registering Fusion-specific seeds.
 export const ADVENTURE_SEEDS=Object.freeze([
  {id:'gift-box',name:'惊喜礼盒',icon:'gift-box',cost:100,cooldown:15,hp:300,desc:'空格开出基础植物；在植物上随机进行合法的基础卡融合，失败返还卡。'},
@@ -169,16 +170,19 @@ function legacyRecipeFor(a,b){
  if(fusionKey(a,b)===fusionKey('split-pea','pea'))return plantMap.get('gatling-pea');
  return orderedRecipes.get(a+'>'+b)||recipes.get(fusionKey(a,b))||null;
 }
-// 高价融合是可选项：开启时该材料组合若有高价配方则必须走高价配方
-// （两个方向都得到同一株高价植物，绝不回落成普通植物）；没有高价配方的
-// 组合仍走正常融合。关闭时全部走正常融合，例如 jalapeno + doom 是毁灭辣椒。
-export function recipeForMode(mode,a,b,premiumFusion=true){
- const special=mode==='travel'&&travelRecipeId(a,b)?getPlant(travelRecipeId(a,b)):null;
- const premium=premiumFusion?premiumRecipeFor(a,b):null;
- const result=premium||special||legacyRecipeFor(a,b);
+// 高价融合是可选项：开启时只解析高价配方，两个方向都得到同一株高价植物，
+// 绝不回落成普通植物，也不允许合成任何非高价植物（含旅行专项配方）。
+// 关闭时全部走正常融合，例如 jalapeno + doom 是毁灭辣椒。
+export function recipeForMode(mode,a,b,premiumFusion=false){
+ let result=null;
+ if(premiumFusion)result=premiumRecipeFor(a,b);
+ else{
+  const special=mode==='travel'&&travelRecipeId(a,b)?getPlant(travelRecipeId(a,b)):null;
+  result=special||legacyRecipeFor(a,b);
+ }
  return result&&canUsePlant(mode,a)&&canUsePlant(mode,b)&&canUsePlant(mode,result.id)?result:null;
 }
-export function giftCandidates(mode,current,premiumFusion=true){
+export function giftCandidates(mode,current,premiumFusion=false){
  if(!current)return SEEDS.filter(p=>canUsePlant(mode,p.id));
  if(getPlant(current)?.absorbsShots)return [];
  const unique=new Map();

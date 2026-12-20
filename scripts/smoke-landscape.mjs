@@ -548,23 +548,34 @@ try{
  assert.ok(perf265.exact&&perf265.continuous&&perf265.cacheStable,JSON.stringify(perf265));
  console.log('R2-65 Chromium: star vector pixels identical; mechanical tread rotates continuously with stable cached layers');
  console.log('R2-57 Chromium: genuine old fallback plants upgraded:',details257.actual.filter(id=>!details257.actual262.includes(id)&&!details257.actual263.includes(id)&&!details257.actual264.includes(id)&&!details257.actual265.includes(id)).join(', '));
- // R2-67: high-cost fusion is opt-in and order-independent; premium mode never yields normal plants.
+ // R2-67: high-cost fusion is opt-in and order-independent; with the option on
+ // only high-cost plants can be fused, all normal recipes are blocked.
  const premium=await evaluate(`(async()=>{
   const {newSandbox,plantHere}=await import('./src/engine.js');
-  const {createPlant}=await import('./src/model.js');
-  const run=(enabled,base,add,deck)=>{const s=newSandbox('lab',{map:'day',deckIds:deck||['doom','jalapeno']});s.premiumFusion=enabled;s.grid[2][1]=createPlant(base);const ok=plantHere(s,2,1,add);return {ok,id:s.grid[2][1]?.id};};
+  const {createPlant,getPlant}=await import('./src/model.js');
+  const run=(enabled,base,add,deck)=>{const s=newSandbox('lab',{map:'day',deckIds:deck||['doom','jalapeno']});s.premiumFusion=enabled;s.tempSeed='gold-shield';s.grid[2][1]=createPlant(base);const ok=plantHere(s,2,1,add);return {ok,id:s.grid[2][1]?.id};};
   return {offA:run(false,'jalapeno','doom'),offB:run(false,'doom','jalapeno'),
    onA:run(true,'jalapeno','doom'),onB:run(true,'doom','jalapeno'),
-   plain:run(true,'sun','pea',['sun','pea'])};
+   plainOff:run(false,'sun','pea',['sun','pea']),plainOn:run(true,'sun','pea',['sun','pea']),
+   hongboOff:run(false,'southwest-shroom','cherry',['cherry']),hongboOn:run(true,'southwest-shroom','cherry',['cherry']),
+   dazzleOff:run(false,'southwest-shroom','gold-shield',['gold-shield']),dazzleOn:run(true,'southwest-shroom','gold-shield',['gold-shield']),
+   holyOff:run(false,'hongbo-shroom','dazzle-shroom',['dazzle-shroom']),holyOn:run(true,'hongbo-shroom','dazzle-shroom',['dazzle-shroom']),
+   rounds:['southwest-holy-shroom','hongbo-shroom','dazzle-shroom'].map(id=>getPlant(id).holyFieldFireRounds)};
  })()`);
  for(const key of ['offA','offB'])assert.deepEqual(premium[key],{ok:true,id:'doom-jalapeno'});
  for(const key of ['onA','onB'])assert.deepEqual(premium[key],{ok:true,id:'southwest-shroom'});
- assert.deepEqual(premium.plain,{ok:true,id:'solar-pea'});
+ assert.deepEqual(premium.plainOff,{ok:true,id:'solar-pea'});
+ assert.deepEqual(premium.plainOn,{ok:false,id:'sun'},'开启高价融合时不能合普通植物');
+ assert.deepEqual(premium.hongboOff,{ok:true,id:'hongbo-shroom'});
+ assert.deepEqual(premium.dazzleOff,{ok:true,id:'dazzle-shroom'});
+ assert.deepEqual(premium.holyOff,{ok:true,id:'southwest-holy-shroom'});
+ for(const [key,base] of [['hongboOn','southwest-shroom'],['dazzleOn','southwest-shroom'],['holyOn','hongbo-shroom']])assert.deepEqual(premium[key],{ok:false,id:base},key+' 开启高价时不能合非高价植物');
+ assert.deepEqual(premium.rounds,[3,1,1],'神圣 3 次全场，宏波/炫炫各 1 次');
  await click('labStart');await until(()=>evaluate("!document.getElementById('sandboxSetup').hidden"),'R2-67 lab setup');
  await click('sandboxBegin');await until(()=>evaluate("!document.getElementById('labToolsButton').hidden"),'R2-67 lab game');
  assert.equal(await evaluate("document.getElementById('premiumFusionToggle').getAttribute('aria-pressed')"),'false');
  await click('premiumFusionToggle');
  assert.equal(await evaluate("document.getElementById('premiumFusionToggle').getAttribute('aria-pressed')"),'true');
  assert.ok(await evaluate("document.getElementById('premiumFusionToggle').textContent.includes('开')"));
- console.log('R2-67 Chromium: opt-in premium fusion keeps doom-jalapeno and the toolbar toggle works');
+ console.log('R2-67 Chromium: opt-in premium fusion keeps doom-jalapeno, blocks every normal recipe, new chain and full-field rounds work');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

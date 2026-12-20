@@ -121,7 +121,7 @@ function refreshSleepPlanting(){const b=$('sleepPlantingToggle');b.textContent='
 $('sleepPlantingToggle').addEventListener('click',()=>{if(!playable())return;game.sleepPlanting=!game.sleepPlanting;refreshSleepPlanting();notify(game.sleepPlanting?'沉睡种植已开启，点击植物唤醒':'沉睡种植已关闭，已沉睡植物仍需点击唤醒');});
 refreshSleepPlanting();
 function refreshPremiumFusion(){const b=$('premiumFusionToggle'),on=game?.premiumFusion===true;b.textContent='高价融合：'+(on?'开':'关');b.setAttribute('aria-pressed',String(on));b.disabled=!game||scene!=='playing';}
-$('premiumFusionToggle').addEventListener('click',()=>{if(!playable())return;game.premiumFusion=!game.premiumFusion;refreshPremiumFusion();notify(game.premiumFusion?'高价融合已开启：可用西南菇等配方，并按配方追加阳光消耗':'高价融合已关闭：火爆辣椒＋毁灭菇仍是毁灭辣椒');});
+$('premiumFusionToggle').addEventListener('click',()=>{if(!playable())return;game.premiumFusion=!game.premiumFusion;refreshPremiumFusion();notify(game.premiumFusion?'高价融合已开启：只能合成高价植物，普通融合暂不可用':'高价融合已关闭：火爆辣椒＋毁灭菇仍是毁灭辣椒');});
 refreshPremiumFusion();
 let campaignMode=new URLSearchParams(window.location?.search||'').get('mode')==='travel'?'travel':'adventure';
 function tone(freq=440,duration=.08){
