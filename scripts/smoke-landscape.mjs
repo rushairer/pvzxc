@@ -628,7 +628,10 @@ try{
   ember:pass({icon:'pea',damage:20},'ember-torch'),garlic:pass({icon:'pea',damage:20},'garlic-torch'),
   hypno:pass({icon:'pea',damage:20},'hypno-torch'),threeIce:pass({icon:'ice-pea',damage:20,freezeHit:10},'three-torch'),
   electricBlaze:pass({icon:'electric-pea',damage:20,pierce:true},'blaze-torch'),
-  poisonPolar:pass({icon:'pea',damage:20,poison:5,noIgnite:true},'polar-torch')};
+  poisonPolar:pass({icon:'pea',damage:20,poison:5,noIgnite:true},'polar-torch'),
+  threePea:pass({icon:'threepeater',damage:20}),fivePea:pass({icon:'fivepeater',damage:20}),
+  threePeaPolar:pass({icon:'threepeater',damage:20},'polar-torch'),
+  charredThree:pass({icon:'charred-three',damage:40})};
  return {names,labels,recipe,artIds:R2_68_ART_IDS.length,sniper,ult,lethal,nonLethal,thunderIcons,moved,matrix,
   normal:pass({icon:'pea',damage:20}),ice:pass({icon:'ice-pea',damage:20,freezeHit:10}),
   fire:pass({icon:'fire-pea',damage:40,firePeaShot:true}),poison:pass({icon:'pea',damage:20,poison:5,noIgnite:true,artPlantId:'goo-pea'}),
@@ -659,8 +662,12 @@ try{
  assert.equal(pea.matrix.threeIce.icon,'ice-pea');
  assert.equal(pea.matrix.electricBlaze.icon,'electric-fire-pea');
  assert.equal(pea.matrix.poisonPolar.icon,'ice-pea');
+ assert.equal(pea.matrix.threePea.icon,'fire-pea');assert.equal(pea.matrix.threePea.damage,40);
+ assert.equal(pea.matrix.fivePea.icon,'fire-pea');assert.equal(pea.matrix.fivePea.damage,40);
+ assert.equal(pea.matrix.threePeaPolar.icon,'ice-pea');assert.equal(pea.matrix.threePeaPolar.freezeHit,10);
+ assert.equal(pea.matrix.charredThree.damage,60);
  assert.ok(new Set(Object.values(pea.matrix).map(x=>[x.icon,x.damage,x.freezeHit,x.poison,x.charmOnKill,x.emberHit].join('/'))).size>=8,'过火矩阵各项应各不相同');
- console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, five-variant directional brother ultimate, lethal-hit charm, thunder-shatter unchanged, R2-70 per-bullet per-stump torch matrix');
+ console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, five-variant directional brother ultimate, lethal-hit charm, thunder-shatter unchanged, R2-70 per-bullet per-stump torch matrix including three/five-lane peas');
  // R2-69: original BWIKI portraits replace only genuine fallback plants.
  const bwiki=await until(async()=>{
   const value=await evaluate(`(async()=>{const {BWIKI_PORTRAIT_IDS,BWIKI_ACTIVE_IDS,isBwikiPortrait,bwikiPortraitStatus,bwikiPortraitRect}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const status=bwikiPortraitStatus();if(!status.loaded)return null;const pixels=id=>{const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;const c=canvas.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:300,maxHp:300},110,160,1,.4);const data=c.getImageData(0,0,220,220).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)opaque++;return opaque;};return {ids:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,status,dedicatedGuard:isBwikiPortrait('three-special'),opaque:pixels('frozen-pear'),secondOpaque:pixels('brave-shroom'),rect:bwikiPortraitRect('frozen-pear'),secondRect:bwikiPortraitRect('brave-shroom')};})()`);

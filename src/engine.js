@@ -2103,6 +2103,11 @@ function advanceColonySpore(s,b,dt,lanes,index,run){
 // 余烬树桩、蒜毒树桩与火炬水草的官方特性，不再让属性弹过火后一律不变。
 const TORCH_TIER_ICONS=Object.freeze(['fire-pea','orange-fire-pea','red-fire-pea','purple-fire-pea']);
 const SUPER_TORCH_IDS=new Set(['super-torch','ultimate-flame-torch','volcano-torch','inferno-prism']);
+// 官方「豌豆子弹」：三线/五线射手只是弹道占多行，发射的仍是豌豆子弹
+// （20 伤害；焦黑三线射手 40；三线超级机枪射手大招 60）。
+const TORCH_PEA_ICONS=new Set(['pea','threepeater','fivepeater','charred-three']);
+const TORCH_ICE_ICONS=new Set(['ice-pea','snow-pea','deep-ice-pea','ice-three']);
+const TORCH_CHERRY_ICONS=new Set(['cherry-pea','super-cherry','cherry-three']);
 function torchFamily(spec){
  if(spec.freezeAura)return 'polar';
  if(spec.kelpTorch)return 'kelp';
@@ -2117,13 +2122,14 @@ function torchFamily(spec){
 }
 function torchBulletKind(b){
  const icon=String(b.icon||'');
- if(['ice-pea','snow-pea','deep-ice-pea'].includes(icon)||icon==='pea'&&b.freezeHit>0)return 'ice';
+ if(TORCH_ICE_ICONS.has(icon)||icon==='pea'&&b.freezeHit>0)return 'ice';
  if(b.torchLevel||TORCH_TIER_ICONS.includes(icon))return 'fire';
  if(b.charmOnKill||icon==='hypno-pea')return 'charm';
  if(b.poison||b.noIgnite)return 'poison';
  if(icon==='electric-pea'||b.artPlantId==='electric-pea'&&icon.includes('electric'))return 'electric';
- if(icon==='cherry-pea'||icon==='super-cherry')return 'cherry';
- if(icon==='pea')return b.kelpHit?'kelp':'pea';
+ if(TORCH_CHERRY_ICONS.has(icon))return 'cherry';
+ if(b.kelpHit&&(TORCH_PEA_ICONS.has(icon)||icon==='three-kelp'))return 'kelp';
+ if(TORCH_PEA_ICONS.has(icon))return 'pea';
  return 'other';
 }
 // 极寒树桩与官方「清除所有 BUFF」：只回退火炬附加的增伤/溅射与属性弹特性。

@@ -245,6 +245,29 @@ test('R2-70 three torch cannot melt ice peas and charm peas still charm only aft
  assert.equal(charm.charmOnKill,true);
 });
 
+test('R2-70 three and five lane shooters fire pea bullets with the full torch matrix',()=>{
+ const three={icon:'threepeater',damage:20,artPlantId:'threepeater'};
+ const five={icon:'fivepeater',damage:20,artPlantId:'fivepeater'};
+ // 官方「豌豆子弹」：三线/五线只是多行弹道，仍按普通豌豆点燃。
+ for(const props of [three,five]){
+  const b=pass(props);assert.equal(b.icon,'fire-pea');assert.equal(b.damage,40);assert.equal(b.torchLevel,1);
+ }
+ // 焦黑三线射手自带「伤害×2」层，40 伤害豌豆过普通火炬为 60。
+ assert.equal(pass({icon:'charred-three',damage:40,artPlantId:'charred-three'}).damage,60);
+ assert.equal(pass(three,'blaze-torch').icon,'orange-fire-pea');
+ assert.equal(pass(three,'super-torch').icon,'red-fire-pea');
+ const polar=pass(three,'polar-torch');assert.equal(polar.icon,'ice-pea');assert.equal(polar.freezeHit,10);
+ const split=field(three,'three-torch');
+ assert.equal(split.bullet.icon,'fire-three-pea');assert.equal(split.bullet.damage,40);
+ assert.deepEqual(split.s.bullets.filter(b=>b.icon==='fire-three-pea').map(b=>b.row).sort(),[1,2,3]);
+ // 属性变体仍按各自弹种：寒冰三线、樱桃三线、三线水草弹。
+ assert.equal(pass({icon:'ice-three',damage:20,freezeHit:10,artPlantId:'ice-three'},'torch').icon,'pea');
+ assert.equal(pass({icon:'ice-three',damage:20,freezeHit:10,artPlantId:'ice-three'},'polar-torch').icon,'deep-ice-pea');
+ assert.equal(pass({icon:'cherry-three',damage:80,artPlantId:'cherry-three'},'blaze-torch').icon,'fire-cherry-pea');
+ const kelp=pass({icon:'three-kelp',damage:30,kelpHit:true,artPlantId:'three-kelp'},'torch-kelp');
+ assert.equal(kelp.icon,'fire-pea');assert.equal(kelp.kelpHit,true);assert.equal(kelp.kelpSplash,true);
+});
+
 test('R2-68 fire pea clears freeze and slow on impact',()=>{
  const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;
  spawn(s,2,'normal',1400);const z=s.zombies[0];z.speed=0;
