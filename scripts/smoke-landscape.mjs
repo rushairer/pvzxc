@@ -674,15 +674,15 @@ try{
  console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, five-variant directional brother ultimate, lethal-hit charm, thunder-shatter unchanged, R2-70 per-bullet per-stump torch matrix including three/five-lane peas');
  // R2-69: original BWIKI portraits replace only genuine fallback plants.
  const bwiki=await until(async()=>{
-  const value=await evaluate(`(async()=>{const {BWIKI_PORTRAIT_IDS,BWIKI_ACTIVE_IDS,isBwikiPortrait,bwikiPortraitStatus,bwikiPortraitRect}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const status=bwikiPortraitStatus();if(!status.loaded)return null;const pixels=id=>{const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;const c=canvas.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:300,maxHp:300},110,160,1,.4);const data=c.getImageData(0,0,220,220).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)opaque++;return opaque;};return {ids:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,status,dedicatedGuard:isBwikiPortrait('three-special'),activeGuard:isBwikiPortrait('polar-torch'),opaque:pixels('frozen-pear'),secondOpaque:pixels('brave-shroom'),thirdOpaque:pixels('polar-torch'),fourthOpaque:pixels('super-torch'),fifthOpaque:pixels('super-kelp'),rect:bwikiPortraitRect('frozen-pear'),secondRect:bwikiPortraitRect('brave-shroom'),thirdRect:bwikiPortraitRect('polar-torch'),fourthRect:bwikiPortraitRect('super-torch'),fifthRect:bwikiPortraitRect('super-kelp')};})()`);
+  const value=await evaluate(`(async()=>{const {BWIKI_PORTRAIT_IDS,BWIKI_ACTIVE_IDS,isBwikiPortrait,bwikiPortraitStatus,bwikiPortraitRect}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const status=bwikiPortraitStatus();if(!status.loaded)return null;const pixels=id=>{const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;const c=canvas.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:300,maxHp:300},110,160,1,.4);const data=c.getImageData(0,0,220,220).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)opaque++;return opaque;};return {ids:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,status,dedicatedGuard:isBwikiPortrait('three-special'),activeGuard:isBwikiPortrait('polar-torch'),opaque:pixels('frozen-pear'),secondOpaque:pixels('brave-shroom'),thirdOpaque:pixels('polar-torch'),fourthOpaque:pixels('super-torch'),fifthOpaque:pixels('super-kelp'),sixthOpaque:pixels('three-super-gatling'),rect:bwikiPortraitRect('frozen-pear'),secondRect:bwikiPortraitRect('brave-shroom'),thirdRect:bwikiPortraitRect('polar-torch'),fourthRect:bwikiPortraitRect('super-torch'),fifthRect:bwikiPortraitRect('super-kelp'),sixthRect:bwikiPortraitRect('three-super-gatling')};})()`);
   return value?.status?.loaded?value:null;
  },'BWIKI portrait atlas loaded');
- assert.equal(bwiki.ids,113);
- assert.equal(bwiki.active,86);
+ assert.equal(bwiki.ids,120);
+ assert.equal(bwiki.active,93);
  assert.equal(bwiki.status.failed,false);
- assert.equal(bwiki.status.tiles,113);
- assert.equal(bwiki.status.active,86);
- assert.equal(bwiki.status.height,7424);
+ assert.equal(bwiki.status.tiles,120);
+ assert.equal(bwiki.status.active,93);
+ assert.equal(bwiki.status.height,7680);
  assert.equal(bwiki.dedicatedGuard,false,'dedicated HD art must not be overridden');
  assert.equal(bwiki.activeGuard,true,'new original portraits must replace the vector fallback');
  assert.deepEqual(bwiki.rect,[786,512,220,256]);
@@ -690,10 +690,26 @@ try{
  assert.deepEqual(bwiki.thirdRect,[271,2816,226,256]);
  assert.deepEqual(bwiki.fourthRect,[512,5378,256,252]);
  assert.deepEqual(bwiki.fifthRect,[9,6912,237,256]);
+ assert.deepEqual(bwiki.sixthRect,[256,7173,256,246]);
  assert.ok(bwiki.opaque>4000,'active BWIKI portrait should paint real pixels: '+bwiki.opaque);
  assert.ok(bwiki.secondOpaque>4000,'third-batch BWIKI portrait should paint real pixels: '+bwiki.secondOpaque);
  assert.ok(bwiki.thirdOpaque>4000,'new-batch BWIKI portrait should paint real pixels: '+bwiki.thirdOpaque);
  assert.ok(bwiki.fourthOpaque>4000,'last new BWIKI portrait should paint real pixels: '+bwiki.fourthOpaque);
  assert.ok(bwiki.fifthOpaque>4000,'fourth-batch BWIKI portrait should paint real pixels: '+bwiki.fifthOpaque);
- console.log('R2-72 Chromium: eighty-six active BWIKI portraits replace generic fallbacks while dedicated HD art stays untouched');
+ assert.ok(bwiki.sixthOpaque>4000,'Super Gatling BWIKI portrait should paint real pixels: '+bwiki.sixthOpaque);
+ console.log('R2-73 Chromium: ninety-three active BWIKI portraits replace generic fallbacks while dedicated HD art stays untouched');
+ // R2-73: seven Super Gatling fusions use official portraits and distinct projectile art.
+ const dage=await evaluate(`(async()=>{const {getPlant,recipeFor}=await import('./src/model.js');const {DAGE_GATLING_IDS}=await import('./src/r2-73-dage-gatling.js');const {isBwikiPortrait,bwikiPortraitStatus}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const {drawDageRound}=await import('./src/r2-73-dage-art.js');if(!bwikiPortraitStatus().loaded)return null;const rows=[],shots=new Set();for(const id of DAGE_GATLING_IDS){const p=getPlant(id);const cv=document.createElement('canvas');cv.width=200;cv.height=200;const c=cv.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:p.hp,maxHp:p.hp},100,150,1,.4);const d=c.getImageData(0,0,200,200).data;let opaque=0;for(let i=3;i<d.length;i+=4)if(d[i]>8)opaque++;const bc=document.createElement('canvas');bc.width=80;bc.height=80;const b=bc.getContext('2d');drawDageRound(b,{x:40,y:40,dageGatling:p.dageGatling},.4);const bd=b.getImageData(0,0,80,80).data;let bullet=0,h=2166136261;for(let i=0;i<bd.length;i++){if(i%4===3&&bd[i]>8)bullet++;h=Math.imul(h^bd[i],16777619);}shots.add(h>>>0);rows.push([id,p.name,p.inputs.slice(),isBwikiPortrait(id),opaque,bullet]);}return {rows,shots:shots.size,recipe:recipeFor('super-gatling','potato')?.id};})()`);
+ assert.equal(dage.rows.length,7);
+ assert.deepEqual(dage.rows.map(r=>r[1]),['三线超级机枪射手','土豆超级机枪射手','坚果超级机枪射手','寒冰超级机枪射手','樱桃超级机枪射手','魅惑超级机枪射手','超级机枪大喷菇']);
+ for(const [id,name,inputs,portrait,opaque,bullet] of dage.rows){
+  assert.ok(inputs.includes('super-gatling'),id+' must fuse from 大哥');
+  assert.ok(!/\d/.test(name)&&!name.includes('融合版'),id+' name must stay clean');
+  assert.equal(portrait,true,id+' must use official portrait');
+  assert.ok(opaque>3000,id+' portrait should paint real pixels: '+opaque);
+  assert.ok(bullet>150,id+' projectile should paint real pixels: '+bullet);
+ }
+ assert.equal(dage.shots,7,'seven projectile kinds must render differently');
+ assert.equal(dage.recipe,'potato-super-gatling');
+ console.log('R2-73 Chromium: seven Super Gatling fusions, official portraits and seven distinct projectile sprites');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

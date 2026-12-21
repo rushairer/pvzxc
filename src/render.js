@@ -8,6 +8,7 @@ import {isR2_3Art,drawR2_3Plant,drawR2_3Round} from './r2-3-art.js?v=r39';
 import {isR94Art,drawR94Plant} from './r94-reward-art.js';
 import {isR2_67Art,drawR2_67Plant} from './r2-67-premium-art.js';
 import {isR2_68Art,drawR2_68Plant,drawR2_68Round} from './r2-68-pea-art.js';
+import {drawDageRound} from './r2-73-dage-art.js';
 import {drawFivepeater} from './r95-fivepeater-art.js';
 import {isR96Art,drawR96Plant} from './r96-plant-art.js';
 import {drawR104Plant} from './r104-fivepeater-art.js';
@@ -913,6 +914,7 @@ export function drawScene(c,s,options){
     if(drawUltimateDartWave(c,p,B,s.t,prefersReducedMotion)||drawR2_42Round(c,p,s.t)||drawFullLineRound(c,p))continue;
     if(drawWindPetal(c,p,s.t))continue;
      if(drawR2_3Round(c,p))continue;
+     if(drawDageRound(c,p,s.t))continue;
      if(drawR2_68Round(c,p,s.t))continue;
     if(drawR105Spore(c,p,s.t,prefersReducedMotion)||drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;
    if(drawR55Round(c,p)||sharedPvz2Round(c,p,s.t)||drawR52Round(c,p,s.t)||drawR51Round(c,p)||drawR47Round(c,p)||drawR46Round(c,p)||drawR45Round(c,p)||drawR44Round(c,p,s.t)||drawR43Round(c,p,s.t)||drawR41Round(c,p,s.t)||drawR40Round(c,p,s.t)||drawR39Round(c,p)||drawR38Round(c,p,s.t)||drawR37Round(c,p,s.t)||drawR36Round(c,p)||drawR35Round(c,p,s.t))continue;

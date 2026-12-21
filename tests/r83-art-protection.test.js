@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 // R82 original artwork, newer than the existing R73 exact-source guard.
 const protectedBlobs={
- 'src/plant-art-r27.js':'53fec91cae04f991d7e0eed15037692836001ef9',
+ // R2-73 deliberately excludes the official-portrait Super Gatling fusions from the vector painter.
+ 'src/plant-art-r27.js':'0d6572dfed76fd14080f0e38d769ce144043b3e1',
  // R2-55 deliberately updates pose curves and adds shared limb/root motion.
  // The dedicated art and every original bitmap/SVG hash remain unchanged.
  'src/animation.js':'34df2f157ca98951eaacabbfd3348cf1122fc212',

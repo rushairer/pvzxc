@@ -9,7 +9,7 @@ import {DEFAULT_DECK} from '../src/deck.js';
 
 test('23 remaining Alpha 1.1 recipes are playable, unique and present in the 472-recipe catalog',()=>{
  assert.equal(FUSIONS_V8.length,23);
- assert.equal(RECIPES.length,488);
+ assert.equal(RECIPES.length,495);
  const keys=new Set(),ids=new Set();
  for(const r of FUSIONS_V8){
   const k=fusionKey(...r.inputs);

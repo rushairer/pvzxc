@@ -22,6 +22,7 @@ import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
 import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,FULL_LINE_SHOOTER} from './r88-mystery.js';
 import {PREMIUM_RECIPES} from './r2-67-premium-fusion.js';
 import {PEA_FAMILY_SEEDS,PEA_FAMILY_RECIPES} from './r2-68-pea-family.js';
+import {DAGE_GATLING_RECIPES} from './r2-73-dage-gatling.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -124,7 +125,8 @@ export const RECIPES = Object.freeze([
   f('squash-kelp','窝瓜水草',['tangle','squash'],{icon:'squash-kelp',ordered:true,cost:75,cooldown:30,hp:300,waterPreferred:true,low:true,crushImmune:true,jackImmune:true,explosionImmune:true,squashKelp:true},'有序融合：缠绕水草为底座。仅水路，最多溺死三只僵尸，每秒一次，每次对极近的同排敌人造成600伤害。'),
   ...R2_19_RECIPES,
   ...PREMIUM_RECIPES,
-  ...PEA_FAMILY_RECIPES
+  ...PEA_FAMILY_RECIPES,
+  ...DAGE_GATLING_RECIPES
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 // 正常配方与高价融合配方分表：高价融合只在选项开启时参与解析，且顺序无关。

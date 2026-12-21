@@ -24,7 +24,10 @@ export const BWIKI_PORTRAIT_IDS=Object.freeze([
  'pumpkin-doom','cattail-snowpea','v10-ice-hypno','v10-ice-jalapeno','v10-ice-spike','v10-ice-plantern','v10-ice-cactus','v10-ice-blover',
  'v10-ice-marigold','v10-three-wall','v10-three-fume','v10-three-plantern','v10-three-cabbage','v10-fume-spike','v10-fume-cactus','v10-fume-blover',
  'v10-fume-star','v10-fume-marigold','water-seedling','water-big-mushroom','three-kelp','super-kelp','spike-kelp','land-tangle-spike',
- 'torch-kelp','tangle-mine'
+ 'torch-kelp','tangle-mine',
+ // R2-73: the seven Super Gatling family plants requested for this round.
+ 'three-super-gatling','potato-super-gatling','nut-super-gatling','ice-super-gatling',
+ 'cherry-super-gatling','hypno-super-gatling','fume-super-gatling'
 ]);
 export const BWIKI_PORTRAIT_SOURCES=Object.freeze({
  'three-special':{name:'特种三线射手',page:'https://wiki.biligame.com/pvzrh/特种三线射手',asset:'https://patchwiki.biligame.com/images/pvzrh/4/43/1u21eomxmb2fd3cs8rwgapmjj3plmum.png'},
@@ -139,7 +142,14 @@ export const BWIKI_PORTRAIT_SOURCES=Object.freeze({
  'spike-kelp':{name:'缠绕水刺',page:'https://wiki.biligame.com/pvzrh/%E7%BC%A0%E7%BB%95%E6%B0%B4%E5%88%BA',asset:'https://patchwiki.biligame.com/images/pvzrh/8/80/il7us44fq4x474hqmlazqfaoayjtvcr.png'},
  'land-tangle-spike':{name:'缠绕地刺',page:'https://wiki.biligame.com/pvzrh/%E7%BC%A0%E7%BB%95%E5%9C%B0%E5%88%BA',asset:'https://patchwiki.biligame.com/images/pvzrh/7/7d/p9k6d3xdemkdalr7iw7e968sst0suay.png'},
  'torch-kelp':{name:'火炬水草',page:'https://wiki.biligame.com/pvzrh/%E7%81%AB%E7%82%AC%E6%B0%B4%E8%8D%89',asset:'https://patchwiki.biligame.com/images/pvzrh/1/1a/qha6lorrf9lla6c7qvar9b6r2uhpe8w.png'},
- 'tangle-mine':{name:'缠绕水雷',page:'https://wiki.biligame.com/pvzrh/%E7%BC%A0%E7%BB%95%E6%B0%B4%E9%9B%B7',asset:'https://patchwiki.biligame.com/images/pvzrh/d/db/i3hcpxrynah843foiyg0e83p2rco6sk.png'}
+ 'tangle-mine':{name:'缠绕水雷',page:'https://wiki.biligame.com/pvzrh/%E7%BC%A0%E7%BB%95%E6%B0%B4%E9%9B%B7',asset:'https://patchwiki.biligame.com/images/pvzrh/d/db/i3hcpxrynah843foiyg0e83p2rco6sk.png'},
+ 'three-super-gatling':{name:'三线超级机枪射手',page:'https://wiki.biligame.com/pvzrh/%E4%B8%89%E7%BA%BF%E8%B6%85%E7%BA%A7%E6%9C%BA%E6%9E%AA%E5%B0%84%E6%89%8B',asset:'https://patchwiki.biligame.com/images/pvzrh/5/5e/gjrlrz53z7fp6z8o3zeynzl274v847h.png'},
+ 'potato-super-gatling':{name:'土豆超级机枪射手',page:'https://wiki.biligame.com/pvzrh/%E5%9C%9F%E8%B1%86%E8%B6%85%E7%BA%A7%E6%9C%BA%E6%9E%AA%E5%B0%84%E6%89%8B',asset:'https://patchwiki.biligame.com/images/pvzrh/0/0b/aeccqjo259bt93tb4280nvjvala9td7.png'},
+ 'nut-super-gatling':{name:'坚果超级机枪射手',page:'https://wiki.biligame.com/pvzrh/%E5%9D%9A%E6%9E%9C%E8%B6%85%E7%BA%A7%E6%9C%BA%E6%9E%AA%E5%B0%84%E6%89%8B',asset:'https://patchwiki.biligame.com/images/pvzrh/f/f2/oa9bophcsl9hdxb7emrd1md3d3iy3ow.png'},
+ 'ice-super-gatling':{name:'寒冰超级机枪射手',page:'https://wiki.biligame.com/pvzrh/%E5%AF%92%E5%86%B0%E8%B6%85%E7%BA%A7%E6%9C%BA%E6%9E%AA%E5%B0%84%E6%89%8B',asset:'https://patchwiki.biligame.com/images/pvzrh/9/9a/nvcvj9w7wfn4x1zk2osommdjhybetcd.png'},
+ 'cherry-super-gatling':{name:'樱桃超级机枪射手',page:'https://wiki.biligame.com/pvzrh/%E6%A8%B1%E6%A1%83%E8%B6%85%E7%BA%A7%E6%9C%BA%E6%9E%AA%E5%B0%84%E6%89%8B',asset:'https://patchwiki.biligame.com/images/pvzrh/9/9a/2scxwz35xjuxow2vdv5pkxaghyyrrua.png'},
+ 'hypno-super-gatling':{name:'魅惑超级机枪射手',page:'https://wiki.biligame.com/pvzrh/%E9%AD%85%E6%83%91%E8%B6%85%E7%BA%A7%E6%9C%BA%E6%9E%AA%E5%B0%84%E6%89%8B',asset:'https://patchwiki.biligame.com/images/pvzrh/1/12/ctoqwyc90cc39r4pj7n0ecn7xc54s0m.png'},
+ 'fume-super-gatling':{name:'超级机枪大喷菇',page:'https://wiki.biligame.com/pvzrh/%E8%B6%85%E7%BA%A7%E6%9C%BA%E6%9E%AA%E5%A4%A7%E5%96%B7%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/c/c6/knc3xs6g8d6866b7dz7sgiskew8x8bj.png'}
 });
 const index=new Map(BWIKI_PORTRAIT_IDS.map((id,i)=>[id,i]));
 const tile=256,columns=4;
@@ -174,7 +184,9 @@ const CONTENT_BOUNDS=Object.freeze([
  [0,19,256,218], [0,48,256,160], [12,0,232,256], [0,36,256,183],
  [0,10,256,236], [3,0,249,256], [0,17,256,221], [0,3,256,249],
  [0,3,256,250], [9,0,237,256], [0,72,256,111], [0,72,256,111],
- [0,17,256,222], [0,25,256,206]
+ [0,17,256,222], [0,25,256,206],
+ [0,5,256,246], [0,9,256,237], [0,5,256,246], [0,19,256,217],
+ [0,7,256,241], [0,8,256,239], [0,22,256,211]
 ]);
 const WIDE=new Set(['solar-spike','ice-blade-snow-lotus','small-pine-stove','garlic-pumpkin','solar-pumpkin',
  'spikerock-upgrade','melon-spike','melon-blover','sun-lilypad',
@@ -201,12 +213,12 @@ let loaded=false,failed=false;
 const atlas=typeof Image==='undefined'?null:new Image();
 if(atlas){
  atlas.decoding='async';
- atlas.onload=()=>{loaded=atlas.naturalWidth===1024&&atlas.naturalHeight===7424;failed=!loaded;};
+ atlas.onload=()=>{loaded=atlas.naturalWidth===1024&&atlas.naturalHeight===7680;failed=!loaded;};
  atlas.onerror=()=>{failed=true;loaded=false;};
  atlas.src=new URL('../assets/fusion-portraits.webp',import.meta.url).href;
 }
 export const isBwikiPortraitReady=()=>loaded&&!failed;
-export const bwikiPortraitStatus=()=>({loaded:isBwikiPortraitReady(),failed,tiles:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,width:1024,height:7424});
+export const bwikiPortraitStatus=()=>({loaded:isBwikiPortraitReady(),failed,tiles:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,width:1024,height:7680});
 export const isBwikiPortrait=id=>ACTIVE.has(id);
 export const BWIKI_VISUAL_ROUTE='R2-69 原版立绘';
 export const bwikiArtStatus=id=>ACTIVE.has(id)?'原版立绘':DEDICATED_OVERRIDES.has(id)?'专属优先':'未登记';
