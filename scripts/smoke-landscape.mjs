@@ -739,4 +739,36 @@ try{
  assert.ok(dage.giant>dage.ordinary*5,'giant walnut is visibly much larger');
  assert.equal(dage.recipe,'potato-super-gatling');
  console.log('R2-75 Chromium: shared standard pea, ice, cherry, hypno, walnut projectile pixels; giant walnut size verified');
+ // Test production battle emission, then keep shooting after a real save/continue.
+ const liveDage=await evaluate(`(async()=>{
+ const {newGame,plantHere,spawn,tick}=await import('./src/engine.js');
+ const {getPlant}=await import('./src/model.js');
+ const {makeSnapshot,restoreSnapshot}=await import('./src/save.js');
+ const cases=['super-gatling','three-super-gatling','nut-super-gatling','cherry-super-gatling','ice-super-gatling','hypno-super-gatling','fume-super-gatling'];
+ const original=Math.random;Math.random=()=>.9;
+ try {
+  const actual=[];
+  function battle(id){const s=newGame();s.sun=1e6;s.spawnTimer=s.skyTimer=1e9;s.decks=[getPlant(id)];if(!plantHere(s,2,0,id))throw Error(id);spawn(s,2,'normal',1300);s.zombies[0].speed=s.zombies[0].baseSpeed=0;return s;}
+  for(const id of cases){
+   let s=battle(id);
+   for(let k=0;k<90&&!s.bullets.length;k++)tick(s,.01);
+   const b=s.bullets[0];s.decks=newGame().decks;
+   s=restoreSnapshot(makeSnapshot(s));const remaining=s.grid[2][0].burstRemaining;
+   for(let k=0;k<50;k++)tick(s,.01);
+   actual.push([id,b.icon,b.visualKind||'',remaining,s.bullets.length,!!b.burn,!!b.splash]);
+  }
+  const u=battle('nut-super-gatling');Math.random=()=>0;
+  for(let k=0;k<90&&!u.bullets.length;k++)tick(u,.01);
+  return {actual,ultimate:u.bullets.map(b=>[b.icon,b.visualKind,b.damage])};
+ }finally{Math.random=original;}
+ })()`);
+ assert.deepEqual(liveDage.actual.map(b=>b[1]),['pea','pea','pea-wall','cherry-pea','ice-pea','hypno-pea','pea']);
+ for(const [id,icon,kind,remaining,count,burn,splash] of liveDage.actual){
+  assert.equal(remaining,5,id+' retains five pending rounds after save');
+  assert.equal(count,id==='three-super-gatling'?18:6,id+' full real burst');
+  if(id==='cherry-super-gatling')assert.ok(!burn&&!splash,'ordinary cherry has no forced flame/splash');
+ }
+ assert.deepEqual(liveDage.ultimate,Array.from({length:6},()=>['pea-wall','dage-giant-nut',600]));
+ console.log('R2-76 Chromium: real battle fires normal ammunition, six-shot save resumes, six giant walnuts trigger naturally');
+
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

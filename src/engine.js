@@ -1510,7 +1510,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
  if(s.mode==='travel'&&['travel-solar-emperor','blastlight-nut-shooter'].includes(p.id)&&p.emperorCharge>0){p.emperorTimer-=dt;if(p.emperorTimer<=0){const n=p.emperorCharge,damage=n===1?600:n===2?1200:1644;const bx=x+BOARD.cw;s.bullets.push({x:bx,y:y-22,originX:bx,row:r,icon:'solar-emperor-roll',visualKind:'solar-emperor-roll',damage,life:6,speed:325,charge:n,rollClock:0,hit:new Set(),torchCells:new Set()});p.emperorCharge=0;p.emperorTimer=0;notifyEmperorRelease(s,r,c,p.id);}}
  // Emit actual individual rounds from the plant's current cell, not four
  // simultaneous bullets or a pre-created projectile queue. Save scalar timers.
- if(gatling&&p.burstRemaining>0){
+ if(gatling&&!spec.dageGatling&&spec.id!=='super-gatling'&&p.burstRemaining>0){
   p.burstTimer-=dt;
   while(p.burstRemaining>0&&p.burstTimer<=1e-8){
    shoot(s,p,spec,r,c,(spec.burstShots||4)-p.burstRemaining);if(spec.id!=='doom-gatling'||s.mode!=='travel')p.shotsFired=(p.shotsFired||0)+1;
@@ -1923,7 +1923,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    }
    return;
   }
-  if(p.burstRemaining>0){if(spec.dageGatling)p.fireTimer-=dt;p.burstTimer=(p.burstTimer||GATLING_SHOT_GAP)-dt;while(p.burstRemaining>0&&p.burstTimer<=1e-8){shoot(s,p,spec,r,c,(spec.burstShots??spec.shots??1)-p.burstRemaining);p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;}if(!p.burstRemaining)p.burstTimer=0;return;}
+  if(p.burstRemaining>0){if(spec.dageGatling||spec.id==='super-gatling')p.fireTimer-=dt;p.burstTimer=(p.burstTimer||GATLING_SHOT_GAP)-dt;while(p.burstRemaining>0&&p.burstTimer<=1e-8){shoot(s,p,spec,r,c,(spec.burstShots??spec.shots??1)-p.burstRemaining);p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;}if(!p.burstRemaining)p.burstTimer=0;return;}
   p.fireTimer-=dt;
   const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&(z.row===r||spec.dageGatling==='three'&&Math.abs(z.row-r)<=1)&&z.x>x+8);
   if(p.fireTimer<=1e-8&&target&&s.bullets.length<594){

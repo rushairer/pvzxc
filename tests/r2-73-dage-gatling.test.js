@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {newGame,plantHere,tick,spawn} from '../src/engine.js';
+import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {RECIPES,getPlant,recipeFor,costFor} from '../src/model.js';
 import {DAGE_GATLING_RECIPES,DAGE_GATLING_IDS,isDageGatling} from '../src/r2-73-dage-gatling.js';
 import {isBwikiPortrait,bwikiPortraitRect} from '../src/bwiki-portraits.js';
@@ -37,6 +38,7 @@ test('R2-73 seven Super Gatling plants use official names with no series numbers
 });
 
 test('R2-73 every Super Gatling fires its own marked projectile and charm stays lethal-only',()=>{
+ const random=Math.random;Math.random=()=>.9;try{
  for(const id of DAGE_GATLING_IDS){
   const s=deckGame(id);
   assert.ok(plantHere(s,2,0,id),id);
@@ -48,6 +50,7 @@ test('R2-73 every Super Gatling fires its own marked projectile and charm stays 
   assert.equal(seen.artPlantId,id,id);
   assert.equal(!!seen.charmOnKill,!!getPlant(id).dageCharm,id);
  }
+ }finally{Math.random=random;}
 });
 
 function recorder(){
@@ -142,3 +145,68 @@ test('R2-75 ordinary super gatling uses the normal pea icon, rather than its pla
   assert.equal(s.bullets[0].icon,'pea');assert.equal(s.bullets[0].artPlantId,'super-gatling');
  }finally{Math.random=random;}
 });
+
+test('R2-76 standard and fused Super Gatlings use a single burst clock, six rounds spaced 0.09 s',()=>{
+ const random=Math.random;Math.random=()=>.9;
+ try{
+  for(const id of ['super-gatling',...DAGE_GATLING_IDS]){
+   const s=deckGame(id);assert.ok(plantHere(s,2,0,id));
+   spawn(s,2,'normal',1430);const z=s.zombies[0];z.speed=z.baseSpeed=0;z.hp=z.maxHp=1e6;
+   const counts=[],laneCount=id==='three-super-gatling'?3:1;
+   let prev=0;for(let i=0;i<230;i++){tick(s,.01);if(s.bullets.length>prev){assert.equal(s.bullets.length-prev,laneCount,id);counts.push(s.t);prev=s.bullets.length;}}
+   assert.ok(counts.length>=7,id);
+   for(let i=1;i<6;i++)assert.ok(Math.abs(counts[i]-counts[i-1]-.09)<.011,id+' shot '+i+' gap '+(counts[i]-counts[i-1]));
+   assert.ok(Math.abs(counts[6]-counts[0]-1.5)<.021,id+' volley gap');
+  }
+ }finally{Math.random=random;}
+});
+
+
+test('R2-76 resume a six-shot burst and preserve giant walnut ultimate without duplication',()=>{
+ const random=Math.random;Math.random=()=>.9;
+ try{
+  const id='nut-super-gatling',s=deckGame(id);assert.ok(plantHere(s,2,0,id));
+  spawn(s,2,'normal',1430);s.zombies[0].speed=s.zombies[0].baseSpeed=0;
+  for(let i=0;i<80&&!s.bullets.length;i++)tick(s,.01);
+  assert.equal(s.grid[2][0].burstRemaining,5);
+  s.decks=newGame().decks;let restored=restoreSnapshot(makeSnapshot(s));
+  assert.equal(restored.grid[2][0].burstRemaining,5);
+  for(let i=0;i<50;i++)tick(restored,.01);
+  assert.equal(restored.bullets.length,6);
+  restored.grid[2][0].brotherUltimateTimer=5;tick(restored,.01);
+  const old=restored.bullets.filter(b=>b.visualKind==='dage-giant-nut');assert.equal(old.length,6);
+  restored=restoreSnapshot(makeSnapshot(restored));
+  assert.equal(restored.grid[2][0].dageNutUltimateFired,true);
+  tick(restored,.01);
+  assert.equal(restored.bullets.filter(b=>b.visualKind==='dage-giant-nut').length,6);
+ }finally{Math.random=random;}
+});
+
+test('R2-76 migrate old live bullets on continue without changing transformed bullets',()=>{
+ const s=deckGame('nut-super-gatling');
+ const shot=(id,props)=>({x:500,y:400,originX:400,row:2,life:3,speed:325,damage:30,artPlantId:id,hit:new Set([7]),torchCells:new Set(),...props});
+ s.bullets=[
+  shot('nut-super-gatling',{icon:'rolling-nut',visualKind:'rolling-nut',through:false}),
+  shot('cherry-super-gatling',{icon:'cherry-super-gatling',burn:3,splash:{damage:5,radius:.45}}),
+  shot('three-super-gatling',{icon:'three-super-gatling'}),
+  shot('super-gatling',{icon:'super-gatling'}),
+  shot('hypno-super-gatling',{icon:'hypno-super-gatling'}),
+  shot('ice-super-gatling',{icon:'pea',freezeHit:0,torchCells:new Set([3])})
+ ];
+ s.decks=newGame().decks;const b=restoreSnapshot(makeSnapshot(s)).bullets;
+ assert.deepEqual(b.map(v=>v.icon),['pea-wall','cherry-pea','pea','pea','hypno-pea','pea']);
+ assert.equal(b[0].through,true);assert.equal(b[1].burn,0);assert.equal(b[1].splash,undefined);assert.equal(b[4].charmOnKill,true);assert.equal(b[5].freezeHit,0);
+ assert.ok(b.every(v=>v.hit.has(7)&&v.damage===30&&v.x===500));
+});
+
+test('R2-76 naturally triggered nut ultimate really rolls six balls in real gameplay',()=>{
+ const random=Math.random;Math.random=()=>0;
+ try{
+  const s=deckGame('nut-super-gatling');assert.ok(plantHere(s,2,0,'nut-super-gatling'));
+  spawn(s,2,'normal',1300);s.zombies[0].speed=s.zombies[0].baseSpeed=0;
+  for(let i=0;i<100&&!s.bullets.length;i++)tick(s,.01);
+  assert.equal(s.bullets.length,6);
+  assert.ok(s.bullets.every(b=>b.visualKind==='dage-giant-nut'));
+  assert.ok(s.grid[2][0].brotherUltimateTimer>0);
+ }finally{Math.random=random;}
+ });

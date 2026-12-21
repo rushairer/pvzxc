@@ -29,3 +29,22 @@ export const DAGE_GATLING_RECIPES=Object.freeze([
 ]);
 export const DAGE_GATLING_IDS=Object.freeze(DAGE_GATLING_RECIPES.map(p=>p.id));
 export const isDageGatling=id=>DAGE_GATLING_IDS.includes(id);
+
+// A resumed R2-73/R2-74 battle may contain bullets emitted before the
+// correction. Repair only authentic old family rounds, never torch-converted
+// or reflected rounds. Existing hit sets, positions, damage and timers survive.
+const dageById=new Map(DAGE_GATLING_RECIPES.map(spec=>[spec.id,spec]));
+export function repairDageSavedRound(b){
+ if(!b||b.hostile||b.reflectedPea||b.moneyCoin||b.torchLevel||b.firePeaShot||b.polarPea||b.garlicTorchShot||b.torchCells?.size)return b;
+ if(b.artPlantId==='super-gatling'&&b.icon==='super-gatling'){b.icon='pea';return b;}
+ const spec=dageById.get(b.artPlantId);
+ if(!spec||b.visualKind==='dage-giant-nut')return b;
+ const kind=spec.dageGatling,correctIcon=spec.roundIcon||spec.icon;
+ const legacyIcon=b.icon===spec.id||b.icon===correctIcon||kind==='nut'&&b.icon==='rolling-nut';
+ if(!legacyIcon)return b;
+ b.icon=correctIcon;b.dageGatling=kind;
+ if(kind==='nut'){b.visualKind='rolling-nut';b.through=true;}
+ if(kind==='cherry'){b.burn=0;delete b.splash;}
+ if(kind==='hypno'){b.charmOnKill=true;b.dageCharm=true;}
+ return b;
+}

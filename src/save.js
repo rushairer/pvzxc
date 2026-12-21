@@ -1,3 +1,4 @@
+import {repairDageSavedRound} from './r2-73-dage-gatling.js';
 import {COLONY,restoreColony} from './r2-51-colony.js';
 import {CompactColonyRound,compactColonyRound} from './r2-52-colony-perf.js';
 import {restoreTemp,tempSeedId} from './r2-20-temporary.js';
@@ -54,7 +55,10 @@ function worldPlant(p){
  }
  if(Number.isInteger(p.r96Id)&&p.r96Id>0)base.r96Id=p.r96Id;
  if(getPlant(base.id)?.scaredy)base.r43Crouch=number(p.r43Crouch,0,0,1);
- base.burstRemaining=(isClusterGun(base.id)||denseTravel(base.id)||getPlant(base.id)?.r96Gatling)?integer(p.burstRemaining,0,0,3):0;
+ const plantSpec=getPlant(base.id);
+ const maxBurst=(plantSpec.dageGatling||base.id==='super-gatling')?Math.max(0,(plantSpec.burstShots||plantSpec.shots||1)-1):3;
+ base.burstRemaining=(isClusterGun(base.id)||denseTravel(base.id)||plantSpec.r96Gatling)?integer(p.burstRemaining,0,0,maxBurst):0;
+ if(plantSpec.dageBowling)base.dageNutUltimateFired=p.dageNutUltimateFired===true;
  base.burstTimer=base.burstRemaining?number(p.burstTimer,0,0,.09):0;
  base.emperorCharge=['travel-solar-emperor','blastlight-nut-shooter'].includes(base.id)?integer(p.emperorCharge,0,0,3):base.id==='travel-fire-emperor'?integer(p.emperorCharge,0,0,30):base.id==='imitation-solar-emperor'?integer(p.emperorCharge,0,0,5):0;
  base.emperorTimer=base.emperorCharge?number(p.emperorTimer,0,0,1):0;
@@ -111,11 +115,11 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
 }
 // Keep the historical non-colony save budget, but never truncate the real
 // shots of a large colony volley (including legacy R2-51 owned spores).
-function retainedProjectiles(bullets,stats){return bullets.filter((b,i)=>i<600||b.colonyRound===true||stats?.[b.r96Owner]?.plantId===COLONY);}
+function retainedProjectiles(bullets,stats){return bullets.filter((b,i)=>i<600||b.visualKind==='dage-giant-nut'||b.colonyRound===true||stats?.[b.r96Owner]?.plantId===COLONY);}
 function projectile(b,cols=BOARD.cols,rows=BOARD.rows){
  const copy={...asObject(b)};
  const compact=b instanceof CompactColonyRound;
- copy.hit=compact&&b.hitEmpty()?[]:Array.from(compact?b.hitValues():b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,b.longBoomerang||b.artPlantId==='blastlight-nut-shooter'||b.artPlantId===BLAST_EMPEROR?400:150);
+ copy.hit=compact&&b.hitEmpty()?[]:Array.from(compact?b.hitValues():b?.hit||[]).filter(x=>Number.isInteger(x)).slice(0,b.longBoomerang||b.visualKind==='dage-giant-nut'||b.artPlantId==='blastlight-nut-shooter'||b.artPlantId===BLAST_EMPEROR?400:150);
  copy.torchCells=compact&&b.torchEmpty()?[]:Array.from(compact?b.torchValues():b?.torchCells||[]).filter(x=>Number.isInteger(x)).slice(0,cols);
  if(copy.hitSun?.owner){
   copy.hitSun={row:integer(copy.hitSun.row,0,0,rows-1),col:integer(copy.hitSun.col,0,0,cols-1),each:integer(copy.hitSun.each,3,1,50)};
@@ -126,6 +130,7 @@ function restoreProjectile(b){
  const copy={...asObject(b)};if(copy.artPlantId==='cherry-emperor')copy.artPlantId='ultimate-cherry-shooter';
  copy.hit=new Set(Array.isArray(b.hit)?b.hit:[]);
  copy.torchCells=new Set(Array.isArray(b.torchCells)?b.torchCells:[]);
+ repairDageSavedRound(copy);
  if(copy.artPlantId==='spore-shroom'&&copy.visualKind==='spore-shroom-lob'){copy.sporeTarget=integer(copy.sporeTarget,-1,-1,Number.MAX_SAFE_INTEGER);copy.lob=true;copy.lobDuration=number(copy.lobDuration,1,.55,2.4);copy.lobElapsed=number(copy.lobElapsed,0,0,copy.lobDuration);copy.lobHeight=number(copy.lobHeight,60,0,120);copy.damage=number(copy.damage,50,0,1e7);copy.speed=0;}
  if((copy.artPlantId==='imitation-solar-emperor'||copy.artPlantId===BLAST_EMPEROR)&&copy.visualKind==='sun-blast'){copy.blastLevel=integer(copy.blastLevel,1,1,5);copy.damage=0;copy.speed=325;copy.through=true;}
  if(copy.melonDartRound&&['melon-dart','ultimate-melon-dart'].includes(copy.artPlantId)&&!copy.splash){const melon=getPlant('melon');copy.damage=melon.damage;copy.splash={...melon.splash};}
