@@ -36,6 +36,10 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   assert.equal(el('autoSunToggle').attributes['aria-pressed'],'true');
   el('autoSunToggle').fire('click');assert.equal(store.get('pvzxc.settings.autoSun.v1'),'off');assert.equal(el('autoSunToggle').attributes['aria-pressed'],'false');
   el('autoSunToggle').fire('click');assert.equal(store.get('pvzxc.settings.autoSun.v1'),'on');assert.equal(el('autoSunToggle').attributes['aria-pressed'],'true');
+  assert.equal(el('speedToggle').textContent,'速度 1×');
+  el('speedToggle').fire('click');assert.equal(el('speedToggle').textContent,'速度 2×');assert.equal(store.get('pvzxc.speed.v1'),'2');assert.equal(el('speedToggle').attributes['aria-pressed'],'true');
+  el('speedToggle').fire('click');assert.equal(el('speedToggle').textContent,'速度 3×');assert.equal(store.get('pvzxc.speed.v1'),'3');
+  el('speedToggle').fire('click');assert.equal(el('speedToggle').textContent,'速度 1×');assert.equal(store.get('pvzxc.speed.v1'),'1');assert.equal(el('speedToggle').attributes['aria-pressed'],'false');
   assert.equal(el('primaryAction').textContent,'▶ 冒险模式 第1关');
   assert.equal(el('travelPanel').hidden,true);assert.equal(el('adventurePanel').hidden,false);
   el('campaignTravel').fire('click');assert.equal(el('travelPanel').hidden,false);assert.equal(el('adventurePanel').hidden,true);assert.equal(el('travelAction').disabled,false);assert.equal(el('campaignTravel').attributes['aria-pressed'],'true');
@@ -80,7 +84,7 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   el('levelFour').fire('click');el('quickSave').fire('click');
   const fourth=JSON.parse(store.get('pvzxc.adventure.battle.v1.adventure-4')).state;assert.equal(fourth.grid[2][9].id,'twin-sun');assert.equal(fourth.grid[2][5].id,'cherry-nut');
   el('toMenu').fire('click');assert.equal(el('resumeFour').disabled,false);assert.equal(store.get('pvzxc.adventure.battle.v1'),first);
-  assert.equal(el('recipeGrid').children.length,494);assert.ok(el('shatterChallengeStart'));assert.ok(el('shatterChallengeResume'));assert.ok(el('mysteryShatter'));assert.ok(el('mysteryWindEmperor'));assert.ok(el('mysteryFullLine'));assert.ok(el('windChallengeStart'));assert.ok(el('windChallengeResume'));assert.ok(el('fullLineChallengeStart'));assert.ok(el('fullLineChallengeResume'));assert.equal(el('giantRecipeGrid').children.length,10);assert.ok(el('giantRecipeGrid').children.some(x=>x.children[1].textContent.includes('尚未开放')));
+  assert.equal(el('recipeGrid').children.length,501);assert.ok(el('shatterChallengeStart'));assert.ok(el('shatterChallengeResume'));assert.ok(el('mysteryShatter'));assert.ok(el('mysteryWindEmperor'));assert.ok(el('mysteryFullLine'));assert.ok(el('windChallengeStart'));assert.ok(el('windChallengeResume'));assert.ok(el('fullLineChallengeStart'));assert.ok(el('fullLineChallengeResume'));assert.equal(el('giantRecipeGrid').children.length,10);assert.ok(el('giantRecipeGrid').children.some(x=>x.children[1].textContent.includes('尚未开放')));
   assert.equal(el('legacyAction').hidden,true);assert.equal(el('freeAction').hidden,true);
   const raw='{"version":1,"state":{"mode":"endless","wave":3}}';store.set('pvzxc.endless.v1.slot1',raw);
   el('quickLoad').fire('click');assert.equal(el('saveSlots').children.length,4);assert.equal(el('saveCampaignSlots').children.length,3);assert.ok(el('saveCampaignSlots').children.some(x=>x.dataset.saveId==='adventure-1'));assert.ok(el('saveCampaignSlots').children.every(x=>x.children[0].children[1].textContent.includes('阳光')));

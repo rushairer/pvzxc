@@ -22,6 +22,22 @@ import {saveGame,loadGame,listSaves,exportLegacySave,saveAdventure,loadAdventure
 import {collectBackupEntries,makeBackupZip,readBackupFile,inspectBackup,planBackupRecovery,applyBackup,verifyBackupRestored} from './save-backup.js';
 
 const $=id=>document.getElementById(id);
+const SPEED_STEPS=[1,2,3];
+let speedIndex=0;
+try{const stored=Number(localStorage.getItem('pvzxc.speed.v1'));const at=SPEED_STEPS.indexOf(stored);if(at>=0)speedIndex=at;}catch{}
+const speedButton=$('speedToggle');
+function syncSpeed(){
+ if(!speedButton)return;
+ speedButton.textContent='速度 '+SPEED_STEPS[speedIndex]+'×';
+ speedButton.setAttribute('aria-pressed',String(speedIndex>0));
+ speedButton.title='点击切换 1× / 2× / 3×';
+}
+speedButton?.addEventListener('click',()=>{
+ speedIndex=(speedIndex+1)%SPEED_STEPS.length;syncSpeed();
+ try{localStorage.setItem('pvzxc.speed.v1',String(SPEED_STEPS[speedIndex]));}catch{}
+ tone(390);
+});
+syncSpeed();
 const canvas=$('game'),ctx=canvas.getContext('2d');
 let landscapeLayout=null;
 installTouchScrollGuard(document,()=>landscapeLayout?.rotation||0);
@@ -848,7 +864,8 @@ let lastPaint=-Infinity,lastPaintScene='',lastPaintWidth=0;
 function frame(now){
  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  if(game&&scene==='playing'){
-  tick(game,dt);
+  // Speed is implemented as fixed-step sub-ticks so fast-forward never skips collision windows.
+  for(let i=0;i<SPEED_STEPS[speedIndex];i++)tick(game,dt);
   if(!game.paused){
    autosaveElapsed+=dt;if(autosaveElapsed>=15){autosaveElapsed=0;autosave();}
   }
