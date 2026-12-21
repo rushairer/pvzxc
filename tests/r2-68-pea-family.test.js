@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {newGame,plantHere,tick,spawn,BOARD} from '../src/engine.js';
-import {SEEDS,RECIPES,getPlant,costFor,recipeFor,fusionKey} from '../src/model.js';
+import {SEEDS,RECIPES,getPlant,createPlant,costFor,recipeFor,fusionKey} from '../src/model.js';
 import {PEA_FAMILY_SEEDS,PEA_FAMILY_RECIPES,PEA_FAMILY_IDS,isPeaFamily} from '../src/r2-68-pea-family.js';
 import {R2_68_ART_IDS,isR2_68Art,drawR2_68Plant,drawR2_68Round} from '../src/r2-68-pea-art.js';
 
@@ -156,23 +156,93 @@ test('R2-68 thunder shatter brother ultimate stays unchanged: thunder-shatter bu
  }
 });
 
-function torchField(){const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;assert.ok(plantHere(s,2,2,'torch'));return s;}
+function torchField(id='torch'){const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;
+ if(!plantHere(s,2,2,id))s.grid[2][2]=createPlant(id);assert.equal(s.grid[2][2].id,id);return s;}
 function shot(s,props){s.bullets.push({x:BOARD.x+1.5*BOARD.cw,y:BOARD.y+2.5*BOARD.ch,row:2,
  originX:BOARD.x+1.5*BOARD.cw,life:6,speed:325,damage:20,icon:'pea',hit:new Set(),torchCells:new Set(),...props});
  return s.bullets.at(-1);}
-function pass(b){const s=torchField();const bullet=shot(s,{});Object.assign(bullet,b);for(let i=0;i<30;i++)tick(s,.02);return bullet;}
+function field(b,id='torch'){const s=torchField(id);const bullet=shot(s,{});Object.assign(bullet,b);
+ for(let i=0;i<30;i++)tick(s,.02);return {s,bullet};}
+function pass(b,id='torch'){return field(b,id).bullet;}
+const signature=b=>[b.icon,b.damage,b.torchLevel||0,b.freezeHit||0,b.poison||0,b.charmOnKill?1:0,b.kelpHit?1:0,b.emberHit?1:0].join('/');
 
-test('R2-68 torch follows official rules: ice melts, fire not re-lit, plain ignites, poison/electric ignore',()=>{
+test('R2-70 official torch rules: ice melts, fire not re-lit, plain and poison ignite, electric stays unlit',()=>{
  const normal=pass({icon:'pea',damage:20});
- assert.equal(normal.icon,'fire-pea');assert.equal(normal.damage,40);
+ assert.equal(normal.icon,'fire-pea');assert.equal(normal.damage,40);assert.equal(normal.torchLevel,1);
  const ice=pass({icon:'ice-pea',damage:20,freezeHit:10});
  assert.equal(ice.icon,'pea');assert.equal(ice.freezeHit,0);
  const fire=pass({icon:'fire-pea',damage:40,firePeaShot:true,burn:3});
  assert.equal(fire.icon,'fire-pea');assert.equal(fire.damage,40);
  const poison=pass({icon:'pea',damage:20,poison:5,noIgnite:true,artPlantId:'goo-pea'});
- assert.equal(poison.icon,'pea');assert.equal(poison.damage,20);
+ assert.equal(poison.icon,'fire-pea');assert.equal(poison.damage,40);assert.equal(poison.poison,5);
  const electric=pass({icon:'electric-pea',damage:20,pierce:true,artPlantId:'electric-pea'});
  assert.equal(electric.icon,'electric-pea');assert.equal(electric.damage,20);
+});
+
+test('R2-70 one pea through different stumps gains different conversions',()=>{
+ const stumps=['torch','blaze-torch','super-torch','polar-torch','three-torch','ember-torch','garlic-torch','hypno-torch','cherry-torch','torch-kelp'];
+ const results=new Map(stumps.map(id=>[id,field({icon:'pea',damage:20},id)]));
+ const torch=results.get('torch').bullet,blaze=results.get('blaze-torch').bullet,superTorch=results.get('super-torch').bullet;
+ assert.equal(torch.icon,'fire-pea');assert.equal(torch.damage,40);assert.equal(torch.torchLevel,1);
+ assert.equal(blaze.icon,'orange-fire-pea');assert.equal(blaze.damage,50);assert.equal(blaze.torchLevel,2);
+ assert.equal(superTorch.icon,'red-fire-pea');assert.equal(superTorch.damage,65);assert.equal(superTorch.torchLevel,3);
+ const polar=results.get('polar-torch').bullet;
+ assert.equal(polar.icon,'ice-pea');assert.equal(polar.damage,20);assert.equal(polar.freezeHit,10);
+ const three=results.get('three-torch');
+ assert.equal(three.bullet.icon,'fire-three-pea');assert.equal(three.bullet.damage,40);
+ assert.deepEqual(three.s.bullets.filter(b=>b.icon==='fire-three-pea').map(b=>b.row).sort(),[1,2,3]);
+ const ember=results.get('ember-torch').bullet;
+ assert.equal(ember.icon,'purple-fire-pea');assert.equal(ember.damage,60);assert.equal(ember.emberHit,true);assert.equal(ember.splash.damage,20);
+ const garlic=results.get('garlic-torch').bullet;
+ assert.equal(garlic.icon,'poison-fire-pea');assert.equal(garlic.damage,40);assert.equal(garlic.poison,5);
+ assert.equal(results.get('hypno-torch').bullet.charmOnKill,true);
+ assert.equal(results.get('cherry-torch').bullet.damage,55);
+ const kelp=results.get('torch-kelp').bullet;
+ assert.equal(kelp.kelpHit,true);assert.equal(kelp.kelpSplash,true);
+ assert.ok(new Set([...results.values()].map(({bullet})=>signature(bullet))).size>=8,'不同树桩应产生不同过火效果');
+});
+
+test('R2-70 one stump converts different bullets into different results',()=>{
+ const bullets={
+  pea:{icon:'pea',damage:20},ice:{icon:'ice-pea',damage:20,freezeHit:10},
+  fire:{icon:'fire-pea',damage:40,firePeaShot:true},
+  poison:{icon:'pea',damage:20,poison:5,noIgnite:true,artPlantId:'goo-pea'},
+  electric:{icon:'electric-pea',damage:20,pierce:true,artPlantId:'electric-pea'},
+  charm:{icon:'hypno-pea',damage:20,charmOnKill:true},
+  cherry:{icon:'cherry-pea',damage:20}
+ };
+ const out=Object.fromEntries(Object.entries(bullets).map(([k,v])=>[k,pass(v,'blaze-torch')]));
+ assert.equal(out.pea.icon,'orange-fire-pea');assert.equal(out.pea.damage,50);
+ assert.equal(out.ice.icon,'pea');assert.equal(out.ice.freezeHit,0);
+ assert.equal(out.fire.icon,'orange-fire-pea');assert.equal(out.fire.damage,70);
+ assert.equal(out.poison.poison,5);assert.equal(out.poison.damage,50);
+ assert.equal(out.electric.icon,'electric-fire-pea');assert.equal(out.electric.damage,50);
+ assert.equal(out.charm.charmOnKill,true);assert.equal(out.charm.damage,50);
+ assert.equal(out.cherry.icon,'fire-cherry-pea');assert.equal(out.cherry.damage,120);
+ assert.equal(new Set(Object.values(out).map(signature)).size,7,'同一树桩对不同子弹效果应各不相同');
+ // 同一颗电能豌豆换树桩也会变：普通火炬不可点燃，火爆树桩点燃，极寒树桩冻结。
+ assert.equal(pass(bullets.electric,'torch').icon,'electric-pea');
+ assert.equal(pass(bullets.electric,'polar-torch').icon,'ice-pea');
+ assert.equal(pass(bullets.electric,'garlic-torch').poison,5);
+ // 同一颗蒜毒豌豆换树桩结果也不同。
+ assert.equal(pass(bullets.poison,'polar-torch').icon,'ice-pea');
+ assert.equal(pass(bullets.poison,'garlic-torch').icon,'poison-fire-pea');
+ assert.equal(pass(bullets.poison,'super-torch').torchLevel,3);
+});
+
+test('R2-70 polar stump extinguishes ignited shots and deep-freezes ice peas',()=>{
+ const lit=pass({icon:'fire-pea',damage:40,torchLevel:1,torchDamage:20,firePeaShot:true,
+  splash:{damage:10,radius:.6},torchSplash:true},'polar-torch');
+ assert.equal(lit.icon,'pea');assert.equal(lit.damage,20);assert.equal(lit.torchLevel,0);assert.equal(lit.splash,undefined);
+ const ice=pass({icon:'ice-pea',damage:20,freezeHit:10},'polar-torch');
+ assert.equal(ice.icon,'deep-ice-pea');assert.equal(ice.damage,40);assert.equal(ice.freezeHit,20);assert.equal(ice.polarPea,true);
+});
+
+test('R2-70 three torch cannot melt ice peas and charm peas still charm only after a lethal hit',()=>{
+ const ice=pass({icon:'ice-pea',damage:20,freezeHit:10},'three-torch');
+ assert.equal(ice.icon,'ice-pea');assert.equal(ice.freezeHit,10);
+ const charm=pass({icon:'hypno-pea',damage:20,charmOnKill:true},'torch');
+ assert.equal(charm.charmOnKill,true);
 });
 
 test('R2-68 fire pea clears freeze and slow on impact',()=>{

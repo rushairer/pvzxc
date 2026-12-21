@@ -582,7 +582,7 @@ try{
  // varies pea attributes and torch follows official melt/re-light rules.
  const pea=await evaluate(`(async()=>{
   const {newGame,plantHere,tick,spawn,BOARD}=await import('./src/engine.js');
-  const {getPlant,recipeFor}=await import('./src/model.js');
+  const {getPlant,createPlant,recipeFor}=await import('./src/model.js');
   const {PEA_FAMILY_IDS}=await import('./src/r2-68-pea-family.js');
   const {R2_68_ART_IDS,drawR2_68Plant}=await import('./src/r2-68-pea-art.js');
   const names=PEA_FAMILY_IDS.map(id=>getPlant(id)?.name);
@@ -616,14 +616,23 @@ try{
   const tp=ts.grid[2][0];tp.brotherUltimateTimer=1;tp.brotherUltimateShotTimer=0;
   tick(ts,.05);
   const thunderIcons=[...new Set(ts.bullets.map(b=>b.icon))];
-  // 过火炬：冰融化、火不重燃、普通点燃、毒电不点燃
-  const pass=props=>{const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;plantHere(s,2,2,'torch');
+  // R2-70 过火矩阵：不同子弹与不同树桩各有不同转化，属性弹不再一律经过后不变
+  const pass=(props,id='torch')=>{const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;
+   if(!plantHere(s,2,2,id))s.grid[2][2]=createPlant(id);
    s.bullets.push({x:BOARD.x+1.5*BOARD.cw,y:BOARD.y+2.5*BOARD.ch,row:2,originX:BOARD.x+1.5*BOARD.cw,life:6,speed:325,damage:20,icon:'pea',hit:new Set(),torchCells:new Set(),...props});
-   const b=s.bullets[0];for(let i=0;i<30;i++)tick(s,.02);return {icon:b.icon,damage:b.damage,freezeHit:b.freezeHit};};
-  return {names,labels,recipe,artIds:R2_68_ART_IDS.length,sniper,ult,lethal,nonLethal,thunderIcons,moved,
-   normal:pass({icon:'pea',damage:20}),ice:pass({icon:'ice-pea',damage:20,freezeHit:10}),
-   fire:pass({icon:'fire-pea',damage:40,firePeaShot:true}),poison:pass({icon:'pea',damage:20,poison:5,noIgnite:true,artPlantId:'goo-pea'}),
-   electric:pass({icon:'electric-pea',damage:20,pierce:true,artPlantId:'electric-pea'})};
+   const b=s.bullets[0];for(let i=0;i<30;i++)tick(s,.02);
+   return {icon:b.icon,damage:b.damage,freezeHit:b.freezeHit||0,torchLevel:b.torchLevel||0,poison:b.poison||0,
+    charmOnKill:!!b.charmOnKill,emberHit:!!b.emberHit,splash:b.splash?.damage??0};};
+ const matrix={torch:pass({icon:'pea',damage:20}),blaze:pass({icon:'pea',damage:20},'blaze-torch'),
+  super:pass({icon:'pea',damage:20},'super-torch'),polar:pass({icon:'pea',damage:20},'polar-torch'),
+  ember:pass({icon:'pea',damage:20},'ember-torch'),garlic:pass({icon:'pea',damage:20},'garlic-torch'),
+  hypno:pass({icon:'pea',damage:20},'hypno-torch'),threeIce:pass({icon:'ice-pea',damage:20,freezeHit:10},'three-torch'),
+  electricBlaze:pass({icon:'electric-pea',damage:20,pierce:true},'blaze-torch'),
+  poisonPolar:pass({icon:'pea',damage:20,poison:5,noIgnite:true},'polar-torch')};
+ return {names,labels,recipe,artIds:R2_68_ART_IDS.length,sniper,ult,lethal,nonLethal,thunderIcons,moved,matrix,
+  normal:pass({icon:'pea',damage:20}),ice:pass({icon:'ice-pea',damage:20,freezeHit:10}),
+  fire:pass({icon:'fire-pea',damage:40,firePeaShot:true}),poison:pass({icon:'pea',damage:20,poison:5,noIgnite:true,artPlantId:'goo-pea'}),
+  electric:pass({icon:'electric-pea',damage:20,pierce:true,artPlantId:'electric-pea'})};
  })()`);
  assert.deepEqual(pea.names,['火焰豌豆射手','豌豆迫击炮','狙击射手','超级机枪射手']);
  assert.equal(pea.labels,true);assert.equal(pea.recipe,'super-gatling');assert.equal(pea.artIds,4);
@@ -638,9 +647,20 @@ try{
  assert.equal(pea.normal.icon,'fire-pea');assert.equal(pea.normal.damage,40);
  assert.equal(pea.ice.icon,'pea');assert.equal(pea.ice.freezeHit,0);
  assert.equal(pea.fire.icon,'fire-pea');assert.equal(pea.fire.damage,40);
- assert.equal(pea.poison.icon,'pea');assert.equal(pea.poison.damage,20);
+ assert.equal(pea.poison.icon,'fire-pea');assert.equal(pea.poison.damage,40);assert.equal(pea.poison.poison,5);
  assert.equal(pea.electric.icon,'electric-pea');assert.equal(pea.electric.damage,20);
- console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, five-variant directional brother ultimate, lethal-hit charm, thunder-shatter unchanged, official torch rules');
+ assert.equal(pea.matrix.torch.icon,'fire-pea');assert.equal(pea.matrix.torch.damage,40);
+ assert.equal(pea.matrix.blaze.icon,'orange-fire-pea');assert.equal(pea.matrix.blaze.damage,50);
+ assert.equal(pea.matrix.super.icon,'red-fire-pea');assert.equal(pea.matrix.super.damage,65);
+ assert.equal(pea.matrix.polar.icon,'ice-pea');assert.equal(pea.matrix.polar.freezeHit,10);
+ assert.equal(pea.matrix.ember.icon,'purple-fire-pea');assert.equal(pea.matrix.ember.emberHit,true);assert.equal(pea.matrix.ember.splash,20);
+ assert.equal(pea.matrix.garlic.icon,'poison-fire-pea');assert.equal(pea.matrix.garlic.poison,5);
+ assert.equal(pea.matrix.hypno.charmOnKill,true);
+ assert.equal(pea.matrix.threeIce.icon,'ice-pea');
+ assert.equal(pea.matrix.electricBlaze.icon,'electric-fire-pea');
+ assert.equal(pea.matrix.poisonPolar.icon,'ice-pea');
+ assert.ok(new Set(Object.values(pea.matrix).map(x=>[x.icon,x.damage,x.freezeHit,x.poison,x.charmOnKill,x.emberHit].join('/'))).size>=8,'过火矩阵各项应各不相同');
+ console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, five-variant directional brother ultimate, lethal-hit charm, thunder-shatter unchanged, R2-70 per-bullet per-stump torch matrix');
  // R2-69: original BWIKI portraits replace only genuine fallback plants.
  const bwiki=await until(async()=>{
   const value=await evaluate(`(async()=>{const {BWIKI_PORTRAIT_IDS,BWIKI_ACTIVE_IDS,isBwikiPortrait,bwikiPortraitStatus,bwikiPortraitRect}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const status=bwikiPortraitStatus();if(!status.loaded)return null;const pixels=id=>{const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;const c=canvas.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:300,maxHp:300},110,160,1,.4);const data=c.getImageData(0,0,220,220).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)opaque++;return opaque;};return {ids:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,status,dedicatedGuard:isBwikiPortrait('three-special'),opaque:pixels('frozen-pear'),secondOpaque:pixels('brave-shroom'),rect:bwikiPortraitRect('frozen-pear'),secondRect:bwikiPortraitRect('brave-shroom')};})()`);

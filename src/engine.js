@@ -2098,6 +2098,121 @@ function advanceColonySpore(s,b,dt,lanes,index,run){
   b.life=-1;
  }
 }
+// R2-70 正版过火矩阵：同一子弹经过不同树桩结果不同，同一树桩遇到不同子弹也不同。
+// 依据 Wikidot「游戏机制」点燃表、火爆/超级火炬树桩、极寒树桩、三线火炬树桩、
+// 余烬树桩、蒜毒树桩与火炬水草的官方特性，不再让属性弹过火后一律不变。
+const TORCH_TIER_ICONS=Object.freeze(['fire-pea','orange-fire-pea','red-fire-pea','purple-fire-pea']);
+const SUPER_TORCH_IDS=new Set(['super-torch','ultimate-flame-torch','volcano-torch','inferno-prism']);
+function torchFamily(spec){
+ if(spec.freezeAura)return 'polar';
+ if(spec.kelpTorch)return 'kelp';
+ if(spec.garlic||spec.poisonAura)return 'garlic';
+ if(spec.hypno)return 'hypno';
+ if(spec.triple)return 'three';
+ if(spec.id==='ember-torch')return 'ember';
+ if(spec.deathRowFire)return 'blaze';
+ if(SUPER_TORCH_IDS.has(spec.id))return 'super';
+ if(spec.id==='cherry-torch')return 'cherry';
+ return 'normal';
+}
+function torchBulletKind(b){
+ const icon=String(b.icon||'');
+ if(['ice-pea','snow-pea','deep-ice-pea'].includes(icon)||icon==='pea'&&b.freezeHit>0)return 'ice';
+ if(b.torchLevel||TORCH_TIER_ICONS.includes(icon))return 'fire';
+ if(b.charmOnKill||icon==='hypno-pea')return 'charm';
+ if(b.poison||b.noIgnite)return 'poison';
+ if(icon==='electric-pea'||b.artPlantId==='electric-pea'&&icon.includes('electric'))return 'electric';
+ if(icon==='cherry-pea'||icon==='super-cherry')return 'cherry';
+ if(icon==='pea')return b.kelpHit?'kelp':'pea';
+ return 'other';
+}
+// 极寒树桩与官方「清除所有 BUFF」：只回退火炬附加的增伤/溅射与属性弹特性。
+function torchClearBuffs(b){
+ b.damage=Math.max(20,b.damage-(b.torchDamage||0));
+ b.torchDamage=0;b.torchLevel=0;b.firePeaShot=false;b.noIgnite=false;
+ b.freezeHit=0;if(b.iceTrait)b.iceTrait=0;b.burn=0;b.poison=0;
+ b.charmOnKill=false;b.kelpHit=false;b.kelpSplash=false;b.emberHit=false;b.polarPea=false;
+ if(b.torchSplash){delete b.splash;b.torchSplash=false;}
+}
+function torchIgnite(s,b,spec,tier,bonus,extra){
+ const amount=bonus??spec.torchBonus;
+ b.damage+=amount;b.torchDamage=(b.torchDamage||0)+amount;
+ b.torchLevel=tier;b.icon=TORCH_TIER_ICONS[tier-1]||'fire-pea';
+ b.firePeaShot=true;b.freezeHit=0;if(b.iceTrait)b.iceTrait=0;b.noIgnite=false;
+ b.splash={damage:Math.round(b.damage*.25),radius:.6};b.torchSplash=true;
+ if(extra)Object.assign(b,extra);
+ particles(s,b.x,b.y,'#ffb84f',6);
+}
+function torchMelt(s,b){torchClearBuffs(b);b.icon='pea';particles(s,b.x,b.y,'#d8f4ff',6);}
+function torchChill(s,b){torchClearBuffs(b);b.damage=20;b.icon='ice-pea';b.freezeHit=10;particles(s,b.x,b.y,'#b5f2ff',6);}
+function torchDeepFreeze(s,b){
+ const damage=b.damage,freeze=b.freezeHit||0;
+ torchClearBuffs(b);b.damage=damage*2;b.freezeHit=Math.max(20,freeze*2);b.icon='deep-ice-pea';b.polarPea=true;
+ particles(s,b.x,b.y,'#b5f2ff',8);
+}
+// 蒜毒树桩：剧毒火球 40 伤害、5 点毒伤、25% 单格溅射。
+function torchToxic(s,b,spec){
+ torchClearBuffs(b);b.damage=20+spec.torchBonus;b.icon='poison-fire-pea';
+ b.torchLevel=1;b.firePeaShot=true;b.poison=5;b.garlicTorchShot=true;
+ b.splash={damage:Math.round(b.damage*.25),radius:.6};b.torchSplash=true;
+ particles(s,b.x,b.y,'#e2ff9a',6);
+}
+// 三线火炬树桩：分裂成上下中三路火焰三线小豌豆，且不能融化寒冰豌豆。
+function torchSplit(s,b,spec){
+ torchIgnite(s,b,spec,1,spec.torchBonus,{icon:'fire-three-pea',threeTorchSplit:true});
+ const B=boardFor(s);
+ for(const row of [b.row-1,b.row+1]){
+  if(row<0||row>=B.rows||s.bullets.length>=600)continue;
+  const y=b.y+(row-b.row)*B.ch;
+  s.bullets.push({...b,x:b.x,y,originX:b.x,originY:y,row,vy:0,
+   hit:new Set(),torchCells:new Set(b.torchCells)});
+ }
+}
+// 火爆/超级/樱桃树桩：樱桃子弹变成 120 伤害的火焰樱桃。
+function torchFireCherry(s,b,family){
+ torchClearBuffs(b);b.damage=120;b.icon='fire-cherry-pea';
+ b.torchLevel=family==='super'?3:family==='blaze'?2:1;b.firePeaShot=true;
+ b.splash={damage:Math.round(b.damage*.25),radius:.6};b.torchSplash=true;
+ particles(s,b.x,b.y,'#ffb84f',6);
+}
+function torchTransform(s,b,p,spec,c,tx){
+ const family=torchFamily(spec),kind=torchBulletKind(b);
+ if(kind==='other')return;
+ if(family==='polar'){
+  if(kind==='fire'){torchClearBuffs(b);b.icon='pea';particles(s,b.x,b.y,'#d8f4ff',6);}
+  else if(kind==='ice')torchDeepFreeze(s,b);
+  else torchChill(s,b);
+  return;
+ }
+ if(family==='three'){
+  if(kind!=='ice'&&['pea','fire','poison','charm','kelp'].includes(kind))torchSplit(s,b,spec);
+  return;
+ }
+ if(family==='garlic'){
+  if(kind!=='cherry')torchToxic(s,b,spec);
+  return;
+ }
+ if(kind==='ice'){torchMelt(s,b);return;}
+ if(kind==='cherry'){if(['blaze','super','cherry'].includes(family))torchFireCherry(s,b,family);return;}
+ // 官方点燃表中的「/」：普通火炬不点燃电能豌豆，也不重复点燃火焰豌豆。
+ if(kind==='electric'&&['normal','cherry','kelp'].includes(family))return;
+ if(kind==='fire'&&['normal','cherry'].includes(family))return;
+ if(kind==='kelp'&&family!=='kelp'&&family!=='hypno')return;
+ const tier=family==='blaze'?2:family==='super'?3:family==='ember'?4:1;
+ const bonus=kind==='charm'&&family==='super'?30:spec.torchBonus;
+ const extra={};
+ if(family==='hypno')extra.charmOnKill=true;
+ if(family==='kelp'){extra.kelpHit=true;extra.kelpSplash=true;}
+ if(family==='ember')extra.emberHit=true;
+ if(kind==='electric')extra.icon=family==='ember'?'purple-electric-pea':'electric-fire-pea';
+ torchIgnite(s,b,spec,tier,bonus,extra);
+ if(family==='ember')b.splash={damage:Math.floor(b.damage/3),radius:.6};
+ if(family==='kelp'){
+  b.kelpHit=true;b.kelpSplash=true;
+  p.kelpTorchCount=(p.kelpTorchCount||0)+1;
+  if(p.kelpTorchCount>=100){const nextCol=c+1;if(nextCol<boardFor(s).cols&&!s.grid[b.row][nextCol]){s.grid[b.row][nextCol]=createPlant('glowing-kelp');p.kelpTorchCount-=100;particles(s,tx+BOARD.cw,b.y,'#f6d77c',16);}}
+ }
+}
 function advanceProjectiles(s,dt){
  // Row lists preserve original spawn order, but avoid scanning unrelated rows.
  const B=boardFor(s),lanes=Array.from({length:B.rows},()=>[]),initialRows=new Map();
@@ -2249,17 +2364,8 @@ function advanceProjectiles(s,dt){
    if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0)continue;
    if(b.x>=tx-7&&b.x<=tx+22){
     b.torchCells.add(c);if(p.id==='blaze-torch')p.attackFx=.24;
-    // 正版规则：寒冰豌豆融化为普通豌豆并失去减速，再经过下一座火炬才点燃。
-    if(b.icon==='ice-pea'||b.icon==='snow-pea'){
-     b.icon='pea';b.freezeHit=0;if(b.iceTrait)b.iceTrait=0;particles(s,b.x,b.y,'#d8f4ff',6);continue;
-    }
-    // 火焰豌豆、已点燃弹与毒液/电能等属性弹不会被普通火炬重复点燃。
-    if(b.icon==='fire-pea'||b.firePeaShot||b.noIgnite)continue;
-    // 普通豌豆（及火炬水草的水草弹）才点燃：伤害加成并附带溅射。
-    if(b.icon!=='pea'&&!(b.kelpHit&&spec.kelpTorch))continue;
-    b.damage+=spec.torchBonus;
-    if(spec.kelpTorch){b.kelpHit=true;b.kelpSplash=true;p.kelpTorchCount=(p.kelpTorchCount||0)+1;if(p.kelpTorchCount>=100){const nextCol=c+1;if(nextCol<boardFor(s).cols&&!s.grid[b.row][nextCol]){s.grid[b.row][nextCol]=createPlant('glowing-kelp');p.kelpTorchCount-=100;particles(s,tx+BOARD.cw,b.y,'#f6d77c',16);}}}
-    b.splash??={damage:Math.round(b.damage*.25),radius:.6};b.icon='fire-pea';particles(s,b.x,b.y,'#ffb84f',6);
+    // R2-70 按「子弹类型 × 树桩类型」分派过火效果，属性弹不再一律穿过不变。
+    torchTransform(s,b,p,spec,c,tx);
    }
   }
   if(b.life<=0)continue;
@@ -2338,7 +2444,7 @@ function advanceProjectiles(s,dt){
    if(b.boomerang){b.boomerangHits=(b.boomerangHits||0)+1;if(b.boomerangHits>=3){if(!b.boomerangReturn){b.boomerangReturn=true;b.speed=-Math.abs(b.speed);b.hit=new Set();b.boomerangHits=0;}else b.life=-1;}break;}
    if(b.firePeaShot||b.icon==='fire-pea'){z.slow=0;z.frost=0;z.frostCycle=false;if(!(z.butter>0))z.frozen=0;z.r54Frost=0;}
    if(b.freezeHit&&!controlImmune(z)){if(z.redHeat)z.redHeat=false;else{const before=z.frozen||0;applyFrostHit(z,b);if(z.type==='obsidian-garg'&&z.frozen>before)z.frozen=Math.max(before,z.frozen/2);}}
-   if(phoenix||heatFlags>=1&&b.icon==='fire-pea')applyRedHeat(z);
+   if(phoenix||heatFlags>=1&&(b.icon==='fire-pea'||b.torchLevel))applyRedHeat(z);
    if(phoenix&&heatFlags>=2)heatBlast(s,z,b.damage);
    if(b.burn&&!phoenix)z.burn=Math.max(z.burn,b.burn);
    particles(s,b.x,b.y,b.freezeHit?'#b5f2ff':b.burn?'#ffbb54':'#c3dc7b',4);
