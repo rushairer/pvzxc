@@ -71,8 +71,47 @@ test('R2-73 projectile art is distinct for all seven kinds and wired after dedic
   }
   assert.equal(signatures.size,7,'each projectile kind must look different');
   assert.equal(drawDageRound(recorder().c,{x:1,y:2}),false);
+  assert.equal(drawDageRound(recorder().c,{x:1,y:2,dageGatling:'three',icon:'fire-pea',torchLevel:1}),false);
+  assert.equal(drawDageRound(recorder().c,{x:1,y:2,dageGatling:'ice',icon:'pea'}),false);
  }finally{globalThis.document=oldDocument;}
  const render=readFileSync(new URL('../src/render.js',import.meta.url),'utf8');
  assert.ok(render.includes("import {drawDageRound} from './r2-73-dage-art.js';"));
  assert.ok(render.indexOf('if(drawDageRound(c,p,s.t))continue;')<render.indexOf('if(drawR2_68Round(c,p,s.t))continue;'));
+});
+
+test('R2-74 seven Super Gatlings complete all six staggered shots (three lanes: 18)',()=>{
+ const random=Math.random;Math.random=()=>.9;
+ try{
+  for(const id of DAGE_GATLING_IDS){
+   const s=deckGame(id);assert.ok(plantHere(s,2,0,id));
+   spawn(s,2,'zomboni',1300);s.zombies[0].speed=0;
+   const p=s.grid[2][0];
+   for(let i=0;i<80&&s.bullets.length===0;i++)tick(s,.025);
+   const lanes=id==='three-super-gatling'?3:1;
+   assert.equal(s.bullets.length,lanes,id+' first shot');
+   assert.equal(p.burstRemaining,5,id+' five pending shots');
+   let smokeSeen=false;for(let i=0;i<20;i++){tick(s,.025);smokeSeen ||= !!s.r106Fumes?.length;}
+   assert.equal(s.bullets.length,6*lanes,id+' full burst');
+   assert.equal(p.burstRemaining,0,id+' complete');
+   assert.ok(s.bullets.every(b=>Number.isFinite(b.x)&&Number.isFinite(b.damage)));
+   if(lanes===3)for(const r of [1,2,3])assert.equal(s.bullets.filter(b=>b.row===r).length,6);
+   if(id==='nut-super-gatling')assert.ok(s.bullets.every(b=>b.visualKind==='rolling-nut'));
+   if(id==='fume-super-gatling'){assert.ok(smokeSeen);assert.ok(s.bullets.some(b=>b.damage>35&&b.speed>325));}
+  }
+ }finally{Math.random=random;}
+});
+
+test('R2-74 directional ultimate bullets move along their actual scattered trajectory',()=>{
+ const random=Math.random;Math.random=()=>.9;
+ try{
+  for(const id of DAGE_GATLING_IDS.filter(x=>x!=='nut-super-gatling')){
+   const s=deckGame(id);assert.ok(plantHere(s,2,0,id));
+   spawn(s,2,'normal',1300);s.zombies[0].speed=0;
+   const p=s.grid[2][0];p.brotherUltimateTimer=5;p.brotherUltimateShotTimer=0;
+   tick(s,.02);
+   assert.ok(s.bullets.length>=3,id);
+   assert.ok(s.bullets.every(b=>b.r68Directed&&b.vy>0&&b.speed<325),id);
+   const b=s.bullets[0],y=b.y;tick(s,.02);assert.ok(b.y>y,id);
+  }
+ }finally{Math.random=random;}
 });

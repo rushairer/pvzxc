@@ -1202,12 +1202,12 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
    .sort((a,b)=>a.x-b.x)[0]:null;
   const distance=target?Math.max(110,target.x-origin):BOARD.cw*4.5;
   const flightDuration=spec.lob?Math.max(.55,Math.min(2.4,distance/290)):0;
-  const rolling=spec.id==='pea-nut'||spec.id===XC_NUT;
+  const rolling=spec.id==='pea-nut'||spec.id===XC_NUT||spec.dageGatling==='nut';
   const launchY=y+(rolling?15:-24)+(targetRow-row)*boardFor(s).ch+(rolling?0:burstIndex!==null?0:(k-(count-1)/2)*12);
   const payload=cornPayload(spec,damage);
   const r54Muzzle=isPvz2(spec.id)?pvz2Muzzle(p,boardFor(s),row,col):null;
   s.bullets.push({...(r54Muzzle?{r54Dx:r54Muzzle.x-origin,r54Dy:r54Muzzle.y-launchY}:{}),x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
-   damage:(payload?.damage??damage)*r55DamageScale(p),artPlantId:spec.id,...(spec.r55SunHit?{r55SunHit:true,r29HitLimit:3}:{}),...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.icon,visualKind:spec.id==='blastlight-nut-shooter'?'blastlight':rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
+   damage:(payload?.damage??damage)*r55DamageScale(p),artPlantId:spec.id,...(spec.r55SunHit?{r55SunHit:true,r29HitLimit:3}:{}),...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.roundIcon||spec.icon,visualKind:spec.id==='blastlight-nut-shooter'?'blastlight':rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
    delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),...r45Launch(p,boardFor(s),origin,launchY,x,y),...r46Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r47Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r51CatLaunch(p,boardFor(s),row,origin,launchY,x,y),...r52Launch(p,boardFor(s),origin,launchY,x,y),
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
@@ -1219,6 +1219,9 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
    poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,kelpHit:!!spec.kelpHit,kelpLandHit:!!spec.landKelpSpike,kelpSplash:!!spec.kelpSplash,kelpBounce:!!spec.kelpBounce,garlicCactus:!!spec.garlicCactus,
    hitSun:spec.hitSunEvery?{owner:p,row,col,each:spec.hitSunEvery}:null});
   if(spec.dageCharm)s.bullets.at(-1).charmOnKill=true;
+  if(spec.dageGatling&&spread&&spec.dageGatling!=='nut'){
+   const bullet=s.bullets.at(-1);bullet.speed=325*Math.cos(spread);bullet.vy=325*Math.sin(spread);bullet.r68Directed=true;
+  }
   if(s.mode==='travel'&&!spec.cherryBombShot&&spec.id!=='blastlight-nut-shooter')launchUmbrella(s,s.bullets.at(-1),row,col,boardFor(s));
  }
  if(spec.reboundShots){
@@ -1873,6 +1876,22 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   }
   return;
  }
+ if(spec.dageGatling==='fume'&&(p.burstRemaining>0||p.brotherUltimateTimer>0)){
+  const B=boardFor(s),powered=p.brotherUltimateTimer>0;
+  p.dageFumeClock=(p.dageFumeClock||0)+dt;
+  const pulses=Math.floor((p.dageFumeClock+1e-8)/.02);p.dageFumeClock-=pulses*.02;
+  if(pulses){
+   const factor=Math.pow(powered?1.04:1.01,pulses);
+   for(const b of s.bullets)if(b.row===r&&b.x>x+8&&b.speed>0&&!b.hostile&&!b.lob&&!b.star&&!b.homing&&!b.radialPea&&!b.vy&&!b.projectileKind&&!b.windDart&&!b.fullLineWave&&!b.boomerang&&!b.fullLineVolleyId&&b.visualKind!=='rolling-nut'&&['pea','ice','fire','charm','poison','cherry','kelp','electric'].includes(torchBulletKind(b))){
+    b.damage*=factor;b.speed+=pulses*2;
+   }
+  }
+  if((p.dageFumeFx||0)<=s.t){
+   const scale=B.rows===6?.8:.9;
+   (s.r106Fumes??=[]).push({x:x+34*scale,x2:B.x+B.w+45,y:B.y+(r+.78)*B.ch-34*scale-(p.platform?8:0),life:.32,seed:(r*31+c*17+Math.round(s.t*100))%97});
+   p.dageFumeFx=s.t+.24;
+  }
+ }else if(spec.dageGatling==='fume'){p.dageFumeClock=0;}
  if(spec.thunderShatter||spec.brotherUltimate){
   // 大哥特性：大招期间以更密间隔倾泻弹幕，直到计时结束。
   if(p.brotherUltimateTimer>0){
@@ -1891,12 +1910,12 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    }
    return;
   }
-  if(p.burstRemaining>0){p.burstTimer=(p.burstTimer||GATLING_SHOT_GAP)-dt;while(p.burstRemaining>0&&p.burstTimer<=1e-8){shoot(s,p,spec,r,c,spec.burstShots-p.burstRemaining);p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;}if(!p.burstRemaining)p.burstTimer=0;return;}
+  if(p.burstRemaining>0){if(spec.dageGatling)p.fireTimer-=dt;p.burstTimer=(p.burstTimer||GATLING_SHOT_GAP)-dt;while(p.burstRemaining>0&&p.burstTimer<=1e-8){shoot(s,p,spec,r,c,(spec.burstShots??spec.shots??1)-p.burstRemaining);p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;}if(!p.burstRemaining)p.burstTimer=0;return;}
   p.fireTimer-=dt;
-  const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.row===r&&z.x>x+8);
+  const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&(z.row===r||spec.dageGatling==='three'&&Math.abs(z.row-r)<=1)&&z.x>x+8);
   if(p.fireTimer<=1e-8&&target&&s.bullets.length<594){
    if(brotherUltimateRoll(spec)){p.hp=p.maxHp;p.brotherUltimateTimer=spec.brotherUltimateDuration||5;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;p.attackFx=.24;return;}
-   shoot(s,p,spec,r,c,0);p.burstRemaining=spec.burstShots-1;p.burstTimer=GATLING_SHOT_GAP;p.fireTimer=spec.interval;p.attackFx=GATLING_SHOT_GAP;
+   shoot(s,p,spec,r,c,0);p.burstRemaining=Math.max(0,(spec.burstShots??spec.shots??1)-1);p.burstTimer=GATLING_SHOT_GAP;p.fireTimer=spec.interval;p.attackFx=GATLING_SHOT_GAP;
   }
   return;
  }

@@ -10,6 +10,7 @@ const P={
  hypno:['#f7dcff','#b47bd0','#52346d'],
  fume:['#eaffd2','#88c56c','#3e6d3e']
 };
+const roundIcons={three:'pea',potato:'potato-pea',nut:'rolling-nut',ice:'ice-pea',cherry:'cherry-pea',hypno:'hypno-pea',fume:'pea'};
 const cache=new Map();
 const grad=(g,x,y,r,p)=>{const q=g.createRadialGradient(x-r*.35,y-r*.4,1,x,y,r);q.addColorStop(0,p[0]);q.addColorStop(.55,p[1]);q.addColorStop(1,p[2]);return q;};
 const oval=(g,x,y,rx,ry,fill,edge,w=1.2)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fillStyle=fill;g.fill();if(edge){g.strokeStyle=edge;g.lineWidth=w;g.stroke();}};
@@ -22,7 +23,7 @@ function paint(g,kind){
  oval(g,-4.5,-5,5,3.5,'#ffffffcc',null);
  oval(g,6,6,2.6,1.8,p[0]+'aa',null);
  if(kind==='three'){
-  for(const [x,y] of [[-7,-8],[7,-8],[0,8]])oval(g,x,y,4.6,4.6,grad(g,x,y,6,p),p[2],1);
+  oval(g,-7,3,3.4,2,p[1],null);
  }else if(kind==='potato'){
   oval(g,-3,-2,2.4,2.6,'#3b2b20');oval(g,4,-2,2.4,2.6,'#3b2b20');
   line(g,[[0,-12],[-1,-17],[4,-20]],'#6faa4a',2.3);
@@ -39,8 +40,8 @@ function paint(g,kind){
   for(let i=0;i<2;i++){g.beginPath();g.arc(0,0,5+i*4,-.5,TAU-.7);g.strokeStyle='#f4d6ffcc';g.lineWidth=1.7;g.stroke();}
   oval(g,0,0,2.6,2.6,'#f7e6ff',null);
  }else if(kind==='fume'){
-  for(const [x,y,r] of [[-9,-8,4],[9,-7,4.5],[0,9,3.8]])oval(g,x,y,r,r,p[0]+'cc',p[2],.8);
-  oval(g,0,0,4,4,grad(g,0,0,6,p),p[2],1);
+  oval(g,-6,4,3,2.3,p[1],null);
+  line(g,[[3,-9],[8,-7],[10,-3]],p[0]+'aa',1.2);
  }
 }
 function sprite(kind){
@@ -57,6 +58,10 @@ function sprite(kind){
 }
 export function drawDageRound(c,b,time=0){
  const kind=b?.dageGatling;if(!kind||!P[kind]||typeof c.drawImage!=='function')return false;
+ // Once transformed by a torch, defer to the normal elemental projectile renderer.
+ if(b.torchLevel||b.firePeaShot||b.polarPea||b.garlicTorchShot||b.icon&&b.icon!==roundIcons[kind])return false;
  const s=sprite(kind);if(!s)return false;
- c.save();c.translate(b.x,b.y);c.drawImage(s,-SIZE/2,-SIZE/2,SIZE,SIZE);c.restore();return true;
+ c.save();c.translate(b.x,b.y-(kind==='nut'?52*Math.max(0,1-Math.abs(b.x-(b.originX??b.x))/85):0));
+ if(kind==='nut')c.rotate(b.x*.075);else if(b.vy)c.rotate(Math.atan2(b.vy,b.speed));
+ c.drawImage(s,-SIZE/2,-SIZE/2,SIZE,SIZE);c.restore();return true;
 }
