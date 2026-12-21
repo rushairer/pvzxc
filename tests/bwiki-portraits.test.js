@@ -5,7 +5,7 @@ import {artStatus} from '../src/art-audit.js';
 
 globalThis.Image=class{
  constructor(){this.naturalWidth=0;this.naturalHeight=0;this.decoding='';this.onload=null;this.onerror=null;}
- set src(value){this.naturalWidth=1024;this.naturalHeight=2560;queueMicrotask(()=>this.onload?.());}
+ set src(value){this.naturalWidth=1024;this.naturalHeight=5632;queueMicrotask(()=>this.onload?.());}
 };
 const portraits=await import('../src/bwiki-portraits.js');
 await new Promise(resolve=>setTimeout(resolve,0));
@@ -20,21 +20,26 @@ function record(){
  return {c,calls,depth:()=>depth};
 }
 
-test('BWIKI atlas keeps thirty-seven traced tiles and only ten active fallback routes',()=>{
- assert.equal(BWIKI_PORTRAIT_IDS.length,37);
- assert.equal(new Set(BWIKI_PORTRAIT_IDS).size,37);
- assert.equal(BWIKI_ACTIVE_IDS.length,10);
+// art-audit labels these four legacy base plants as dedicated/base, but their
+// actual render hook is the low-detail R257Legacy fallback, so official portraits
+// replace only that fallback (the hook-order test below guards dedicated HD art).
+const STALE_AUDIT_LABELS=new Set(['seashroom','plantern','gloom','cattail']);
+test('BWIKI atlas keeps eighty-seven traced tiles and sixty active fallback routes',()=>{
+ assert.equal(BWIKI_PORTRAIT_IDS.length,87);
+ assert.equal(new Set(BWIKI_PORTRAIT_IDS).size,87);
+ assert.equal(BWIKI_ACTIVE_IDS.length,60);
  for(const id of BWIKI_PORTRAIT_IDS){
   const active=BWIKI_ACTIVE_IDS.includes(id);
   assert.equal(isBwikiPortrait(id),active,id);
-  assert.equal(artStatus(id),'fallback',id+' must not replace dedicated artwork');
+  if(STALE_AUDIT_LABELS.has(id))assert.ok(['base','dedicated'].includes(artStatus(id)),id+' audit label stale');
+  else assert.equal(artStatus(id),'fallback',id+' must not replace dedicated artwork');
   assert.equal(bwikiArtStatus(id),active?'原版立绘':'专属优先',id);
   const src=BWIKI_PORTRAIT_SOURCES[id];
   assert.ok(src?.name&&src.page.startsWith('https://wiki.biligame.com/pvzrh/'),id);
   assert.ok(src.asset.startsWith('https://patchwiki.biligame.com/images/pvzrh/')&&src.asset.endsWith('.png'),id);
   const rect=bwikiPortraitRect(id);
   assert.ok(Array.isArray(rect)&&rect.length===4&&rect.every(Number.isInteger),id);
-  assert.ok(rect[0]>=0&&rect[0]+rect[2]<=1024&&rect[1]>=0&&rect[1]+rect[3]<=2560,id);
+  assert.ok(rect[2]>0&&rect[3]>0&&rect[0]>=0&&rect[0]+rect[2]<=1024&&rect[1]>=0&&rect[1]+rect[3]<=5632,id);
  }
  assert.equal(isBwikiPortrait('pea'),false);
  assert.equal(isBwikiPortrait('three-special'),false,'dedicated HD art must win');
@@ -42,7 +47,7 @@ test('BWIKI atlas keeps thirty-seven traced tiles and only ten active fallback r
  assert.equal(bwikiArtStatus('pea'),'未登记');
  assert.equal(BWIKI_VISUAL_ROUTE,'R2-69 原版立绘');
  assert.equal(isBwikiPortraitReady(),true);
- assert.deepEqual(bwikiPortraitStatus(),{loaded:true,failed:false,tiles:37,active:10,width:1024,height:2560});
+ assert.deepEqual(bwikiPortraitStatus(),{loaded:true,failed:false,tiles:87,active:60,width:1024,height:5632});
  assert.equal(bwikiPortraitRect('frozen-pear')[1],512,'second batch keeps the four-column grid');
 });
 

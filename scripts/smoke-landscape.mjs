@@ -493,6 +493,7 @@ try{
   const actual262=actual.filter(id=>r262LegacyIds.includes(id));
   const candidates=[...new Set(actual262)].map(id=>{const p=createPlant(id);return {...p,age:.25,attackFx:0};});
   const newFamilies=new Set(candidates.map(p=>legacyDetailKind(p.id,p.icon)));
+  const garlicRoutes=[...new Set(actual262)].filter(id=>{const p=createPlant(id);return legacyDetailKind(p.id,p.icon)==='garlic';});
   const improved=candidates.map(p=>{const before=JSON.stringify(p),a=stamp(p),b=stamp({...p,age:1.1,attackFx:.20});return {id:p.id,a,b,intact:before===JSON.stringify(p)};});
   const headCache=r262HeadCacheSize();
   for(let frame=0;frame<20;frame++)for(const p of candidates){c.save();c.translate(130,205);drawR257Legacy(c,{...p,age:frame*.1,attackFx:frame%4*.05});c.restore();}
@@ -509,7 +510,7 @@ try{
   const actual265=[...new Set(actual.filter(id=>r265LegacyIds.includes(id)))];
   const samples265=actual265.map(id=>({...createPlant(id),age:.22,attackFx:0}));
   const frames265=samples265.map(p=>{const before=JSON.stringify(p),a=stamp(p),b=stamp({...p,age:1.2,attackFx:.2});return {id:p.id,a,b,intact:before===JSON.stringify(p)};});
-  return {actual,actual262,actual263,actual264,actual265,frames265,cache265:r265HeadCacheSize(),frames264,families264:new Set(samples264.map(p=>legacyDetailKind(p.id,p.icon))).size,cache264,cache264After:r264HeadCacheSize(),frames263,families263:new Set(samples263.map(p=>legacyDetailKind(p.id,p.icon))).size,cache263,cache263After:r263HeadCacheSize(),protectedHits,frames,improved,families:newFamilies.size,cache:r257CacheSize(),headCache,headCacheAfter:r262HeadCacheSize()};
+  return {actual,actual262,garlicRoutes,actual263,actual264,actual265,frames265,cache265:r265HeadCacheSize(),frames264,families264:new Set(samples264.map(p=>legacyDetailKind(p.id,p.icon))).size,cache264,cache264After:r264HeadCacheSize(),frames263,families263:new Set(samples263.map(p=>legacyDetailKind(p.id,p.icon))).size,cache263,cache263After:r263HeadCacheSize(),protectedHits,frames,improved,families:newFamilies.size,cache:r257CacheSize(),headCache,headCacheAfter:r262HeadCacheSize()};
  })()`);
  assert.ok(details257.actual.length>0,'No genuine low-detail production routes reached the upgrade');
  assert.ok(details257.protectedHits.every(n=>n===0),'Existing dedicated HD artwork was overridden');
@@ -517,7 +518,10 @@ try{
  assert.ok(details257.frames.every(p=>p.a.h!==p.b.h&&p.a.n>900&&p.b.n>900&&p.intact&&!p.a.clipped&&!p.b.clipped),JSON.stringify(details257));
  assert.ok(details257.cache>0&&details257.cache<=36);
  assert.ok(new Set(details257.actual262).size>=20,'Not enough genuine R2-62 fallback routes: '+details257.actual262.join(', '));
- assert.equal(details257.families,8);
+ // R2-71: every garlic-family R2-62 fallback now uses an original portrait,
+ // so only seven low-detail families remain in the production dispatcher.
+ assert.equal(details257.families,7);
+ assert.deepEqual(details257.garlicRoutes,[],'garlic family must no longer use the vector fallback');
  assert.ok(details257.improved.every(p=>p.a.h!==p.b.h&&p.a.n>900&&p.b.n>900&&p.intact&&!p.a.clipped&&!p.b.clipped),JSON.stringify(details257.improved.filter(p=>p.a.h===p.b.h||p.a.n<=900||p.b.n<=900||!p.intact||p.a.clipped||p.b.clipped)));
  assert.ok(details257.headCache>0&&details257.headCache<=64&&details257.headCacheAfter===details257.headCache);
  console.log('R2-62 Chromium: '+new Set(details257.actual262).size+' genuinely low-detail fusion plants, '+details257.families+' original families, fixed-size head cache '+details257.headCache);
@@ -670,17 +674,24 @@ try{
  console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, five-variant directional brother ultimate, lethal-hit charm, thunder-shatter unchanged, R2-70 per-bullet per-stump torch matrix including three/five-lane peas');
  // R2-69: original BWIKI portraits replace only genuine fallback plants.
  const bwiki=await until(async()=>{
-  const value=await evaluate(`(async()=>{const {BWIKI_PORTRAIT_IDS,BWIKI_ACTIVE_IDS,isBwikiPortrait,bwikiPortraitStatus,bwikiPortraitRect}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const status=bwikiPortraitStatus();if(!status.loaded)return null;const pixels=id=>{const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;const c=canvas.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:300,maxHp:300},110,160,1,.4);const data=c.getImageData(0,0,220,220).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)opaque++;return opaque;};return {ids:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,status,dedicatedGuard:isBwikiPortrait('three-special'),opaque:pixels('frozen-pear'),secondOpaque:pixels('brave-shroom'),rect:bwikiPortraitRect('frozen-pear'),secondRect:bwikiPortraitRect('brave-shroom')};})()`);
+  const value=await evaluate(`(async()=>{const {BWIKI_PORTRAIT_IDS,BWIKI_ACTIVE_IDS,isBwikiPortrait,bwikiPortraitStatus,bwikiPortraitRect}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const status=bwikiPortraitStatus();if(!status.loaded)return null;const pixels=id=>{const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;const c=canvas.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:300,maxHp:300},110,160,1,.4);const data=c.getImageData(0,0,220,220).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)opaque++;return opaque;};return {ids:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,status,dedicatedGuard:isBwikiPortrait('three-special'),activeGuard:isBwikiPortrait('polar-torch'),opaque:pixels('frozen-pear'),secondOpaque:pixels('brave-shroom'),thirdOpaque:pixels('polar-torch'),fourthOpaque:pixels('super-torch'),rect:bwikiPortraitRect('frozen-pear'),secondRect:bwikiPortraitRect('brave-shroom'),thirdRect:bwikiPortraitRect('polar-torch'),fourthRect:bwikiPortraitRect('super-torch')};})()`);
   return value?.status?.loaded?value:null;
  },'BWIKI portrait atlas loaded');
- assert.equal(bwiki.ids,37);
- assert.equal(bwiki.active,10);
+ assert.equal(bwiki.ids,87);
+ assert.equal(bwiki.active,60);
  assert.equal(bwiki.status.failed,false);
- assert.equal(bwiki.status.height,2560);
+ assert.equal(bwiki.status.tiles,87);
+ assert.equal(bwiki.status.active,60);
+ assert.equal(bwiki.status.height,5632);
  assert.equal(bwiki.dedicatedGuard,false,'dedicated HD art must not be overridden');
+ assert.equal(bwiki.activeGuard,true,'fifty new original portraits must replace the vector fallback');
  assert.deepEqual(bwiki.rect,[786,512,220,256]);
  assert.deepEqual(bwiki.secondRect,[534,1792,211,256]);
+ assert.deepEqual(bwiki.thirdRect,[271,2816,226,256]);
+ assert.deepEqual(bwiki.fourthRect,[512,5378,256,252]);
  assert.ok(bwiki.opaque>4000,'active BWIKI portrait should paint real pixels: '+bwiki.opaque);
  assert.ok(bwiki.secondOpaque>4000,'third-batch BWIKI portrait should paint real pixels: '+bwiki.secondOpaque);
- console.log('R2-69 Chromium: ten active BWIKI portraits replace generic fallbacks while dedicated HD art stays untouched');
+ assert.ok(bwiki.thirdOpaque>4000,'new-batch BWIKI portrait should paint real pixels: '+bwiki.thirdOpaque);
+ assert.ok(bwiki.fourthOpaque>4000,'last new BWIKI portrait should paint real pixels: '+bwiki.fourthOpaque);
+ console.log('R2-71 Chromium: sixty active BWIKI portraits replace generic fallbacks while dedicated HD art stays untouched');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}
