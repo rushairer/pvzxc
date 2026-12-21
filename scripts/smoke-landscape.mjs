@@ -643,15 +643,17 @@ try{
  console.log('R2-68 Chromium: four pea plants registered, sniper cross-lane homing, five-variant directional brother ultimate, lethal-hit charm, thunder-shatter unchanged, official torch rules');
  // R2-69: original BWIKI portraits replace only genuine fallback plants.
  const bwiki=await until(async()=>{
-  const value=await evaluate(`(async()=>{const {BWIKI_PORTRAIT_IDS,bwikiPortraitStatus,bwikiPortraitRect}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const status=bwikiPortraitStatus();if(!status.loaded)return null;const pixels=id=>{const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;const c=canvas.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:300,maxHp:300},110,160,1,.4);const data=c.getImageData(0,0,220,220).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)opaque++;return opaque;};return {ids:BWIKI_PORTRAIT_IDS.length,status,opaque:pixels('three-special'),secondOpaque:pixels('frozen-pear'),rect:bwikiPortraitRect('three-special'),secondRect:bwikiPortraitRect('frozen-pear')};})()`);
+  const value=await evaluate(`(async()=>{const {BWIKI_PORTRAIT_IDS,BWIKI_ACTIVE_IDS,isBwikiPortrait,bwikiPortraitStatus,bwikiPortraitRect}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const status=bwikiPortraitStatus();if(!status.loaded)return null;const pixels=id=>{const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;const c=canvas.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:300,maxHp:300},110,160,1,.4);const data=c.getImageData(0,0,220,220).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)opaque++;return opaque;};return {ids:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,status,dedicatedGuard:isBwikiPortrait('three-special'),opaque:pixels('frozen-pear'),secondOpaque:pixels('brave-shroom'),rect:bwikiPortraitRect('frozen-pear'),secondRect:bwikiPortraitRect('brave-shroom')};})()`);
   return value?.status?.loaded?value:null;
  },'BWIKI portrait atlas loaded');
- assert.equal(bwiki.ids,30);
+ assert.equal(bwiki.ids,37);
+ assert.equal(bwiki.active,10);
  assert.equal(bwiki.status.failed,false);
- assert.equal(bwiki.status.height,2048);
- assert.deepEqual(bwiki.rect,[0,5,256,245]);
- assert.deepEqual(bwiki.secondRect,[786,512,220,256]);
- assert.ok(bwiki.opaque>4000,'BWIKI portrait should paint real pixels: '+bwiki.opaque);
- assert.ok(bwiki.secondOpaque>4000,'second-batch BWIKI portrait should paint real pixels: '+bwiki.secondOpaque);
- console.log('R2-69 Chromium: thirty original BWIKI portraits loaded and painted through production renderer');
+ assert.equal(bwiki.status.height,2560);
+ assert.equal(bwiki.dedicatedGuard,false,'dedicated HD art must not be overridden');
+ assert.deepEqual(bwiki.rect,[786,512,220,256]);
+ assert.deepEqual(bwiki.secondRect,[534,1792,211,256]);
+ assert.ok(bwiki.opaque>4000,'active BWIKI portrait should paint real pixels: '+bwiki.opaque);
+ assert.ok(bwiki.secondOpaque>4000,'third-batch BWIKI portrait should paint real pixels: '+bwiki.secondOpaque);
+ console.log('R2-69 Chromium: ten active BWIKI portraits replace generic fallbacks while dedicated HD art stays untouched');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

@@ -5,11 +5,11 @@ import {artStatus} from '../src/art-audit.js';
 
 globalThis.Image=class{
  constructor(){this.naturalWidth=0;this.naturalHeight=0;this.decoding='';this.onload=null;this.onerror=null;}
- set src(value){this.naturalWidth=1024;this.naturalHeight=2048;queueMicrotask(()=>this.onload?.());}
+ set src(value){this.naturalWidth=1024;this.naturalHeight=2560;queueMicrotask(()=>this.onload?.());}
 };
 const portraits=await import('../src/bwiki-portraits.js');
 await new Promise(resolve=>setTimeout(resolve,0));
-const {BWIKI_PORTRAIT_IDS,BWIKI_PORTRAIT_SOURCES,BWIKI_VISUAL_ROUTE,bwikiArtStatus,isBwikiPortrait,isBwikiPortraitReady,bwikiPortraitStatus,bwikiPortraitRect,drawBwikiPortrait}=portraits;
+const {BWIKI_PORTRAIT_IDS,BWIKI_ACTIVE_IDS,BWIKI_PORTRAIT_SOURCES,BWIKI_VISUAL_ROUTE,bwikiArtStatus,isBwikiPortrait,isBwikiPortraitReady,bwikiPortraitStatus,bwikiPortraitRect,drawBwikiPortrait}=portraits;
 
 function record(){
  let depth=0;const calls=[];
@@ -20,25 +20,29 @@ function record(){
  return {c,calls,depth:()=>depth};
 }
 
-test('BWIKI portraits cover thirty genuine fallbacks with traceable original sources',()=>{
- assert.equal(BWIKI_PORTRAIT_IDS.length,30);
- assert.equal(new Set(BWIKI_PORTRAIT_IDS).size,30);
+test('BWIKI atlas keeps thirty-seven traced tiles and only ten active fallback routes',()=>{
+ assert.equal(BWIKI_PORTRAIT_IDS.length,37);
+ assert.equal(new Set(BWIKI_PORTRAIT_IDS).size,37);
+ assert.equal(BWIKI_ACTIVE_IDS.length,10);
  for(const id of BWIKI_PORTRAIT_IDS){
-  assert.equal(isBwikiPortrait(id),true,id);
+  const active=BWIKI_ACTIVE_IDS.includes(id);
+  assert.equal(isBwikiPortrait(id),active,id);
   assert.equal(artStatus(id),'fallback',id+' must not replace dedicated artwork');
-  assert.equal(bwikiArtStatus(id),'原版立绘',id);
+  assert.equal(bwikiArtStatus(id),active?'原版立绘':'专属优先',id);
   const src=BWIKI_PORTRAIT_SOURCES[id];
   assert.ok(src?.name&&src.page.startsWith('https://wiki.biligame.com/pvzrh/'),id);
   assert.ok(src.asset.startsWith('https://patchwiki.biligame.com/images/pvzrh/')&&src.asset.endsWith('.png'),id);
   const rect=bwikiPortraitRect(id);
   assert.ok(Array.isArray(rect)&&rect.length===4&&rect.every(Number.isInteger),id);
-  assert.ok(rect[0]>=0&&rect[0]+rect[2]<=1024&&rect[1]>=0&&rect[1]+rect[3]<=2048,id);
+  assert.ok(rect[0]>=0&&rect[0]+rect[2]<=1024&&rect[1]>=0&&rect[1]+rect[3]<=2560,id);
  }
  assert.equal(isBwikiPortrait('pea'),false);
+ assert.equal(isBwikiPortrait('three-special'),false,'dedicated HD art must win');
+ assert.equal(bwikiArtStatus('three-special'),'专属优先');
  assert.equal(bwikiArtStatus('pea'),'未登记');
  assert.equal(BWIKI_VISUAL_ROUTE,'R2-69 原版立绘');
  assert.equal(isBwikiPortraitReady(),true);
- assert.deepEqual(bwikiPortraitStatus(),{loaded:true,failed:false,tiles:30,width:1024,height:2048});
+ assert.deepEqual(bwikiPortraitStatus(),{loaded:true,failed:false,tiles:37,active:10,width:1024,height:2560});
  assert.equal(bwikiPortraitRect('frozen-pear')[1],512,'second batch keeps the four-column grid');
 });
 

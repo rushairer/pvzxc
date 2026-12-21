@@ -7,7 +7,9 @@ export const BWIKI_PORTRAIT_IDS=Object.freeze([
  'ice-blade-snow-lotus','frozen-pear','passion-double-cannon','small-pine-stove','blaze-repeater',
  'solar-jalapeno','blaze-torch','solar-fume','pea-scared','solar-scared',
  'hypno-scared','doom-scared','star-scared','garlic-nut','garlic-pumpkin',
- 'solar-pumpkin','melon-fume','melon-hypno','melon-doom','v10-ice-fume'
+ 'solar-pumpkin','melon-fume','melon-hypno','melon-doom','v10-ice-fume',
+ 'brave-shroom','spikerock-upgrade','melon-spike','melon-blover','melon-marigold',
+ 'sun-lilypad','cactus-nut'
 ]);
 export const BWIKI_PORTRAIT_SOURCES=Object.freeze({
  'three-special':{name:'特种三线射手',page:'https://wiki.biligame.com/pvzrh/特种三线射手',asset:'https://patchwiki.biligame.com/images/pvzrh/4/43/1u21eomxmb2fd3cs8rwgapmjj3plmum.png'},
@@ -39,7 +41,14 @@ export const BWIKI_PORTRAIT_SOURCES=Object.freeze({
  'melon-fume':{name:'西瓜弹弹菇',page:'https://wiki.biligame.com/pvzrh/西瓜弹弹菇',asset:'https://patchwiki.biligame.com/images/pvzrh/3/33/00gb87lirn2iqo26hh2roc22xijrmwa.png'},
  'melon-hypno':{name:'魅惑西瓜投手',page:'https://wiki.biligame.com/pvzrh/魅惑西瓜投手',asset:'https://patchwiki.biligame.com/images/pvzrh/9/96/1qfhmmwfv8x8j9rgdgttmp8gix5mn3o.png'},
  'melon-doom':{name:'毁灭西瓜投手',page:'https://wiki.biligame.com/pvzrh/毁灭西瓜投手',asset:'https://patchwiki.biligame.com/images/pvzrh/d/d9/be7hb0hdyvpih8nh1ydzl4cxotc3ehj.png'},
- 'v10-ice-fume':{name:'寒冰大喷菇',page:'https://wiki.biligame.com/pvzrh/寒冰大喷菇',asset:'https://patchwiki.biligame.com/images/pvzrh/c/cc/3i63n37gz3xdw7i8h6tm2dkq468uens.png'}
+ 'v10-ice-fume':{name:'寒冰大喷菇',page:'https://wiki.biligame.com/pvzrh/寒冰大喷菇',asset:'https://patchwiki.biligame.com/images/pvzrh/c/cc/3i63n37gz3xdw7i8h6tm2dkq468uens.png'},
+ 'brave-shroom':{name:'胆大菇',page:'https://wiki.biligame.com/pvzrh/胆大菇',asset:'https://patchwiki.biligame.com/images/pvzrh/7/76/6kq5r3inzgx86t8fd1yk5umtrqf5tl3.png'},
+ 'spikerock-upgrade':{name:'地刺王',page:'https://wiki.biligame.com/pvzrh/地刺王',asset:'https://patchwiki.biligame.com/images/pvzrh/3/36/lju85evg2p0pw14jwr2ye658fmn06fb.png'},
+ 'melon-spike':{name:'西瓜地刺',page:'https://wiki.biligame.com/pvzrh/西瓜地刺',asset:'https://patchwiki.biligame.com/images/pvzrh/b/b3/5e33fgvbuk1dpkidey0e091hgxu4x6f.png'},
+ 'melon-blover':{name:'西瓜浮艇',page:'https://wiki.biligame.com/pvzrh/西瓜浮艇',asset:'https://patchwiki.biligame.com/images/pvzrh/a/a6/dykjd5w151mr33gopvpa8ykynjsws94.png'},
+ 'melon-marigold':{name:'银西瓜投手',page:'https://wiki.biligame.com/pvzrh/银西瓜投手',asset:'https://patchwiki.biligame.com/images/pvzrh/4/41/jkza5rw5catptgnqwk0xju914k84re6.png'},
+ 'sun-lilypad':{name:'阳光睡莲',page:'https://wiki.biligame.com/pvzrh/阳光睡莲',asset:'https://patchwiki.biligame.com/images/pvzrh/7/73/3zvhb2pxl18hchaaqbtf417m7xeblox.png'},
+ 'cactus-nut':{name:'仙人掌坚果',page:'https://wiki.biligame.com/pvzrh/仙人掌坚果',asset:'https://patchwiki.biligame.com/images/pvzrh/7/7f/be05kv351uz7ip4jwic3xr0dkgwbu5i.png'}
 });
 const index=new Map(BWIKI_PORTRAIT_IDS.map((id,i)=>[id,i]));
 const tile=256,columns=4;
@@ -52,25 +61,40 @@ const CONTENT_BOUNDS=Object.freeze([
  [0,3,256,249],[41,0,174,256],[8,0,239,256],[1,0,252,256],
  [29,0,197,256],[37,0,181,256],[37,0,181,255],[41,0,173,256],
  [16,0,224,256],[35,0,185,256],[0,42,256,171],[0,47,256,161],
- [24,0,208,256],[0,10,256,236],[0,11,256,234],[0,4,256,247]
+ [24,0,208,256],[0,10,256,236],[0,11,256,234],[0,4,256,247],
+ [22,0,211,256],[0,62,256,132],[0,50,256,156],[0,28,256,200],
+ [0,11,256,233],[0,34,256,187],[23,0,209,256]
 ]);
-const WIDE=new Set(['solar-spike','ice-blade-snow-lotus','small-pine-stove','garlic-pumpkin','solar-pumpkin']);
+const WIDE=new Set(['solar-spike','ice-blade-snow-lotus','small-pine-stove','garlic-pumpkin','solar-pumpkin',
+ 'spikerock-upgrade','melon-spike','melon-blover','sun-lilypad']);
 const TALL=new Set(['melon-nut','cherry-three','charred-three','doom-chomper','doom-cherry',
  'frozen-pear','solar-jalapeno','pea-scared','solar-scared','hypno-scared','doom-scared',
- 'star-scared','garlic-nut','melon-fume']);
+ 'star-scared','garlic-nut','melon-fume','brave-shroom','cactus-nut']);
+// These tiles are retained for provenance, but their plants already have a
+// higher-priority dedicated artwork hook in render.js. Never override HD art.
+const DEDICATED_OVERRIDES=new Set([
+ 'three-special','cherry-three','melon-nut','melon-three','super-cherry',
+ 'solar-spike','charred-three','doom-chomper','doom-cherry','blaze-pea',
+ 'ice-blade-snow-lotus','blaze-repeater','solar-jalapeno','blaze-torch','solar-fume',
+ 'pea-scared','solar-scared','hypno-scared','doom-scared','star-scared',
+ 'garlic-nut','garlic-pumpkin','solar-pumpkin','melon-fume','melon-hypno',
+ 'melon-doom','v10-ice-fume'
+]);
+export const BWIKI_ACTIVE_IDS=Object.freeze(BWIKI_PORTRAIT_IDS.filter(id=>!DEDICATED_OVERRIDES.has(id)));
+const ACTIVE=new Set(BWIKI_ACTIVE_IDS);
 let loaded=false,failed=false;
 const atlas=typeof Image==='undefined'?null:new Image();
 if(atlas){
  atlas.decoding='async';
- atlas.onload=()=>{loaded=atlas.naturalWidth===1024&&atlas.naturalHeight===2048;failed=!loaded;};
+ atlas.onload=()=>{loaded=atlas.naturalWidth===1024&&atlas.naturalHeight===2560;failed=!loaded;};
  atlas.onerror=()=>{failed=true;loaded=false;};
  atlas.src=new URL('../assets/fusion-portraits.webp',import.meta.url).href;
 }
 export const isBwikiPortraitReady=()=>loaded&&!failed;
-export const bwikiPortraitStatus=()=>({loaded:isBwikiPortraitReady(),failed,tiles:BWIKI_PORTRAIT_IDS.length,width:1024,height:2048});
-export const isBwikiPortrait=id=>index.has(id);
+export const bwikiPortraitStatus=()=>({loaded:isBwikiPortraitReady(),failed,tiles:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,width:1024,height:2560});
+export const isBwikiPortrait=id=>ACTIVE.has(id);
 export const BWIKI_VISUAL_ROUTE='R2-69 原版立绘';
-export const bwikiArtStatus=id=>isBwikiPortrait(id)?'原版立绘':'未登记';
+export const bwikiArtStatus=id=>ACTIVE.has(id)?'原版立绘':DEDICATED_OVERRIDES.has(id)?'专属优先':'未登记';
 export function bwikiPortraitRect(id){
  const i=index.get(id);if(i===undefined)return null;
  const [x,y,w,h]=CONTENT_BOUNDS[i];
