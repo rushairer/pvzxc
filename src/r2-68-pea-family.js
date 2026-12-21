@@ -16,7 +16,7 @@ export const PEA_FAMILY_SEEDS=Object.freeze([
 ]);
 export const PEA_FAMILY_RECIPES=Object.freeze([
  recipe('super-gatling','超级机枪射手',['sniper-pea','pea'],{
-  cost:600,cooldown:50,hp:300,damage:20,interval:1.5,shots:6,burstShots:6,r96Gatling:true,
+  cost:600,cooldown:50,hp:300,damage:20,roundIcon:'pea',interval:1.5,shots:6,burstShots:6,r96Gatling:true,
   ultimate:true,xcOriginal:false,brotherUltimate:true,brotherUltimateChance:.03,
   brotherUltimateDuration:5,brotherUltimateGap:.04,brotherUltimateShots:3,brotherUltimateSpread:5,
   brotherUltimateVariety:true

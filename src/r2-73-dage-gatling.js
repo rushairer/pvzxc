@@ -12,14 +12,14 @@ export const DAGE_GATLING_RECIPES=Object.freeze([
   ...gatling,...brother,dageGatling:'potato',roundIcon:'potato-pea',cost:625,damage:30,lowProfile:true
  },'低矮的土豆弹幕射手，每轮六发三十伤害土豆弹；每轮有概率开大并连续倾泻。'),
  recipe('nut-super-gatling','坚果超级机枪射手',['super-gatling','wall'],{
-  ...gatling,...brother,dageGatling:'nut',roundIcon:'rolling-nut',cost:650,damage:30,hp:2000
- },'高韧性坚果炮台，每轮六发三十伤害滚地坚果；开大时回满韧性并连续倾泻。'),
+  ...gatling,...brother,dageGatling:'nut',roundIcon:'pea-wall',cost:650,damage:30,hp:2000,pierce:true,dageBowling:true
+ },'高韧性坚果炮台，每轮六发三十伤害可穿透滚地坚果；开大时回满韧性并发射六颗巨型坚果保龄球，沿本行碾压敌人。'),
  recipe('ice-super-gatling','寒冰超级机枪射手',['super-gatling','ice-shroom'],{
   ...gatling,...brother,dageGatling:'ice',cost:650,damage:20,icon:'ice-pea',freezeHit:10
  },'每轮六发寒冰豌豆，附加寒冷值；有概率开大并以散乱角度连续倾泻冰弹。'),
  recipe('cherry-super-gatling','樱桃超级机枪射手',['super-gatling','cherry'],{
-  ...gatling,...brother,dageGatling:'cherry',roundIcon:'cherry-pea',cost:750,damage:30,burn:3,splash:{damage:5,radius:.45}
- },'每轮六发半熟樱桃弹，命中灼烧并小范围溅射；有概率开大连续倾泻。'),
+  ...gatling,...brother,dageGatling:'cherry',roundIcon:'cherry-pea',cost:750,damage:30
+ },'每轮六发普通樱桃弹；有概率开大连续倾泻。'),
  recipe('hypno-super-gatling','魅惑超级机枪射手',['super-gatling','hypno'],{
   ...gatling,...brother,dageGatling:'hypno',roundIcon:'hypno-pea',cost:650,damage:20,dageCharm:true
  },'每轮六发魅惑弹，击杀僵尸后将其恢复半血并魅惑；有概率开大连续倾泻。'),

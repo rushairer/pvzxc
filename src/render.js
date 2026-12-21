@@ -773,6 +773,20 @@ function plainRoundSprite(c,col,ice,sun){
  }
  return sprite;
 }
+// Both walnut shooters use the very same ordinary walnut projectile geometry.
+export function drawRollingNutRound(c,p){
+ const giant=p.visualKind==='dage-giant-nut',scale=giant?3.4:1;
+ c.save();c.translate(p.x,p.y-(giant?36:0)-52*Math.max(0,1-Math.abs(p.x-(p.originX??p.x))/85));c.rotate(p.x*.075/scale);if(giant)c.scale(scale,scale);
+ oval(c,0,0,13,15,'#744c2a');oval(c,-1,-1,11,13,'#d1a16a');oval(c,-4,-5,5,6,'#f4d59b');line(c,[[-4,-12],[2,-6],[-2,1],[4,11]],'#926236',2);c.restore();
+}
+// Reuse the ordinary cherry painter without modifying its protected art
+// or allocating a copy of the full projectile for every frame.
+const ordinaryCherryVisual={artPlantId:'cherry-shooter'};
+function drawDageOrdinaryCherry(c,p,t){
+ if(p.artPlantId!=='cherry-super-gatling'||p.icon!=='cherry-pea')return false;
+ Object.assign(ordinaryCherryVisual,{x:p.x,y:p.y,originX:p.originX,visualLaunchX:p.visualLaunchX,visualLaunchY:p.visualLaunchY,speed:p.speed,icon:p.icon,hostile:p.hostile,reflectedPea:p.reflectedPea,moneyCoin:p.moneyCoin,projectileKind:p.projectileKind});
+ return drawR40Round(c,ordinaryCherryVisual,t);
+}
 function drawCachedPlainRound(c,x,y,col,ice,sun){const sprite=plainRoundSprite(c,col,ice,sun);if(!sprite)return false;c.drawImage(sprite,x-12,y-12,24,24);return true;}
 // R2-65: stars use identical vector coordinates at every angle. Construct the
 // path once rather than evaluating 20 trigonometric functions per projectile.
@@ -915,14 +929,14 @@ export function drawScene(c,s,options){
     if(drawWindPetal(c,p,s.t))continue;
      if(drawR2_3Round(c,p))continue;
      if(drawDageRound(c,p,s.t))continue;
+     if(drawDageOrdinaryCherry(c,p,s.t))continue;
      if(drawR2_68Round(c,p,s.t))continue;
     if(drawR105Spore(c,p,s.t,prefersReducedMotion)||drawMysteryRound(c,p,s.t)||drawR84Round(c,p)||drawR79Round(c,p))continue;
    if(drawR55Round(c,p)||sharedPvz2Round(c,p,s.t)||drawR52Round(c,p,s.t)||drawR51Round(c,p)||drawR47Round(c,p)||drawR46Round(c,p)||drawR45Round(c,p)||drawR44Round(c,p,s.t)||drawR43Round(c,p,s.t)||drawR41Round(c,p,s.t)||drawR40Round(c,p,s.t)||drawR39Round(c,p)||drawR38Round(c,p,s.t)||drawR37Round(c,p,s.t)||drawR36Round(c,p)||drawR35Round(c,p,s.t))continue;
    if(p.moneyCoin){const gold=p.moneyCoin==='gold';c.save();c.translate(p.x,p.y);oval(c,0,0,10,12,gold?'#a77824':'#667780');oval(c,-1,-1,8,10,gold?'#f9d666':'#dce9ef');oval(c,-3,-5,3,3,'#fff6d0');c.restore();continue;}
    if(p.visualKind==='solar-emperor-roll'){c.save();c.translate(p.x,p.y);c.rotate(p.x*.04);const r=25+Math.min(5,p.charge||1)*3;oval(c,0,0,r,r,'#885f23');oval(c,-2,-2,r-3,r-3,'#e7b63c');oval(c,-r*.32,-r*.38,r*.31,r*.22,'#fff2a0');line(c,[[-9,-r+5],[2,-5],[-6,6],[4,r-3]],'#9d742b',3);c.restore();continue;}
-   if(p.visualKind==='rolling-nut'){
-    c.save();c.translate(p.x,p.y-52*Math.max(0,1-Math.abs(p.x-(p.originX??p.x))/85));c.rotate(p.x*.075);oval(c,0,0,13,15,'#744c2a');oval(c,-1,-1,11,13,'#d1a16a');oval(c,-4,-5,5,6,'#f4d59b');
-    line(c,[[-4,-12],[2,-6],[-2,1],[4,11]],'#926236',2);c.restore();continue;
+   if(p.visualKind==='rolling-nut'||p.visualKind==='dage-giant-nut'){
+    drawRollingNutRound(c,p);continue;
    }
    if(p.visualKind==='doom'||p.visualKind==='doom-large'){drawDoomShell(c,{...p,...r19ShotPosition(p)});continue;}
    if(drawR93HostileRound(c,p))continue;

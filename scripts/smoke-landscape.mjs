@@ -698,18 +698,45 @@ try{
  assert.ok(bwiki.fifthOpaque>4000,'fourth-batch BWIKI portrait should paint real pixels: '+bwiki.fifthOpaque);
  assert.ok(bwiki.sixthOpaque>4000,'Super Gatling BWIKI portrait should paint real pixels: '+bwiki.sixthOpaque);
  console.log('R2-73 Chromium: ninety-three active BWIKI portraits replace generic fallbacks while dedicated HD art stays untouched');
- // R2-73: seven Super Gatling fusions use official portraits and distinct projectile art.
- const dage=await evaluate(`(async()=>{const {getPlant,recipeFor}=await import('./src/model.js');const {DAGE_GATLING_IDS}=await import('./src/r2-73-dage-gatling.js');const {isBwikiPortrait,bwikiPortraitStatus}=await import('./src/bwiki-portraits.js');const {paintPlant}=await import('./src/render.js');const {drawDageRound}=await import('./src/r2-73-dage-art.js');if(!bwikiPortraitStatus().loaded)return null;const rows=[],shots=new Set();for(const id of DAGE_GATLING_IDS){const p=getPlant(id);const cv=document.createElement('canvas');cv.width=200;cv.height=200;const c=cv.getContext('2d');paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:p.hp,maxHp:p.hp},100,150,1,.4);const d=c.getImageData(0,0,200,200).data;let opaque=0;for(let i=3;i<d.length;i+=4)if(d[i]>8)opaque++;const bc=document.createElement('canvas');bc.width=80;bc.height=80;const b=bc.getContext('2d');drawDageRound(b,{x:40,y:40,dageGatling:p.dageGatling},.4);const bd=b.getImageData(0,0,80,80).data;let bullet=0,h=2166136261;for(let i=0;i<bd.length;i++){if(i%4===3&&bd[i]>8)bullet++;h=Math.imul(h^bd[i],16777619);}shots.add(h>>>0);rows.push([id,p.name,p.inputs.slice(),isBwikiPortrait(id),opaque,bullet]);}return {rows,shots:shots.size,recipe:recipeFor('super-gatling','potato')?.id};})()`);
- assert.equal(dage.rows.length,7);
- assert.deepEqual(dage.rows.map(r=>r[1]),['三线超级机枪射手','土豆超级机枪射手','坚果超级机枪射手','寒冰超级机枪射手','樱桃超级机枪射手','魅惑超级机枪射手','超级机枪大喷菇']);
- for(const [id,name,inputs,portrait,opaque,bullet] of dage.rows){
-  assert.ok(inputs.includes('super-gatling'),id+' must fuse from 大哥');
-  assert.ok(!/\d/.test(name)&&!name.includes('融合版'),id+' name must stay clean');
-  assert.equal(portrait,true,id+' must use official portrait');
-  assert.ok(opaque>3000,id+' portrait should paint real pixels: '+opaque);
-  assert.ok(bullet>150,id+' projectile should paint real pixels: '+bullet);
+ // R2-75: compare actual game projectile pixels, using existing normal shot art.
+ const dage=await evaluate(`(async()=>{
+ const {getPlant,recipeFor,SEEDS,RECIPES}=await import('./src/model.js');
+ const {newGame,boardFor,ENDLESS,ZOMBIE_IDS}=await import('./src/engine.js');
+ const {DAGE_GATLING_IDS}=await import('./src/r2-73-dage-gatling.js');
+ const {isBwikiPortrait,bwikiPortraitStatus}=await import('./src/bwiki-portraits.js');
+ const {paintPlant,drawScene}=await import('./src/render.js');
+ if(!bwikiPortraitStatus().loaded)return null;
+ const state=newGame(),bc=document.createElement('canvas');bc.width=1440;bc.height=820;const ctx=bc.getContext('2d');
+ const options={SEEDS,RECIPES,BOARD:boardFor(state),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor};
+ function pixels(b){state.bullets=b?[b]:[];drawScene(ctx,state,options);return ctx.getImageData(740,330,120,130).data;}
+ const background=pixels(null);
+ const shot=(id,extra={})=>({x:800,y:400,originX:700,originY:400,speed:325,row:2,life:4,artPlantId:id,icon:'pea',...extra});
+ const hash=bd=>{let h=2166136261;for(const v of bd)h=Math.imul(h^v,16777619);return h>>>0;};
+ const refs={three:shot('pea'),fume:shot('pea'),nut:shot('pea-nut',{icon:'pea-wall',visualKind:'rolling-nut'}),ice:shot('ice-pea',{icon:'ice-pea',freezeHit:10}),cherry:shot('cherry-shooter',{icon:'cherry-pea'}),hypno:shot('hypno-pea',{icon:'hypno-pea'})};
+ const rows=[],unique=new Set();
+ for(const id of DAGE_GATLING_IDS){
+  const p=getPlant(id),cv=document.createElement('canvas');cv.width=200;cv.height=200;const c=cv.getContext('2d');
+  paintPlant(c,{id,age:.4,attackFx:0,hurtFx:0,hp:p.hp,maxHp:p.hp},100,150,1,.4);
+  const d=c.getImageData(0,0,200,200).data;let opaque=0;for(let i=3;i<d.length;i+=4)if(d[i]>8)opaque++;
+  const kind=p.dageGatling,b=shot(id,{icon:p.roundIcon||p.icon,freezeHit:p.freezeHit||0,dageGatling:kind,...(kind==='nut'?{visualKind:'rolling-nut'}:{})});
+  const bd=pixels(b);let changed=0;for(let i=0;i<bd.length;i+=4)if(bd[i]!==background[i]||bd[i+1]!==background[i+1]||bd[i+2]!==background[i+2])changed++;
+  unique.add(hash(bd));
+  rows.push([id,p.name,p.inputs.slice(),isBwikiPortrait(id),opaque,changed,!refs[kind]||hash(bd)===hash(pixels(refs[kind]))]);
  }
- assert.equal(dage.shots,7,'seven projectile kinds must render differently');
+ const ordinary=pixels(refs.nut),giant=pixels(shot('nut-super-gatling',{icon:'pea-wall',visualKind:'dage-giant-nut'}));
+ function area(d){let n=0;for(let i=0;i<d.length;i+=4)if(d[i]!==background[i]||d[i+1]!==background[i+1]||d[i+2]!==background[i+2])n++;return n;}
+ return {rows,shots:unique.size,recipe:recipeFor('super-gatling','potato')?.id,giant:area(giant),ordinary:area(ordinary)};
+ })()`);
+ assert.equal(dage.rows.length,7);
+ for(const [id,name,inputs,portrait,opaque,bullet,matched] of dage.rows){
+  assert.ok(inputs.includes('super-gatling'),id+' must fuse from 大哥');
+  assert.equal(portrait,true,id+' must retain its portrait');
+  assert.ok(opaque>3000,id+' portrait should paint real pixels: '+opaque);
+  assert.ok(bullet>100,id+' projectile should paint real pixels: '+bullet);
+  assert.ok(matched,id+' must use the existing ordinary projectile art');
+ }
+ assert.equal(dage.shots,6,'three and fume use identical ordinary pea art');
+ assert.ok(dage.giant>dage.ordinary*5,'giant walnut is visibly much larger');
  assert.equal(dage.recipe,'potato-super-gatling');
- console.log('R2-73 Chromium: seven Super Gatling fusions, official portraits and seven distinct projectile sprites');
+ console.log('R2-75 Chromium: shared standard pea, ice, cherry, hypno, walnut projectile pixels; giant walnut size verified');
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

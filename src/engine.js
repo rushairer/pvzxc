@@ -1897,6 +1897,19 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   if(p.brotherUltimateTimer>0){
    p.brotherUltimateTimer=Math.max(0,p.brotherUltimateTimer-dt);
    if(p.brotherUltimateTimer<=0){p.brotherUltimateTimer=0;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;}
+   // The nut variant replaces the generic pea barrage with one six-ball bowling volley.
+   // Every ball owns its hit set; delayed launch keeps the six separate and visible.
+   if(spec.dageBowling){
+    if(p.brotherUltimateTimer>0&&!p.dageNutUltimateFired){
+     p.dageNutUltimateFired=true;const bx=x+47,by=y+15;
+     for(let i=0;i<6;i++)s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,
+      icon:'pea-wall',visualKind:'dage-giant-nut',artPlantId:spec.id,damage:spec.damage*20,
+      speed:325,life:6,delay:i*.28,through:true,hit:new Set(),torchCells:new Set()});
+     p.attackFx=.24;
+    }
+    if(p.brotherUltimateTimer<=0)p.dageNutUltimateFired=false;
+    return;
+   }
    const gap=spec.brotherUltimateGap||GATLING_SHOT_GAP;
    p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
    while(p.brotherUltimateTimer>0&&p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){
@@ -1914,7 +1927,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   p.fireTimer-=dt;
   const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&(z.row===r||spec.dageGatling==='three'&&Math.abs(z.row-r)<=1)&&z.x>x+8);
   if(p.fireTimer<=1e-8&&target&&s.bullets.length<594){
-   if(brotherUltimateRoll(spec)){p.hp=p.maxHp;p.brotherUltimateTimer=spec.brotherUltimateDuration||5;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;p.attackFx=.24;return;}
+   if(brotherUltimateRoll(spec)){p.hp=p.maxHp;if(spec.dageBowling)p.dageNutUltimateFired=false;p.brotherUltimateTimer=spec.brotherUltimateDuration||5;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;p.attackFx=.24;return;}
    shoot(s,p,spec,r,c,0);p.burstRemaining=Math.max(0,(spec.burstShots??spec.shots??1)-1);p.burstTimer=GATLING_SHOT_GAP;p.fireTimer=spec.interval;p.attackFx=GATLING_SHOT_GAP;
   }
   return;
@@ -2350,6 +2363,16 @@ function advanceProjectiles(s,dt){
    }continue;
   }
   if(Number.isInteger(b.umbrellaCol)){bounceUmbrella(s,b,boardFor(s));continue;}
+  // A giant ordinary walnut rolls through the row, with swept collision
+  // and a single 600-point crush per ball per enemy (no solar or blast effects).
+  if(b.visualKind==='dage-giant-nut'){
+   if(b.life<=0)continue;
+   for(const z of lanes[b.row]||[]){
+    if(z.dead||z.hp<=0||z.charmed||z.airborne||z.submerged||b.hit.has(z.id)||z.x<prevX-46||z.x>b.x+46)continue;
+    b.hit.add(z.id);r29Hit(s,z,b.damage);z.hitFx=.26;
+   }
+   continue;
+  }
   if(b.visualKind==='solar-emperor-roll'||b.visualKind==='fire-emperor-roll'){b.rollClock=(b.rollClock||0)+dt;const pulses=Math.floor((b.rollClock+1e-8)/.02);b.rollClock=Math.max(0,b.rollClock-pulses*.02);if(pulses)for(const z of lanes[b.row]||[])if(z.hp>0&&!z.charmed&&!z.airborne&&Math.abs(z.x-b.x)<50){leaderAwareDamage(s,z,b.damage*pulses*(b.visualKind==='fire-emperor-roll'&&z.redHeat?2:1));z.hitFx=.26;}continue;}
   if(b.range!==undefined&&Math.abs(b.x-b.originX)>b.range)b.life=-1;
   if(b.y<BOARD.y-60||b.y>BOARD.y+BOARD.h+60)b.life=-1;
