@@ -19,7 +19,12 @@ export const BWIKI_PORTRAIT_IDS=Object.freeze([
  'garlic-star','silver-garlic','v6-wall-fume','v6-wall-hypno','v6-wall-tangle','v6-wall-blover',
  'v6-wall-pumpkin','v6-wall-cabbage','v6-wall-marigold','v6-wall-seashroom','v6-wall-plantern','v6-wall-lilypad',
  'v6-chomper-fume','v6-chomper-hypno','v6-chomper-ice-shroom','v6-potato-hypno','v6-potato-ice-shroom','v6-potato-threepeater',
- 'v6-potato-tangle','super-torch'
+ 'v6-potato-tangle','super-torch',
+ // R2-72: twenty-six more original portraits, again only for the vector fallback.
+ 'pumpkin-doom','cattail-snowpea','v10-ice-hypno','v10-ice-jalapeno','v10-ice-spike','v10-ice-plantern','v10-ice-cactus','v10-ice-blover',
+ 'v10-ice-marigold','v10-three-wall','v10-three-fume','v10-three-plantern','v10-three-cabbage','v10-fume-spike','v10-fume-cactus','v10-fume-blover',
+ 'v10-fume-star','v10-fume-marigold','water-seedling','water-big-mushroom','three-kelp','super-kelp','spike-kelp','land-tangle-spike',
+ 'torch-kelp','tangle-mine'
 ]);
 export const BWIKI_PORTRAIT_SOURCES=Object.freeze({
  'three-special':{name:'特种三线射手',page:'https://wiki.biligame.com/pvzrh/特种三线射手',asset:'https://patchwiki.biligame.com/images/pvzrh/4/43/1u21eomxmb2fd3cs8rwgapmjj3plmum.png'},
@@ -108,7 +113,33 @@ export const BWIKI_PORTRAIT_SOURCES=Object.freeze({
  'v6-potato-ice-shroom':{name:'寒冰土豆雷',page:'https://wiki.biligame.com/pvzrh/%E5%AF%92%E5%86%B0%E5%9C%9F%E8%B1%86%E9%9B%B7',asset:'https://patchwiki.biligame.com/images/pvzrh/d/de/dr6ujct5vvfe5bykj9osk4mqvx3pkmf.png'},
  'v6-potato-threepeater':{name:'三线土豆雷',page:'https://wiki.biligame.com/pvzrh/%E4%B8%89%E7%BA%BF%E5%9C%9F%E8%B1%86%E9%9B%B7',asset:'https://patchwiki.biligame.com/images/pvzrh/4/42/q8c5f81oqt1qck07iystmh89yjbdgbr.png'},
  'v6-potato-tangle':{name:'缠绕地雷',page:'https://wiki.biligame.com/pvzrh/%E7%BC%A0%E7%BB%95%E5%9C%B0%E9%9B%B7',asset:'https://patchwiki.biligame.com/images/pvzrh/b/b1/liyw90e8fv51u5edjdx4gctdchg2n6g.png'},
- 'super-torch':{name:'超级火炬树桩',page:'https://wiki.biligame.com/pvzrh/%E8%B6%85%E7%BA%A7%E7%81%AB%E7%82%AC%E6%A0%91%E6%A1%A9',asset:'https://patchwiki.biligame.com/images/pvzrh/9/90/dc97q93rp1o58vfsfhlgo8a4ya1tckt.png'}
+ 'super-torch':{name:'超级火炬树桩',page:'https://wiki.biligame.com/pvzrh/%E8%B6%85%E7%BA%A7%E7%81%AB%E7%82%AC%E6%A0%91%E6%A1%A9',asset:'https://patchwiki.biligame.com/images/pvzrh/9/90/dc97q93rp1o58vfsfhlgo8a4ya1tckt.png'},
+ 'pumpkin-doom':{name:'毁灭南瓜',page:'https://wiki.biligame.com/pvzrh/%E6%AF%81%E7%81%AD%E5%8D%97%E7%93%9C',asset:'https://patchwiki.biligame.com/images/pvzrh/9/91/tb3au0x53rcgmvjmftmgszyt5oxscvl.png'},
+ 'cattail-snowpea':{name:'寒冰猫尾草',page:'https://wiki.biligame.com/pvzrh/%E5%AF%92%E5%86%B0%E7%8C%AB%E5%B0%BE%E8%8D%89',asset:'https://patchwiki.biligame.com/images/pvzrh/2/29/ez62icnza9qvxqchep5dxymf5vaw0ic.png'},
+ 'v10-ice-hypno':{name:'寒冰魅惑菇',page:'https://wiki.biligame.com/pvzrh/%E5%AF%92%E5%86%B0%E9%AD%85%E6%83%91%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/d/d7/961bvjh6rmtedle2xog7vjlnlkatoo3.png'},
+ 'v10-ice-jalapeno':{name:'黑曜石辣椒菇',page:'https://wiki.biligame.com/pvzrh/%E9%BB%91%E6%9B%9C%E7%9F%B3%E8%BE%A3%E6%A4%92%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/f/fd/81qxyrerwpgon8tnu9e2tls1iqswsjc.png'},
+ 'v10-ice-spike':{name:'寒冰地刺',page:'https://wiki.biligame.com/pvzrh/%E5%AF%92%E5%86%B0%E5%9C%B0%E5%88%BA',asset:'https://patchwiki.biligame.com/images/pvzrh/7/71/fok86psb4c0opw9l4m34nhwr99ks04p.png'},
+ 'v10-ice-plantern':{name:'寒冰路灯花',page:'https://wiki.biligame.com/pvzrh/%E5%AF%92%E5%86%B0%E8%B7%AF%E7%81%AF%E8%8A%B1',asset:'https://patchwiki.biligame.com/images/pvzrh/f/fa/px9xw8gt7jgjo9whdsqfz6p2j15a7ws.png'},
+ 'v10-ice-cactus':{name:'寒冰仙人掌',page:'https://wiki.biligame.com/pvzrh/%E5%AF%92%E5%86%B0%E4%BB%99%E4%BA%BA%E6%8E%8C',asset:'https://patchwiki.biligame.com/images/pvzrh/4/4b/pjst3fi7v904lj1tde4lig13qmccbyc.png'},
+ 'v10-ice-blover':{name:'寒冰三叶草',page:'https://wiki.biligame.com/pvzrh/%E5%AF%92%E5%86%B0%E4%B8%89%E5%8F%B6%E8%8D%89',asset:'https://patchwiki.biligame.com/images/pvzrh/e/e0/pxod0h5sozy2fioc36rploqzuttlokn.png'},
+ 'v10-ice-marigold':{name:'银寒冰菇',page:'https://wiki.biligame.com/pvzrh/%E9%93%B6%E5%AF%92%E5%86%B0%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/7/7f/1c2a7sk0ufsr3w70nyoe6f3yt8n3e6z.png'},
+ 'v10-three-wall':{name:'“高”坚果射手',page:'https://wiki.biligame.com/pvzrh/%E2%80%9C%E9%AB%98%E2%80%9D%E5%9D%9A%E6%9E%9C%E5%B0%84%E6%89%8B',asset:'https://patchwiki.biligame.com/images/pvzrh/5/5e/629eatulownm9mqizrtkpqxhx3kze72.png'},
+ 'v10-three-fume':{name:'三线大喷菇',page:'https://wiki.biligame.com/pvzrh/%E4%B8%89%E7%BA%BF%E5%A4%A7%E5%96%B7%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/c/cc/b906dgmqsexw2najs01ecyrjgbfq104.png'},
+ 'v10-three-plantern':{name:'三线路灯花',page:'https://wiki.biligame.com/pvzrh/%E4%B8%89%E7%BA%BF%E8%B7%AF%E7%81%AF%E8%8A%B1',asset:'https://patchwiki.biligame.com/images/pvzrh/9/9e/t9pm7ng0a9eo9fvch1qufu73jrjqbnz.png'},
+ 'v10-three-cabbage':{name:'三线卷心菜炮手',page:'https://wiki.biligame.com/pvzrh/%E4%B8%89%E7%BA%BF%E5%8D%B7%E5%BF%83%E8%8F%9C%E7%82%AE%E6%89%8B',asset:'https://patchwiki.biligame.com/images/pvzrh/8/87/r1dxtumlst6olw47teo959pvuazkd6g.png'},
+ 'v10-fume-spike':{name:'地刺大喷菇',page:'https://wiki.biligame.com/pvzrh/%E5%9C%B0%E5%88%BA%E5%A4%A7%E5%96%B7%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/9/90/ivt2rhb0p69ugskfz51o20jev0ouwx5.png'},
+ 'v10-fume-cactus':{name:'仙人掌大喷菇',page:'https://wiki.biligame.com/pvzrh/%E4%BB%99%E4%BA%BA%E6%8E%8C%E5%A4%A7%E5%96%B7%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/0/08/80b0ao7q61xem2m7i8elm985osrr4ag.png'},
+ 'v10-fume-blover':{name:'浮空大喷菇',page:'https://wiki.biligame.com/pvzrh/%E6%B5%AE%E7%A9%BA%E5%A4%A7%E5%96%B7%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/5/56/69sorxoyyyyj97ulmi86uo8lwsx5uv4.png'},
+ 'v10-fume-star':{name:'杨桃大蘑菇',page:'https://wiki.biligame.com/pvzrh/%E6%9D%A8%E6%A1%83%E5%A4%A7%E8%98%91%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/e/e8/gda28neu28u8zdr0pwonzd6utvlzuai.png'},
+ 'v10-fume-marigold':{name:'金盏大蘑菇',page:'https://wiki.biligame.com/pvzrh/%E9%87%91%E7%9B%8F%E5%A4%A7%E8%98%91%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/0/06/fge4j4db75yl09f01qgfzuv60yjujf8.png'},
+ 'water-seedling':{name:'水草苗',page:'https://wiki.biligame.com/pvzrh/%E6%B0%B4%E8%8D%89%E8%8B%97',asset:'https://patchwiki.biligame.com/images/pvzrh/d/d3/3ck9pvucdmixvfreohhc29nt6tfdiip.png'},
+ 'water-big-mushroom':{name:'水草大蘑菇',page:'https://wiki.biligame.com/pvzrh/%E6%B0%B4%E8%8D%89%E5%A4%A7%E8%98%91%E8%8F%87',asset:'https://patchwiki.biligame.com/images/pvzrh/1/14/3xyigx5jdcm7hgen8diobjtyh33b18a.png'},
+ 'three-kelp':{name:'三线水草射手',page:'https://wiki.biligame.com/pvzrh/%E4%B8%89%E7%BA%BF%E6%B0%B4%E8%8D%89%E5%B0%84%E6%89%8B',asset:'https://patchwiki.biligame.com/images/pvzrh/b/bd/j13lualmnqcg87pxtley05yrvdurz00.png'},
+ 'super-kelp':{name:'超级水草',page:'https://wiki.biligame.com/pvzrh/%E8%B6%85%E7%BA%A7%E6%B0%B4%E8%8D%89',asset:'https://patchwiki.biligame.com/images/pvzrh/c/c8/sa81eifun2tffvx6bhvlqc3k7ssi22z.png'},
+ 'spike-kelp':{name:'缠绕水刺',page:'https://wiki.biligame.com/pvzrh/%E7%BC%A0%E7%BB%95%E6%B0%B4%E5%88%BA',asset:'https://patchwiki.biligame.com/images/pvzrh/8/80/il7us44fq4x474hqmlazqfaoayjtvcr.png'},
+ 'land-tangle-spike':{name:'缠绕地刺',page:'https://wiki.biligame.com/pvzrh/%E7%BC%A0%E7%BB%95%E5%9C%B0%E5%88%BA',asset:'https://patchwiki.biligame.com/images/pvzrh/7/7d/p9k6d3xdemkdalr7iw7e968sst0suay.png'},
+ 'torch-kelp':{name:'火炬水草',page:'https://wiki.biligame.com/pvzrh/%E7%81%AB%E7%82%AC%E6%B0%B4%E8%8D%89',asset:'https://patchwiki.biligame.com/images/pvzrh/1/1a/qha6lorrf9lla6c7qvar9b6r2uhpe8w.png'},
+ 'tangle-mine':{name:'缠绕水雷',page:'https://wiki.biligame.com/pvzrh/%E7%BC%A0%E7%BB%95%E6%B0%B4%E9%9B%B7',asset:'https://patchwiki.biligame.com/images/pvzrh/d/db/i3hcpxrynah843foiyg0e83p2rco6sk.png'}
 });
 const index=new Map(BWIKI_PORTRAIT_IDS.map((id,i)=>[id,i]));
 const tile=256,columns=4;
@@ -136,15 +167,24 @@ const CONTENT_BOUNDS=Object.freeze([
  [0,45,256,165],[18,0,220,256],[22,0,212,256],[19,0,218,256],
  [26,0,204,256],[0,34,256,187],[0,3,256,250],[0,5,256,245],
  [14,0,228,256],[0,30,256,195],[0,39,256,178],[0,18,256,220],
- [0,40,256,176],[0,2,256,252]
+ [0,40,256,176],[0,2,256,252],
+ [0,55,256,145], [1,0,254,256], [0,23,256,210], [26,0,204,256],
+ [0,78,256,99], [17,0,222,256], [8,0,239,256], [0,0,256,255],
+ [0,10,256,236], [60,0,135,256], [0,17,256,222], [3,0,249,256],
+ [0,19,256,218], [0,48,256,160], [12,0,232,256], [0,36,256,183],
+ [0,10,256,236], [3,0,249,256], [0,17,256,221], [0,3,256,249],
+ [0,3,256,250], [9,0,237,256], [0,72,256,111], [0,72,256,111],
+ [0,17,256,222], [0,25,256,206]
 ]);
 const WIDE=new Set(['solar-spike','ice-blade-snow-lotus','small-pine-stove','garlic-pumpkin','solar-pumpkin',
  'spikerock-upgrade','melon-spike','melon-blover','sun-lilypad',
- 'torch-mine','spike-torch','garlic-split','v6-wall-pumpkin','v6-wall-lilypad','v6-potato-ice-shroom','v6-potato-tangle']);
+ 'torch-mine','spike-torch','garlic-split','v6-wall-pumpkin','v6-wall-lilypad','v6-potato-ice-shroom','v6-potato-tangle',
+ 'pumpkin-doom','v10-ice-spike','v10-fume-spike','v10-fume-blover','spike-kelp','land-tangle-spike']);
 const TALL=new Set(['melon-nut','cherry-three','charred-three','doom-chomper','doom-cherry',
  'frozen-pear','solar-jalapeno','pea-scared','solar-scared','hypno-scared','doom-scared',
  'star-scared','garlic-nut','melon-fume','brave-shroom','cactus-nut',
- 'lightning-onion', 'doom-jalapeno', 'doom-plantern', 'solar-hypno', 'garlic-fume', 'v6-wall-marigold', 'v6-wall-plantern']);
+ 'lightning-onion', 'doom-jalapeno', 'doom-plantern', 'solar-hypno', 'garlic-fume', 'v6-wall-marigold', 'v6-wall-plantern',
+ 'v10-ice-jalapeno','v10-three-wall']);
 // These tiles are retained for provenance, but their plants already have a
 // higher-priority dedicated artwork hook in render.js. Never override HD art.
 const DEDICATED_OVERRIDES=new Set([
@@ -161,12 +201,12 @@ let loaded=false,failed=false;
 const atlas=typeof Image==='undefined'?null:new Image();
 if(atlas){
  atlas.decoding='async';
- atlas.onload=()=>{loaded=atlas.naturalWidth===1024&&atlas.naturalHeight===5632;failed=!loaded;};
+ atlas.onload=()=>{loaded=atlas.naturalWidth===1024&&atlas.naturalHeight===7424;failed=!loaded;};
  atlas.onerror=()=>{failed=true;loaded=false;};
  atlas.src=new URL('../assets/fusion-portraits.webp',import.meta.url).href;
 }
 export const isBwikiPortraitReady=()=>loaded&&!failed;
-export const bwikiPortraitStatus=()=>({loaded:isBwikiPortraitReady(),failed,tiles:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,width:1024,height:5632});
+export const bwikiPortraitStatus=()=>({loaded:isBwikiPortraitReady(),failed,tiles:BWIKI_PORTRAIT_IDS.length,active:BWIKI_ACTIVE_IDS.length,width:1024,height:7424});
 export const isBwikiPortrait=id=>ACTIVE.has(id);
 export const BWIKI_VISUAL_ROUTE='R2-69 原版立绘';
 export const bwikiArtStatus=id=>ACTIVE.has(id)?'原版立绘':DEDICATED_OVERRIDES.has(id)?'专属优先':'未登记';
