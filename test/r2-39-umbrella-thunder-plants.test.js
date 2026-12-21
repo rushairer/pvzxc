@@ -45,6 +45,8 @@ test('a successful umbrella guard blocks a hostile projectile and launches a 20-
 test('thunder god shatter fires six penetrating thunder-shatter rounds per gatling burst',()=>{
  const s=newSandbox('lab',{map:'day',deckIds:[THUNDER_SHATTER]});const B=boardFor(s),p=createPlant(THUNDER_SHATTER);p.fireTimer=0;s.grid[2][1]=p;
  spawn(s,2,'normal',B.x+3.8*B.cw);const z=s.zombies.at(-1);Object.assign(z,{hp:10000,maxHp:10000,speed:0,baseSpeed:0,attack:0});
- tick(s,.01);for(let i=0;i<12;i++)tick(s,.05);
+ // 大哥大招有 3% 随机触发，会改为倾泻弹幕；固定随机数只验证普通六连发。
+ const origRandom=Math.random;Math.random=()=>.5;
+ try{tick(s,.01);for(let i=0;i<12;i++)tick(s,.05);}finally{Math.random=origRandom;}
  const shots=s.bullets.filter(b=>b.r23Kind==='thunder-shatter');assert.equal(shots.length,6);assert.ok(shots.every(b=>b.through&&b.damage===100&&b.artPlantId==='electric-pea'));
 });
