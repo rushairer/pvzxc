@@ -7,7 +7,7 @@ import {BLAST_EMPEROR,NUCLEAR_NUT,BLAST_SKILLS,BLAST_COOLDOWN,BLAST_SELECTION_TI
 import {r83Event,r83Prune} from './r83-feedback.js';
 import {FUSION_POTATO,giantSpec,isGiantBody,giantRecipe} from './r82-giants.js';
 import {updateR55Plant,r55DamageScale,r55TickBuff} from './r55-subtypes.js';
-import {updatePvz2Plant,pvz2Impact,tickPvz2Poison,prunePvz2Fx,tickPvz2VisualStatus,isPvz2,pvz2Muzzle} from './r53-plants.js';
+import {updatePvz2Plant,pvz2Impact,tickPvz2Poison,prunePvz2Fx,tickPvz2VisualStatus,isPvz2,pvz2Muzzle,shadowPowered} from './r53-plants.js';
 import {XC_NUT,adventureOriginalDeck,r52HasTrait,travelTitle,ALL_TRAVEL_SUBTYPES,r55HasTrait} from './r52-data.js';
 import {r52Launch} from './r52-art.js';
 import {r51CatLaunch,R51_DRONE_OFFSET} from './r51-art.js';
@@ -1214,7 +1214,7 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
   const payload=cornPayload(spec,damage);
   const r54Muzzle=isPvz2(spec.id)?pvz2Muzzle(p,boardFor(s),row,col):null;
   s.bullets.push({...(r54Muzzle?{r54Dx:r54Muzzle.x-origin,r54Dy:r54Muzzle.y-launchY}:{}),x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
-   damage:(payload?.damage??damage)*r55DamageScale(p),artPlantId:spec.id,...(spec.r110Kind?{r110Kind:spec.r110Kind}:{}),...(spec.r55SunHit?{r55SunHit:true,r29HitLimit:3}:{}),...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.roundIcon||spec.icon,visualKind:spec.id==='blastlight-nut-shooter'?'blastlight':rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
+   damage:(payload?.damage??damage)*r55DamageScale(p),artPlantId:spec.projectilePlantId||spec.id,...(spec.r110Kind?{r110Kind:spec.r110Kind}:{}),...(spec.r55SunHit?{r55SunHit:true,r29HitLimit:3}:{}),...((spec.r53Powered||spec.dageGatling==='shadow'&&shadowPowered(s,row,col))?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.roundIcon||spec.icon,visualKind:spec.id==='blastlight-nut-shooter'?'blastlight':rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
    delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),...r45Launch(p,boardFor(s),origin,launchY,x,y),...r46Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r47Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r51CatLaunch(p,boardFor(s),row,origin,launchY,x,y),...r52Launch(p,boardFor(s),origin,launchY,x,y),
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
@@ -1904,6 +1904,19 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   if(p.brotherUltimateTimer>0){
    p.brotherUltimateTimer=Math.max(0,p.brotherUltimateTimer-dt);
    if(p.brotherUltimateTimer<=0){p.brotherUltimateTimer=0;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;}
+   if(spec.dageGatling==='shadow'){
+    p.shadowUltimateClock=(p.shadowUltimateClock||0)-dt;
+    if(p.shadowUltimateClock<=1e-8&&s.bullets.length<500){
+     const bx=x+40,by=y-35;
+     for(let i=0;i<36&&s.bullets.length<594;i++){
+      const a=i*Math.PI*2/36;
+      s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,damage:30,life:1.15,speed:520*Math.cos(a),vy:520*Math.sin(a),icon:'shadow-pea',artPlantId:'shadow-pea',r110Kind:'shadow',radialPea:true,through:true,angle:a,hit:new Set(),torchCells:new Set()});
+     }
+     p.shadowUltimateClock=.2;p.attackFx=.2;
+    }
+    if(p.brotherUltimateTimer<=0){p.shadowUltimateClock=0;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;}
+    return;
+   }
    // The nut variant replaces the generic pea barrage with one six-ball bowling volley.
    // Every ball owns its hit set; delayed launch keeps the six separate and visible.
    if(spec.dageBowling){
@@ -2489,6 +2502,7 @@ function advanceProjectiles(s,dt){
     if(b.artPlantId===MYSTERY_KING)addSun(s,z.x,z.y-38,5);
     else if(z.hp<=0&&!z.nestOpened&&!leaderImmune(z)){z.hp=Math.max(1,Math.ceil(z.maxHp*.5));z.armor=0;charmZombie(s,z);z.burn=0;z.poison=0;}
    }
+   if(b.primalKnockback&&z.hp>0&&!z.airborne&&!z.submerged&&!controlImmune(z)&&!leaderImmune(z)&&Math.random()<.3){z.x=Math.min(boardFor(s).x+boardFor(s).w+100,z.x+.65*boardFor(s).cw);z.biting=0;particles(s,z.x-.65*boardFor(s).cw,z.y-35,'#b8d58a',8);}
    if(b.charmChance&&Math.random()<b.charmChance)charmZombie(s,z);
    // R2-68 魅惑弹：击杀后魅惑。命中致死后将僵尸恢复半血并转为魅惑，而非命中即魅惑。
    if(b.charmOnKill&&z.hp<=0&&!z.nestOpened&&!leaderImmune(z)){z.hp=Math.max(1,Math.ceil((z.maxHp||200)*.5));z.armor=0;charmZombie(s,z);z.burn=0;z.poison=0;}
