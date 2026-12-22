@@ -1911,7 +1911,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
      const bx=x+40,by=y-35;
      for(let i=0;i<36&&s.bullets.length<594;i++){
       const a=i*Math.PI*2/36;
-      s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,damage:30,life:1.15,speed:520,icon:'shadow-pea',artPlantId:'shadow-pea',r110Kind:'shadow',radialPea:true,through:true,angle:a,hit:new Set(),torchCells:new Set()});
+      s.bullets.push({x:bx,y:by,originX:bx,originY:by,row:r,damage:30,life:1.15,speed:520*Math.cos(a),vy:520*Math.sin(a),icon:'shadow-pea',artPlantId:'shadow-pea',r110Kind:'shadow',radialPea:true,through:true,angle:a,hit:new Set(),torchCells:new Set()});
      }
      p.shadowUltimateClock=.2;p.attackFx=.2;
     }
