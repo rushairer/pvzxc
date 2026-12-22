@@ -5,7 +5,7 @@ const ART_IDS=new Set([
  'newyan-shroom','ice-sniper','cherry-sniper','hypno-sniper',
  'double-super-gatling','machine-super-gatling','five-super-gatling',
  'sniper-super-gatling','southwest-shooter','southwest-super-gatling',
- 'newyan-super-gatling','newyan-sniper','foldback-super-gatling','primal-super-gatling','solar-super-gatling','goo-super-gatling','shadow-super-gatling'
+ 'newyan-super-gatling','newyan-sniper','foldback-super-gatling','primal-super-gatling','solar-super-gatling','goo-super-gatling','shadow-super-gatling','super-cherry-super-gatling'
 ]);
 export const R110_ART_IDS=Object.freeze([...ART_IDS]);
 export const isR110Art=id=>ART_IDS.has(id);
@@ -46,6 +46,7 @@ function body(c,id,q){
   id==='solar-super-gatling'?['#fff4a9','#f0b82f','#9b5c1d']:
   id==='goo-super-gatling'?['#f4d7ff','#a45ac8','#4a236e']:
   id==='shadow-super-gatling'?['#d9c8ff','#7543bd','#25164e']:
+  id==='super-cherry-super-gatling'?['#ffe1dc','#e83d48','#741c35']:
   id.includes('southwest')?['#fff1bd','#df7b2e','#743d27']:
   ['#e8f3b4','#83b849','#315e34'];
  const [light,mid,dark]=palette,attack=q.attack,flameMode=id.includes('newyan')||id.includes('southwest');
@@ -95,6 +96,9 @@ function body(c,id,q){
   oval(c,-5,-35,13,13,'#ffe97b','#a66a1f',1.4);
  }else if(id==='goo-super-gatling'){
   for(let i=0;i<5;i++)oval(c,-22+i*9,-47+(i%2)*7,4,6,'#c77be5','#59287b',1);
+ }else if(id==='super-cherry-super-gatling'){
+  oval(c,-6,-52,13,12,'#d52c3d','#70202d',1.5);oval(c,12,-47,11,10,'#f24b53','#70202d',1.5);leaf(c,2,-65,-.7,'#4f963f');
+  path(c,[[-24,-8],[-8,-20],[8,-15],[26,-25],[30,-4],[8,7]],'#b72c3d','#641f2a',1.6);
  }else if(id==='shadow-super-gatling'){
   for(let i=0;i<8;i++){const a=i*TAU/8;c.save();c.translate(-5,-30);c.rotate(a);path(c,[[0,-4],[-5,-17],[0,-30],[5,-17]],'#7d50c9','#29164d',1);c.restore();}
  }else if(flameMode&&id!=='newyan-shroom'){
@@ -121,7 +125,7 @@ export function drawR110Round(c,b,time=0){
   hypno:['#fff0ff','#bb7cdb','#5c3689'],
   newyan:['#fff3a8','#ff8b31','#b92e1e'],
   southwest:['#fff0ad','#ed8a32','#9b4026'],
-  sniper:['#f1f6f7','#9baeb7','#384952'],foldback:['#f4ffd8','#a4c96a','#4c7138'],primal:['#f5e3bc','#b18a50','#60452d'],solar:['#fff8b3','#f5c23c','#a96820'],goo:['#f6ddff','#b56bd8','#54217a'],shadow:['#e8d5ff','#985be4','#31145f']
+  sniper:['#f1f6f7','#9baeb7','#384952'],foldback:['#f4ffd8','#a4c96a','#4c7138'],primal:['#f5e3bc','#b18a50','#60452d'],solar:['#fff8b3','#f5c23c','#a96820'],goo:['#f6ddff','#b56bd8','#54217a'],shadow:['#e8d5ff','#985be4','#31145f'], 'super-cherry':['#fff0d2','#ed4a3d','#872332']
  }[kind];if(!palette)return false;
  const [hi,mid,lo]=palette,r=kind==='newyan'?14:kind==='southwest'?12:kind==='primal'?13:kind==='shadow'?11:10;
  c.save();c.translate(b.x,b.y);
@@ -145,6 +149,9 @@ export function drawR110Round(c,b,time=0){
   c.beginPath();c.arc(0,0,r*.7,time*5,time*5+Math.PI*1.5);c.strokeStyle='#e8d5ff';c.lineWidth=2.5;c.stroke();
  }else if(kind==='hypno')
   c.beginPath();c.arc(0,0,5,.2,Math.PI*1.8);c.strokeStyle='#fff0ff';c.lineWidth=2;c.stroke();
+ }else if(kind==='super-cherry'){
+  oval(c,-3,-1,r*.72,r*.7,'#d92f42','#742033',1.2);oval(c,4,-4,3,3,'#fff0c8',null);leaf(c,2,-r,-.7,'#4b8c3c');
+  c.shadowColor='#ff6572';c.shadowBlur=8;c.beginPath();c.arc(0,0,r+5,time*.5,time*.5+Math.PI*1.6);c.strokeStyle='#ff8c93';c.lineWidth=2;c.stroke();c.shadowBlur=0;
  }else if(kind==='cherry'){
   leaf(c,3,-8,-.7,'#4b8c3c');
  }else if(kind==='sniper'){
