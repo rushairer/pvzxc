@@ -20,7 +20,7 @@ test('R82 catalyst and gravebuster share the original auxiliary slot; ordinary c
  }
 });
 test('R82 all nine registered products follow exact ordered recipes, issue one free card and do not consume ordinary deck space',()=>{
- assert.equal(GIANT_RECIPES.length,10);assert.equal(GIANT_PRODUCTS.length,9);
+ assert.equal(GIANT_RECIPES.length,11);assert.equal(GIANT_PRODUCTS.length,10);
  for(const p of GIANT_PRODUCTS){
   const s=field([...new Set([FUSION_POTATO,...p.materials])]),deck=s.decks.map(p=>p.id);
   materialize(s,p);const snapshot=makeSnapshot(s).state;
