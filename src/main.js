@@ -699,7 +699,7 @@ function refreshDrag(){
  if(!drag)return;
  if(!playable()){cancelDrag();return;}
  const {x,y,id,options,pickup,kind}=drag,cell=dragCell(drag);
- const valid=!!cell&&(kind==='glove'?canDropGlove(game,pickup,cell.row,cell.col,options):canPlantHere(game,cell.row,cell.col,id,options));
+ const valid=!!cell&&(kind==='glove'?(pickup?.kind==='mower'?true:canDropGlove(game,pickup,cell.row,cell.col,options)):canPlantHere(game,cell.row,cell.col,id,options));
  game.dragPreview={x,y,id,kind,cell,valid,pickup,fusionTargets:kind==='seed'?fusionTargets(game,id,options):[]};
  game.hover=null;
 }
@@ -771,6 +771,10 @@ function beginSeedDrag(ev,source,id){
   if(game.gloveMode==='plant'){
    const hit=visualPlantCell(game,B,x,y);
    if(hit){const entity=game.grid[hit.row][hit.col];pickup={kind:'plant',...hit,entity,collective:game.gloveCollective===true,memberIndex:pickPuffMember(entity,B,hit.row,hit.col,x,y)};}
+   else if(x>=B.x-105&&x<B.x-10){
+    const row=Math.floor((y-B.y)/B.ch);
+    if(row>=0&&row<B.rows&&game.mowers[row])pickup={kind:'mower',row,entity:{id:'lawnmower',name:'小推车'}};
+   }
   }else{
    const z=pickZombie(game,B,x,y);if(z)pickup={kind:'zombie',id:z.id,entity:z};
   }
@@ -796,7 +800,7 @@ function finishSeedDrag(ev,source,pointerId){
  const cell=playable()?dragCell({...drag,options},x,y):null;
  if(cell&&Math.hypot(x-drag.startX,y-drag.startY)>=12){
   const {row,col}=cell;
-  if(drag.kind==='glove'){if(dropGlove(game,drag.pickup,row,col,options))tone(760);}
+  if(drag.kind==='glove'){if(drag.pickup?.kind==='mower'?gloveMowerAction(game,drag.pickup.row,row===drag.pickup.row?col:null):dropGlove(game,drag.pickup,row,col,options))tone(760);}
   else{const before=game.grid[row][col];if(placeSeed(row,col,id,options))tone(before?820:540);}
  }
  cancelDrag();return true;
