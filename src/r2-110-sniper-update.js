@@ -48,6 +48,26 @@ export const SNIPER_UPDATE_RECIPES=Object.freeze([
   ...gatling,...brother,icon:'newyan-super-gatling',damage:0,
   splash:{damage:750,radius:3.7},r110Kind:'newyan',dageGatling:'newyan'
  },'超级机枪射手分支：每轮6发新焰子弹，每发命中产生毁灭菇范围的750伤害无坑爆炸；大招持续5秒，以0.04秒间隔倾泻新焰子弹。'),
+ recipe('foldback-super-gatling','折返超级机枪射手',['super-gatling','foldback-shooter'],{
+  ...gatling,...brother,name:'折返超级机枪射手',icon:'pea',roundIcon:'pea',
+  damage:20,dageGatling:'foldback',projectilePlantId:'foldback-shooter',r110Kind:'foldback'
+ },'超级机枪射手分支：每轮六发折返弹；每发命中后向左上、正左、左下分裂三枚折返子弹。大招维持原超级机枪射手弹幕节奏，每批发射折返弹。'),
+ recipe('primal-super-gatling','原始超级机枪射手',['super-gatling','primal-pea'],{
+  ...gatling,...brother,name:'原始超级机枪射手',icon:'primal-pea',roundIcon:'primal-pea',
+  damage:50,dageGatling:'primal',projectilePlantId:'primal-pea',r110Kind:'primal',primalKnockback:true
+ },'超级机枪射手分支：每轮六发50伤害重型原始豌豆，普通地面僵尸有30%概率被击退0.65格；大招保持原弹幕节奏并发射原始重弹。'),
+ recipe('solar-super-gatling','阳光超级机枪射手',['super-gatling','solar-pea'],{
+  ...gatling,...brother,name:'阳光超级机枪射手',icon:'pea-sun',roundIcon:'pea-sun',
+  damage:30,dageGatling:'solar',projectilePlantId:'solar-pea',r110Kind:'solar',hitSunEvery:1
+ },'超级机枪射手分支：每轮六发30伤害阳光豌豆；每命中一只僵尸额外产生5阳光；大招保持原弹幕节奏并发射阳光弹。'),
+ recipe('goo-super-gatling','毒液超级机枪射手',['super-gatling','goo-pea'],{
+  ...gatling,...brother,name:'毒液超级机枪射手',icon:'goo-pea',roundIcon:'goo-pea',
+  damage:20,dageGatling:'goo',projectilePlantId:'goo-pea',r110Kind:'goo',poison:5
+ },'超级机枪射手分支：每轮六发20伤害毒液豌豆，命中叠加5秒毒素，每层每秒6伤害，最多5层；大招保持原弹幕节奏并发射毒液弹。'),
+ recipe('shadow-super-gatling','暗影超级机枪射手',['super-gatling','shadow-pea'],{
+  ...gatling,...brother,name:'暗影超级机枪射手',icon:'shadow-pea',roundIcon:'shadow-pea',
+  damage:30,dageGatling:'shadow',projectilePlantId:'shadow-pea',r110Kind:'shadow',shadowLaser:true
+ },'超级机枪射手分支：每轮六发30伤害暗影豌豆；月光花强化时命中减速5秒。大招改为360度无死角小型紫色激光齐射，持续5秒周期性环射。'),
  recipe('newyan-sniper','新焰狙击射手',['sniper-pea','newyan-shroom'],{
   ...sniper,name:'新焰狙击射手',icon:'newyan-sniper-round',
   damage:0,interval:3,sniperGroundOnly:true,antiAir:false,
