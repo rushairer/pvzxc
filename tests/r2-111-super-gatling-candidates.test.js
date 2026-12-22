@@ -58,7 +58,7 @@ test('five new plants have individual vector silhouettes and five unique project
  for(const kind of ['foldback','primal','solar','goo','shadow'])assert.ok(drawR110Round(c,{r110Kind:kind,x:10,y:20},.3),kind);
  assert.equal(depth,0);
 });
-test('five candidates remain separate from the seven existing Super Gatling fusions',()=>{
+test('Super Cherry Super Gatling uses the existing cherry gatling plus cherry bomb and its full Super Cherry payload',()=>{const p=recipeFor('cherry-super-gatling','cherry');assert.equal(p?.id,'super-cherry-super-gatling');assert.equal(p.damage,300);assert.deepEqual(p.splash,{damage:300,radius:1});assert.equal(p.r110Kind,'super-cherry');assert.ok(isR110Art(p.id));});\ntest('five candidates remain separate from the seven existing Super Gatling fusions',()=>{
  assert.equal(DAGE_GATLING_RECIPES.length,7);
  for(const id of IDS)assert.ok(!DAGE_GATLING_RECIPES.some(p=>p.id===id));
 });
