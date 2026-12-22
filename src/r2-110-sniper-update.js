@@ -68,6 +68,10 @@ export const SNIPER_UPDATE_RECIPES=Object.freeze([
   ...gatling,...brother,name:'暗影超级机枪射手',icon:'shadow-pea',roundIcon:'shadow-pea',
   damage:30,dageGatling:'shadow',projectilePlantId:'shadow-pea',r110Kind:'shadow',shadowLaser:true
  },'超级机枪射手分支：每轮六发30伤害暗影豌豆；月光花强化时命中减速5秒。大招改为360度无死角小型紫色激光齐射，持续5秒周期性环射。'),
+ recipe('super-cherry-super-gatling','超级樱桃超级机枪射手',['cherry-super-gatling','cherry'],{
+  ...gatling,...brother,name:'超级樱桃超级机枪射手',icon:'super-cherry',roundIcon:'super-cherry',
+  damage:300,splash:{damage:300,radius:1},dageGatling:'super-cherry',r110Kind:'super-cherry'
+ },'超级机枪射手分支：由樱桃超级机枪射手与樱桃炸弹融合；每轮六发超级樱桃子弹，直击300伤害并产生半径1格、300伤害的超级樱桃爆炸；大招沿用超级机枪射手倾泻机制。'),
  recipe('newyan-sniper','新焰狙击射手',['sniper-pea','newyan-shroom'],{
   ...sniper,name:'新焰狙击射手',icon:'newyan-sniper-round',
   damage:0,interval:3,sniperGroundOnly:true,antiAir:false,
