@@ -770,5 +770,31 @@ try{
  }
  assert.deepEqual(liveDage.ultimate,Array.from({length:6},()=>['pea-wall','dage-giant-nut',600]));
  console.log('R2-76 Chromium: real battle fires normal ammunition, six-shot save resumes, six giant walnuts trigger naturally');
+ // R2-114: real Canvas production art, distinct underground/raised pose,
+ // end-to-end engine field and read-only renderer.
+ const magnetic=await evaluate(`(async()=>{
+  const {paintPlant,drawScene}=await import('./src/render.js'),{createPlant,getPlant,SEEDS,RECIPES,recipeFor}=await import('./src/model.js');
+  const {newGame,spawn,tick,boardFor,BOARD,ENDLESS,ZOMBIE_IDS}=await import('./src/engine.js');
+  const {NUCLEAR_MAGNET,MAGNETIC_MINE,ULTIMATE_MAGNETIC_MINE}=await import('./src/r2-114-magnetic-series.js');
+  const ids=[NUCLEAR_MAGNET,MAGNETIC_MINE,ULTIMATE_MAGNETIC_MINE];
+  const canvas=document.createElement('canvas');canvas.width=260;canvas.height=260;const ctx=canvas.getContext('2d');
+  function portrait(p){ctx.clearRect(0,0,260,260);const before=JSON.stringify(p);paintPlant(ctx,p,130,210,1.35,.3);let h=2166136261,n=0;const d=ctx.getImageData(0,0,260,260).data;for(let i=0;i<d.length;i++){h=Math.imul(h^d[i],16777619);if(i%4===3&&d[i])n++;}return {h:h>>>0,n,unchanged:before===JSON.stringify(p)};}
+  const portraits=ids.map(id=>portrait(createPlant(id)));const p=createPlant(ULTIMATE_MAGNETIC_MINE);p.xcMagSurfaced=true;const surfaced=portrait(p);
+  const s=newGame();s.spawnTimer=s.skyTimer=999;const mine=s.grid[2][2]=createPlant(MAGNETIC_MINE);mine.age=16;
+  spawn(s,2,'normal',BOARD.x+2.5*BOARD.cw);s.zombies.at(-1).speed=0;
+  spawn(s,4,'bucket',BOARD.x+8.5*BOARD.cw);const z=s.zombies.at(-1);Object.assign(z,{hp:10000,maxHp:10000,armor:1000,armorMax:1000,speed:0});
+  tick(s,.05);const duration=s.xcMagneticFields[0].left;s.shake=0;
+  const scene=document.createElement('canvas');scene.width=1440;scene.height=820;const g=scene.getContext('2d');const opts={SEEDS,RECIPES,BOARD:boardFor(s),ENDLESS,ZOMBIE_IDS,getPlant,recipeFor};
+  drawScene(g,s,opts);const on=Array.from(g.getImageData(BOARD.x+20,BOARD.y+70,1,1).data);const f=s.xcMagneticFields;s.xcMagneticFields=[];drawScene(g,s,opts);const off=Array.from(g.getImageData(BOARD.x+20,BOARD.y+70,1,1).data);s.xcMagneticFields=f;
+  for(let i=0;i<100;i++)tick(s,.05);
+  return {portraits,surfaced,duration,on,off,hp:z.hp,armor:z.armor,remaining:s.xcMagneticFields.length};
+ })()`);
+ assert.equal(new Set(magnetic.portraits.map(p=>p.h)).size,3,'R2-114 distinct plant silhouettes');
+ for(const p of [...magnetic.portraits,magnetic.surfaced])assert.ok(p.n>1200&&p.unchanged,'R2-114 real painted pixels without changing plant');
+ assert.notEqual(magnetic.surfaced.h,magnetic.portraits[2].h,'R2-114 ultimate mine surfaces visibly');
+ assert.equal(magnetic.duration,5);assert.notDeepEqual(magnetic.on,magnetic.off,'R2-114 actual field overlay');
+ assert.equal(magnetic.hp,3700);assert.equal(magnetic.armor,0);assert.equal(magnetic.remaining,0);
+ console.log('R2-114 Chromium: three new independent portraits, raised ultimate mine, timed field and exact final damage');
+
 
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

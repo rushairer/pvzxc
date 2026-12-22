@@ -1,3 +1,4 @@
+import {SUPERSEDED_MAGNET_RECIPES} from '../src/r2-114-magnetic-series.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FUSIONS_V10} from '../src/fusions10.js';
@@ -9,12 +10,12 @@ import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 test('48 new experimental formulas are unique, resolvable and correctly registered',()=>{
  assert.equal(SEEDS.length,49);
  assert.equal(FUSIONS_V10.length,48);
- assert.equal(RECIPES.length,517);
+ assert.equal(RECIPES.length,520);
  // 高价融合配方与普通配方分表，同一材料组合允许各占一条独立键。
- const keys=RECIPES.map(r=>r.highCostFusion?'premium:'+fusionKey(...r.inputs):r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
- assert.equal(new Set(keys).size,517);
+ const keys=RECIPES.filter(r=>!SUPERSEDED_MAGNET_RECIPES.has(r.id)).map(r=>r.highCostFusion?'premium:'+fusionKey(...r.inputs):r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
+ assert.equal(new Set(keys).size,518);
  const ids=new Set(RECIPES.map(r=>r.id));
- assert.equal(ids.size,517);
+ assert.equal(ids.size,520);
  for(const recipe of FUSIONS_V10){
   assert.equal(recipe.inputs.length,2);
   assert.ok(recipe.inputs.every(id=>getPlant(id)),recipe.id);

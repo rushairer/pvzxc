@@ -1,3 +1,4 @@
+import {ULTIMATE_MAGNETIC_MINE} from './r2-114-magnetic-series.js';
 import {createPlant,getPlant} from './model.js';
 import {paintPlant} from './render.js?v=r57';
 import {travelTarget} from './r52-data.js';
@@ -23,7 +24,7 @@ function raster(id){
  if(cache.has(id)){const hit=cache.get(id);cache.delete(id);cache.set(id,hit);return hit;}
  if(!scratch){scratch=document.createElement('canvas');scratch.width=scratch.height=PAD;}
  const c=scratch.getContext('2d',{willReadFrequently:true});if(!c?.getImageData)return null;
- c.clearRect(0,0,PAD,PAD);const p=createPlant(id);p.age=22;
+ c.clearRect(0,0,PAD,PAD);const p=createPlant(id);p.age=22;if(id===ULTIMATE_MAGNETIC_MINE)p.xcMagSurfaced=true;
  paintPlant(c,p,PAD/2,PAD-85,1,0);
  const {data}=c.getImageData(0,0,PAD,PAD);let left=PAD,top=PAD,right=-1,bottom=-1;
  for(let y=0;y<PAD;y++)for(let x=0;x<PAD;x++)if(data[(y*PAD+x)*4+3]>8){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}

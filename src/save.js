@@ -1,3 +1,4 @@
+import {MAGNETIC_IDS,NUCLEAR_MAGNET,ULTIMATE_MAGNETIC_MINE} from './r2-114-magnetic-series.js';
 import {repairDageSavedRound} from './r2-73-dage-gatling.js';
 import {COLONY,restoreColony} from './r2-51-colony.js';
 import {CompactColonyRound,compactColonyRound} from './r2-52-colony-perf.js';
@@ -78,6 +79,7 @@ function worldPlant(p){
  base.magneticShield=number(p.magneticShield,0,0,1e7);base.ultimateTimer=number(p.ultimateTimer,0,0,7.5);base.umbrellaTimer=number(p.umbrellaTimer,0,0,1);
  for(const [k,cap] of [['r31Rest',30],['r31Count',2],['r31Breath',43],['r31Clock',.02],['r31Pulse',43],['r31Power',400],['r29PotTimer',25],['r29Energy',20000],['r29Rest',5],['r29Heal',2],['r29Blast',6],['ironBurst',3],['ironGap',.09],['ironAir',2],['ironSnipe',7.5],['r35Shot',.12],['r35Air',.24],['r35Snipe',.24],['magnetCount',5],['magnetWait',15],['magnetThrow',3],['brotherUltimateTimer',5],['brotherUltimateShotTimer',.04]])if(Number.isFinite(p[k]))base[k]=number(p[k],0,0,cap);
  if(Array.isArray(p.magnetQueue))base.magnetQueue=p.magnetQueue.slice(0,24).filter(q=>q&&Number.isInteger(q.row)&&Number.isFinite(q.x)&&Number.isFinite(q.left)).map(q=>({row:integer(q.row,0,0,5),x:number(q.x,0,0,1700),left:number(q.left,0,0,3)}));
+ if(MAGNETIC_IDS.includes(base.id)){base.xcMagFx=number(p.xcMagFx,0,0,.5);if(base.id===NUCLEAR_MAGNET||base.id===ULTIMATE_MAGNETIC_MINE)base.xcMagEnergy=number(p.xcMagEnergy,100,0,100);if(base.id===NUCLEAR_MAGNET)base.xcMagRegen=number(p.xcMagRegen,0,0,1);if(base.id===ULTIMATE_MAGNETIC_MINE){base.xcMagAbsorbed=integer(p.xcMagAbsorbed,0,0,10);base.xcMagSurfaced=p.xcMagSurfaced===true||base.xcMagAbsorbed===10;}}
  if(base.id===COLONY)restoreColony(base,p);
  if(isDensePuff(base.id)){
   base.denseCount=integer(p.denseCount,integer(p.stacks,1,1,3),1,3);
@@ -149,7 +151,7 @@ export function makeSnapshot(s,now=Date.now()){
   ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,travelCompletedLevels:s.travelCompletedLevels||[],travelLegacyUnlocks:s.travelLegacyUnlocks||[],magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
   ...(s.mode==='adventure'&&Array.isArray(s.adventureDeckIds)?{adventureDeckIds:s.adventureDeckIds.slice()}:{}),
-  t:s.t,sun:s.sun,doomLoans:s.doomLoans||[],autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,premiumFusion:s.premiumFusion===true,specialSeed:specialSeedId(s.specialSeed),tempSeed:tempSeedId(s),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
+  t:s.t,sun:s.sun,xcMagneticFields:s.xcMagneticFields||[],doomLoans:s.doomLoans||[],autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,premiumFusion:s.premiumFusion===true,specialSeed:specialSeedId(s.specialSeed),tempSeed:tempSeedId(s),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
   bullets:retainedProjectiles(s.bullets,s.r96Stats).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
@@ -191,6 +193,7 @@ export function restoreSnapshot(snapshot,travelProgress={}){
  s.fusionCards=Object.fromEntries(GIANT_PRODUCTS.map(p=>[p.id,integer(raw.fusionCards?.[p.id],0,0,1000000)]).filter(([,n])=>n>0));s.giantAim=null;
  s.zombies=(Array.isArray(raw.zombies)?raw.zombies:[]).slice(0,400).map((z,i)=>worldZombie(z,i,board,sourceCols)).filter(Boolean);
  for(const z of s.zombies)z.y=board.y+(z.row+.55)*board.ch;s.hasLeaders=s.zombies.some(z=>LEADER_ZOMBIES[z.type]?.leader);
+ s.xcMagneticFields=(Array.isArray(raw.xcMagneticFields)?raw.xcMagneticFields:[]).filter(f=>f&&Number.isFinite(f.left)&&f.left>0).map(f=>({ultimate:f.ultimate===true,left:number(f.left,0,0,f.ultimate===true?10:5),frame:number(f.frame,0,0,1),owner:integer(f.owner,0,0,Number.MAX_SAFE_INTEGER)}));
  s.bullets=retainedProjectiles(Array.isArray(raw.bullets)?raw.bullets:[],raw.r96Stats).map(restoreProjectile).filter(b=>typeof b.x==='number'&&typeof b.y==='number');
  for(const b of s.bullets)if(b.hitSun){
   const owner=s.grid[b.hitSun.row]?.[b.hitSun.col];

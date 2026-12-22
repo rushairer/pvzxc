@@ -1,3 +1,4 @@
+import {SUPERSEDED_MAGNET_RECIPES,NUCLEAR_MAGNET,MAGNETIC_MINE} from '../src/r2-114-magnetic-series.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SEEDS,RECIPES,getPlant,recipeFor,premiumRecipeFor,createPlant,fusionKey,unlockedSeeds,canUsePlant} from '../src/model.js';
@@ -33,17 +34,17 @@ test('all 26 classic zombie categories are registered',()=>{
  }
 });
 test('495 distinct fusion recipes have resolvable ingredients and products',()=>{
- assert.equal(RECIPES.length,517);
+ assert.equal(RECIPES.length,520);
  const ids=new Set(SEEDS.map(s=>s.id)),recipeIds=RECIPES.map(r=>r.id);
  assert.equal(new Set(recipeIds).size,recipeIds.length);
  assert.equal(recipeIds.filter(x=>ids.has(x)).length,0);
  // 高价融合配方与普通配方分表，同一材料组合可以各有一条，命名空间需分开计。
- const keys=RECIPES.map(r=>r.highCostFusion?'premium:'+fusionKey(...r.inputs):r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
+ const keys=RECIPES.filter(r=>!SUPERSEDED_MAGNET_RECIPES.has(r.id)).map(r=>r.highCostFusion?'premium:'+fusionKey(...r.inputs):r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
  assert.equal(new Set(keys).size,keys.length);
  for(const r of RECIPES){
   // 高价融合配方走独立表，普通配方的解析结果不能被它覆盖。
   const resolved=r.highCostFusion?premiumRecipeFor(r.inputs[0],r.inputs[1]):recipeFor(r.inputs[0],r.inputs[1]);
-  assert.equal(resolved?.id,r.id,r.id);
+  assert.equal(resolved?.id,({'doom-magnet':NUCLEAR_MAGNET,'v6-potato-magnet':MAGNETIC_MINE})[r.id]??r.id,r.id);
   assert.ok(getPlant(r.id)&&r.hp>0);
   assert.ok(getPlant(r.inputs[0])&&getPlant(r.inputs[1]),r.id);
  }
@@ -400,7 +401,7 @@ test('new fusion family has 89 unique resolvable recipe pairs',async()=>{
  const keys=FUSIONS_V6.map(recipe=>fusionKey(...recipe.inputs));
  assert.equal(new Set(keys).size,89);
  for(const recipe of FUSIONS_V6){
-  assert.equal(recipeFor(recipe.inputs[0],recipe.inputs[1])?.id,recipe.id);
+  assert.equal(recipeFor(recipe.inputs[0],recipe.inputs[1])?.id,recipe.id==='v6-potato-magnet'?MAGNETIC_MINE:recipe.id);
   assert.ok(getPlant(recipe.id));
   assert.ok(recipe.hp>0);
   assert.equal(recipe.approximate,true);

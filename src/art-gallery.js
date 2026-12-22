@@ -1,3 +1,4 @@
+import {NUCLEAR_MAGNET,MAGNETIC_MINE,ULTIMATE_MAGNETIC_MINE} from './r2-114-magnetic-series.js';
 import {R59_CHERRY_IDS} from './r40-art.js';
 import {isR55Art} from './r55-subtypes.js';
 import {TRAVEL_SUBTYPE_IDS} from './r52-data.js';
@@ -36,6 +37,10 @@ $('summary').textContent='历史 '+ART_ROSTER.length+' 个条目 + '+TRAVEL_VARI
 function draw(canvas,clock=0){
  const p=createPlant(canvas.dataset.id),mode=$('pose').value;
  p.age=['travel-nuclear-cherry','travel-bamboom','travel-calamity'].includes(p.id)?(mode==='attack'?.8:.12):22;p.fireTimer=1;p.cannonTimer=.2;if(mode==='attack'){p.r35Shot=.12;p.r35Air=.24;p.r35Snipe=.24;p.ironBurst=2;if(p.id==='doom-cherry')p.instantTimer=.08;if(p.id==='doom-chomper')p.digestTimer=4;p.r45MagnetFx=.45;p.r48VacuumFx=.32;p.emperorCharge=2;p.shotsFired=3;p.squashWindup=.45;p.attackFx=p.id==='travel-grim-chomper'?.8:.22;if(p.id==='travel-dragon')p.r31Breath=30;}if(mode==='hurt'){p.r43Crouch=1;p.hurtFx=.2;p.hp=p.maxHp*.28;}if(mode==='dense')p.stacks=3;if(mode==='loop'){const phase=clock%3;p.r35Shot=phase<.36?.12-phase%.09:0;p.ironBurst=phase<.36?Math.max(0,3-Math.floor(phase/.09)):0;p.r35Air=phase>1&&phase<1.24?1.24-phase:0;p.r35Snipe=phase>2&&phase<2.24?2.24-phase:0;p.cannonTimer=phase<1?.2:3;if(p.id==='doom-cherry')p.instantTimer=Math.max(.04,.8-phase/3*.8);if(p.id==='doom-chomper')p.digestTimer=phase>1.3?3:0;p.r48VacuumFx=phase>1&&phase<1.32?1.32-phase:0;p.r45MagnetFx=phase>1&&phase<1.45?1.45-phase:0;p.r43Crouch=Math.max(0,Math.min(1,(phase-1.8)*5,(2.95-phase)*5));p.age=p.id==='travel-calamity'?Math.min(1,phase):p.id==='doom-potato'?(phase<1.5?0:p.armedAt):clock;p.emperorCharge=phase>.4&&phase<1.4?2:0;p.shotsFired=Math.min(4,Math.max(1,Math.floor((phase-1)/.09)+1));p.attackFx=phase>1&&phase<1.36?((p.id.includes('gatling')||p.id==='ultimate-cherry-shooter')?.09-(phase-1)%.09:Math.max(0,1.24-phase)):0;p.squashWindup=phase>.55&&phase<1.1?phase-.55:0;if(p.id==='travel-dragon')p.r31Breath=phase>1&&phase<1.86?Math.ceil((1.86-phase)/.02):0;}
+ if(p.id===NUCLEAR_MAGNET||p.id===MAGNETIC_MINE||p.id===ULTIMATE_MAGNETIC_MINE){
+  if(mode==='attack'){p.xcMagFx=.5;if(p.id===ULTIMATE_MAGNETIC_MINE)p.xcMagSurfaced=true;}
+  if(mode==='loop'){const phase=clock%4;p.xcMagFx=phase>2&&phase<2.5?.5:0;if(p.id===ULTIMATE_MAGNETIC_MINE){p.xcMagSurfaced=phase>=2;p.xcMagAbsorbed=Math.min(10,Math.floor(phase*5));}}
+ }
  if(p.id==='shadow-pea')p.r53Powered=mode==='powered'||mode==='loop'&&clock%6>=3;if(mode==='powered'&&p.id==='shadow-pea')p.attackFx=.32;
  const c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,160,158);paintPlant(c,p,80,145,.94,mode==='loop'?clock:.75);
 }

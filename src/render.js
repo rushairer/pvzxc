@@ -1,3 +1,4 @@
+import {drawMagneticSeriesPlant,isMagneticSeriesArt,drawMagneticFields} from './r2-114-magnetic-art.js';
 import {drawRecentPlant,isRecentArt} from './r2-113-recent-art.js';
 import {drawR25Plant} from './r2-25-basic-plant-art.js';
 import {tempSeedId,tempAtPoint,LOAN_DOOM} from './r2-20-temporary.js';
@@ -300,6 +301,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  try{return paintPlantBody(c,p,0,0,scale,time);}finally{c.restore();}
 }
 function paintPlantBody(c,p,x,y,scale=1,time=0){
+ if(isMagneticSeriesArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMagneticSeriesPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isRecentArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawRecentPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(R2_42_IDS.includes(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_42Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
@@ -916,6 +918,7 @@ export function drawScene(c,s,options){
    if(cell){const {row,col}=cell,x=B.x+col*B.cw,y=B.y+row*B.ch;rect(c,x+2,y+2,B.cw-4,B.ch-4,d.valid?'#c4ff8250':'#ff5c6245');c.save();c.strokeStyle=d.valid?'#eaffb0':'#ff7777';c.lineWidth=3;c.strokeRect(x+2,y+2,B.cw-4,B.ch-4);c.restore();}
   }
   drawR31Effects(c,s,B,options.getPlant);
+  drawMagneticFields(c,s,B,prefersReducedMotion);
   let colonySprite=null;
   for(const p of s.bullets){
    if(p.delay>0)continue;

@@ -21,6 +21,7 @@ import {R2_19_RECIPES,R2_19_DERIVED_PLANTS} from './r2-19-fusion-completion.js';
 import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
 import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,FULL_LINE_SHOOTER} from './r88-mystery.js';
 import {PREMIUM_RECIPES} from './r2-67-premium-fusion.js';
+import {MAGNETIC_RECIPES,magneticPlantState} from './r2-114-magnetic-series.js';
 import {RECENT_PREMIUM_RECIPES,POT_EMPEROR,DIAMOND_SHIELD,MAGNET_NUT} from './r2-113-recent-plants.js';
 import {PEA_FAMILY_SEEDS,PEA_FAMILY_RECIPES} from './r2-68-pea-family.js';
 import {DAGE_GATLING_RECIPES} from './r2-73-dage-gatling.js';
@@ -130,7 +131,8 @@ export const RECIPES = Object.freeze([
   ...RECENT_PREMIUM_RECIPES,
   ...PEA_FAMILY_RECIPES,
   ...DAGE_GATLING_RECIPES,
-  ...SNIPER_UPDATE_RECIPES
+  ...SNIPER_UPDATE_RECIPES,
+  ...MAGNETIC_RECIPES
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 // 正常配方与高价融合配方分表：高价融合只在选项开启时参与解析，且顺序无关。
@@ -237,7 +239,7 @@ export function createPlant(source,parts){
   const spec=typeof source==='string'?getPlant(source):source;
   if(!spec)throw new TypeError('Unknown plant');
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
-    hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:spec.windDart?spec.interval:.65,sunTimer:spec.id===POT_EMPEROR?1:spec.sun?6:Infinity,...windState(spec.id),...(spec.id===COLONY?colonyState(spec.hp,spec.interval):{}),...(spec.temporaryPlant?tempState(spec.id):{}),...(spec.squashKelp?{kelpCharges:3,kelpCooldown:0}:{}),...(spec.kelpBurst?{kelpBurstTimer:1,kelpBurstPhase:0}:{}),...(spec.cactusKelp?{cactusKelpTimer:10}:{}),...(spec.kelpTorch?{kelpTorchCount:0}:{}),...(spec.spike?{spikeTimer:0}:{}),...(spec.kelpSpike||spec.landKelpSpike?{kelpSpikeTimer:0}:{}),
+    hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:spec.windDart?spec.interval:.65,sunTimer:spec.id===POT_EMPEROR?1:spec.sun?6:Infinity,...windState(spec.id),...magneticPlantState(spec.id),...(spec.id===COLONY?colonyState(spec.hp,spec.interval):{}),...(spec.temporaryPlant?tempState(spec.id):{}),...(spec.squashKelp?{kelpCharges:3,kelpCooldown:0}:{}),...(spec.kelpBurst?{kelpBurstTimer:1,kelpBurstPhase:0}:{}),...(spec.cactusKelp?{cactusKelpTimer:10}:{}),...(spec.kelpTorch?{kelpTorchCount:0}:{}),...(spec.spike?{spikeTimer:0}:{}),...(spec.kelpSpike||spec.landKelpSpike?{kelpSpikeTimer:0}:{}),
     ...(spec.id===BLAST_EMPEROR?{blastEnergy:0,blastCooldown:0,blastClicks:0,blastSelectTimer:0}:{}),...(spec.id===NUCLEAR_NUT?{nuclearAuraTimer:1}:{}),...(spec.id==='spore-shroom'?{sporeSpawned:false}:{}),...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
     instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,...(spec.id===MAGNET_NUT?{xcOrbitId:0}:{}),
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,

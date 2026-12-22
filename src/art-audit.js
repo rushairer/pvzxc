@@ -1,3 +1,4 @@
+import {isMagneticSeriesArt} from './r2-114-magnetic-art.js';
 import {isRecentArt} from './r2-113-recent-art.js';
 import {R82_PLANTS} from './r82-giants.js';
 import {R84_IDS} from './r84-originals.js';
@@ -35,7 +36,7 @@ const base=new Set(PLANT_ATLAS_IDS);
 export const ART_ROSTER=Object.freeze([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...RECIPES,...R82_PLANTS]);
 export function artStatus(id){
  if(current.has(id))return 'redrawn';
- if(isRecentArt(id)||previous.has(id)||dedicated.has(id))return 'dedicated';
+ if(isMagneticSeriesArt(id)||isRecentArt(id)||previous.has(id)||dedicated.has(id))return 'dedicated';
  if(base.has(id))return 'base';
  return 'fallback';
 }

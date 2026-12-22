@@ -1,3 +1,4 @@
+import {SUPERSEDED_MAGNET_RECIPES} from './r2-114-magnetic-series.js';
 import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_CONTROL,TEMP_RECIPES,temporarySeed,nextTempSeed,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
 import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
 import {newSandbox,sandboxSetCard,spawn,ZOMBIE_TYPES} from './engine.js';
@@ -644,7 +645,7 @@ $('treePlant').addEventListener('change',()=>renderTree($('treePlant').value));
 $('treeSearch').addEventListener('input',()=>{const q=$('treeSearch').value.trim();$('treePlant').replaceChildren();for(const p of plantCatalog)if((p.name+' '+p.id).includes(q))option($('treePlant'),p.id,p.name);renderTree($('treePlant').value);});
 $('fusionTreeOpen').addEventListener('click',()=>{$('fusionTreePanel').hidden=!$('fusionTreePanel').hidden;if(!$('fusionTreePanel').hidden)renderTree($('treePlant').value||'pea');});
 
-const guideRecipes=[...RECIPES,...TEMP_RECIPES];
+const guideRecipes=[...RECIPES.filter(p=>!SUPERSEDED_MAGNET_RECIPES.has(p.id)),...TEMP_RECIPES];
 for(const recipe of guideRecipes){
  const card=document.createElement('article');card.className='recipe';
  const label=document.createElement('strong');

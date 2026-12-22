@@ -1,3 +1,4 @@
+import {isMagneticSeriesArt} from '../src/r2-114-magnetic-art.js';
 import {isRecentArt} from '../src/r2-113-recent-art.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,9 +19,9 @@ test('49 basic plants all have distinct raster atlas tiles',()=>{
  for(const item of SEEDS)assert.equal(resolvePlantSpriteId(item),item.id,item.name);
 });
 test('all non-R2-3 fusions resolve their source materials into atlas art',()=>{
- assert.equal(RECIPES.length,517);
- assert.equal(RECIPES.filter(p=>!isRecentArt(p.id)).length-R2_3_RECIPE_IDS.size-R110_RECIPE_IDS.size,487);
- for(const spec of RECIPES.filter(p=>!R2_3_RECIPE_IDS.has(p.id)&&!R110_RECIPE_IDS.has(p.id)&&!isRecentArt(p.id))){
+ assert.equal(RECIPES.length,520);
+ assert.equal(RECIPES.filter(p=>!isRecentArt(p.id)&&!isMagneticSeriesArt(p.id)).length-R2_3_RECIPE_IDS.size-R110_RECIPE_IDS.size,487);
+ for(const spec of RECIPES.filter(p=>!R2_3_RECIPE_IDS.has(p.id)&&!R110_RECIPE_IDS.has(p.id)&&!isRecentArt(p.id)&&!isMagneticSeriesArt(p.id))){
   if(['full-line-cannon','wind-dart-shooter','boomerang-umbrella','melon-dart','ultimate-dart-emperor','long-boomerang-shooter','ultimate-melon-dart','super-gatling'].includes(spec.id))continue;
   const roots=resolvePlantRoots(spec);
   assert.ok(roots.length>=2,'no fusion material for '+spec.id);

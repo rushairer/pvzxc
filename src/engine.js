@@ -41,6 +41,7 @@ import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puff
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
 import {SOUTHWEST_SHROOM,SOUTHWEST_HOLY_SHROOM,HONGBO_SHROOM,GOLD_SHIELD,DAZZLE_SHROOM,isSouthwest,isCherry,premiumExtraSun} from './r2-67-premium-fusion.js';
+import {MAGNETIC_IDS,updateMagneticPlant,advanceMagneticFields} from './r2-114-magnetic-series.js';
 import {HIGH_NUT_SHROOM,POT_EMPEROR,DIAMOND_SHIELD,METAL_SHROOM,MAGNET_NUT,livingPlants,hasHighNut,guardianFor,shareHealing,healRecent,metalized,pullMetalized} from './r2-113-recent-plants.js';
 import {validateAdventureDeck} from './r95-adventure-deck.js';
 import {withPlantSource,beginBulletSource,endBulletSource,recordPlantDamage,recordDirectBulletDamage,sourceDamageScale,damageScaleForStats,plantSunAmount,creditPlantSun,hasR96Trait,statFor} from './r96-combat.js';
@@ -93,7 +94,7 @@ export function newGame(deckIds=DEFAULT_DECK){
  const chosen=deckFromIds(deckIds);
  return {mode:'endless',phase:'playing',paused:false,t:0,sun:ENDLESS.initialSun,
   grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,premiumFusion:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,mysteryUnlocked:false,mysteryPlants:[],mysterySeed:MYSTERY_KING,mysteryCooldown:0,
-  mowers:Array(5).fill(true),craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
+  mowers:Array(5).fill(true),xcMagneticFields:[],craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
   decks:chosen,cooldowns:{},fusionCards:{},giantAim:null,selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
   tool:'seed',gloveMode:'plant',gloveCollective:false,gloveCooldown:{plant:0,zombie:0},glovePickup:null,
   kills:0,spawnCount:0,spawnTimer:9,skyTimer:8,wave:1,flags:0,message:'无尽融合开始！本局10张植物卡组已锁定。',messageLeft:5,
@@ -1457,6 +1458,17 @@ function updatePlant(s,p,r,c,dt,colonyTargets=null){
  }
  p.attackFx=Math.max(0,(p.attackFx||0)-dt);
  p.hurtFx=Math.max(0,(p.hurtFx||0)-dt);
+ if(MAGNETIC_IDS.includes(p.id)){
+  if(p.hp<=0){removePlant(s,r,c,p);return;}
+  const B=boardFor(s),doom=getPlant('doom').instant,magnet=getPlant('magnet').magnet;
+  updateMagneticPlant(s,p,r,c,dt,B,{
+   types:ZOMBIE_TYPES,range:magnet.range,interval:magnet.interval,armTime:getPlant('potato').mine.arm,
+   blast:(bx,by)=>{boom(s,bx,by,doom.damage,doom.radius);s.screenFlash=Math.max(s.screenFlash,.5);},
+   pull:(z,bx,by)=>{r35Event(s,'metal',{x:z.x,y:z.y-115},{x:bx,y:by-46},.45);particles(s,z.x,z.y-100,'#c0e0f0',18);},
+   effect:(bx,by,color)=>{particles(s,bx,by-20,color,24);s.shake=8;},
+   remove:()=>leavePumpkinShell(s,r,c,p)
+  });return;
+ }
  if(spec.temporaryPlant){
   if(p.hp<=0){removePlant(s,r,c,p);return;}
   if(spec.pureShield)return; // 金盾：纯挡伤害，无主动功能
@@ -2896,6 +2908,7 @@ export function tick(s,dt){
    }
   }
  }else{s.spawnTimer-=dt;if(s.spawnTimer<=0)spawnWave(s);}
+ advanceMagneticFields(s,dt,ZOMBIE_TYPES,(owner,z,before)=>recordDirectBulletDamage(s.r96Stats?.[owner],z,before));
  const general=s.hasLeaders?leaderActive(s,'football-general'):null;
  const plantBoard=boardFor(s);let colonyTargets=null;
  for(let r=0;r<plantBoard.rows;r++)for(let c=0;c<plantBoard.cols;c++){
