@@ -20,10 +20,10 @@ test('R82 catalyst and gravebuster share the original auxiliary slot; ordinary c
   s.sun=500;s.specialSeed='gravebuster';s.graves=[{row:0,col:0}];assert.ok(plantHere(s,0,0,'gravebuster',{special:true}));assert.equal(s.sun,350);assert.ok(s.specialCooldown>0);
  }
 });
-test('R82 all nine registered products follow exact ordered recipes, issue one free card and do not consume ordinary deck space',()=>{
+test('R82 all ten registered products follow exact ordered recipes, issue one free card and do not consume ordinary deck space',()=>{
  assert.equal(GIANT_RECIPES.length,11);assert.equal(GIANT_PRODUCTS.length,10);
  for(const p of GIANT_PRODUCTS){
-  const s=field([...new Set([FUSION_POTATO,...p.materials])]),deck=s.decks.map(p=>p.id);
+  const s=p.id==='newyan-shroom'?newGame():field([...new Set([FUSION_POTATO,...p.materials])]);if(p.id==='newyan-shroom'){s.sun=30000;s.specialSeed=FUSION_POTATO;s.spawnTimer=999;s.skyTimer=999;}const deck=s.decks.map(p=>p.id);
   materialize(s,p);const snapshot=makeSnapshot(s).state;
   assert.equal(giantRecipe(...p.materials).id,p.id);assert.ok(canPlantHere(s,2,3,FUSION_POTATO));assert.deepEqual(makeSnapshot(s).state,snapshot);
   assert.ok(fusionTargets(s,FUSION_POTATO).some(q=>q.row===2&&q.col===3));
