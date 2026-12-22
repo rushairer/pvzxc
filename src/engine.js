@@ -321,6 +321,10 @@ function useFusionProduct(s,row,col,id,options){
   const p=s.grid[row][col];if(!isGiantBody(p?.id)||p.hp<=0||p.cover>0)return false;
   if(options.preview)return true;
   p.giantArmor=true;p.pumpkinShell=true;p.cover=spec.hp;
+ }else if(spec.giant===false){
+  if(s.grid[row][col])return false;
+  if(options.preview)return true;
+  const p=createPlant(spec);p.sleeping=!!s.sleepPlanting;s.grid[row][col]=p;
  }else{
   const bases=validGiantGround(s,row,col,spec);if(!bases)return false;
   if(options.preview)return true;
@@ -328,7 +332,7 @@ function useFusionProduct(s,row,col,id,options){
  }
  s.fusionCards[id]--;if(!s.fusionCards[id])delete s.fusionCards[id];s.solved.add(id);
  const anchor=spec.giantShell?s.grid[row][col].giantCol:col;
- r83Event(s,spec.giantShell?'armor':'plant',row,anchor,2);
+ r83Event(s,spec.giantShell?'armor':'plant',row,anchor,spec.giant===false?1:2);
  const {x,y}=center(s,row,col);particles(s,x,y-35,'#ffe47e',24);message(s,'已使用融合卡：'+spec.name);return true;
 }
 export function plantHere(s,row,col,id,options={}){
@@ -593,7 +597,7 @@ export function r83Targets(s,id,options={}){
   const p=s.grid[row][col];
   if(id===FUSION_POTATO&&(!p||col===0||col===s.grid[row].length-1))continue;
   if(armor&&(!isGiantBody(p?.id)||p.giantCol!==col))continue;
-  if(canPlantHere(s,row,col,id,options))out.push({row,col,start:id===FUSION_POTATO?col-1:col,width:id===FUSION_POTATO?3:2});
+  if(canPlantHere(s,row,col,id,options)){const width=id===FUSION_POTATO?3:giantSpec(id)?.giant===false?1:2;out.push({row,col,start:id===FUSION_POTATO?col-1:col,width});}
  }
  return out;
 }
@@ -1167,10 +1171,13 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
  if(spec.fullLine){shootFullLine(s,p,spec,row,col);return;}
  if(spec.sniper){
   if(s.bullets.length>=600)return;
-  const {x,y}=center(s,row,col),alive=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed);
+  const {x,y}=center(s,row,col),alive=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&(!spec.sniperGroundOnly||!z.airborne));
   const target=alive.filter(z=>z.x>=x-20).sort((a,b)=>a.x-b.x)[0]||alive.sort((a,b)=>b.x-a.x)[0];
+  if(spec.sniperGroundOnly&&!target)return;
   s.bullets.push({x:x+42,y:y-44,originX:x+42,originY:y-44,row,damage:spec.damage,life:6,speed:900,
-   icon:spec.icon,artPlantId:p.id,sniper:true,homing:true,antiAir:true,
+   icon:spec.icon,artPlantId:p.id,sniper:true,homing:true,antiAir:spec.sniperGroundOnly?false:!!spec.antiAir,
+   freezeHit:spec.freezeHit||0,splash:spec.splash?{...spec.splash}:undefined,
+   charmOnKill:!!spec.charmOnKill,r110Kind:spec.r110Kind,
    r52Target:target?.id,hit:new Set(),torchCells:new Set()});
   return;
  }
@@ -1207,7 +1214,7 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
   const payload=cornPayload(spec,damage);
   const r54Muzzle=isPvz2(spec.id)?pvz2Muzzle(p,boardFor(s),row,col):null;
   s.bullets.push({...(r54Muzzle?{r54Dx:r54Muzzle.x-origin,r54Dy:r54Muzzle.y-launchY}:{}),x:origin,originX:origin,y:launchY,originY:launchY,row:targetRow,
-   damage:(payload?.damage??damage)*r55DamageScale(p),artPlantId:spec.id,...(spec.r55SunHit?{r55SunHit:true,r29HitLimit:3}:{}),...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.roundIcon||spec.icon,visualKind:spec.id==='blastlight-nut-shooter'?'blastlight':rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
+   damage:(payload?.damage??damage)*r55DamageScale(p),artPlantId:spec.id,...(spec.r110Kind?{r110Kind:spec.r110Kind}:{}),...(spec.r55SunHit?{r55SunHit:true,r29HitLimit:3}:{}),...(spec.r53Powered?{r53Powered:true}:{}),projectileKind:payload?.kind,selectedButterStun:payload?.butterStun||0,life:4.6,speed:spec.lob?distance/flightDuration:325,icon:spec.roundIcon||spec.icon,visualKind:spec.id==='blastlight-nut-shooter'?'blastlight':rolling?'rolling-nut':shot?(shot.large?'doom-large':'doom'):spec.id==='doom-gatling'?'doom':undefined,
    delay:0,...(spec.id==='travel-magic-cattail'?{magicSource:{row,col}}:{}),...(burstIndex!==null?gunLaunchOffset(p,burstIndex,boardFor(s),origin,launchY,x,y):{}),...r37Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r38Launch(p,boardFor(s),row,targetRow,k,origin,launchY,x,y),...r40Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r41Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r42Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r43Launch(p,boardFor(s),row,targetRow,burstIndex,k,origin,launchY,x,y),...r44Launch(p,boardFor(s),origin,launchY,x,y),...r45Launch(p,boardFor(s),origin,launchY,x,y),...r46Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r47Launch(p,boardFor(s),row,targetRow,origin,launchY,x,y),...r51CatLaunch(p,boardFor(s),row,origin,launchY,x,y),...r52Launch(p,boardFor(s),origin,launchY,x,y),
    through:!!(spec.pierce||spec.spray),...(spec.id==='travel-frost-gatling'?{iceTrait:frostTravelFlags(s),hitLimit:frostTravelFlags(s)>=1?Infinity:3}:{}),range:spec.range?spec.range*BOARD.cw:Infinity,
    freezeHit:spec.freezeHit||0,burn:spec.burn||0,spore:!!spec.spore,
@@ -1925,21 +1932,23 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   }
   if(p.burstRemaining>0){if(spec.dageGatling||spec.id==='super-gatling')p.fireTimer-=dt;p.burstTimer=(p.burstTimer||GATLING_SHOT_GAP)-dt;while(p.burstRemaining>0&&p.burstTimer<=1e-8){shoot(s,p,spec,r,c,(spec.burstShots??spec.shots??1)-p.burstRemaining);p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;}if(!p.burstRemaining)p.burstTimer=0;return;}
   p.fireTimer-=dt;
-  const target=s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&(z.row===r||spec.dageGatling==='three'&&Math.abs(z.row-r)<=1)&&z.x>x+8);
+  const target=spec.sniper
+   ?s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.x>x+8)
+   :s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&(z.row===r||spec.dageGatling==='three'&&Math.abs(z.row-r)<=1||spec.dageGatling==='five'&&Math.abs(z.row-r)<=2)&&z.x>x+8);
   if(p.fireTimer<=1e-8&&target&&s.bullets.length<594){
    if(brotherUltimateRoll(spec)){p.hp=p.maxHp;if(spec.dageBowling)p.dageNutUltimateFired=false;p.brotherUltimateTimer=spec.brotherUltimateDuration||5;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;p.attackFx=.24;return;}
    shoot(s,p,spec,r,c,0);p.burstRemaining=Math.max(0,(spec.burstShots??spec.shots??1)-1);p.burstTimer=GATLING_SHOT_GAP;p.fireTimer=spec.interval;p.attackFx=GATLING_SHOT_GAP;
   }
   return;
  }
- if(spec.damage){
+ if(spec.damage||spec.splash){
   p.fireTimer-=dt;
   if(p.fireTimer<=(denseMember?1e-8:0)&&!(p.burstRemaining>0)&&(!denseMember||s.bullets.length<600)){
    const afraid=spec.scaredy&&r43Afraid(s,r,x,BOARD.cw);
    const target=spec.fullLine
     ? s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.x>x+8)
     : (spec.id==='fume'||spec.id==='long-fume')?fumeTargets(s,r,x,spec.range*boardFor(s).cw).length>0:spec.star||spec.homing||spec.sniper
-    ? s.zombies.some(z=>z.hp>0&&!z.charmed)
+    ? s.zombies.some(z=>z.hp>0&&!z.charmed&&(!spec.sniperGroundOnly||!z.airborne))
     : s.zombies.some(z=>!z.dead&&!z.charmed&&(!denseMember||(z.hp>0&&!z.submerged))&&
       Math.abs(z.row-r)<=(spec.laneReach??(spec.triple?1:0))&&
       (z.x>x+8||spec.backShot&&z.x<x)&&
