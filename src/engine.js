@@ -2352,6 +2352,9 @@ function torchTransform(s,b,p,spec,c,tx){
   if(p.kelpTorchCount>=100){const nextCol=c+1;if(nextCol<boardFor(s).cols&&!s.grid[b.row][nextCol]){s.grid[b.row][nextCol]=createPlant('glowing-kelp');p.kelpTorchCount-=100;particles(s,tx+BOARD.cw,b.y,'#f6d77c',16);}}
  }
 }
+export function magneticNutTorchSweep(prevX,x,torchX){
+ return Math.max(prevX,x)>=torchX-7&&Math.min(prevX,x)<=torchX+22;
+}
 function advanceProjectiles(s,dt){
  // Row lists preserve original spawn order, but avoid scanning unrelated rows.
  const B=boardFor(s),lanes=Array.from({length:B.rows},()=>[]),initialRows=new Map();
@@ -2383,6 +2386,7 @@ function advanceProjectiles(s,dt){
   if(orbit){
    b.xcOrbitAngle=(b.xcOrbitAngle||0)+dt*Math.PI;
    b.x=orbit.x+Math.cos(b.xcOrbitAngle)*b.xcOrbitRadius;b.y=orbit.y+Math.sin(b.xcOrbitAngle)*b.xcOrbitRadius;
+   b.row=Math.max(0,Math.min(B.rows-1,Math.round((b.y+38-B.y)/B.ch-.55)));
    b.xcOrbitOwner=orbit.p.xcOrbitId;
   }
 
@@ -2537,7 +2541,7 @@ function advanceProjectiles(s,dt){
    const p=s.grid[b.row][c],spec=p&&getPlant(p.id),tx=BOARD.x+(c+.5)*BOARD.cw;
    if(spec?.id==='travel-money-torch'&&moneyConvert(s,b,b.row,c,boardFor(s),prevX))break;
    if(b.moneyCoin||!spec?.torchBonus||b.torchCells.has(c)||b.speed<=0)continue;
-   if(b.x>=tx-7&&b.x<=tx+22){
+   if(magneticNutTorchSweep(prevX,b.x,tx)){
     b.torchCells.add(c);if(p.id==='blaze-torch')p.attackFx=.24;
     // R2-70 按「子弹类型 × 树桩类型」分派过火效果，属性弹不再一律穿过不变。
     torchTransform(s,b,p,spec,c,tx);

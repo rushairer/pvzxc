@@ -151,6 +151,7 @@ function build(row){
  if(id==='v6-wall-flowerpot')return {id,name,inputs:['flowerpot','wall'],ordered:true,icon,
   hp:300,cost:75,cooldown:30,platform:'roof',low:true,passengerDamageScale:.8,
   approximate:true,source:'wiki-formula',desc:'坚果花盆：为上方植物提供20%减伤；熔岩地形尚未实现。'};
+ if(id==='v6-wall-magnet')return {id,name,inputs:['wall','magnet'],icon,hp:4400,cost:100,cooldown:30,bulletMagnet:true,approximate:true,source:'wiki-formula',desc:'磁力坚果：只吸收半径一格内的普通平射子弹，不主动发射子弹，也不吸走僵尸防具。吸收的子弹顺时针环绕，只有僵尸碰到时才造成伤害；环绕子弹可以经过火炬树桩并正常过火。铲除或本体死亡时，储存子弹保持原上下、前后位置及伤害、类型、特殊效果，统一向前释放。'};
  const trait=TRAITS[ingredient]||{},stats={...BASE[base],...trait};
  if(base==='wall'&&ingredient==='tallnut')stats.hp=9000;
  if(base==='wall'&&ingredient==='spikerock')stats.hp=5800;
