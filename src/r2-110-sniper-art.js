@@ -63,8 +63,8 @@ function body(c,id,q){
  else {path(c,[[-25,-40],[-18,-62],[-4,-50],[8,-68],[18,-46],[29,-51],[23,-25]],'#a7d36d','#345b31',1.5);}
  // shoulder and rifle rig
  if(id!=='newyan-shroom'){
-  const isBig=id.includes('super-gatling'),isMachine=id.includes('machine-super'),isFive=id.includes('five-super'),isDouble=id.includes('double-super');
-  const count=isMachine?4:isFive?3:isDouble?2:isBig?3:1;
+  const isBig=id.includes('super-gatling'),isMachine=id.includes('machine-super'),isFive=id.includes('five-super'),isDouble=id.includes('double-super'),isSniperBig=id==='sniper-super-gatling';
+  const count=isMachine?4:isFive?5:isDouble?2:isSniperBig?1:isBig?3:1;
   c.save();c.translate(8,-22);c.rotate(-.04-attack*.05);
   oval(c,0,1,19,13,'#6b8c48','#304d31',2);
   for(let i=0;i<count;i++){
