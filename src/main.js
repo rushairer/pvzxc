@@ -12,9 +12,9 @@ import {ADVENTURE_ONE,ADVENTURE_LEVELS,CLASSIC_LEVEL_COUNT,getAdventureLevel,can
 import {SEEDS,RECIPES,getPlant,recipeFor,costFor,temporaryQuote,canUsePlant} from './model.js';
 import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
-import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,r83Targets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit,fireGiantCannon} from './engine.js';
+import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,r83Targets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit,fireGiantCannon,gloveMowerAction} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection,specialSeedId,specialSeedAtPoint,cycleSpecialSeed} from './deck.js';
-import {drawScene} from './render.js?v=r110';
+import {drawScene} from './render.js?v=r112';
 import {plantPortrait,clearPortraits,setLevelPortraits} from './menu-portraits.js';
 import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r63';
 import {installLandscapeLayout,canvasPoint} from './landscape.js';
@@ -585,7 +585,7 @@ $('toMenu').addEventListener('click',menu);
 const sandboxPanel=$('sandboxPanel'),statsPanel=$('plantStatsPanel'),setupPanel=$('sandboxSetup');
 const plantCatalog=allR96Plants(),sandboxDefaults=['sun','pea','wall','cherry','threepeater','fivepeater','puff','lilypad','flowerpot','ice-shroom'];
 function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);return o;}
-for(const item of plantCatalog){option($('labPlant'),item.id,item.name);option($('treePlant'),item.id,item.name);if(!item.giantProduct)option($('customPlants'),item.id,item.name).selected=sandboxDefaults.includes(item.id);}
+for(const item of plantCatalog){option($('labPlant'),item.id,item.name);option($('treePlant'),item.id,item.name);if(!item.giantProduct&&!item.mowerOnly)option($('customPlants'),item.id,item.name).selected=sandboxDefaults.includes(item.id);}
 for(const [id,z] of Object.entries(ZOMBIE_TYPES)){option($('labZombie'),id,z.name);option($('customEnemies'),id,z.name).selected=['normal','cone','bucket','garg'].includes(id);}
 for(let n=0;n<10;n++)option($('labCardSlot'),String(n),'卡槽 '+(n+1));
 for(let n=0;n<6;n++)option($('labRow'),String(n),'第 '+(n+1)+' 行');
@@ -729,6 +729,17 @@ function canvasAction(x,y,options={}){
   }
   if(x>=982&&x<=1087){setTool(game,'shovel');tone(330);return;}
   if(x>=1252&&x<=1409&&y<56&&adventureFertilizerAvailable(game)){setTool(game,'fertilizer');tone(420);return;}
+ }
+ const B=boardFor(game);
+ if(game.tool==='glove'&&game.gloveMode!=='zombie'){
+  const pickup=game.glovePickup;
+  if(pickup?.kind==='mower'){
+   const cell=boardCell(x,y);gloveMowerAction(game,pickup.row,cell?.row===pickup.row?cell.col:null);tone(520);return;
+  }
+  if(x>=B.x-105&&x<B.x-10){
+   const row=Math.floor((y-B.y)/B.ch);
+   if(row>=0&&row<B.rows&&game.mowers[row]){gloveMowerAction(game,row);tone(520);return;}
+  }
  }
  const cell=game.tool==='fertilizer'?(visualPlantCell(game,boardFor(game),x,y)||boardCell(x,y)):boardCell(x,y);if(!cell)return;
  const {row,col}=cell;
