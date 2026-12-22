@@ -9,6 +9,7 @@ import {isR94Art,drawR94Plant} from './r94-reward-art.js';
 import {isR2_67Art,drawR2_67Plant} from './r2-67-premium-art.js';
 import {isR2_68Art,drawR2_68Plant,drawR2_68Round} from './r2-68-pea-art.js';
 import {drawDageRound} from './r2-73-dage-art.js';
+import {isR110Art,drawR110Plant,drawR110Round} from './r2-110-sniper-art.js';
 import {drawFivepeater} from './r95-fivepeater-art.js';
 import {isR96Art,drawR96Plant} from './r96-plant-art.js';
 import {drawR104Plant} from './r104-fivepeater-art.js';
@@ -301,6 +302,7 @@ function paintPlantBody(c,p,x,y,scale=1,time=0){
  if(R2_42_IDS.includes(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_42Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
  if(isR2_67Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_67Plant(c,p,time,prefersReducedMotion);c.restore();return;}
+ if(isR110Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR110Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_68Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_68Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id==='full-line-cannon'){c.save();c.translate(x,y);c.scale(scale,scale);drawFullLineCannon(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_30SplitPea(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_30SplitPea(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -928,6 +930,7 @@ export function drawScene(c,s,options){
     if(drawUltimateDartWave(c,p,B,s.t,prefersReducedMotion)||drawR2_42Round(c,p,s.t)||drawFullLineRound(c,p))continue;
     if(drawWindPetal(c,p,s.t))continue;
      if(drawR2_3Round(c,p))continue;
+     if(drawR110Round(c,p,s.t))continue;
      if(drawDageRound(c,p,s.t))continue;
      if(drawDageOrdinaryCherry(c,p,s.t))continue;
      if(drawR2_68Round(c,p,s.t))continue;
