@@ -97,7 +97,7 @@ function body(c,id,q){
   for(let i=0;i<5;i++)oval(c,-22+i*9,-47+(i%2)*7,4,6,'#c77be5','#59287b',1);
  }else if(id==='shadow-super-gatling'){
   for(let i=0;i<8;i++){const a=i*TAU/8;c.save();c.translate(-5,-30);c.rotate(a);path(c,[[0,-4],[-5,-17],[0,-30],[5,-17]],'#7d50c9','#29164d',1);c.restore();}
- }else if(flameMode&&id!=='newyan-shroom')
+ }else if(flameMode&&id!=='newyan-shroom'){
   // layered red scarf and bright shoulder plates
   path(c,[[-13,0],[5,3],[21,15],[5,13],[-8,9]],'#b92f32','#61252b',1.4);
   oval(c,14,-2,5,4,'#ffc16b','#7a3a29',1);
