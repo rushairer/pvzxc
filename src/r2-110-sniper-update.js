@@ -40,11 +40,11 @@ export const SNIPER_UPDATE_RECIPES=Object.freeze([
   hp:300,icon:'southwest-shooter',damage:0,interval:1.5,cooldown:7.5,
   splash:{damage:400,radius:3.7},r110Kind:'southwest',ultimate:false,xcOriginal:true
  },'普通融合：西南菇＋豌豆射手。发射西南子弹，命中后产生毁灭菇范围的400伤害爆炸，不留下坑洞。'),
- recipe('southwest-super-gatling','西南超级机枪射手',['southwest-shooter','super-gatling'],{
+ recipe('southwest-super-gatling','西南大哥',['southwest-shooter','super-gatling'],{
   ...gatling,...brother,icon:'southwest-shooter',damage:0,
   splash:{damage:400,radius:3.7},r110Kind:'southwest',dageGatling:'southwest'
  },'究极大哥分支：每轮6发西南子弹，每发命中产生毁灭菇范围的400伤害无坑爆炸；大招沿用大哥倾泻机制。'),
- recipe('newyan-super-gatling','新焰超级机枪射手',['southwest-super-gatling','newyan-shroom'],{
+ recipe('newyan-super-gatling','新焰大哥',['southwest-super-gatling','newyan-shroom'],{
   ...gatling,...brother,icon:'newyan-super-gatling',damage:0,
   splash:{damage:750,radius:3.7},r110Kind:'newyan',dageGatling:'newyan'
  },'究极大哥分支：每轮6发新焰子弹，每发命中产生毁灭菇范围的750伤害无坑爆炸；大招持续5秒，以0.04秒间隔倾泻新焰子弹。'),
