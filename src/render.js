@@ -1,3 +1,4 @@
+import {drawRecentPlant,isRecentArt} from './r2-113-recent-art.js';
 import {drawR25Plant} from './r2-25-basic-plant-art.js';
 import {tempSeedId,tempAtPoint,LOAN_DOOM} from './r2-20-temporary.js';
 import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';
@@ -299,6 +300,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  try{return paintPlantBody(c,p,0,0,scale,time);}finally{c.restore();}
 }
 function paintPlantBody(c,p,x,y,scale=1,time=0){
+ if(isRecentArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawRecentPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(R2_42_IDS.includes(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_42Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
  if(isR2_67Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_67Plant(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -544,6 +546,7 @@ export function paintZombie(c,z,t,topLimit=0,rowHeight=108){
  if(z.burn>0||z.redHeat){
   for(let k=0;k<4;k++)oval(c,(k-1.5)*17,-95-k%2*19,7,17,k%2?'#ffc64a99':'#f3823688');
  }
+ if(z.xcMetalLeft>0){oval(c,0,-91,35,61,'#b9dce033','#c2e9fa88',2);oval(c,0,-140,16,7,'#b8d4df88','#edfaff',1.5);}
  drawPvz2ZombieStatus(c,z,t);
  if(!hasIllustration)renderZombieAccessories(c,z,t);
  if(!hasIllustration)paintZombieSurface(c,z,t);
@@ -1066,3 +1069,4 @@ export function drawScene(c,s,options){
   }
  }
 }
+

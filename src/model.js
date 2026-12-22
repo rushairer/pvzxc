@@ -21,6 +21,7 @@ import {R2_19_RECIPES,R2_19_DERIVED_PLANTS} from './r2-19-fusion-completion.js';
 import {TRAVEL_VARIANTS,travelRecipeId} from './travel-r21.js';
 import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,FULL_LINE_SHOOTER} from './r88-mystery.js';
 import {PREMIUM_RECIPES} from './r2-67-premium-fusion.js';
+import {RECENT_PREMIUM_RECIPES,POT_EMPEROR,DIAMOND_SHIELD,MAGNET_NUT} from './r2-113-recent-plants.js';
 import {PEA_FAMILY_SEEDS,PEA_FAMILY_RECIPES} from './r2-68-pea-family.js';
 import {DAGE_GATLING_RECIPES} from './r2-73-dage-gatling.js';
 import {SNIPER_UPDATE_RECIPES} from './r2-110-sniper-update.js';
@@ -126,6 +127,7 @@ export const RECIPES = Object.freeze([
   f('squash-kelp','窝瓜水草',['tangle','squash'],{icon:'squash-kelp',ordered:true,cost:75,cooldown:30,hp:300,waterPreferred:true,low:true,crushImmune:true,jackImmune:true,explosionImmune:true,squashKelp:true},'有序融合：缠绕水草为底座。仅水路，最多溺死三只僵尸，每秒一次，每次对极近的同排敌人造成600伤害。'),
   ...R2_19_RECIPES,
   ...PREMIUM_RECIPES,
+  ...RECENT_PREMIUM_RECIPES,
   ...PEA_FAMILY_RECIPES,
   ...DAGE_GATLING_RECIPES,
   ...SNIPER_UPDATE_RECIPES
@@ -135,7 +137,7 @@ export function fusionKey(a,b){return [a,b].sort().join('+');}
 // 只有带 highCostFusion 的配方进入高价分表，其余配方仍走正常解析。
 const recipes=new Map(RECIPES.filter(recipe=>!recipe.ordered&&!recipe.highCostFusion).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
 const orderedRecipes=new Map(RECIPES.filter(recipe=>recipe.ordered&&!recipe.highCostFusion).map(recipe=>[recipe.inputs.join('>'),recipe]));
-const premiumRecipes=new Map(PREMIUM_RECIPES.filter(recipe=>recipe.highCostFusion).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
+const premiumRecipes=new Map([...PREMIUM_RECIPES,...RECENT_PREMIUM_RECIPES].filter(recipe=>recipe.highCostFusion).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
 // Preserve the historical legacy catalog/deck while registering Fusion-specific seeds.
 export const ADVENTURE_SEEDS=Object.freeze([
  {id:'gift-box',name:'惊喜礼盒',icon:'gift-box',cost:100,cooldown:15,hp:300,desc:'空格开出基础植物；在植物上随机进行合法的基础卡融合，失败返还卡。'},
@@ -218,7 +220,7 @@ export function costFor(id,depth=0){
  const item=getPlant(id);
  if(!item||depth>12)return 0;
  if(typeof item.cost==='number')return item.cost;
- if(Array.isArray(item.inputs))return item.inputs.reduce((sum,part)=>sum+costFor(part,depth+1),0);
+ if(Array.isArray(item.inputs))return item.inputs.reduce((sum,part)=>sum+costFor(part,depth+1),0)+(id===DIAMOND_SHIELD?item.fusionSunCost:0);
  return 0;
 }
 
@@ -235,12 +237,13 @@ export function createPlant(source,parts){
   const spec=typeof source==='string'?getPlant(source):source;
   if(!spec)throw new TypeError('Unknown plant');
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
-    hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:spec.windDart?spec.interval:.65,sunTimer:spec.sun?6:Infinity,...windState(spec.id),...(spec.id===COLONY?colonyState(spec.hp,spec.interval):{}),...(spec.temporaryPlant?tempState(spec.id):{}),...(spec.squashKelp?{kelpCharges:3,kelpCooldown:0}:{}),...(spec.kelpBurst?{kelpBurstTimer:1,kelpBurstPhase:0}:{}),...(spec.cactusKelp?{cactusKelpTimer:10}:{}),...(spec.kelpTorch?{kelpTorchCount:0}:{}),...(spec.spike?{spikeTimer:0}:{}),...(spec.kelpSpike||spec.landKelpSpike?{kelpSpikeTimer:0}:{}),
+    hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:spec.windDart?spec.interval:.65,sunTimer:spec.id===POT_EMPEROR?1:spec.sun?6:Infinity,...windState(spec.id),...(spec.id===COLONY?colonyState(spec.hp,spec.interval):{}),...(spec.temporaryPlant?tempState(spec.id):{}),...(spec.squashKelp?{kelpCharges:3,kelpCooldown:0}:{}),...(spec.kelpBurst?{kelpBurstTimer:1,kelpBurstPhase:0}:{}),...(spec.cactusKelp?{cactusKelpTimer:10}:{}),...(spec.kelpTorch?{kelpTorchCount:0}:{}),...(spec.spike?{spikeTimer:0}:{}),...(spec.kelpSpike||spec.landKelpSpike?{kelpSpikeTimer:0}:{}),
     ...(spec.id===BLAST_EMPEROR?{blastEnergy:0,blastCooldown:0,blastClicks:0,blastSelectTimer:0}:{}),...(spec.id===NUCLEAR_NUT?{nuclearAuraTimer:1}:{}),...(spec.id==='spore-shroom'?{sporeSpawned:false}:{}),...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
-    instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,
+    instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,...(spec.id===MAGNET_NUT?{xcOrbitId:0}:{}),
     cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?(spec.id==='cobcannon'?0:4):Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
     summonTimer:spec.summonAlly?spec.summonAlly.interval:Infinity,
     armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0,emperorCharge:0,emperorTimer:0,charmCharges:spec.charmCharges||0,r55MagnetLeft:0,r55MagnetStacks:0,...(spec.brotherUltimate?{brotherUltimateTimer:0,brotherUltimateShotTimer:0}:{}),...r55State(spec.id),...(spec.id==='travel-steel-rock'?{steelHeal:0}:{}),...(spec.spike&&spec.id.startsWith('travel-')?{spikeTimer:0}:{}),...(spec.spikeCharge?{spikeChargeTotal:0}:{})};
 }
 export function unlockedSeeds(){return SEEDS;}
+

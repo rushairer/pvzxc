@@ -1,3 +1,4 @@
+import {healRecent} from './r2-113-recent-plants.js';
 // BWIKI travel subtype references; playable approximations, not full original parity.
 const sub=(id,name,base,material,back,cost,hp,props,desc)=>Object.freeze({id,name,icon:id,inputs:[base,material],reverseMaterial:back,ordered:true,cost,hp,cooldown:50,travelOnly:true,subtype:true,...props,desc,source:'https://wiki.biligame.com/pvzrh/'+name,approximate:true});
 export const R55_SUBTYPES=Object.freeze([
@@ -29,6 +30,7 @@ export function updateR55Plant(s,p,r,c,dt,B,api){
   p.r55IronTimer=(p.r55IronTimer||0)+dt;
   const targets=s.grid.flat().filter(q=>q&&q.hp>0&&(q.id.includes('magnet')||q.id.startsWith('travel-iron-')));
   const period=(api.trait('电磁涡轮')?15:30)/(1+.15*api.light(r,c)+.05*targets.length);
-  if(p.r55IronTimer>=period){p.r55IronTimer=0;for(let rr=0;rr<B.rows;rr++)for(let cc=0;cc<B.cols;cc++){const q=s.grid[rr]?.[cc];if(!targets.includes(q))continue;q.hp=Math.min(q.maxHp,q.hp+api.heal(api.trait('万磁王')?1500:500));q.r55MagnetLeft=30;q.r55MagnetStacks=Math.min(10,(q.r55MagnetStacks||0)+1);if(q.id==='travel-cherry-magnet')q.magnetCount=Math.min(5,(q.magnetCount||0)+1);if(q.id==='travel-magnet-king'&&(q.magnetQueue?.length||0)<24){const v=s.zombies.find(z=>live(z)&&z.row===rr);if(v){q.magnetQueue??=[];q.magnetQueue.push({row:rr,x:v.x,left:3});}}if(q!==p)api.link(x,y-45,B.x+(cc+.5)*B.cw,B.y+(rr+.55)*B.ch-45);}p.attackFx=.32;api.fx('metal',x,y-65);}return true;
+  if(p.r55IronTimer>=period){p.r55IronTimer=0;for(let rr=0;rr<B.rows;rr++)for(let cc=0;cc<B.cols;cc++){const q=s.grid[rr]?.[cc];if(!targets.includes(q))continue;const amount=api.heal(api.trait('万磁王')?1500:500);if(q===p)q.hp=Math.min(q.maxHp,q.hp+amount);else healRecent(s,q,amount);q.r55MagnetLeft=30;q.r55MagnetStacks=Math.min(10,(q.r55MagnetStacks||0)+1);if(q.id==='travel-cherry-magnet')q.magnetCount=Math.min(5,(q.magnetCount||0)+1);if(q.id==='travel-magnet-king'&&(q.magnetQueue?.length||0)<24){const v=s.zombies.find(z=>live(z)&&z.row===rr);if(v){q.magnetQueue??=[];q.magnetQueue.push({row:rr,x:v.x,left:3});}}if(q!==p)api.link(x,y-45,B.x+(cc+.5)*B.cw,B.y+(rr+.55)*B.ch-45);}p.attackFx=.32;api.fx('metal',x,y-65);}return true;
  }return false;
 }
+

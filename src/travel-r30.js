@@ -1,3 +1,4 @@
+import {metalized,pullMetalized} from './r2-113-recent-plants.js';
 import {r55DamageScale} from './r55-subtypes.js';
 import {r35Anchor,r35Event} from './travel-r35-fx.js';
 // Travel 14/15: documented base stats and trait effects, registered enemy subset.
@@ -18,8 +19,8 @@ const delay=(p,k,dt)=>p[k]=Math.max(0,(p[k]||0)-dt);
 function shot(s,p,r,c,B,x,y,damage,round='pea',barrel=0){if(s.bullets.length>=600)return;const at=r35Anchor(p,B,r,c,'shot',barrel);s.bullets.push({x:x+32,y:y-24,originX:x+32,r35X:at.x,r35Y:at.y,row:r,icon:round==='cherry'?'super-cherry':'pea',artPlantId:p.id,damage:damage*r55DamageScale(p),speed:325,life:4.6,ironRound:round==='pea',hit:new Set(),torchCells:new Set(),...(round==='cherry'?{splash:{damage,radius:1.11}}:{})});p.attackFx=.24;p.r35Shot=.12;}
 export function ironImpact(s,b,z,B){r35Event(s,'spark',{x:z.x,y:z.y-30},undefined,.22);if(!z.airborne&&!z.dead&&z.hp>0)z.x+=B.cw*.074;}
 function light(s,r,c,getPlant){let n=0;for(let rr=Math.max(0,r-1);rr<=Math.min(s.grid.length-1,r+1);rr++)for(let cc=Math.max(0,c-1);cc<=Math.min(s.grid[rr].length-1,c+1);cc++)if(getPlant(s.grid[rr][cc]?.id)?.lantern)n++;return Math.min(3,n);}
-const metal=z=>z.hp>0&&!z.dead&&!z.charmed&&z.armor>0&&['bucket','duck-bucket','iron-nut-zombie','football','screen','iron-pea-zombie','ladder'].includes(z.type);
-function strip(z,hit){const damage=z.armor;hit(z,damage);z.armor=0;if(z.type==='bucket'||z.type==='duck-bucket'||z.type==='iron-nut-zombie'||z.type==='football'||z.type==='screen'||z.type==='ladder'){z.type=z.type==='duck-bucket'?'ducky':'normal';}}
+const metal=z=>z.hp>0&&!z.dead&&!z.charmed&&(metalized(z)||z.armor>0&&['bucket','duck-bucket','iron-nut-zombie','football','screen','iron-pea-zombie','ladder'].includes(z.type));
+function strip(z,hit){if(pullMetalized(z))return;const damage=z.armor;hit(z,damage);z.armor=0;if(z.type==='bucket'||z.type==='duck-bucket'||z.type==='iron-nut-zombie'||z.type==='football'||z.type==='screen'||z.type==='ladder'){z.type=z.type==='duck-bucket'?'ducky':'normal';}}
 export function updateR30Plant(s,p,r,c,dt,B,getPlant,hit){if(!isR30Art(p.id))return false;const x=B.x+(c+.5)*B.cw,y=B.y+(r+.55)*B.ch;
  for(const k of ['r35Shot','r35Air','r35Snipe'])delay(p,k,dt);
  const targets=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&!z.submerged),lane=targets.filter(z=>z.row===r&&z.x>=x&&!z.airborne).sort((a,b)=>a.x-b.x);
@@ -36,3 +37,4 @@ export function updateR30Plant(s,p,r,c,dt,B,getPlant,hit){if(!isR30Art(p.id))ret
  if(king){for(const q of p.magnetQueue){q.left-=dt;if(q.left<=1e-8){const target=targets.filter(z=>z.hp>0&&z.row===q.row).sort((a,b)=>Math.abs(a.x-q.x)-Math.abs(b.x-q.x))[0];if(target)r35Event(s,'cherry',r35Anchor(p,B,r,c),{x:target.x,y:target.y-35},.32);if(target)for(const z of targets)if(Math.hypot(z.x-target.x,(z.row-target.row)*B.ch)<=1.11*B.cw)hit(z,300);p.attackFx=.24;}}p.magnetQueue=p.magnetQueue.filter(q=>q.left>1e-8);}
  return true;
 }
+

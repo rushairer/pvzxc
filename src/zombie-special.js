@@ -18,7 +18,7 @@ function coveringUmbrella(s,row,col,getPlant){
 const protectedByUmbrella=(s,row,col,getPlant)=>!!coveringUmbrella(s,row,col,getPlant);
 function showCoveredDefense(s,cells,getPlant){for(const {r,c} of cells){const p=coveringUmbrella(s,r,c,getPlant);if(p){p.attackFx=Math.max(p.attackFx||0,.24);return;}}}
 import {windProtection,windInvincible} from './r2-6-wind-sun.js';
-export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damagePlantFromSpecial,removePlant}){
+export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damagePlantFromSpecial,removePlant,guardianDamage}){
  const spec=CLASSIC_ZOMBIES[z.type];
  if(!spec||z.charmed||z.hp<=0)return false;
  z.specialTimer=(z.specialTimer??3)-dt;
@@ -83,7 +83,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
   if(z.specialTimer<=0){
    const candidates=[];for(let r=0;r<s.grid.length;r++)for(let c=0;c<BOARD.cols;c++)if(s.grid[r][c]&&!windInvincible(s,r,c)&&!protectedByUmbrella(s,r,c,getPlant))candidates.push({r,c});
    if(candidates.length){
-    const cell=rand(candidates),p=s.grid[cell.r][cell.c];if(getPlant(p?.id)?.giant&&removePlant)removePlant(s,cell.r,cell.c,p);else s.grid[cell.r][cell.c]=null;
+    const cell=rand(candidates),p=s.grid[cell.r][cell.c];if(!guardianDamage?.(p,cell.r,cell.c,p.hp)){if(getPlant(p?.id)?.giant&&removePlant)removePlant(s,cell.r,cell.c,p);else s.grid[cell.r][cell.c]=null;}
     particles(s,BOARD.x+(cell.c+.5)*BOARD.cw,BOARD.y+(cell.r+.55)*BOARD.ch,'#f6d982',18);
    }else showCoveredDefense(s,s.grid.flatMap((row,r)=>row.flatMap((p,c)=>p?[{r,c}]:[])),getPlant);
    z.hp=0;return true;
@@ -99,6 +99,7 @@ export function applySpecialZombie(s,z,dt,{BOARD,spawn,getPlant,particles,damage
    if(z.crushCell!==cell){
     z.crushCell=cell;
     if(nearby&&(!getPlant(nearby.id)?.crushImmune||nearby.cover>0)){
+     if(guardianDamage?.(nearby,z.row,col,nearby.hp)){plot(s,z,'#b9d69e',8);return true;}
      if(windInvincible(s,z.row,col)){z.x+=BOARD.cw*.3;return true;}
      if(windProtection(s,z.row,col).scale<1){damagePlantFromSpecial(s,z.row,col,nearby.cover>0?nearby.cover:nearby.hp);plot(s,z,'#b9d69e',8);return true;}
      if(nearby.id==='fortress-nut'){z.x+=BOARD.cw*.75;plot(s,z,'#b9d69e',16);return true;
@@ -151,3 +152,4 @@ export function pickEndlessEnemy(wave){
  if(wave>=7)pool.push('football','garg','jack','bungee');
  return rand(pool);
 }
+

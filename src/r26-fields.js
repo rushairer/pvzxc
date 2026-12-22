@@ -1,3 +1,4 @@
+import {metalized,pullMetalized} from './r2-113-recent-plants.js';
 // Verified level metadata; provisional simulation of magnetic links and umbrella bounces.
 export const magneticShell=id=>['travel-magnetic-pumpkin','travel-omni-pumpkin'].includes(id);
 export const shellType=id=>id==='garlic-pumpkin'||magneticShell(id);
@@ -11,7 +12,7 @@ export function fogVisible(s,row,col,getPlant){
  return false;
 }
 export function roofTerrain(item,cur){return item.platform==='roof'?!cur:!item.platform&&!item.waterPreferred&&!item.spike&&!!cur&&(cur.platform==='roof');}
-const metal=z=>z.armor>0&&['bucket','duck-bucket','iron-nut-zombie','football','screen'].includes(z.type)||['iron-pea-zombie','jack','zomboni','catapult','bobsled','digger'].includes(z.type);
+const metal=z=>metalized(z)||z.armor>0&&['bucket','duck-bucket','iron-nut-zombie','football','screen'].includes(z.type)||['iron-pea-zombie','jack','zomboni','catapult','bobsled','digger'].includes(z.type);
 function magnetic(p,getPlant){return !!p&&(magneticShell(p.id)||p.cover>0&&magneticShell(p.shellPlantId)||!!getPlant(p.id)?.magnet);}
 // Adjacent connected magnetic cells, rather than counting unrelated plants globally.
 export function magneticGroup(s,row,col,getPlant){const out=[],todo=[[row,col]],seen=new Set();while(todo.length){const [r,c]=todo.pop(),k=r+','+c;if(seen.has(k))continue;seen.add(k);const p=s.grid[r]?.[c];if(!magnetic(p,getPlant))continue;out.push(p);for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]])todo.push([r+dr,c+dc]);}return out;}
@@ -19,7 +20,7 @@ export function updateMagneticShell(s,p,row,col,dt,B,getPlant){
  if(!magneticShell(p.id)&&!(p.cover>0&&magneticShell(p.shellPlantId)))return;
  p.magneticTimer=Math.max(0,(p.magneticTimer??6)-dt);if(p.magneticTimer>1e-8)return;p.magneticTimer=6;
  const group=magneticGroup(s,row,col,getPlant),count=group.reduce((n,v)=>n+(s.levelId==='travel-9'&&s.flags>=2&&omni(v)?2:1),0),x=B.x+(col+.5)*B.cw;
- for(const z of s.zombies)if(z.hp>0&&!z.charmed&&!z.airborne&&(z.type!=='digger'||z.returning)&&metal(z)&&Math.hypot(z.x-x,(z.row-row)*B.ch)<1.48*B.cw){const speed=Math.abs(z.speed||0)/B.cw;z.hp-=20*count*speed*(B.rows!==6||B.terrain==='roof'||![2,3].includes(z.row)?1:2);z.hitFx=.26;p.attackFx=.24;}
+ for(const z of s.zombies)if(z.hp>0&&!z.charmed&&!z.airborne&&(z.type!=='digger'||z.returning)&&metal(z)&&Math.hypot(z.x-x,(z.row-row)*B.ch)<1.48*B.cw){if(pullMetalized(z)){p.attackFx=.24;continue;}const speed=Math.abs(z.speed||0)/B.cw;z.hp-=20*count*speed*(B.rows!==6||B.terrain==='roof'||![2,3].includes(z.row)?1:2);z.hitFx=.26;p.attackFx=.24;}
 }
 export function applyMagneticShield(s,row,col,getPlant){if(s.levelId!=='travel-9'||s.flags<1||!omni(s.grid[row]?.[col]))return;const group=magneticGroup(s,row,col,getPlant);const n=group.reduce((n,p)=>n+(s.flags>=2&&omni(p)?2:1),0);for(const p of group)p.magneticShield=(p.magneticShield||0)+30*n;}
 export function umbrellaUltimate(s,p,row,col,B,free=false){
@@ -50,3 +51,4 @@ export function bounceUmbrella(s,b,B){
  b.damage*=emerald?(s.levelId==='travel-10'&&s.flags>=1?4:2):1.75;if(emerald)s.coins+=100;p.attackFx=.24;
  b.originX=b.x=x;b.originY=b.y=y;b.row=target.row;b.lobTargetY=B.y+(target.row+.55)*B.ch-24;b.lobTargetX=target.x;b.lobElapsed=0;b.lobDuration=Math.max(.25,Math.min(2.4,(target.x-x)/390));b.lobHeight=35;b.speed=(target.x-x)/b.lobDuration;b.life=b.lobDuration+.15;return true;
 }
+

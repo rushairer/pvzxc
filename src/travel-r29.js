@@ -1,3 +1,4 @@
+import {healRecent} from './r2-113-recent-plants.js';
 import {r35Anchor,r35Event} from './travel-r35-fx.js';
 // Travel 11-13 migration; fixed wave schedule and advanced skill subsets are previews.
 export const R29_VARIANTS=Object.freeze([
@@ -33,7 +34,7 @@ export function lightBlock(s,b,oldX,B){for(let r=Math.max(0,b.row-1);r<=Math.min
 function pharosPartner(s,r,c){const id='travel-pharos';for(let i=0;i<s.grid.length-1;i++){if(s.grid[i][c]?.id===id&&s.grid[i+1][c]?.id===id){if(r===i)return 1;if(r===i+1)return -1;i++;}}return 0;}
 export function updateR29Plant(s,p,r,c,dt,B,getPlant,addSun,hit){updatePot(s,p,r,c,dt,B,addSun);const id=p.id;if(!['travel-light-cactus','travel-light-umbrella','travel-pharos','travel-turret'].includes(id))return false;
  const x=B.x+(c+.5)*B.cw,y=B.y+(r+.55)*B.ch,light=lightLevel(s,r,c,getPlant),ph=id==='travel-pharos';
- if(lightShield(p)){const cap=energyCap(s,p);p.r29Energy=Math.min(cap,p.r29Energy??cap);p.r29Rest=Math.max(0,(p.r29Rest||0)-dt);if(!p.r29Rest)p.r29Energy=Math.min(cap,p.r29Energy+dt*(ph&&trait(s,13,1)?500:25)*light);if(ph){p.r29Heal=Math.max(0,(p.r29Heal||0)-dt);if(p.r29Heal<=0){let healed=0;for(let rr=Math.max(0,r-1);rr<=Math.min(B.rows-1,r+1);rr++)for(let cc=Math.max(0,c-1);cc<=Math.min(B.cols-1,c+1);cc++){const q=s.grid[rr][cc];if(q&&q.hp<q.maxHp&&q.hp>0&&healed<2&&p.r29Energy>=cap*.1){drain(p,cap*.1);q.hp=Math.min(q.maxHp,q.hp+Math.min(500,q.maxHp*.05)*Math.max(1,light));r35Event(s,'heal',r35Anchor(p,B,r,c),{x:B.x+(cc+.5)*B.cw,y:B.y+(rr+.55)*B.ch-18},.45);healed++;}}if(healed)p.r29Heal=trait(s,13,1)?1:2;}}}
+ if(lightShield(p)){const cap=energyCap(s,p);p.r29Energy=Math.min(cap,p.r29Energy??cap);p.r29Rest=Math.max(0,(p.r29Rest||0)-dt);if(!p.r29Rest)p.r29Energy=Math.min(cap,p.r29Energy+dt*(ph&&trait(s,13,1)?500:25)*light);if(ph){p.r29Heal=Math.max(0,(p.r29Heal||0)-dt);if(p.r29Heal<=0){let healed=0;for(let rr=Math.max(0,r-1);rr<=Math.min(B.rows-1,r+1);rr++)for(let cc=Math.max(0,c-1);cc<=Math.min(B.cols-1,c+1);cc++){const q=s.grid[rr][cc];if(q&&q.hp<q.maxHp&&q.hp>0&&healed<2&&p.r29Energy>=cap*.1){drain(p,cap*.1);const amount=Math.min(500,q.maxHp*.05)*Math.max(1,light);if(q===p)q.hp=Math.min(q.maxHp,q.hp+amount);else healRecent(s,q,amount);r35Event(s,'heal',r35Anchor(p,B,r,c),{x:B.x+(cc+.5)*B.cw,y:B.y+(rr+.55)*B.ch-18},.45);healed++;}}if(healed)p.r29Heal=trait(s,13,1)?1:2;}}}
  if(id==='travel-light-umbrella')return true;
  p.fireTimer=Math.max(0,p.fireTimer-dt);p.r29Blast=Math.max(0,(p.r29Blast||0)-dt);if(p.fireTimer>1e-8)return true;
  const pair=ph?pharosPartner(s,r,c):0;if(pair<0)return true;
@@ -44,3 +45,4 @@ export function updateR29Plant(s,p,r,c,dt,B,getPlant,addSun,hit){updatePot(s,p,r
  else{p.hp=Math.max(Math.min(p.hp,500),p.hp*.9);for(let i=0;i<9&&s.bullets.length<600;i++)s.bullets.push({x:x+35-i*5,y:y-24,originX:x+35-i*5,r35X:r35Anchor(p,B,r,c,'shot',i).x,r35Y:r35Anchor(p,B,r,c,'shot',i).y,artPlantId:p.id,row:r,icon:'pea',damage:80,speed:325,life:4.6,hit:new Set(),torchCells:new Set()});p.fireTimer=.5;p.attackFx=.24;}
  return true;
 }
+

@@ -100,7 +100,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
   slow:spec.coldAndButterImmune?0:number(z.slow,0,0,100),frozen:spec.coldAndButterImmune?0:number(z.frozen,0,0,30),
   butter:spec.coldAndButterImmune?0:number(z.butter,0,0,30),butterSilent:!spec.coldAndButterImmune&&!!z.butterSilent,frost:spec.coldAndButterImmune?0:number(z.frost,0,0,1000),
   frostMax:spec.coldAndButterImmune?100:integer(z.frostMax,100,100,1000),frostCycle:!spec.coldAndButterImmune&&z.frostCycle===true,
-  redHeat:z.redHeat===true,burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
+  xcMetalLeft:number(z.xcMetalLeft,0,0,10),redHeat:z.redHeat===true,burn:number(z.burn,0,0,100),poison:number(z.poison,0,0,100),
   ...(Number.isFinite(z.r54Frost)?{r54Frost:spec.coldAndButterImmune?0:number(z.r54Frost,0,0,8)}:{}),...(Number.isFinite(z.r54Shadow)?{r54Shadow:spec.coldAndButterImmune?0:number(z.r54Shadow,0,0,5)}:{}),
   ...(Array.isArray(z.r53Poison)?{r53Poison:z.r53Poison.filter(Number.isFinite).map(v=>number(v,0,0,5)).filter(v=>v>0).slice(-5)}:{}),
   garlicLevel:integer(z.garlicLevel,0,0,30),garlicPoisonLeft:number(z.garlicPoisonLeft,0,0,1e7),kelpValue:integer(z.kelpValue,0,0,30),
@@ -115,7 +115,7 @@ function worldZombie(z,index,board=BOARD,sourceCols=board.cols){
 }
 // Keep the historical non-colony save budget, but never truncate the real
 // shots of a large colony volley (including legacy R2-51 owned spores).
-function retainedProjectiles(bullets,stats){return bullets.filter((b,i)=>i<600||b.visualKind==='dage-giant-nut'||b.colonyRound===true||stats?.[b.r96Owner]?.plantId===COLONY);}
+function retainedProjectiles(bullets,stats){return bullets.filter((b,i)=>i<600||b.xcOrbitOwner||b.visualKind==='dage-giant-nut'||b.colonyRound===true||stats?.[b.r96Owner]?.plantId===COLONY);}
 function projectile(b,cols=BOARD.cols,rows=BOARD.rows){
  const copy={...asObject(b)};
  const compact=b instanceof CompactColonyRound;
