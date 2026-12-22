@@ -162,6 +162,7 @@ function requiresTravel(id,seen=new Set()){
 }
 export function canUsePlant(mode,id){
  const p=getPlant(id);if(!p)return false;
+ if(p.mowerOnly)return mode==='lab';
  if(mode==='adventure'&&p.mystery&&p.ultimate)return false;
  if(id===NUCLEAR_NUT||TRAVEL_VARIANTS.some(v=>v.id===id))return mode==='travel';
  if(isPvz2(id))return mode==='travel'||mode==='adventure';
