@@ -598,7 +598,7 @@ try{
   spawn(sn,0,'zomboni',1000);sn.zombies[0].speed=0;
   let shot=null;for(let i=0;i<70&&!shot;i++){tick(sn,.05);shot=sn.bullets[0]||null;}
   const sniper=shot&&{icon:shot.icon,sniper:shot.sniper,homing:shot.homing,antiAir:shot.antiAir,damage:shot.damage};
-  // 大哥大招：倾泻带方向的普通/火/冰/蒜毒/魅惑五种豌豆
+  // 超级机枪射手大招：倾泻带方向的普通/火/冰/蒜毒/魅惑五种豌豆
   const gt=deck('super-gatling');plantHere(gt,2,0,'super-gatling');
   spawn(gt,2,'zomboni',1000);gt.zombies[0].speed=0;
   const gp=gt.grid[2][0];gp.brotherUltimateTimer=1;gp.brotherUltimateShotTimer=0;
@@ -729,7 +729,7 @@ try{
  })()`);
  assert.equal(dage.rows.length,7);
  for(const [id,name,inputs,portrait,opaque,bullet,matched] of dage.rows){
-  assert.ok(inputs.includes('super-gatling'),id+' must fuse from 大哥');
+  assert.ok(inputs.includes('super-gatling'),id+' must fuse from 超级机枪射手');
   assert.equal(portrait,true,id+' must retain its portrait');
   assert.ok(opaque>3000,id+' portrait should paint real pixels: '+opaque);
   assert.ok(bullet>100,id+' projectile should paint real pixels: '+bullet);
