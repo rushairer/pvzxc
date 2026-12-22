@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getPlant,recipeFor} from '../src/model.js';
 import {giantRecipe,giantSpec} from '../src/r82-giants.js';
-import {isR110Art} from '../src/r2-110-sniper-art.js';
+import {isR110Art,drawR110Plant,drawR110Round} from '../src/r2-110-sniper-art.js';
 import {newGame,plantHere} from '../src/engine.js';
 import {createPlant} from '../src/model.js';
 
@@ -104,4 +104,23 @@ test('fusion potato creates the non-giant Newyan mushroom card, which can fuse i
  s.decks.push(getPlant('sniper-pea'));
  assert.equal(plantHere(s,2,6,'sniper-pea'),true);
  assert.equal(s.grid[2][6]?.id,'newyan-sniper');
+});
+
+test('R2-110 vector art draws every new plant and each distinct sniper projectile without state mutation',()=>{
+ let depth=0;const calls=[];
+ const gradient=()=>({addColorStop(...a){calls.push(['stop',...a]);}});
+ const c=new Proxy({save(){depth++;},restore(){depth--;},createRadialGradient:gradient,createLinearGradient:gradient},{
+  get(o,k){return k in o?o[k]:(...a)=>calls.push([k,...a]);},
+  set(o,k,v){o[k]=v;return true;}
+ });
+ for(const id of ['newyan-shroom','newyan-sniper','ice-sniper','cherry-sniper','hypno-sniper',
+  'sniper-super-gatling','double-super-gatling','machine-super-gatling','five-super-gatling',
+  'southwest-shooter','southwest-super-gatling','newyan-super-gatling']){
+  const p=createPlant(id),before=structuredClone(p);
+  assert.equal(drawR110Plant(c,p,.6,false),true,id);
+  assert.deepEqual(p,before);
+ }
+ for(const kind of ['ice','cherry','hypno','newyan','southwest','sniper'])
+  assert.equal(drawR110Round(c,{r110Kind:kind,x:12,y:14},.3),true,kind);
+ assert.equal(depth,0);assert.ok(calls.length>300);
 });
