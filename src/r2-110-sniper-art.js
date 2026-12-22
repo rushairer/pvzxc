@@ -147,7 +147,7 @@ export function drawR110Round(c,b,time=0){
   c.strokeStyle='#d6efaa';c.lineWidth=2;c.beginPath();c.moveTo(-r,0);c.quadraticCurveTo(0,-r*1.5,r,0);c.stroke();
  }else if(kind==='shadow'){
   c.beginPath();c.arc(0,0,r*.7,time*5,time*5+Math.PI*1.5);c.strokeStyle='#e8d5ff';c.lineWidth=2.5;c.stroke();
- }else if(kind==='hypno')
+ }else if(kind==='hypno'){
   c.beginPath();c.arc(0,0,5,.2,Math.PI*1.8);c.strokeStyle='#fff0ff';c.lineWidth=2;c.stroke();
  }else if(kind==='super-cherry'){
   oval(c,-3,-1,r*.72,r*.7,'#d92f42','#742033',1.2);oval(c,4,-4,3,3,'#fff0c8',null);leaf(c,2,-r,-.7,'#4b8c3c');
