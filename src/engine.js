@@ -666,6 +666,32 @@ export function cancelTool(s){s.giantAim=null;s.tool='seed';s.shovel=false;s.glo
 function emptyCell(s,row,col){
  return row>=0&&row<boardFor(s).rows&&col>=0&&col<boardFor(s).cols&&!s.grid[row][col]&&!s.graves?.some(g=>g.row===row&&g.col===col)&&!s.craters.some(k=>k.row===row&&k.col===col&&k.life>0);
 }
+export function gloveMowerAction(s,row,targetCol=null){
+ if(s.phase!=='playing'||s.paused||s.tool!=='glove'||!adventureGloveAvailable(s)||!Number.isInteger(row)||row<0||row>=boardFor(s).rows)return false;
+ if(!s.mowers[row]){message(s,'这一行的小推车已经使用');return false;}
+ const pickup=s.glovePickup;
+ if(!pickup||pickup.kind!=='mower'){
+  s.glovePickup={kind:'mower',row};message(s,'手套已抓起第 '+(row+1)+' 行小推车；将它放到超级机枪射手上融合');return true;
+ }
+ if(pickup.row!==row){return triggerMower(s,pickup.row);}
+ const p=Number.isInteger(targetCol)?s.grid[row]?.[targetCol]:null;
+ if(p?.id==='super-gatling'){
+  const result=createPlant('mower-super-gatling',[...(p.parts||[]),'lawnmower']);
+  result.hp=p.hp;result.maxHp=p.maxHp;result.age=p.age||0;result.fireTimer=0;
+  s.grid[row][targetCol]=result;s.mowers[row]=false;s.glovePickup=null;s.solved.add(result.id);
+  s.gloveCooldown??={};s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);
+  const B=boardFor(s);particles(s,B.x+(targetCol+.5)*B.cw,B.y+(row+.45)*B.ch,'#a8ed67',26);
+  message(s,'融合成功：小推车超级机枪射手！消耗一辆小推车',3);return true;
+ }
+ return triggerMower(s,pickup.row);
+}
+function triggerMower(s,row){
+ if(!s.mowers[row]){s.glovePickup=null;return false;}
+ s.mowers[row]=false;s.glovePickup=null;s.shake=16;
+ for(const z of s.zombies)if(z.row===row&&!z.charmed){z.hp=0;z.nestOpened=false;}
+ message(s,'手套未完成融合，小推车自动启动！',3);
+ return true;
+}
 export function gloveAction(s,row,col,options={}){
  if(s.phase!=='playing'||s.paused||s.tool!=='glove'||!adventureGloveAvailable(s))return false;
  if(row<0||row>=boardFor(s).rows||col<0||col>=boardFor(s).cols)return false;
@@ -678,6 +704,7 @@ export function gloveAction(s,row,col,options={}){
    const plant=s.grid[row][col];if(!plant){message(s,'请先选择一株植物');return false;}
    s.glovePickup={kind:'plant',row,col,memberIndex:0,collective:s.gloveCollective===true};message(s,'手套已抓起 '+plant.name+'，请选择目标格');return true;
   }
+  if(pickup.kind==='mower')return gloveMowerAction(s,row,col);
   if(pickup.kind!=='plant'){s.glovePickup=null;return false;}
   const source=s.grid[pickup.row]?.[pickup.col];
   if(!source){s.glovePickup=null;message(s,'原位置植物已消失');return false;}
@@ -1169,6 +1196,18 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
   s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,damage:spec.damage*r55DamageScale(p),life:6,speed:325,icon:'boomerang-shooter',artPlantId:p.id,boomerang:true,boomerangTurnX:Math.min(bx+4.5*B.cw,B.x+B.w+70),boomerangOriginX:bx,boomerangReturn:false,boomerangHits:0,through:true,hit:new Set(),torchCells:new Set()});return;
  }
  if(spec.fullLine){shootFullLine(s,p,spec,row,col);return;}
+ if(spec.mowerSuperGatling){
+  if(s.bullets.length>=594)return;
+  const {x,y}=center(s,row,col),bx=x+48,by=y-18;
+  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,icon:'mower-super-gatling',artPlantId:spec.id,r110Kind:'mower',visualKind:'mower-projectile',mowerProjectile:true,damage:600,life:6,speed:420,through:true,hit:new Set(),torchCells:new Set()});
+  return;
+ }
+ if(spec.mowerSuperGatling){
+  if(s.bullets.length>=594)return;
+  const {x,y}=center(s,row,col),bx=x+48,by=y-18;
+  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,icon:'mower-super-gatling',artPlantId:spec.id,r110Kind:'mower',visualKind:'mower-projectile',mowerProjectile:true,damage:600,life:6,speed:420,through:true,hit:new Set(),torchCells:new Set()});
+  return;
+ }
  if(spec.sniper){
   if(s.bullets.length>=600)return;
   const {x,y}=center(s,row,col),alive=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&(!spec.sniperGroundOnly||!z.airborne));
@@ -1919,6 +1958,15 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    }
    // The nut variant replaces the generic pea barrage with one six-ball bowling volley.
    // Every ball owns its hit set; delayed launch keeps the six separate and visible.
+   if(spec.mowerSuperGatling){
+    if(p.brotherUltimateTimer>0&&!p.mowerUltimateFired){
+     p.mowerUltimateFired=true;const bx=x+50,by=y-22;
+     for(let i=0;i<6;i++)s.bullets.push({x:bx,y:by+(i-2.5)*5,originX:bx,originY:by+(i-2.5)*5,row:r,icon:'mower-super-gatling',artPlantId:spec.id,r110Kind:'mower',visualKind:'mower-projectile',mowerProjectile:true,damage:600,speed:420,life:6,through:true,hit:new Set(),torchCells:new Set()});
+     p.attackFx=.4;
+    }
+    if(p.brotherUltimateTimer<=0){p.mowerUltimateFired=false;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;}
+    return;
+   }
    if(spec.dageBowling){
     if(p.brotherUltimateTimer>0&&!p.dageNutUltimateFired){
      p.dageNutUltimateFired=true;const bx=x+47,by=y+15;
@@ -1954,7 +2002,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   }
   return;
  }
- if(spec.damage||spec.splash){
+ if(spec.damage||spec.splash||spec.mowerSuperGatling){
   p.fireTimer-=dt;
   if(p.fireTimer<=(denseMember?1e-8:0)&&!(p.burstRemaining>0)&&(!denseMember||s.bullets.length<600)){
    const afraid=spec.scaredy&&r43Afraid(s,r,x,BOARD.cw);

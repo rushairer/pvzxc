@@ -72,6 +72,11 @@ export const SNIPER_UPDATE_RECIPES=Object.freeze([
   ...gatling,...brother,name:'超级樱桃超级机枪射手',icon:'super-cherry',roundIcon:'super-cherry',
   damage:300,splash:{damage:300,radius:1},dageGatling:'super-cherry',r110Kind:'super-cherry'
  },'超级机枪射手分支：由樱桃超级机枪射手与樱桃炸弹融合；每轮六发超级樱桃子弹，直击300伤害并产生半径1格、300伤害的超级樱桃爆炸；大招沿用超级机枪射手倾泻机制。'),
+ recipe('mower-super-gatling','小推车超级机枪射手',['super-gatling','lawnmower'],{
+  ...gatling,...brother,name:'小推车超级机枪射手',icon:'mower-super-gatling',
+  mowerSuperGatling:true,mowerOnly:true,damage:600,shots:6,burstShots:6,
+  brotherUltimateShots:6,r110Kind:'mower',ultimate:false
+ },'特殊融合：超级机枪射手＋一辆小推车。融合消耗该行一辆小推车；普通选卡和自定义关卡不可直接选择，实验室可直接种植。每发改为600伤害小推车弹；大招一次释放6辆小推车。手套抓起小推车后，若未与超级机枪射手融合，则自动启动并清扫该行。'),
  recipe('newyan-sniper','新焰狙击射手',['sniper-pea','newyan-shroom'],{
   ...sniper,name:'新焰狙击射手',icon:'newyan-sniper-round',
   damage:0,interval:3,sniperGroundOnly:true,antiAir:false,

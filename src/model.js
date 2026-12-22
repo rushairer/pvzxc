@@ -148,6 +148,7 @@ export const ADVENTURE_SEEDS=Object.freeze([
  {id:'small-pine-stove',name:'小松炉',icon:'torch',cost:175,cooldown:50,hp:500,torchBonus:40,burn:2,approximate:true,desc:'第45关奖励。强化经过的豌豆并附加灼烧，原版范围与热量机制待核。'}
 ]);
 const plantMap=new Map([...SEEDS,...ADVENTURE_SEEDS,...PVZ2_SEEDS,...PEA_FAMILY_SEEDS,...RECIPES,...TRAVEL_VARIANTS,...R82_PLANTS,...R2_19_DERIVED_PLANTS,...TEMP_PLANTS].map(x=>[x.id,x]));
+plantMap.set('lawnmower',Object.freeze({id:'lawnmower',name:'小推车',icon:'lawnmower',mowerIngredient:true,mowerOnly:true,desc:'行内一次性小推车；仅能由手套拾取并与超级机枪射手融合。'}));
 // Conservative classification of known ultimate families and their descendants.
 // Legacy experimental recipes remain available only in the old sandbox or travel.
 const travelRoots=new Set([...FUSIONS_ULTIMATE,...FUSIONS_V8,...FUSIONS_V9].map(p=>p.id));
@@ -162,6 +163,8 @@ function requiresTravel(id,seen=new Set()){
 }
 export function canUsePlant(mode,id){
  const p=getPlant(id);if(!p)return false;
+ if(p.mowerIngredient)return false;
+ if(p.mowerOnly)return mode==='lab';
  if(mode==='adventure'&&p.mystery&&p.ultimate)return false;
  if(id===NUCLEAR_NUT||TRAVEL_VARIANTS.some(v=>v.id===id))return mode==='travel';
  if(isPvz2(id))return mode==='travel'||mode==='adventure';
