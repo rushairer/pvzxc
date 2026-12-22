@@ -8,6 +8,7 @@ import {getTravelLevel,travelCardPool} from '../src/levels.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {drawR27Plant,isR27Art} from '../src/plant-art-r27.js';
 import {artStatus} from '../src/art-audit.js';
+import {isR110Art,drawR110Plant} from '../src/r2-110-sniper-art.js';
 const field=(cards=[FUSION_POTATO,'sun','pea','wall'])=>{const s=newTravel('classic-survival',cards);s.sun=30000;s.spawnTimer=999;s.skyTimer=999;s.autoCollectSun=false;return s;};
 const step=(s,n)=>{for(let i=0;i<n;i++)tick(s,.05);};
 const materialize=(s,recipe,r=2,c=3)=>recipe.materials.forEach((id,i)=>s.grid[r][c-1+i]=createPlant(id));
@@ -19,14 +20,14 @@ test('R82 catalyst and gravebuster share the original auxiliary slot; ordinary c
   s.sun=500;s.specialSeed='gravebuster';s.graves=[{row:0,col:0}];assert.ok(plantHere(s,0,0,'gravebuster',{special:true}));assert.equal(s.sun,350);assert.ok(s.specialCooldown>0);
  }
 });
-test('R82 all nine registered products follow exact ordered recipes, issue one free card and do not consume ordinary deck space',()=>{
- assert.equal(GIANT_RECIPES.length,10);assert.equal(GIANT_PRODUCTS.length,9);
+test('R82 all ten registered products follow exact ordered recipes, issue one free card and do not consume ordinary deck space',()=>{
+ assert.equal(GIANT_RECIPES.length,11);assert.equal(GIANT_PRODUCTS.length,10);
  for(const p of GIANT_PRODUCTS){
-  const s=field([...new Set([FUSION_POTATO,...p.materials])]),deck=s.decks.map(p=>p.id);
-  materialize(s,p);const snapshot=makeSnapshot(s).state;
-  assert.equal(giantRecipe(...p.materials).id,p.id);assert.ok(canPlantHere(s,2,3,FUSION_POTATO));assert.deepEqual(makeSnapshot(s).state,snapshot);
-  assert.ok(fusionTargets(s,FUSION_POTATO).some(q=>q.row===2&&q.col===3));
-  assert.ok(plantHere(s,2,3,FUSION_POTATO));assert.equal(s.sun,29950);assert.equal(s.cooldowns[FUSION_POTATO],30);assert.equal(s.fusionCards[p.id],1);assert.deepEqual(s.grid[2].slice(2,5),[null,null,null]);assert.deepEqual(s.decks.map(p=>p.id),deck);
+  const s=p.id==='newyan-shroom'?newGame():field([...new Set([FUSION_POTATO,...p.materials])]);if(p.id==='newyan-shroom'){s.sun=30000;s.specialSeed=FUSION_POTATO;s.spawnTimer=999;s.skyTimer=999;}const deck=s.decks.map(p=>p.id);
+  materialize(s,p);const snapshot=makeSnapshot(s).state,opts=p.id==='newyan-shroom'?{special:true}:{};
+  assert.equal(giantRecipe(...p.materials).id,p.id);assert.ok(canPlantHere(s,2,3,FUSION_POTATO,opts));assert.deepEqual(makeSnapshot(s).state,snapshot);
+  assert.ok(fusionTargets(s,FUSION_POTATO,opts).some(q=>q.row===2&&q.col===3));
+  assert.ok(plantHere(s,2,3,FUSION_POTATO,opts));assert.equal(s.sun,29950-(p.id==='newyan-shroom'?50:0));assert.equal(p.id==='newyan-shroom'?s.specialCooldown:s.cooldowns[FUSION_POTATO],30);assert.equal(s.fusionCards[p.id],1);assert.deepEqual(s.grid[2].slice(2,5),[null,null,null]);assert.deepEqual(s.decks.map(p=>p.id),deck);
   assert.equal(restoreSnapshot(makeSnapshot(s)).fusionCards[p.id],1);
  }
  assert.equal(GIANT_RECIPES.at(-1).implemented,false);assert.equal(getPlant(GIANT_RECIPES.at(-1).id),null);
@@ -68,5 +69,5 @@ test('R82 manual melon cannon launches real 44 rounds, reload ticks once and pro
 });
 test('R82 plant portraits use dedicated distinct read-only drawings',()=>{
  let depth=0,ops=[];const g=()=>({addColorStop(...a){ops.push(a);}});const c=new Proxy({save(){depth++;},restore(){depth--;},createRadialGradient:g,createLinearGradient:g},{get:(o,k)=>k in o?o[k]:(...a)=>ops.push([k,...a]),set:(o,k,v)=>{o[k]=v;if(typeof v==='string')ops.push([k,v]);return true;}});const seen=new Set();
- for(const spec of R82_PLANTS){ops=[];const p=createPlant(spec.id),copy=structuredClone(p);assert.ok(isR27Art(spec.id));assert.equal(artStatus(spec.id),'dedicated');assert.ok(drawR27Plant(c,p,0,true));assert.equal(depth,0);assert.deepEqual(p,copy);assert.ok(ops.length>30);seen.add(JSON.stringify(ops));}assert.equal(seen.size,R82_PLANTS.length);
+ for(const spec of R82_PLANTS){ops=[];const p=createPlant(spec.id),copy=structuredClone(p);assert.equal(artStatus(spec.id),'dedicated');if(isR110Art(spec.id)){assert.ok(drawR110Plant(c,p,0,true));}else{assert.ok(isR27Art(spec.id));assert.ok(drawR27Plant(c,p,0,true));}assert.equal(depth,0);assert.deepEqual(p,copy);assert.ok(ops.length>30);seen.add(JSON.stringify(ops));}assert.equal(seen.size,R82_PLANTS.length);
 });

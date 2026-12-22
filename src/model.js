@@ -23,6 +23,7 @@ import {MYSTERY_KING,MYSTERY_QUEEN,CHERRY_EMPEROR,CHERRY_SPIKE_EMPEROR,FULL_LINE
 import {PREMIUM_RECIPES} from './r2-67-premium-fusion.js';
 import {PEA_FAMILY_SEEDS,PEA_FAMILY_RECIPES} from './r2-68-pea-family.js';
 import {DAGE_GATLING_RECIPES} from './r2-73-dage-gatling.js';
+import {SNIPER_UPDATE_RECIPES} from './r2-110-sniper-update.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -126,7 +127,8 @@ export const RECIPES = Object.freeze([
   ...R2_19_RECIPES,
   ...PREMIUM_RECIPES,
   ...PEA_FAMILY_RECIPES,
-  ...DAGE_GATLING_RECIPES
+  ...DAGE_GATLING_RECIPES,
+  ...SNIPER_UPDATE_RECIPES
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 // 正常配方与高价融合配方分表：高价融合只在选项开启时参与解析，且顺序无关。

@@ -4,7 +4,9 @@ import {readFile} from 'node:fs/promises';
 import {SEEDS,RECIPES,createPlant} from '../src/model.js';
 import {PLANT_ATLAS_IDS,resolvePlantRoots,resolvePlantSpriteId,plantTileRect} from '../src/plant-sprites.js';
 import {R2_3_RECIPES} from '../src/r2-3-combat.js';
+import {R110_ART_IDS} from '../src/r2-110-sniper-art.js';
 const R2_3_RECIPE_IDS=new Set([...R2_3_RECIPES.map(p=>p.id),'full-line-cannon','small-spore-shroom']);
+const R110_RECIPE_IDS=new Set(R110_ART_IDS.filter(id=>RECIPES.some(p=>p.id===id)));
 
 test('49 basic plants all have distinct raster atlas tiles',()=>{
  assert.equal(SEEDS.length,49);
@@ -15,9 +17,9 @@ test('49 basic plants all have distinct raster atlas tiles',()=>{
  for(const item of SEEDS)assert.equal(resolvePlantSpriteId(item),item.id,item.name);
 });
 test('all non-R2-3 fusions resolve their source materials into atlas art',()=>{
- assert.equal(RECIPES.length,495);
- assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size,487);
- for(const spec of RECIPES.filter(p=>!R2_3_RECIPE_IDS.has(p.id))){
+ assert.equal(RECIPES.length,506);
+ assert.equal(RECIPES.length-R2_3_RECIPE_IDS.size-R110_RECIPE_IDS.size,487);
+ for(const spec of RECIPES.filter(p=>!R2_3_RECIPE_IDS.has(p.id)&&!R110_RECIPE_IDS.has(p.id))){
   if(['full-line-cannon','wind-dart-shooter','boomerang-umbrella','melon-dart','ultimate-dart-emperor','long-boomerang-shooter','ultimate-melon-dart','super-gatling'].includes(spec.id))continue;
   const roots=resolvePlantRoots(spec);
   assert.ok(roots.length>=2,'no fusion material for '+spec.id);
@@ -51,12 +53,12 @@ test('sprites and fusion branches draw correctly with an image-loaded canvas',as
   };
   for(const spec of SEEDS)assert.equal(sprites.drawPlantSprite(c,spec,1.1),true,spec.id);
   for(const spec of RECIPES){
-   if(R2_3_RECIPE_IDS.has(spec.id)||['wind-dart-shooter','boomerang-umbrella','melon-dart','ultimate-dart-emperor','long-boomerang-shooter','ultimate-melon-dart','super-gatling'].includes(spec.id))continue;
+   if(R2_3_RECIPE_IDS.has(spec.id)||R110_RECIPE_IDS.has(spec.id)||['wind-dart-shooter','boomerang-umbrella','melon-dart','ultimate-dart-emperor','long-boomerang-shooter','ultimate-melon-dart','super-gatling'].includes(spec.id))continue;
    const p=createPlant(spec,spec.inputs);
    assert.equal(sprites.drawPlantSprite(c,p,1),true,spec.id);
    assert.equal(sprites.drawFusionSpriteParts(c,p,1),true,spec.id);
   }
-  assert.ok(drawCalls.length>SEEDS.length+(RECIPES.length-R2_3_RECIPE_IDS.size)*2);
+  assert.ok(drawCalls.length>SEEDS.length+(RECIPES.length-R2_3_RECIPE_IDS.size-R110_RECIPE_IDS.size)*2);
   assert.ok(drawCalls.every(x=>x.length===9),'all drawImage calls need tile cropping');
  }finally{if(old===undefined)delete globalThis.Image;else globalThis.Image=old;}
 });
