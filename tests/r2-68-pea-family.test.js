@@ -22,7 +22,7 @@ test('R2-68 four pea plants are registered with official names and no fusion-ver
  assert.equal(getPlant('sling-pea').name,'豌豆迫击炮');
  assert.equal(getPlant('sniper-pea').name,'狙击射手');
  assert.equal(getPlant('super-gatling').name,'超级机枪射手');
- // 狙击与大哥（超级机枪）不得标注「融合版」
+ // 狙击与超级机枪射手不得标注「融合版」
  for(const id of ['sniper-pea','super-gatling']){
   const p=getPlant(id);assert.ok(!p.desc.includes('融合版'),id);assert.ok(!p.name.includes('融合版'),id);
  }
