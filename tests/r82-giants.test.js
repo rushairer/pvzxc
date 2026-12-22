@@ -24,10 +24,10 @@ test('R82 all ten registered products follow exact ordered recipes, issue one fr
  assert.equal(GIANT_RECIPES.length,11);assert.equal(GIANT_PRODUCTS.length,10);
  for(const p of GIANT_PRODUCTS){
   const s=p.id==='newyan-shroom'?newGame():field([...new Set([FUSION_POTATO,...p.materials])]);if(p.id==='newyan-shroom'){s.sun=30000;s.specialSeed=FUSION_POTATO;s.spawnTimer=999;s.skyTimer=999;}const deck=s.decks.map(p=>p.id);
-  materialize(s,p);const snapshot=makeSnapshot(s).state;
-  assert.equal(giantRecipe(...p.materials).id,p.id);assert.ok(canPlantHere(s,2,3,FUSION_POTATO));assert.deepEqual(makeSnapshot(s).state,snapshot);
-  assert.ok(fusionTargets(s,FUSION_POTATO).some(q=>q.row===2&&q.col===3));
-  assert.ok(plantHere(s,2,3,FUSION_POTATO));assert.equal(s.sun,29950);assert.equal(s.cooldowns[FUSION_POTATO],30);assert.equal(s.fusionCards[p.id],1);assert.deepEqual(s.grid[2].slice(2,5),[null,null,null]);assert.deepEqual(s.decks.map(p=>p.id),deck);
+  materialize(s,p);const snapshot=makeSnapshot(s).state,opts=p.id==='newyan-shroom'?{special:true}:{};
+  assert.equal(giantRecipe(...p.materials).id,p.id);assert.ok(canPlantHere(s,2,3,FUSION_POTATO,opts));assert.deepEqual(makeSnapshot(s).state,snapshot);
+  assert.ok(fusionTargets(s,FUSION_POTATO,opts).some(q=>q.row===2&&q.col===3));
+  assert.ok(plantHere(s,2,3,FUSION_POTATO,opts));assert.equal(s.sun,29950-(p.id==='newyan-shroom'?50:0));assert.equal(p.id==='newyan-shroom'?s.specialCooldown:s.cooldowns[FUSION_POTATO],30);assert.equal(s.fusionCards[p.id],1);assert.deepEqual(s.grid[2].slice(2,5),[null,null,null]);assert.deepEqual(s.decks.map(p=>p.id),deck);
   assert.equal(restoreSnapshot(makeSnapshot(s)).fusionCards[p.id],1);
  }
  assert.equal(GIANT_RECIPES.at(-1).implemented,false);assert.equal(getPlant(GIANT_RECIPES.at(-1).id),null);
