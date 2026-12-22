@@ -332,7 +332,7 @@ function useFusionProduct(s,row,col,id,options){
  }
  s.fusionCards[id]--;if(!s.fusionCards[id])delete s.fusionCards[id];s.solved.add(id);
  const anchor=spec.giantShell?s.grid[row][col].giantCol:col;
- r83Event(s,spec.giantShell?'armor':'plant',row,anchor,spec.giant===false?1:2);
+ r83Event(s,spec.giantShell?'armor':'plant',row,anchor,spec.giant===false&&!spec.giantShell?1:2);
  const {x,y}=center(s,row,col);particles(s,x,y-35,'#ffe47e',24);message(s,'已使用融合卡：'+spec.name);return true;
 }
 export function plantHere(s,row,col,id,options={}){
@@ -597,7 +597,7 @@ export function r83Targets(s,id,options={}){
   const p=s.grid[row][col];
   if(id===FUSION_POTATO&&(!p||col===0||col===s.grid[row].length-1))continue;
   if(armor&&(!isGiantBody(p?.id)||p.giantCol!==col))continue;
-  if(canPlantHere(s,row,col,id,options)){const width=id===FUSION_POTATO?3:giantSpec(id)?.giant===false?1:2;out.push({row,col,start:id===FUSION_POTATO?col-1:col,width});}
+  if(canPlantHere(s,row,col,id,options)){const gs=giantSpec(id),width=id===FUSION_POTATO?3:gs?.giant===false&&!gs?.giantShell?1:2;out.push({row,col,start:id===FUSION_POTATO?col-1:col,width});}
  }
  return out;
 }
