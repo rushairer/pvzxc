@@ -124,3 +124,17 @@ test('R2-110 vector art draws every new plant and each distinct sniper projectil
   assert.equal(drawR110Round(c,{r110Kind:kind,x:12,y:14},.3),true,kind);
  assert.equal(depth,0);assert.ok(calls.length>300);
 });
+
+test('ice, cherry, hypno and standard sniper rounds have four distinct hand-drawn silhouettes',()=>{
+ const signatures=[];
+ for(const kind of ['ice','cherry','hypno','sniper']){
+  const calls=[];let depth=0;
+  const c=new Proxy({save(){depth++;},restore(){depth--;},createRadialGradient(){return {addColorStop(...a){calls.push(['stop',...a]);}};}},{
+   get(o,k){return k in o?o[k]:(...a)=>calls.push([k,...a]);},
+   set(o,k,v){calls.push(['set',k,v]);o[k]=v;return true;}
+  });
+  assert.equal(drawR110Round(c,{r110Kind:kind,x:30,y:40},.42),true,kind);
+  assert.equal(depth,0);signatures.push(JSON.stringify(calls));
+ }
+ assert.equal(new Set(signatures).size,4);
+});
