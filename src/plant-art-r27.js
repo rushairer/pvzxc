@@ -2,10 +2,11 @@ import {R82_PLANTS} from './r82-giants.js';
 import {RECIPES,getPlant} from './model.js';
 import {isClusterGun,GUN_PORTS} from './r25-gun.js';
 import {DAGE_GATLING_IDS} from './r2-73-dage-gatling.js';
+import {isR110Art} from './r2-110-sniper-art.js';
 // Original drawings based on observed community card/portrait silhouettes.
 // Experimental catalog entries retain their own status; this is not licensed game artwork.
 // R2-73 Super Gatling fusions use their official portraits, not the vector painter.
-export const CHERRY_DIRECT=Object.freeze(RECIPES.filter(p=>p.inputs.includes('cherry')&&!DAGE_GATLING_IDS.includes(p.id)).map(p=>p.id));
+export const CHERRY_DIRECT=Object.freeze(RECIPES.filter(p=>p.inputs.includes('cherry')&&!DAGE_GATLING_IDS.includes(p.id)&&!isR110Art(p.id)).map(p=>p.id));
 const direct=new Set(CHERRY_DIRECT),extra=new Set(['ultimate-cherry-shooter','cherry-warrior','ultimate-pumpkin','solar-nut','travel-solar-emperor','sun-emperor-nut','solar-cherry-nut','blastlight-chomper','imitation-solar-emperor','fourth-cherry','fifth-cherry']);
 const r82Art=new Set(R82_PLANTS.map(p=>p.id));
 export const isR27Art=id=>isClusterGun(id)||direct.has(id)||extra.has(id)||r82Art.has(id);
