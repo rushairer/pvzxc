@@ -1202,6 +1202,12 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
   s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,icon:'mower-super-gatling',artPlantId:spec.id,r110Kind:'mower',visualKind:'mower-projectile',mowerProjectile:true,damage:600,life:6,speed:420,through:true,hit:new Set(),torchCells:new Set()});
   return;
  }
+ if(spec.mowerSuperGatling){
+  if(s.bullets.length>=594)return;
+  const {x,y}=center(s,row,col),bx=x+48,by=y-18;
+  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,icon:'mower-super-gatling',artPlantId:spec.id,r110Kind:'mower',visualKind:'mower-projectile',mowerProjectile:true,damage:600,life:6,speed:420,through:true,hit:new Set(),torchCells:new Set()});
+  return;
+ }
  if(spec.sniper){
   if(s.bullets.length>=600)return;
   const {x,y}=center(s,row,col),alive=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed&&(!spec.sniperGroundOnly||!z.airborne));
