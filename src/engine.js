@@ -1933,7 +1933,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   if(p.burstRemaining>0){if(spec.dageGatling||spec.id==='super-gatling')p.fireTimer-=dt;p.burstTimer=(p.burstTimer||GATLING_SHOT_GAP)-dt;while(p.burstRemaining>0&&p.burstTimer<=1e-8){shoot(s,p,spec,r,c,(spec.burstShots??spec.shots??1)-p.burstRemaining);p.burstRemaining--;p.burstTimer+=GATLING_SHOT_GAP;p.attackFx=GATLING_SHOT_GAP;}if(!p.burstRemaining)p.burstTimer=0;return;}
   p.fireTimer-=dt;
   const target=spec.sniper
-   ?s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&z.x>x+8)
+   ?s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.submerged&&(!spec.sniperGroundOnly||!z.airborne)&&z.x>x+8)
    :s.zombies.some(z=>!z.dead&&z.hp>0&&!z.charmed&&!z.airborne&&!z.submerged&&(z.row===r||spec.dageGatling==='three'&&Math.abs(z.row-r)<=1||spec.dageGatling==='five'&&Math.abs(z.row-r)<=2)&&z.x>x+8);
   if(p.fireTimer<=1e-8&&target&&s.bullets.length<594){
    if(brotherUltimateRoll(spec)){p.hp=p.maxHp;if(spec.dageBowling)p.dageNutUltimateFired=false;p.brotherUltimateTimer=spec.brotherUltimateDuration||5;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;p.attackFx=.24;return;}
