@@ -1235,7 +1235,7 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
   for(let k=0;k<spec.reboundShots;k++)s.bullets.push({x:x-32+k*13,y:y-24+k*7,row,damage:spec.damage,life:12,speed:-325,icon:spec.icon,artPlantId:spec.id,reboundLeft:true,hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
  }else if(spec.backShot)s.bullets.push({x:x-26,y:y-20,row,damage:20,life:3.8,speed:-280,icon:'pea',hit:new Set(),torchCells:new Set(),originX:x,range:Infinity});
 }
-// R2-68 超级机枪大哥大招：倾泻的每发随机切换为普通/火/冰/蒜毒/魅惑五种豌豆，保留散乱方向。
+// R2-68 超级机枪射手大招：倾泻的每发随机切换为普通/火/冰/蒜毒/魅惑五种豌豆，保留散乱方向。
 function r68VaryBullet(b,angle=0,random=Math.random){
  const variants=[
   {icon:'pea',artPlantId:'super-gatling'},
@@ -1900,7 +1900,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   }
  }else if(spec.dageGatling==='fume'){p.dageFumeClock=0;}
  if(spec.thunderShatter||spec.brotherUltimate){
-  // 大哥特性：大招期间以更密间隔倾泻弹幕，直到计时结束。
+  // 超级机枪射手特性：大招期间以更密间隔倾泻弹幕，直到计时结束。
   if(p.brotherUltimateTimer>0){
    p.brotherUltimateTimer=Math.max(0,p.brotherUltimateTimer-dt);
    if(p.brotherUltimateTimer<=0){p.brotherUltimateTimer=0;p.brotherUltimateShotTimer=0;p.fireTimer=spec.interval;}
@@ -1920,11 +1920,11 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
    const gap=spec.brotherUltimateGap||GATLING_SHOT_GAP;
    p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
    while(p.brotherUltimateTimer>0&&p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){
-    // 大哥倾泻：每批多发，每发独立随机角度（±5°），散乱无规律。
+    // 超级机枪射手倾泻：每批多发，每发独立随机角度（±5°），散乱无规律。
     const first=s.bullets.length;
     const angles=brotherUltimateAngles(spec);
     for(const angle of angles){if(s.bullets.length>=594)break;shoot(s,p,spec,r,c,0,angle);}
-    // 超级机枪大哥：倾泻的每发随机切换属性并保留散乱方向（雷神碎冰无此标记，保持原样）。
+    // 超级机枪射手：倾泻的每发随机切换属性并保留散乱方向（雷神碎冰无此标记，保持原样）。
     if(spec.brotherUltimateVariety)for(let k=first;k<s.bullets.length;k++)r68VaryBullet(s.bullets[k],angles[k-first]);
     p.brotherUltimateShotTimer+=gap;p.attackFx=gap;
    }

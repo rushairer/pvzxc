@@ -1,4 +1,4 @@
-// R2-73: seven original Super Gatling ("大哥") fusion plants. Names and
+// R2-73: seven original Super Gatling fusion plants. Names and
 // descriptions carry no series numbers and never claim the 融合版 label.
 const recipe=(id,name,inputs,data,desc)=>Object.freeze({id,name,inputs:Object.freeze(inputs.slice()),icon:data.icon||id,...data,desc});
 const brother={ultimate:true,xcOriginal:false,brotherUltimate:true,brotherUltimateChance:.03,brotherUltimateDuration:5,brotherUltimateGap:.04,brotherUltimateShots:3,brotherUltimateSpread:5};

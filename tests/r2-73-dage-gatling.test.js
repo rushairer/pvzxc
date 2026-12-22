@@ -17,7 +17,7 @@ test('R2-73 seven Super Gatling plants use official names with no series numbers
  for(const id of DAGE_GATLING_IDS){
   const p=getPlant(id);assert.ok(p,id);assert.ok(isDageGatling(id),id);
   assert.ok(RECIPES.includes(p),id+' must be a registered recipe');
-  assert.ok(p.inputs.includes('super-gatling'),id+' must fuse from the 大哥');
+  assert.ok(p.inputs.includes('super-gatling'),id+' must fuse from the 超级机枪射手');
   assert.ok(!/\d/.test(p.name),id+' name must not carry a series number');
   assert.ok(!/融合版/.test(p.name)&&!/融合版/.test(p.desc),id);
   assert.ok(p.brotherUltimate&&p.dageGatling&&p.ultimate,id);
