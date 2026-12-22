@@ -185,8 +185,32 @@ export function drawR110Round(c,b,time=0){
   c.strokeStyle='#d6efaa';c.lineWidth=2;c.beginPath();c.moveTo(-r,0);c.quadraticCurveTo(0,-r*1.5,r,0);c.stroke();
  }else if(kind==='shadow'){
   c.beginPath();c.arc(0,0,r*.7,time*5,time*5+Math.PI*1.5);c.strokeStyle='#e8d5ff';c.lineWidth=2.5;c.stroke();
+ }else if(kind==='ice'){
+  // Long faceted icicle slug with six asymmetric frost blades and a cold wake.
+  c.save();c.rotate(-.12);
+  path(c,[[-r-8,0],[-r+1,-5],[r+5,-3],[r+10,0],[r+5,3],[-r+1,5]],'#baf4ff','#2e7d9e',1.4);
+  path(c,[[-r+2,-3],[0,-r*.72],[r+3,-2]],'#f4ffff','#67c5e4',1);
+  path(c,[[-r+1,3],[0,r*.65],[r+3,2]],'#65cbe9','#2e7d9e',1);
+  for(let i=0;i<3;i++){const x=-r+4+i*8;path(c,[[x,-5],[x-4,-10],[x+1,-7]],'#e8ffff','#75cde8',.8);path(c,[[x,5],[x-3,10],[x+2,7]],'#8be4f5','#3e99bf',.8);}
+  c.restore();
+ }else if(kind==='cherry'){
+  // Two joined cherry lobes, a leaf crown and a tiny explosive fuse spark.
+  oval(c,-5,-1,r*.63,r*.68,'#bd2636','#68202a',1.3);oval(c,5,-1,r*.63,r*.68,'#f04b4c','#74232b',1.3);
+  leaf(c,0,-r*.72,-.55,'#55a33e');c.strokeStyle='#fff1b0';c.lineWidth=1.5;c.beginPath();c.moveTo(r*.7,-r*.55);c.lineTo(r+5,-r-4);c.stroke();
+  oval(c,r+5,-r-4,2,2,'#fff2a3',null);
  }else if(kind==='hypno'){
-  c.beginPath();c.arc(0,0,5,.2,Math.PI*1.8);c.strokeStyle='#fff0ff';c.lineWidth=2;c.stroke();
+  // A narrow purple dart wrapped in a rotating hypnotic spiral.
+  path(c,[[-r-6,0],[-r+1,-4],[r+5,0],[-r+1,4]],'#6e42a3','#2d174e',1.4);
+  c.save();c.rotate(time*7);c.beginPath();c.arc(0,0,r*.8,.2,Math.PI*1.85);c.strokeStyle='#fff0ff';c.lineWidth=2.5;c.stroke();c.beginPath();c.arc(0,0,r*.42,Math.PI,Math.PI*2.7);c.strokeStyle='#d99cff';c.lineWidth=1.8;c.stroke();c.restore();
+  oval(c,0,0,2.2,2.2,'#fff4ff',null);
+ }else if(kind==='sniper'){
+  // Polished elongated rifle slug with a pointed nose, casing groove and glint.
+  c.save();c.rotate(0);
+  path(c,[[-r-7,-3],[-r+2,-5],[r+4,-2],[r+8,0],[r+4,2],[-r+2,5],[-r-7,3]],'#899da8','#283c48',1.4);
+  c.fillStyle='#e9f4f7';c.fillRect(-r+1,-2,r*1.45,1.4);
+  c.strokeStyle='#f7ffff';c.lineWidth=1.2;c.beginPath();c.moveTo(-r+4,-3);c.lineTo(r+2,-1);c.stroke();
+  c.strokeStyle='#344d5b';c.lineWidth=1;c.beginPath();c.moveTo(-r+1,3);c.lineTo(-r+1,-3);c.stroke();
+  c.restore();
  }else if(kind==='super-cherry'){
   oval(c,-3,-1,r*.72,r*.7,'#d92f42','#742033',1.2);oval(c,4,-4,3,3,'#fff0c8',null);leaf(c,2,-r,-.7,'#4b8c3c');
   c.shadowColor='#ff6572';c.shadowBlur=8;c.beginPath();c.arc(0,0,r+5,time*.5,time*.5+Math.PI*1.6);c.strokeStyle='#ff8c93';c.lineWidth=2;c.stroke();c.shadowBlur=0;
