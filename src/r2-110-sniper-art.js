@@ -156,7 +156,7 @@ export function drawR110Round(c,b,time=0){
   hypno:['#fff0ff','#bb7cdb','#5c3689'],
   newyan:['#fff3a8','#ff8b31','#b92e1e'],
   southwest:['#fff0ad','#ed8a32','#9b4026'],
-  sniper:['#f1f6f7','#9baeb7','#384952'],foldback:['#f4ffd8','#a4c96a','#4c7138'],primal:['#f5e3bc','#b18a50','#60452d'],solar:['#fff8b3','#f5c23c','#a96820'],goo:['#f6ddff','#b56bd8','#54217a'],shadow:['#e8d5ff','#985be4','#31145f'], 'super-cherry':['#fff0d2','#ed4a3d','#872332']
+  sniper:['#f1f6f7','#9baeb7','#384952'],mower:['#fff0d2','#d93a3c','#7b1d2b'],foldback:['#f4ffd8','#a4c96a','#4c7138'],primal:['#f5e3bc','#b18a50','#60452d'],solar:['#fff8b3','#f5c23c','#a96820'],goo:['#f6ddff','#b56bd8','#54217a'],shadow:['#e8d5ff','#985be4','#31145f'], 'super-cherry':['#fff0d2','#ed4a3d','#872332']
  }[kind];if(!palette)return false;
  const [hi,mid,lo]=palette,r=kind==='mower'?18:kind==='newyan'?14:kind==='southwest'?12:kind==='primal'?13:kind==='shadow'?11:10;
  c.save();c.translate(b.x,b.y);
