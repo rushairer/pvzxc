@@ -5,7 +5,7 @@ const ART_IDS=new Set([
  'newyan-shroom','ice-sniper','cherry-sniper','hypno-sniper',
  'double-super-gatling','machine-super-gatling','five-super-gatling',
  'sniper-super-gatling','southwest-shooter','southwest-super-gatling',
- 'newyan-super-gatling','newyan-sniper','foldback-super-gatling','primal-super-gatling','solar-super-gatling','goo-super-gatling','shadow-super-gatling','super-cherry-super-gatling'
+ 'newyan-super-gatling','newyan-sniper','foldback-super-gatling','primal-super-gatling','solar-super-gatling','goo-super-gatling','shadow-super-gatling','super-cherry-super-gatling','mower-super-gatling'
 ]);
 export const R110_ART_IDS=Object.freeze([...ART_IDS]);
 export const isR110Art=id=>ART_IDS.has(id);
