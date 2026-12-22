@@ -1226,7 +1226,6 @@ function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
    poison:spec.poison||0,charmChance:spec.charmChance||0,homing:!!spec.homing,kelpHit:!!spec.kelpHit,kelpLandHit:!!spec.landKelpSpike,kelpSplash:!!spec.kelpSplash,kelpBounce:!!spec.kelpBounce,garlicCactus:!!spec.garlicCactus,
    hitSun:spec.hitSunEvery?{owner:p,row,col,each:spec.hitSunEvery}:null});
   if(spec.dageCharm)s.bullets.at(-1).charmOnKill=true;
-  if(spec.primalKnockback)s.bullets.at(-1).primalKnockback=true;
   if(spec.dageGatling&&spread&&spec.dageGatling!=='nut'){
    const bullet=s.bullets.at(-1);bullet.speed=325*Math.cos(spread);bullet.vy=325*Math.sin(spread);bullet.r68Directed=true;
   }
