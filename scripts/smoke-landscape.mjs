@@ -227,7 +227,7 @@ try{
  await evaluate("document.getElementById('labZombie').value='normal';document.getElementById('labRow').value='2';");await click('labSpawn');await click('labToolsClose');
  await click('temporarySlotButton');
  const labPrices=await evaluate("Array.from(document.querySelectorAll('#temporarySlotPanel .aux-options button'),b=>b.textContent)");
- assert.equal(labPrices.length,9);assert.ok(labPrices.every(t=>t.endsWith(' ☀0')));
+ assert.equal(labPrices.length,10);assert.ok(labPrices.every(t=>t.endsWith(' ☀0')));
  await click('temp-gatling');await drag(480,258,480,258);
  assert.ok(await evaluate("document.getElementById('saveIndicator').textContent.includes('实扣 0 阳光')"));
  await click('plantStatsButton');assert.equal(await evaluate("document.getElementById('plantStatsPanel').hidden"),false);await click('plantStatsClose');await click('quickSave');await click('toMenu');
@@ -418,13 +418,13 @@ try{
   }
   return rows;
  })()`);
- assert.equal(receipts.length,36);
+ assert.equal(receipts.length,40);
  receipts.forEach(([label,before,after,actual],i)=>{
-  const cost=i>=27?0:[25,0,250,425,325,75,75,100,50][i%9];
-  assert.equal(label,i<27&&i%9===1?'10秒后 ☀200/300':'☀'+cost);
+  const cost=i>=30?0:[25,0,250,425,325,75,75,100,50,325][i%10];
+  assert.equal(label,i<30&&i%10===1?'10秒后 ☀200/300':'☀'+cost);
   assert.equal(after,actual);assert.equal(before-after,cost);
  });
- console.log('R2-24 Chromium: 36 temporary card HUD prices and balance changes verified');
+ console.log('R2-24 Chromium: 40 temporary card HUD prices and balance changes verified');
  const temporary=await evaluate(`(async()=>{
   const {TEMP_PLANTS,TEMP_CLIP,LOAN_DOOM,GOLD_SHIELD}=await import('./src/r2-20-temporary.js');
   const {paintPlant,drawScene}=await import('./src/render.js');
