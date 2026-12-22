@@ -60,6 +60,10 @@ const additions={
     [
       "const dedicated=new Set([XC_NUT,'imitation-solar-emperor',",
       "const dedicated=new Set([XC_NUT,"
+    ],
+    [
+      "...FUSION_V10_SPRITE_IDS,...R110_ART_IDS]);",
+      "...FUSION_V10_SPRITE_IDS]);"
     ]
   ],
   "src/visual-audit.js": [
