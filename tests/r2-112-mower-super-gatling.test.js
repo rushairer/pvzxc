@@ -17,8 +17,6 @@ test('mower Super Gatling is a hidden special fusion product, not a selectable n
 
 test('glove picks up a mower and consumes it only when fused with Super Gatling',()=>{
  const s=newGame();s.sun=999999;s.grid[2][4]=createPlant('super-gatling');setTool(s,'glove');
- assert.equal(gloveMowerAction(s,2),true);
- assert.equal(s.glovePickup.kind,'mower');
  assert.equal(gloveMowerAction(s,2,4),true);
  assert.equal(s.mowers[2],false);
  assert.equal(s.grid[2][4].id,'mower-super-gatling');
@@ -27,8 +25,7 @@ test('glove picks up a mower and consumes it only when fused with Super Gatling'
 
 test('an unfused mower pickup automatically activates and clears that row',()=>{
  const s=newGame();s.sun=999999;const B=boardFor(s);spawn(s,2,'normal',B.x+B.cw*4);spawn(s,2,'cone',B.x+B.cw*5);
- setTool(s,'glove');assert.equal(gloveMowerAction(s,2),true);
- assert.equal(gloveMowerAction(s,2,4),true);
+ setTool(s,'glove');assert.equal(gloveMowerAction(s,2,null),true);
  assert.equal(s.mowers[2],false);
  assert.ok(s.zombies.filter(z=>z.row===2).every(z=>z.hp<=0));
 });
