@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {getPlant,recipeFor} from '../src/model.js';
 import {giantRecipe,giantSpec} from '../src/r82-giants.js';
 import {isR110Art} from '../src/r2-110-sniper-art.js';
+import {newGame,plantHere} from '../src/engine.js';
+import {createPlant} from '../src/model.js';
 
 test('Newyan mushroom is a non-attacking three-plant fusion-potato result',()=>{
  const p=getPlant('newyan-shroom');
@@ -86,4 +88,20 @@ test('R2-110 plants have independent vector-art registrations',()=>{
  for(const id of ['newyan-shroom','newyan-sniper','ice-sniper','cherry-sniper','hypno-sniper',
   'sniper-super-gatling','double-super-gatling','machine-super-gatling','five-super-gatling',
   'southwest-shooter','southwest-super-gatling','newyan-super-gatling'])assert.equal(isR110Art(id),true,id);
+});
+
+test('fusion potato creates the non-giant Newyan mushroom card, which can fuse into Newyan sniper',()=>{
+ const s=newGame();
+ s.sun=5000;
+ s.specialSeed='fusion-potato';
+ s.grid[2][3]=createPlant('puff');
+ s.grid[2][4]=createPlant('hongbo-shroom');
+ s.grid[2][5]=createPlant('puff');
+ assert.equal(plantHere(s,2,4,'fusion-potato',{special:true}),true);
+ assert.equal(s.fusionCards['newyan-shroom'],1);
+ assert.equal(plantHere(s,2,6,'newyan-shroom',{fusionCard:true}),true);
+ assert.equal(s.grid[2][6]?.id,'newyan-shroom');
+ s.decks.push(getPlant('sniper-pea'));
+ assert.equal(plantHere(s,2,6,'sniper-pea'),true);
+ assert.equal(s.grid[2][6]?.id,'newyan-sniper');
 });
