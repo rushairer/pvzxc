@@ -187,7 +187,7 @@ function summonerMoonflower(c,p,t,a,b){
   leaf(c,-9,-18,Math.PI+.55,27,10,['#d9c2f0','#7c64ae','#44356e','#281f47']);
   leaf(c,7,-13,-.5,24,8,['#d9c2f0','#7c64ae','#44356e','#281f47']);
   c.save();c.translate(0,b);
-  glow(c,0,cy,58,a>0?68:42,'#d9a4ff55','#c27fff00');
+  glow(c,0,cy,a>0?68:42,'#d9a4ff55','#c27fff00');
   // Summoner's arcane circle behind the head.
   c.save();c.globalAlpha=.42;
   ell(c,0,cy,41,41,null,'#c68df2',1.4);

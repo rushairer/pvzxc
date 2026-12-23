@@ -372,7 +372,14 @@ test('nightcap shoots one 40-damage shadow round per 1.5s without piercing and b
 
 function capture(draw,expectTrue=true){
  const ops=[];let depth=0;
- const record=(k,args)=>{for(const v of args)if(typeof v==='number')assert.ok(Number.isFinite(v),k+' finite');ops.push([k,...args]);};
+ const record=(k,args)=>{
+  for(const v of args)if(typeof v==='number')assert.ok(Number.isFinite(v),k+' finite');
+  if(k==='createRadialGradient')assert.ok(args[2]>=0&&args[5]>=0,k+' non-negative radii');
+  if(k==='ellipse')assert.ok(args[2]>=0&&args[3]>=0,k+' non-negative radii');
+  if(k==='arc')assert.ok(args[2]>=0,k+' non-negative radius');
+  if(k==='addColorStop'){assert.equal(typeof args[1],'string',k+' color');assert.match(args[1],/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i,k+' valid hex color');}
+  ops.push([k,...args]);
+ };
  const grad=()=>({addColorStop:(...v)=>record('stop',v)});
  const c=new Proxy({globalAlpha:1},{get(o,k){
   if(k in o)return o[k];
