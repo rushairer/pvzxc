@@ -365,8 +365,13 @@ function gardenPlantAt(s,row,col,id,options={}){
  if(!fresh.sleeping)withPlantSource(s,fresh,()=>plantEntryEffect(s,fresh,row));
  return true;
 }
-function useGardenCard(s,row,col,id,options){
- if(!(s.gardenCards?.[id]>0)||!gardenPlantAt(s,row,col,id,{...options,allowStore:true}))return false;
+function useGardenCard(s,row,col,id,options={}){
+ if(!(s.gardenCards?.[id]>0))return false;
+ // An internal gardener card behaves like a normal seed at the target cell:
+ // it can plant on empty ground or fuse immediately with the existing plant.
+ // Its sun cost was paid when the card was generated, so no second charge.
+ const placed=plantHereInternal(s,row,col,id,{...options,gardenCard:false,prepaidGardenCard:true});
+ if(!placed)return false;
  if(!options.preview){if(--s.gardenCards[id]===0)delete s.gardenCards[id];message(s,'已使用园丁花生成卡：'+getPlant(id).name);}
  return true;
 }
@@ -414,18 +419,19 @@ function plantHereInternal(s,row,col,id,options={}){
  if(options.gardenCard)return useGardenCard(s,row,col,id,options);
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
  const selected=getPlant(id),fromTempSlot=temporarySeed(id,s),special=options.special===true,mystery=options.mystery===true;
- if(!selected||!battleCanUse(s,id,false,mystery)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!fromTempSlot&&(selected.temporaryPlant||!s.decks.some(x=>x.id===id))))return false;
+ const prepaidGardenCard=options.prepaidGardenCard===true;
+ if(!selected||!battleCanUse(s,id,false,mystery)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!prepaidGardenCard&&!fromTempSlot&&(selected.temporaryPlant||!s.decks.some(x=>x.id===id))))return false;
  if(mystery&&(s.mysteryCooldown||0)>1e-8){message(s,'神秘卡槽尚在冷却');return false;}
  const bonus=!special&&s.mode==='adventure'&&s.levelId===ADVENTURE_ONE.id&&id==='pea'&&s.tutorialStep===2&&s.bonusPeas>0;
- const replant=!mystery&&temporaryReplant(s,id,special),cd=mystery?s.mysteryCooldown||0:special?s.specialCooldown||0:s.cooldowns[id]||0;
+ const replant=!prepaidGardenCard&&!mystery&&temporaryReplant(s,id,special),cd=prepaidGardenCard?0:mystery?s.mysteryCooldown||0:special?s.specialCooldown||0:s.cooldowns[id]||0;
  if(id===LOAN_DOOM&&cd>1e-8){if(!options.preview)message(s,'贷款毁灭菇冷却中');return false;}
  if(id!==LOAN_DOOM&&cd>0&&!replant&&(special||!bonus&&!(s.finalRefunds?.[id]>0)&&!battleLevel(s)?.conveyor)){message(s,'植物尚在冷却');return false;}
  const imitation=id==='imitater'?getPlant(s.lastPlanted):null;
  if(id==='imitater'&&(!imitation||imitation.id==='imitater'||imitation.temporaryPlant||imitation.giantProduct||imitation.id===FUSION_POTATO)){message(s,'先成功种植一种植物，再使用模仿者');return false;}
  const quote=fromTempSlot?temporaryQuote(s,id):null;
- const item=imitation||selected,temporary=!fromTempSlot&&!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=quote?quote.now:s.sandbox?.kind==='lab'?0:mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
+ const item=imitation||selected,temporary=!fromTempSlot&&!special&&!mystery&&(s.temporaryCards?.[id]||0)>0,price=prepaidGardenCard?0:quote?quote.now:s.sandbox?.kind==='lab'?0:mystery?costFor(item.id):special?costFor(item.id)*2*(replant?2:1):bonus||temporary||s.finalRefunds?.[id]>0||battleLevel(s)?.conveyor?0:costFor(item.id)*(replant?2:1);
  // Every successful placement branch uses the same policy. Early use never changes the existing timer.
- const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant){const value=fromTempSlot?5:travelCardCooldown(s,seconds);if(mystery)s.mysteryCooldown=value;else if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
+ const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(prepaidGardenCard)return;if(!replant){const value=fromTempSlot?5:travelCardCooldown(s,seconds);if(mystery)s.mysteryCooldown=value;else if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
  if(!battleCanUse(s,item.id,false,mystery))return false;
  // Plant a selected seed directly into the body's special slot, at its normal quoted cost.
  if(cur?.id===GARDENER_FLOWER&&item.id!==GARDENER_FLOWER&&!item.giantProduct&&id!==FUSION_POTATO&&id!==LOAN_DOOM){

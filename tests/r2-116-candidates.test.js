@@ -160,3 +160,27 @@ test('garden cards, exact stock health, and mode persist in saves; legacy genera
  const r=restoreSnapshot(makeSnapshot(s));assert.deepEqual(r.gardenCards,{pea:2,melon:1});assert.equal(r.grid[2][2].gardenStorage.length,1);
  assert.deepEqual(r.grid[2][2].gardenStorage[0],p.gardenStorage[0]);assert.equal(r.grid[2][2].gardenMode,'external');
 });
+
+test('internal gardener generated cards plant normally and fuse at the target cell immediately',()=>{
+ const s=newGame();s.spawnTimer=s.skyTimer=1e9;s.sun=0;
+ s.grid[2][2]=createPlant('pea');s.gardenCards={'split-pea':1};
+ const before=s.grid[2][2];
+ assert.equal(canPlantHere(s,2,2,'split-pea',{gardenCard:true}),true,'fusion target preview uses the normal recipe resolver');
+ assert.equal(s.gardenCards['split-pea'],1,'preview must not consume the card');
+ assert.equal(s.grid[2][2],before,'preview must not mutate the existing plant');
+ assert.equal(plantHere(s,2,2,'split-pea',{gardenCard:true}),true);
+ assert.equal(s.grid[2][2].id,'gatling-pea','fusion happens as part of planting, not after planting');
+ assert.equal(s.gardenCards['split-pea'],undefined,'successful fusion consumes exactly one generated card');
+ assert.equal(s.sun,0,'the generation cost is not charged a second time');
+ assert.ok(s.solved.has('gatling-pea'));
+});
+test('internal gardener card can still plant on empty ground and remains available after an invalid fusion target',()=>{
+ const s=newGame();s.spawnTimer=s.skyTimer=1e9;s.sun=0;
+ s.grid[2][2]=createPlant('sunflower');s.gardenCards={'split-pea':1};
+ assert.equal(plantHere(s,2,2,'split-pea',{gardenCard:true}),false,'invalid recipe must not replace the existing plant');
+ assert.equal(s.gardenCards['split-pea'],1,'failed planting keeps the generated card');
+ assert.equal(plantHere(s,2,3,'split-pea',{gardenCard:true}),true,'empty ground remains a valid planting target');
+ assert.equal(s.grid[2][3].id,'split-pea');
+ assert.equal(s.gardenCards['split-pea'],undefined);
+ assert.equal(s.sun,0);
+});
