@@ -370,7 +370,10 @@ function useGardenCard(s,row,col,id,options={}){
  // An internal gardener card behaves like a normal seed at the target cell:
  // it can plant on empty ground or fuse immediately with the existing plant.
  // Its sun cost was paid when the card was generated, so no second charge.
- const placed=plantHereInternal(s,row,col,id,{...options,gardenCard:false,prepaidGardenCard:true});
+ const item=getPlant(id);
+ const placed=item?.giantProduct
+  ?gardenPlantAt(s,row,col,id,options)
+  :plantHereInternal(s,row,col,id,{...options,gardenCard:false,prepaidGardenCard:true});
  if(!placed)return false;
  if(!options.preview){if(--s.gardenCards[id]===0)delete s.gardenCards[id];message(s,'已使用园丁花生成卡：'+getPlant(id).name);}
  return true;
