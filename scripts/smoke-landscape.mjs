@@ -823,7 +823,7 @@ try{
  const gardenSave=()=>evaluate("JSON.parse(localStorage.getItem('"+gardenKey+"')).state");
  let gs=await gardenSave();assert.equal(gs.grid[1][3].hp,4000);assert.equal(gs.gardenCards.wall,undefined);assert.equal(gs.grid[1][2].gardenStorage[0].hp,177);
  await drag(880,45,880,45);await drag(476,365,476,365);await until(()=>evaluate("!document.getElementById('gardenBodySection').hidden"),'plant glove opens body special slot');
- await evaluate("document.querySelector('[data-garden-index=0]').click()");await drag(710,365,710,365);await click('quickSave');
+ await evaluate("document.querySelector('[data-garden-index=\"0\"]').click()");await drag(710,365,710,365);await click('quickSave');
  gs=await gardenSave();assert.equal(gs.grid[1][4].hp,177);assert.equal(gs.grid[1][2].gardenStorage.length,0);
  console.log('R2-117 Chromium: actual touch single/double, existing special slot, prepaid full-health card, exact-health glove extraction');
  }
