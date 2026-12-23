@@ -67,7 +67,7 @@ function scaredyGame(){
 }
 test('super-gatling scaredy close trigger launches the real five-second three-pea ultimate',()=>{
  const {s,p,x}=scaredyGame();p.hp=100;
- const z=spawn(s,2,'normal',x+20);z.speed=0;
+ spawn(s,2,'normal',x+20);const z=s.zombies[0];z.speed=0;
  tick(s,.01);
  assert.equal(p.hp,p.maxHp,'ultimate activation restores full plant HP');
  assert.ok(p.brotherUltimateTimer>4.9&&p.brotherUltimateTimer<=5);
@@ -78,7 +78,7 @@ test('super-gatling scaredy close trigger launches the real five-second three-pe
  assert.ok(p.brotherUltimateTimer<5&&p.brotherUltimateTimer>4.8,'ultimate timer counts down instead of being reset every frame');
 });
 test('super-gatling scaredy ultimate continues its full duration after the close trigger moves away',()=>{
- const {s,p,x}=scaredyGame();const z=spawn(s,2,'normal',x+20);z.speed=0;
+ const {s,p,x}=scaredyGame();spawn(s,2,'normal',x+20);const z=s.zombies[0];z.speed=0;
  tick(s,.01);assert.ok(p.brotherUltimateTimer>4.9);
  z.x=x+BOARD.cw*8;
  tick(s,.1);
@@ -87,7 +87,7 @@ test('super-gatling scaredy ultimate continues its full duration after the close
 });
 
 test('gardener click opens and closes its special slot without changing internal/external mode',()=>{
- const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;
+ const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;s.decks=[getPlant(GARDENER_FLOWER)];
  assert.equal(plantHere(s,2,2,GARDENER_FLOWER),true);
  const p=s.grid[2][2];assert.equal(p.gardenMode,'internal');assert.equal(p.gardenPanelOpen,false);
  assert.equal(activatePlant(s,2,2),true);assert.equal(p.gardenPanelOpen,true);assert.equal(p.gardenMode,'internal');
@@ -95,7 +95,7 @@ test('gardener click opens and closes its special slot without changing internal
 });
 
 test('glove extracts the selected gardener special-slot card and preserves its HP',()=>{
- const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;
+ const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;s.decks=[getPlant(GARDENER_FLOWER)];s.gloveMode='plant';
  assert.equal(plantHere(s,2,2,GARDENER_FLOWER),true);
  const p=s.grid[2][2];p.gardenStorage=[{id:'wall',hp:137,maxHp:400,generated:false},{id:'melon',hp:211,maxHp:300,generated:true}];
  const pickup={kind:'plant',row:2,col:2,entity:p,collective:false,gardenIndex:1};
