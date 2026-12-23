@@ -1,6 +1,7 @@
 import {MAGNETIC_IDS,NUCLEAR_MAGNET,ULTIMATE_MAGNETIC_MINE} from './r2-114-magnetic-series.js';
 import {repairDageSavedRound} from './r2-73-dage-gatling.js';
 import {GARDENER_FLOWER} from './r2-116-candidates.js';
+import {BEAM_MOONFLOWER,SUPER_MOONFLOWER,SUMMONER_MOONFLOWER,NIGHTCAP,normalizeShadowSummons} from './r2-119-shadow-family.js';
 import {COLONY,restoreColony} from './r2-51-colony.js';
 import {CompactColonyRound,compactColonyRound} from './r2-52-colony-perf.js';
 import {restoreTemp,tempSeedId} from './r2-20-temporary.js';
@@ -82,6 +83,10 @@ function worldPlant(p){
  for(const [k,cap] of [['r31Rest',30],['r31Count',2],['r31Breath',43],['r31Clock',.02],['r31Pulse',43],['r31Power',400],['r29PotTimer',25],['r29Energy',20000],['r29Rest',5],['r29Heal',2],['r29Blast',6],['ironBurst',3],['ironGap',.09],['ironAir',2],['ironSnipe',7.5],['r35Shot',.12],['r35Air',.24],['r35Snipe',.24],['magnetCount',5],['magnetWait',15],['magnetThrow',3],['brotherUltimateTimer',5],['brotherUltimateShotTimer',.04]])if(Number.isFinite(p[k]))base[k]=number(p[k],0,0,cap);
  if(Array.isArray(p.magnetQueue))base.magnetQueue=p.magnetQueue.slice(0,24).filter(q=>q&&Number.isInteger(q.row)&&Number.isFinite(q.x)&&Number.isFinite(q.left)).map(q=>({row:integer(q.row,0,0,5),x:number(q.x,0,0,1700),left:number(q.left,0,0,3)}));
  if(MAGNETIC_IDS.includes(base.id)){base.xcMagFx=number(p.xcMagFx,0,0,.5);if(base.id===NUCLEAR_MAGNET||base.id===ULTIMATE_MAGNETIC_MINE)base.xcMagEnergy=number(p.xcMagEnergy,100,0,100);if(base.id===NUCLEAR_MAGNET)base.xcMagRegen=number(p.xcMagRegen,0,0,1);if(base.id===ULTIMATE_MAGNETIC_MINE){base.xcMagAbsorbed=integer(p.xcMagAbsorbed,0,0,10);base.xcMagSurfaced=p.xcMagSurfaced===true||base.xcMagAbsorbed===10;}}
+ if(base.id===BEAM_MOONFLOWER)base.beamCooldown=number(p.beamCooldown,0,0,10);
+ if(base.id===SUPER_MOONFLOWER)base.waveCooldown=number(p.waveCooldown,0,0,10);
+ if(base.id===SUMMONER_MOONFLOWER){base.summonerClicks=integer(p.summonerClicks,0,0,3);base.summonerWait=base.summonerClicks?number(p.summonerWait,1,0,1):0;base.skill1Cd=number(p.skill1Cd,0,0,10);base.skill2Cd=number(p.skill2Cd,0,0,20);base.skill3Cd=number(p.skill3Cd,0,0,30);}
+ if(base.id===NIGHTCAP){base.nightForm=number(p.nightForm,0,0,5);base.nightCooldown=base.nightForm>0?0:number(p.nightCooldown,0,0,30);}
  if(base.id===COLONY)restoreColony(base,p);
  if(isDensePuff(base.id)){
   base.denseCount=integer(p.denseCount,integer(p.stacks,1,1,3),1,3);
@@ -138,6 +143,8 @@ function restoreProjectile(b){
  if(copy.artPlantId==='spore-shroom'&&copy.visualKind==='spore-shroom-lob'){copy.sporeTarget=integer(copy.sporeTarget,-1,-1,Number.MAX_SAFE_INTEGER);copy.lob=true;copy.lobDuration=number(copy.lobDuration,1,.55,2.4);copy.lobElapsed=number(copy.lobElapsed,0,0,copy.lobDuration);copy.lobHeight=number(copy.lobHeight,60,0,120);copy.damage=number(copy.damage,50,0,1e7);copy.speed=0;}
  if((copy.artPlantId==='imitation-solar-emperor'||copy.artPlantId===BLAST_EMPEROR)&&copy.visualKind==='sun-blast'){copy.blastLevel=integer(copy.blastLevel,1,1,5);copy.damage=0;copy.speed=325;copy.through=true;}
  if(copy.melonDartRound&&['melon-dart','ultimate-melon-dart'].includes(copy.artPlantId)&&!copy.splash){const melon=getPlant('melon');copy.damage=melon.damage;copy.splash={...melon.splash};}
+ if(copy.shadowWave){copy.hit=new Set(Array.isArray(b.hit)?b.hit:[]);copy.damage=20;copy.speed=162.5;copy.life=number(copy.life,12,0,12);}
+ if(copy.nightBullet){copy.hit=new Set();copy.damage=10;copy.speed=162.5;copy.hitsLeft=integer(copy.hitsLeft,10,0,10);copy.nightHitId=integer(copy.nightHitId,-1,-1,Number.MAX_SAFE_INTEGER);copy.nightHitLock=number(copy.nightHitLock,0,0,.12);copy.life=number(copy.life,20,0,20);}
  if(!Number.isFinite(copy.range))copy.range=Infinity;
  return copy.colonyRound===true?(compactColonyRound(copy)||copy):copy;
 }
@@ -153,7 +160,7 @@ export function makeSnapshot(s,now=Date.now()){
   ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,travelCompletedLevels:s.travelCompletedLevels||[],travelLegacyUnlocks:s.travelLegacyUnlocks||[],magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
   ...(s.mode==='adventure'&&Array.isArray(s.adventureDeckIds)?{adventureDeckIds:s.adventureDeckIds.slice()}:{}),
-  t:s.t,sun:s.sun,xcMagneticFields:s.xcMagneticFields||[],doomLoans:s.doomLoans||[],autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,premiumFusion:s.premiumFusion===true,specialSeed:specialSeedId(s.specialSeed),tempSeed:tempSeedId(s),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},gardenCards:s.gardenCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
+  t:s.t,sun:s.sun,xcMagneticFields:s.xcMagneticFields||[],doomLoans:s.doomLoans||[],autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,premiumFusion:s.premiumFusion===true,specialSeed:specialSeedId(s.specialSeed),tempSeed:tempSeedId(s),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},gardenCards:s.gardenCards||{},shadowSummons:s.shadowSummons||[],grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
   bullets:retainedProjectiles(s.bullets,s.r96Stats).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
@@ -203,6 +210,7 @@ export function restoreSnapshot(snapshot,travelProgress={}){
  for(const z of s.zombies)z.y=board.y+(z.row+.55)*board.ch;s.hasLeaders=s.zombies.some(z=>LEADER_ZOMBIES[z.type]?.leader);
  s.xcMagneticFields=(Array.isArray(raw.xcMagneticFields)?raw.xcMagneticFields:[]).filter(f=>f&&Number.isFinite(f.left)&&f.left>0).map(f=>({ultimate:f.ultimate===true,left:number(f.left,0,0,f.ultimate===true?10:5),frame:number(f.frame,0,0,1),owner:integer(f.owner,0,0,Number.MAX_SAFE_INTEGER)}));
  s.bullets=retainedProjectiles(Array.isArray(raw.bullets)?raw.bullets:[],raw.r96Stats).map(restoreProjectile).filter(b=>typeof b.x==='number'&&typeof b.y==='number');
+ s.shadowSummons=normalizeShadowSummons(raw.shadowSummons,board);
  for(const b of s.bullets)if(b.hitSun){
   const owner=s.grid[b.hitSun.row]?.[b.hitSun.col];
   b.hitSun=owner?{owner,row:b.hitSun.row,col:b.hitSun.col,each:integer(b.hitSun.each,3,1,50)}:null;

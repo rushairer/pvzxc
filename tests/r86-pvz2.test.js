@@ -12,7 +12,7 @@ const field=(cards=[id,'pea','wall'])=>{const s=newTravel('classic-survival',car
 const step=(s,n)=>{for(let i=0;i<n;i++)tick(s,.05);};
 function foe(s,row,col,hp){const B=boardFor(s);spawn(s,row,'normal',B.x+(col+.5)*B.cw);const z=s.zombies.at(-1);z.hp=z.maxHp=hp;z.speed=z.baseSpeed=0;z.attack=0;z.armor=0;return z;}
 test('R86 spore shroom is free to select in travel, price 75 and level-one lob',()=>{
- assert.equal(PVZ2_IDS.length,13);assert.ok(travelCardPool(getTravelLevel('classic-survival')).includes(id));assert.equal(costFor(id),75);assert.equal(getPlant(id).hp,300);assert.equal(getPlant(id).damage,50);assert.equal(getPlant(id).cooldown,5);
+ assert.equal(PVZ2_IDS.length,14);assert.ok(travelCardPool(getTravelLevel('classic-survival')).includes(id));assert.equal(costFor(id),75);assert.equal(getPlant(id).hp,300);assert.equal(getPlant(id).damage,50);assert.equal(getPlant(id).cooldown,5);
  assert.equal(canUsePlant('adventure',id),true);
  const s=field();assert.ok(plantHere(s,2,0,id));assert.equal(s.sun,9925);assert.equal(s.cooldowns[id],5);const p=s.grid[2][0];assert.equal(p.sporeSpawned,false);
  const z=foe(s,2,5,50);step(s,14);assert.equal(s.bullets.length,1);assert.equal(s.bullets[0].sporeTarget,z.id);assert.ok(s.bullets[0].lob);assert.equal(s.bullets[0].damage,50);
@@ -41,5 +41,5 @@ test('R86 new independent vector silhouettes and rounds are finite, read-only an
  const seen=new Set();let ops=[],depth=0;const grad=()=>({addColorStop(...a){ops.push(a);}});
  const c=new Proxy({save(){depth++},restore(){depth--},createRadialGradient:grad},{get(o,k){return k in o?o[k]:(...a)=>{for(const v of a)if(typeof v==='number')assert.ok(Number.isFinite(v),String(k));ops.push([k,...a])}},set(o,k,v){o[k]=v;if(typeof v==='string')ops.push([k,v]);return true}});
  for(const id of [...PVZ2_IDS,'nut-chomper',chomp,'doom-cherry','travel-nuclear-cherry','xc-nuclear-nut']){const p=createPlant(id),before=structuredClone(p);ops=[];assert.ok(drawR86Pvz2(c,p,0,true)||drawPvz2Plant(c,p,0,true)||drawR86FusionPlant(c,p,0,true));assert.equal(depth,0);assert.deepEqual(p,before);assert.ok(ops.length>30,id);seen.add(JSON.stringify(ops));}
- assert.equal(seen.size,18);ops=[];assert.ok(drawR86Pvz2Round(c,{artPlantId:id,x:120,y:110,originX:100},.3));assert.equal(depth,0);
+ assert.equal(seen.size,19);ops=[];assert.ok(drawR86Pvz2Round(c,{artPlantId:id,x:120,y:110,originX:100},.3));assert.equal(depth,0);
 });

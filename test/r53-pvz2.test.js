@@ -7,7 +7,7 @@ import {adventureCardPool} from '../src/r95-adventure-deck.js';
 import {CLASSIC_BRANCHES} from '../src/classic-travel.js';
 import {newTravel,plantHere,boardFor,spawn,tick} from '../src/engine.js';
 import {makeSnapshot,restoreSnapshot} from '../src/save.js';
-const costs=[150,200,75,125,125,175,150,175,125,75,400,175,175];
+const costs=[150,200,75,125,125,175,150,175,125,75,400,175,175,175];
 test('R53 registry and all travel selection pools, no progress needed',()=>{
  assert.deepEqual(PVZ2_SEEDS.map(p=>p.cost),costs);
  for(const id of PVZ2_IDS){assert.equal(getPlant(id).id,id);assert.equal(canUsePlant('travel',id),true);assert.equal(canUsePlant('adventure',id),true);assert.ok(adventureCardPool(ADVENTURE_FIVE,{unlocked:[]},{}).includes(id),id+' must be selectable in ordinary adventure');}
@@ -30,7 +30,7 @@ test('R54 moon adjacency, real shadow laser, and cross-lane reed',()=>{const s=f
 test('R53 electric, thunder, primal, shadow and stacked poison impacts',()=>{const s=fixture();const z=zombie(1,2,300),other=zombie(2,1,310);s.zombies=[z,other];const a=api(s);pvz2Impact(s,{artPlantId:'electric-pea',hit:new Set([1])},z,B,a);assert.equal(other.hp,988);pvz2Impact(s,{artPlantId:'thunder-snapdragon'},z,B,a);assert.equal(other.hp,968);assert.equal(z.frozen,.5);pvz2Impact(s,{artPlantId:'primal-pea'},z,B,a);assert.equal(z.x,365);pvz2Impact(s,{artPlantId:'shadow-pea',r53Powered:true},z,B,a);assert.equal(z.slow,5);for(let i=0;i<7;i++)pvz2Impact(s,{artPlantId:'goo-pea'},z,B,a);assert.equal(z.r53Poison.length,5);tickPvz2Poison(z,1,a.hit);assert.equal(z.hp,970);assert.deepEqual(z.r53Poison,[4,4,4,4,4]);});
 
 import {plantRoute,VISUAL_AUDIT} from '../src/visual-audit.js';
-test('R53 audit records all ten independent drawings without claiming original accuracy',()=>{for(const id of PVZ2_IDS){assert.equal(plantRoute(id),'R54专项');const row=VISUAL_AUDIT.find(r=>r.kind==='plant'&&r.id===id);assert.ok(row);assert.equal(row.accepted,false);assert.equal(row.similarity,null);}});
+test('R53 audit records all ten independent drawings without claiming original accuracy',()=>{for(const id of PVZ2_IDS){assert.equal(plantRoute(id),id==='nightcap'?'R2-119 暗影家族':'R54专项');const row=VISUAL_AUDIT.find(r=>r.kind==='plant'&&r.id===id);assert.ok(row);assert.equal(row.accepted,false);assert.equal(row.similarity,null);}});
 
 test('R54 true laser covers all and only eligible forward targets; normal form returns after removing moonflower',()=>{const s=fixture();s.grid[2][0]=createPlant('moonflower');s.zombies=[zombie(1,2,260),zombie(2,2,600),zombie(3,1,300),zombie(4,2,70),{...zombie(5,2,450),charmed:true},{...zombie(6,2,500),airborne:true},{...zombie(7,2,550),immune:true}];s.bullets=Array(600).fill({});const p=act(s,'shadow-pea');assert.deepEqual(s.zombies.map(z=>z.hp),[960,960,1000,1000,1000,1000,960]);assert.equal(s.zombies[0].slow,5);assert.equal(s.zombies[6].slow,0);assert.equal(s.bullets.length,600);assert.equal(s.r53Fx.filter(f=>f.kind==='shadow-laser').length,1);s.grid[2][0]=null;s.bullets=[];p.fireTimer=0;updatePvz2Plant(s,p,getPlant(p.id),2,1,.05,B,api(s));assert.equal(p.r53Powered,false);assert.equal(s.bullets[0].damage,30);assert.ok(!s.bullets[0].pierce);});
 import {drawPvz2Plant,drawPvz2Round,drawPvz2Effects,drawPvz2Aura,drawPvz2ZombieStatus} from '../src/r53-art.js';

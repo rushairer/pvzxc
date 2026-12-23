@@ -54,7 +54,7 @@ test('R2-36 coconut, boomerang and bamboo have three independent visible vector 
  const art=new Set();
  for(const id of ['coconut-cannon','boomerang-shooter','bamboo-shoot']){const q=ctx();assert.equal(drawPvz2Plant(q.ctx,{...createPlant(id),attackFx:.2},1,true),true);art.add(JSON.stringify(q.ops));assert.ok(q.ops.length>20);}
  assert.equal(art.size,3);
- assert.equal(PVZ2_IDS.length,13);
+ assert.equal(PVZ2_IDS.length,14);
  assert.equal(PVZ2_SEEDS.find(p=>p.id==='coconut-cannon').manual,true);
  assert.equal(PVZ2_SEEDS.find(p=>p.id==='bamboo-shoot').r53Mode,'bamboo');
 });

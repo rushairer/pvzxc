@@ -16,7 +16,7 @@ import {TRAVEL_VARIANTS} from './travel-r21.js';
 import {specialPotId} from './travel-r29.js';
 import {BOARD,boardFor,ENDLESS,ZOMBIE_IDS,newGame,newAdventure,newTravel,plantHere,canPlantHere,fusionTargets,r83Targets,collectAt,tick,setTool,switchGloveMode,cancelTool,canDropGlove,dropGlove,applyFertilizer,activatePlant,activateTravelPlant,activateCherrySplit,fireGiantCannon,gloveMowerAction} from './engine.js';
 import {DECK_SIZE,DEFAULT_DECK,ALL_CARDS,DECK_LAYOUT,deckFromIds,seedAtPoint,seedSelection,specialSeedId,specialSeedAtPoint,cycleSpecialSeed} from './deck.js';
-import {drawScene} from './render.js?v=r116';
+import {drawScene} from './render.js?v=r119';
 import {plantPortrait,clearPortraits,setLevelPortraits} from './menu-portraits.js';
 import {installTouchScrollGuard} from './touch-scroll.js?v=menu-r63';
 import {installLandscapeLayout,canvasPoint} from './landscape.js';
@@ -837,7 +837,7 @@ function canvasAction(x,y,options={}){
  const gardener=visualPlantCell(game,B,x,y,p=>p.id===GARDENER_FLOWER);
  if(gardener&&(game.tool==='seed'||game.tool==='glove'&&game.gloveMode==='plant')&&!game.shovel&&gardenTap(gardener.row,gardener.col))return;
  if(game.tool==='glove')return;
- if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>p.sleeping||specialPotId(p)==='travel-silver-pot'||[TEMP_CLIP,TEMP_SUN,'pot-emperor','metal-shroom','xc-blastlight-emperor','xc-nuclear-nut','giant-melon-cannon','cobcannon','doom-thunder','thunder-mushroom','thunderstorm-mushroom','coconut-cannon',WIND_EMPEROR,'imitation-solar-emperor','third-cherry','fourth-cherry','fifth-cherry','blastlight-chomper','cherry-split','travel-grim-chomper','travel-solar-emperor','blastlight-nut-shooter','travel-fire-emperor','travel-super-umbrella','travel-emerald-umbrella'].includes(p.id))||cell;if(activatePlant(game,target.row,target.col)||activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
+ if(game.shovel&&plantHere(game,row,col,null,options))tone(540);else if(game.tool==='seed'){const target=visualPlantCell(game,boardFor(game),x,y,p=>p.sleeping||specialPotId(p)==='travel-silver-pot'||[TEMP_CLIP,TEMP_SUN,'pot-emperor','metal-shroom','xc-blastlight-emperor','xc-nuclear-nut','giant-melon-cannon','cobcannon','doom-thunder','thunder-mushroom','thunderstorm-mushroom','coconut-cannon',WIND_EMPEROR,'imitation-solar-emperor','third-cherry','fourth-cherry','fifth-cherry','blastlight-chomper','cherry-split','travel-grim-chomper','travel-solar-emperor','blastlight-nut-shooter','travel-fire-emperor','travel-super-umbrella','travel-emerald-umbrella','beam-moonflower','super-moonflower','summoner-moonflower','shadow-squash'].includes(p.id))||cell;if(activatePlant(game,target.row,target.col)||activateCherrySplit(game,target.row,target.col)||activateTravelPlant(game,target.row,target.col))tone(620);}
 }
 // Mouse and pen use Pointer Events; fingers use native non-passive Touch
 // Events. WebKit can begin browser scrolling before pointermove fires,

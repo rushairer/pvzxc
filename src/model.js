@@ -27,6 +27,7 @@ import {PEA_FAMILY_SEEDS,PEA_FAMILY_RECIPES} from './r2-68-pea-family.js';
 import {DAGE_GATLING_RECIPES} from './r2-73-dage-gatling.js';
 import {SNIPER_UPDATE_RECIPES} from './r2-110-sniper-update.js';
 import {R2_116_RECIPES,GARDENER_SEED,GARDENER_FLOWER,BLOOD_NUT,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY} from './r2-116-candidates.js';
+import {R2_119_RECIPES,R2_119_PREMIUM_RECIPES,BEAM_MOONFLOWER,SUPER_MOONFLOWER,SUMMONER_MOONFLOWER,SHADOW_SQUASH,NIGHTCAP} from './r2-119-shadow-family.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -135,14 +136,15 @@ export const RECIPES = Object.freeze([
   ...DAGE_GATLING_RECIPES,
   ...SNIPER_UPDATE_RECIPES,
   ...MAGNETIC_RECIPES,
-  ...R2_116_RECIPES
+  ...R2_116_RECIPES,
+  ...R2_119_RECIPES
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 // 正常配方与高价融合配方分表：高价融合只在选项开启时参与解析，且顺序无关。
 // 只有带 highCostFusion 的配方进入高价分表，其余配方仍走正常解析。
 const recipes=new Map(RECIPES.filter(recipe=>!recipe.ordered&&!recipe.highCostFusion).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
 const orderedRecipes=new Map(RECIPES.filter(recipe=>recipe.ordered&&!recipe.highCostFusion).map(recipe=>[recipe.inputs.join('>'),recipe]));
-const premiumRecipes=new Map([...PREMIUM_RECIPES,...RECENT_PREMIUM_RECIPES].filter(recipe=>recipe.highCostFusion).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
+const premiumRecipes=new Map([...PREMIUM_RECIPES,...RECENT_PREMIUM_RECIPES,...R2_119_PREMIUM_RECIPES].filter(recipe=>recipe.highCostFusion).map(recipe=>[fusionKey(...recipe.inputs),recipe]));
 // Preserve the historical legacy catalog/deck while registering Fusion-specific seeds.
 export const ADVENTURE_SEEDS=Object.freeze([
  {id:'gift-box',name:'惊喜礼盒',icon:'gift-box',cost:100,cooldown:15,hp:300,desc:'空格开出基础植物；在植物上随机进行合法的基础卡融合，失败返还卡。'},
@@ -225,7 +227,7 @@ export function costFor(id,depth=0){
  const item=getPlant(id);
  if(!item||depth>12)return 0;
  if(typeof item.cost==='number')return item.cost;
- if(Array.isArray(item.inputs))return item.inputs.reduce((sum,part)=>sum+costFor(part,depth+1),0)+(id===DIAMOND_SHIELD?item.fusionSunCost:0);
+ if(Array.isArray(item.inputs))return item.inputs.reduce((sum,part)=>sum+costFor(part,depth+1),0)+(item.highCostFusion?(item.fusionSunCost||0):0);
  return 0;
 }
 
@@ -245,6 +247,9 @@ export function createPlant(source,parts){
     hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:spec.windDart?spec.interval:.65,sunTimer:spec.id===POT_EMPEROR?1:spec.sun?6:Infinity,...windState(spec.id),...magneticPlantState(spec.id),...(spec.id===COLONY?colonyState(spec.hp,spec.interval):{}),...(spec.temporaryPlant?tempState(spec.id):{}),...(spec.squashKelp?{kelpCharges:3,kelpCooldown:0}:{}),...(spec.kelpBurst?{kelpBurstTimer:1,kelpBurstPhase:0}:{}),...(spec.cactusKelp?{cactusKelpTimer:10}:{}),...(spec.kelpTorch?{kelpTorchCount:0}:{}),...(spec.spike?{spikeTimer:0}:{}),...(spec.kelpSpike||spec.landKelpSpike?{kelpSpikeTimer:0}:{}),
     ...(spec.id===BLAST_EMPEROR?{blastEnergy:0,blastCooldown:0,blastClicks:0,blastSelectTimer:0}:{}),...(spec.id===NUCLEAR_NUT?{nuclearAuraTimer:1}:{}),...(spec.id==='spore-shroom'?{sporeSpawned:false}:{}),...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
     instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,...(spec.id===MAGNET_NUT?{xcOrbitId:0}:{}),...(spec.id===GARDENER_FLOWER?{gardenMode:'internal',gardenTimer:10,gardenStorage:[],gardenPanelOpen:false}:{}),...(spec.id===MAGNET_CHARM_SHROOM?{magnetTimer:3}:{}),
+    ...(spec.id===BEAM_MOONFLOWER?{beamCooldown:0}:{}),...(spec.id===SUPER_MOONFLOWER?{waveCooldown:0}:{}),
+    ...(spec.id===SUMMONER_MOONFLOWER?{summonerClicks:0,summonerWait:0,skill1Cd:0,skill2Cd:0,skill3Cd:0}:{}),
+    ...(spec.id===NIGHTCAP?{nightForm:0,nightCooldown:0}:{}),
     cover:0,pumpkinShell:false,magnetTimer:spec.magneticCharm?3:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?(spec.id==='cobcannon'?0:4):Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
     summonTimer:spec.summonAlly?spec.summonAlly.interval:Infinity,

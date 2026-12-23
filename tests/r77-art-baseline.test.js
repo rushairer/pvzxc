@@ -422,4 +422,17 @@ const additions114={
     ]
   ]
 };
-test('R77 approved artwork retained outside explicitly scoped R79–R2-27 additions',()=>{for(const [path,expected] of approved){if(path==='src/render.js'||path==='src/r53-art.js'||path==='src/art-audit.js'||path==='src/visual-audit.js')continue;let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions114[path]||[]),...(additions242[path]||[])]){assert.equal(source.split(added).length,2,path+' R2-42 insertion must exist once');source=source.replace(added,old);}source=normalizeR96(path,source);for(const [added,old] of [...(additions95[path]||[])].reverse().concat([...(additions226[path]||[])].reverse(),[...(additions94[path]||[])].reverse(),[...(additions93[path]||[])].reverse(),[...(additions92[path]||[])].reverse(),[...(additions89[path]||[])].reverse(),[...(additions88[path]||[])].reverse(),[...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions110[path]||[])].reverse(),[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});
+// R2-119: permit only the shadow-family gallery label additions.
+const additions119={
+  "src/art-gallery.js": [
+    [
+      "import {isShadowFamilyArt} from './r2-119-shadow-art.js';\n",
+      ""
+    ],
+    [
+      "isShadowFamilyArt(p.id)?'R2-119 暗影家族 · 新刺原创矢量':isPvz2(p.id)?",
+      "isPvz2(p.id)?"
+    ]
+  ]
+};
+test('R77 approved artwork retained outside explicitly scoped R79–R2-27 additions',()=>{for(const [path,expected] of approved){if(path==='src/render.js'||path==='src/r53-art.js'||path==='src/art-audit.js'||path==='src/visual-audit.js')continue;let source=readFileSync(new URL('../'+path,import.meta.url),'utf8');for(const [added,old] of [...(additions119[path]||[]),...(additions114[path]||[]),...(additions242[path]||[])]){assert.equal(source.split(added).length,2,path+' R2-42 insertion must exist once');source=source.replace(added,old);}source=normalizeR96(path,source);for(const [added,old] of [...(additions95[path]||[])].reverse().concat([...(additions226[path]||[])].reverse(),[...(additions94[path]||[])].reverse(),[...(additions93[path]||[])].reverse(),[...(additions92[path]||[])].reverse(),[...(additions89[path]||[])].reverse(),[...(additions88[path]||[])].reverse(),[...(additions87[path]||[])].reverse(),[...(additions86[path]||[])].reverse(),[...(additions84[path]||[])].reverse(),additions83[path]||[],[...(additions110[path]||[])].reverse(),[...(additions82[path]||[])].reverse(),additions80[path]||[],additions[path]||[])){assert.equal(source.split(added).length,2,path+' R79 insertion must exist once');source=source.replace(added,old);}const bytes=Buffer.from(source);const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');assert.equal(actual,expected,path+' must preserve approved R73 artwork');}});

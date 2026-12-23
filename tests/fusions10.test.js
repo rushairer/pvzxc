@@ -10,12 +10,12 @@ import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 test('48 new experimental formulas are unique, resolvable and correctly registered',()=>{
  assert.equal(SEEDS.length,50);
  assert.equal(FUSIONS_V10.length,48);
- assert.equal(RECIPES.length,525);
+ assert.equal(RECIPES.length,529);
  // 高价融合配方与普通配方分表，同一材料组合允许各占一条独立键。
  const keys=RECIPES.filter(r=>!SUPERSEDED_MAGNET_RECIPES.has(r.id)).map(r=>r.highCostFusion?'premium:'+fusionKey(...r.inputs):r.ordered?r.inputs.join('>'):fusionKey(...r.inputs));
- assert.equal(new Set(keys).size,523);
+ assert.equal(new Set(keys).size,527);
  const ids=new Set(RECIPES.map(r=>r.id));
- assert.equal(ids.size,525);
+ assert.equal(ids.size,529);
  for(const recipe of FUSIONS_V10){
   assert.equal(recipe.inputs.length,2);
   assert.ok(recipe.inputs.every(id=>getPlant(id)),recipe.id);

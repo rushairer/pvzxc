@@ -14,7 +14,8 @@ export const PVZ2_SEEDS=Object.freeze([
  plant('spore-shroom','孢子菇',75,{damage:50,interval:2.9,cooldown:5,lob:true,r53Mode:'spore'},'每2.9秒抛射50伤害孢子；孢子直接击杀僵尸时，在可种植的死亡格免费繁殖一株孢子菇。'),
  plant('coconut-cannon','椰子加农炮',400,{damage:900,interval:15,r53Mode:'coconut',manual:true,splash:{damage:300,radius:1.35}},'二代植物：点击炮身手动发射椰子炮弹，直线命中后爆炸并溅射；发射后装填15秒。'),
  plant('boomerang-shooter','回旋镖射手',175,{damage:20,interval:2.85,r53Mode:'boomerang',pierce:true},'二代植物：投出实体回旋镖，去程最多命中3只僵尸后折返；回程最多再命中3只，随后飞回植物。'),
- plant('bamboo-shoot','竹笋',175,{damage:30,interval:3,r53Mode:'bamboo'},'二代中国版植物：僵尸进入前方4格范围后潜入地下，从地底向前突刺，对一组僵尸造成伤害。')
+ plant('bamboo-shoot','竹笋',175,{damage:30,interval:3,r53Mode:'bamboo'},'二代中国版植物：僵尸进入前方4格范围后潜入地下，从地底向前突刺，对一组僵尸造成伤害。'),
+ plant('nightcap','暗夜菇',175,{damage:40,interval:1.5,cooldown:10,r53Mode:'nightcap'},'每1.5秒向本行发射40伤害暗夜子弹，命中附带暗影效果；受到攻击或控制时免疫该次效果并进入5秒暗夜形态，期间不受伤害且可正常攻击，形态结束后冷却30秒。')
 ]);
 export const PVZ2_IDS=Object.freeze(PVZ2_SEEDS.map(p=>p.id));
 export const isPvz2=id=>PVZ2_IDS.includes(id);
@@ -22,7 +23,10 @@ const live=z=>z.hp>0&&!z.dead&&!z.charmed&&!z.submerged&&!z.r31Soul;
 const ground=z=>live(z)&&!z.airborne;
 const near=(a,b,B)=>Math.hypot((a.x-b.x)/B.cw,a.row-b.row);
 function around(s,r,c,id){let n=0;for(let rr=r-1;rr<=r+1;rr++)for(let cc=c-1;cc<=c+1;cc++)if((rr!==r||cc!==c)&&s.grid[rr]?.[cc]?.id===id&&s.grid[rr][cc].hp>0)n++;return n;}
-export const shadowPowered=(s,r,c)=>around(s,r,c,'moonflower')>0;
+function aroundShadow(s,r,c){let n=0;for(let rr=r-1;rr<=r+1;rr++)for(let cc=c-1;cc<=c+1;cc++){if(rr===r&&cc===c)continue;const q=s.grid[rr]?.[cc];if(q&&q.hp>0&&['shadow-pea','nightcap','shadow-squash'].includes(q.id))n++;}return n;}
+function superMoonAround(s,r,c){for(let rr=Math.max(0,r-2);rr<=Math.min((s.grid.length||5)-1,r+2);rr++)for(let cc=Math.max(0,c-2);cc<=Math.min((s.grid[rr]?.length||9)-1,c+2);cc++){if(rr===r&&cc===c)continue;const p=s.grid[rr]?.[cc];if(p&&p.hp>0&&p.id==='super-moonflower')return true;}return false;}
+export const shadowPowered=(s,r,c)=>around(s,r,c,'moonflower')>0||superMoonAround(s,r,c);
+export const inShadowAura=(s,r,c)=>shadowPowered(s,r,c);
 const MUZZLES={snapdragon:[43,-60],'cold-snapdragon':[43,-60],'thunder-snapdragon':[43,-60],'electric-pea':[44,-64],'shadow-pea':[44,-56],'primal-pea':[44,-62],'goo-pea':[44,-62],'lightning-reed':[-8,-101],'spore-shroom':[33,-91],'small-spore-shroom':[24,-62]};
 export function pvz2Muzzle(p,B,r,c){const a=MUZZLES[p.id]||[0,-45],scale=B.rows===6?.8:.9;return {x:B.x+(c+.5)*B.cw+a[0]*scale,y:B.y+(r+.78)*B.ch+a[1]*scale-(p.platform?8:0)};}
 export function pvz2Fx(s,kind,x,y,tx,ty){s.r53Fx??=[];if(s.r53Fx.length>=96)return;const duration=kind==='shadow-laser'?.42:kind==='fire'||kind==='ice'?.48:kind==='thunder'?.40:.32;s.r53Fx.push({kind,x,y,tx,ty,left:duration,duration});}
@@ -34,7 +38,7 @@ export function updatePvz2Plant(s,p,spec,r,c,dt,B,api){
  const x=B.x+(c+.5)*B.cw,y=B.y+(r+.55)*B.ch;
  p.boostLeft=Math.max(0,(p.boostLeft||0)-dt);
  if(spec.r53Mode==='moon'){
-  const n=around(s,r,c,'shadow-pea');p.sunTimer-=dt;
+  const n=aroundShadow(s,r,c);p.sunTimer-=dt;
   if(p.sunTimer<=0){api.sun(x,y-45,25+25*Math.min(3,n));p.sunTimer=spec.sunInterval*(p.boostLeft>0?.7:1);p.attackFx=.3;}return true;
  }
  const powered=spec.r53Mode==='shadow'&&shadowPowered(s,r,c);
@@ -76,7 +80,8 @@ export function pvz2Impact(s,b,z,B,api){
   if(remaining>0)chain(s,z,B,12,remaining,used,api.hit);
   b.r53ArcIds=[...(b.r53ArcIds||[]),...[...used].filter(id=>!original.has(id))].slice(0,3);break;
  }
- case 'shadow-pea':if(b.r53Powered&&!api.immune(z))z.slow=Math.max(z.slow||0,5);break;
+ case 'shadow-pea':if(b.r53Powered&&!api.immune(z)){z.slow=Math.max(z.slow||0,5);z.r54Shadow=5;}break;
+ case 'nightcap':if(!api.immune(z)){z.slow=Math.max(z.slow||0,5);z.r54Shadow=5;}break;
  case 'thunder-snapdragon':
   pvz2Fx(s,'thunder',z.x,z.y-38,z.x,z.y-38);
   if(!api.immune(z))z.frozen=Math.max(z.frozen||0,.5);

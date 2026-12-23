@@ -1,6 +1,7 @@
 import {drawMagneticSeriesPlant,isMagneticSeriesArt,drawMagneticFields} from './r2-114-magnetic-art.js';
 import {drawRecentPlant,isRecentArt} from './r2-113-recent-art.js';
 import {drawR2_116Plant,isR2_116Art} from './r2-116-art.js';
+import {isShadowFamilyArt,drawShadowFamilyPlant,drawShadowFamilyRound,drawShadowFamilyAura,drawShadowFamilyEffects,drawShadowFamilySummons,drawShadowFamilyCooldownBars} from './r2-119-shadow-art.js';
 import {drawR25Plant} from './r2-25-basic-plant-art.js';
 import {tempSeedId,tempAtPoint,LOAN_DOOM} from './r2-20-temporary.js';
 import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';
@@ -302,6 +303,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
  try{return paintPlantBody(c,p,0,0,scale,time);}finally{c.restore();}
 }
 function paintPlantBody(c,p,x,y,scale=1,time=0){
+ if(isShadowFamilyArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawShadowFamilyPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isMagneticSeriesArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMagneticSeriesPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isR2_116Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_116Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isRecentArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawRecentPlant(c,p,time,prefersReducedMotion);c.restore();return;}
@@ -826,6 +828,7 @@ export function drawScene(c,s,options){
  for(let r=0;r<B.rows;r++)if(!s||s.mowers[r])mower(c,B.x-45,B.y+(r+.72)*B.ch);
  if(s){
   drawPvz2Aura(c,s,B);
+  drawShadowFamilyAura(c,s,B);
   for(const grave of s.graves||[]){
    const x=B.x+(grave.col+.5)*B.cw,y=B.y+(grave.row+.5)*B.ch;
    box(c,x-25,y-33,50,68,14,'#8b9184','#4c5a51',3);
@@ -939,6 +942,7 @@ export function drawScene(c,s,options){
     if(drawUltimateDartWave(c,p,B,s.t,prefersReducedMotion)||drawR2_42Round(c,p,s.t)||drawFullLineRound(c,p))continue;
     if(drawWindPetal(c,p,s.t))continue;
      if(drawR2_3Round(c,p))continue;
+     if(drawShadowFamilyRound(c,p,s.t))continue;
      if(drawR110Round(c,p,s.t))continue;
      if(drawDageRound(c,p,s.t))continue;
      if(drawDageOrdinaryCherry(c,p,s.t))continue;
@@ -1020,6 +1024,9 @@ export function drawScene(c,s,options){
   for(const u of s.suns)paintSun(c,u);
   // Day/night lighting is baked into the static garden, no full-field blend each frame.
   drawPvz2Effects(c,s,prefersReducedMotion);
+  drawShadowFamilyEffects(c,s,prefersReducedMotion);
+  drawShadowFamilySummons(c,s,B,s.t,prefersReducedMotion);
+  drawShadowFamilyCooldownBars(c,s,B,s.t);
   for(const p of s.effects){
    c.globalAlpha=Math.min(1,p.life/.32);
    circle(c,p.x,p.y,p.size*2,p.color+'33');
