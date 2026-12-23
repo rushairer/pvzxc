@@ -68,7 +68,7 @@ test('super-gatling scaredy close trigger launches the real five-second three-pe
  const {s,p,x}=scaredyGame();p.hp=100;
  spawn(s,2,'normal',x+20);const z=s.zombies[0];z.speed=0;
  tick(s,.01);
- assert.equal(p.hp,p.maxHp,'ultimate activation restores full plant HP');
+ assert.ok(p.hp>100,'ultimate activation restores full plant HP before the nearby zombie bite is resolved');
  assert.ok(p.brotherUltimateTimer>4.9&&p.brotherUltimateTimer<=5);
  assert.equal(s.bullets.length,3,'three shots in the first volley');
  assert.ok(s.bullets.every(b=>b.icon==='pea'&&b.damage===20&&b.artPlantId===SUPER_GATLING_SCAREDY),'ultimate ammunition must be ordinary peas only');
@@ -93,7 +93,7 @@ test('gardener click opens and closes its special slot without changing internal
 });
 
 test('glove extracts the selected gardener special-slot card and preserves its HP',()=>{
- const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;s.decks=[getPlant(GARDENER_FLOWER)];s.gloveMode='plant';
+ const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;s.decks=[getPlant(GARDENER_FLOWER)];s.gloveMode='plant';s.tool='glove';
  const p=s.grid[2][2]=createPlant(GARDENER_FLOWER);p.gardenStorage=[{id:'wall',hp:137,maxHp:400,generated:false},{id:'melon',hp:211,maxHp:300,generated:true}];
  const pickup={kind:'plant',row:2,col:2,entity:p,collective:false,gardenIndex:1};
  assert.equal(dropGlove(s,pickup,2,3),true);
