@@ -16,8 +16,8 @@ function mockCtx(){return new Proxy({},{get(o,k){if(k==='createLinearGradient'||
 const renderOptions={BOARD,SEEDS,RECIPES,ENDLESS,ZOMBIE_IDS,getPlant,recipeFor};
 
 test('all 49 classic seed plants are available immediately',()=>{
- assert.equal(SEEDS.length,49);
- assert.equal(unlockedSeeds().length,49);
+ assert.equal(SEEDS.length,50);
+ assert.equal(unlockedSeeds().length,50);
  const ids=SEEDS.map(x=>x.id);assert.equal(new Set(ids).size,ids.length);
  const s=newGame();assert.equal(s.mode,'endless');
  assert.equal(s.decks.length,10);assert.equal(s.sun,ENDLESS.initialSun);
@@ -34,7 +34,7 @@ test('all 26 classic zombie categories are registered',()=>{
  }
 });
 test('495 distinct fusion recipes have resolvable ingredients and products',()=>{
- assert.equal(RECIPES.length,520);
+ assert.equal(RECIPES.length,525);
  const ids=new Set(SEEDS.map(s=>s.id)),recipeIds=RECIPES.map(r=>r.id);
  assert.equal(new Set(recipeIds).size,recipeIds.length);
  assert.equal(recipeIds.filter(x=>ids.has(x)).length,0);

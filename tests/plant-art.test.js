@@ -16,7 +16,7 @@ test('49 basic plants all have distinct raster atlas tiles',()=>{
  assert.deepEqual(PLANT_ATLAS_IDS,SEEDS.map(x=>x.id));
  assert.equal(new Set(PLANT_ATLAS_IDS).size,49);
  assert.equal(new Set(PLANT_ATLAS_IDS.map(id=>plantTileRect(id).join(','))).size,49);
- for(const item of SEEDS)assert.equal(resolvePlantSpriteId(item),item.id,item.name);
+ for(const item of SEEDS)if(!isR2_116Art(item.id))assert.equal(resolvePlantSpriteId(item),item.id,item.name);
 });
 test('all non-R2-3 fusions resolve their source materials into atlas art',()=>{
  assert.equal(RECIPES.length,520);

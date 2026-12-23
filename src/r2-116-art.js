@@ -10,7 +10,7 @@ function oval(c,x,y,rx,ry,fill,stroke='#3a342c',w=2){c.beginPath();c.ellipse(x,y
 function line(c,x,y,X,Y,col,w=3){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.stroke();}
 function petal(c,x,y,r,a,p){c.save();c.translate(x,y);c.rotate(a);oval(c,0,-r*.65,r*.23,r*.48,p,null);c.restore();}
 function face(c,x,y,blink=false){for(const dx of [-8,8]){oval(c,x+dx,y,3,5,'#252b28',null);if(!blink)oval(c,x+dx-1,y-2,1.2,1.5,'#fff',null);}c.beginPath();c.arc(x,y+7,5,.15,Math.PI-.15);c.strokeStyle='#65423b';c.lineWidth=1.8;c.stroke();}
-export const R2_116_IDS=Object.freeze(['gold-ball-pitcher','magnet-charm-shroom','super-gatling-scaredy','blood-nut','gardener-flower']);
+export const R2_116_IDS=Object.freeze(['gold-ball-pitcher','hypno-magnet','magnet-charm-shroom','super-gatling-scaredy','blood-nut','gardener-flower']);
 export const isR2_116Art=id=>R2_116_IDS.includes(id);
 export function drawR2_116Plant(c,p,t=0,reduced=false){
  const id=p.id,blink=!reduced&&(t%5.2>5.05),bob=reduced?0:Math.sin(t*2.6)*2;
@@ -21,7 +21,7 @@ export function drawR2_116Plant(c,p,t=0,reduced=false){
   for(const [x,y] of [[-20,-30],[12,-39],[23,-13],[-16,-8]])oval(c,x,y,5,7,'#a2be55','#4e6c30',1.5);
   oval(c,26,-25,16,13,'#f7e2a0','#68471e',3);oval(c,31,-26,5,5,'#8b642e',null);
   face(c,-2,-13,blink);oval(c,1,17,18,12,'#b77b2d','#70491e',2);oval(c,1,17,11,7,'#ffe68a',null);
- }else if(id==='magnet-charm-shroom'){
+ }else if(id==='magnet-charm-shroom'||id==='hypno-magnet'){
   line(c,0,5,0,43,'#477b36',7);oval(c,0,39,23,8,'#6e9c45',null);
   oval(c,0,-12,31,24,'#a56bc5','#4b3261',3);oval(c,0,-28,38,20,'#d8a8e9','#4b3261',3);
   oval(c,-12,-30,8,9,'#f2d9ff','#704d83',1.5);oval(c,12,-30,8,9,'#f2d9ff','#704d83',1.5);
