@@ -1,3 +1,4 @@
+import {getPlant} from './model.js';
 const T=Math.PI*2;
 const palettes={
  gold:['#fff6bd','#e7bd48','#8e5c22'],
@@ -51,7 +52,25 @@ export function drawR2_116Plant(c,p,t=0,reduced=false){
   oval(c,0,-54,31,8,'#b37a45','#60432d',2);oval(c,0,-62,20,13,'#d8b07a','#60432d',2);
   line(c,-20,8,-20,24,'#6b8e49',3);line(c,20,8,20,24,'#6b8e49',3);
   oval(c,0,28,24,7,'#d6b47a','#65492e',2);oval(c,-12,25,5,4,'#8e6ac0',null);oval(c,0,25,5,4,'#c4a34a',null);oval(c,12,25,5,4,'#8bbd5b',null);
-  if((p.gardenStorage||[]).length){c.font='bold 10px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText('+'+p.gardenStorage.length,0,48);}
+  const stored=p.gardenStorage||[];
+  c.font='bold 10px sans-serif';c.textAlign='center';c.fillStyle='#fff';if(stored.length)c.fillText('卡槽 '+stored.length,0,48);else c.fillText('空卡槽',0,48);
+  if(p.gardenPanelOpen){
+   const left=-88,top=-112,width=176,height=112,pageSize=6,pages=Math.max(1,Math.ceil(stored.length/pageSize)),page=Math.max(0,Math.min(p.gardenPage||0,pages-1));
+   c.save();c.globalAlpha=.97;c.fillStyle='#203a2d';c.fillRect(left,top,width,height);c.strokeStyle='#e6d39b';c.lineWidth=2;c.strokeRect(left,top,width,height);
+   c.fillStyle='#fff3c9';c.font='bold 11px sans-serif';c.textAlign='left';c.fillText('体内特殊卡槽 · '+stored.length,left+7,top+14);
+   c.fillStyle='#d8edc4';c.fillRect(left+5,top+20,115,18);c.fillStyle='#28432f';c.font='bold 10px sans-serif';c.fillText('模式：'+((p.gardenMode||'internal')==='internal'?'内部':'外部')+'（点此切换',left+9,top+33);
+   c.fillStyle='#9c3f3f';c.fillRect(left+145,top+20,25,18);c.fillStyle='#fff';c.textAlign='center';c.fillText('×',left+157,top+33);
+   for(let slot=0;slot<pageSize;slot++){
+    const index=page*pageSize+slot,col=slot%3,row=Math.floor(slot/3),sx=left+6+col*55,sy=top+42+row*28,entry=stored[index];
+    c.fillStyle=entry?'#f4e7c5':'#53675a';c.fillRect(sx,sy,51,24);c.strokeStyle=entry?'#b58b45':'#849487';c.lineWidth=1;c.strokeRect(sx,sy,51,24);
+    if(entry){const name=getPlant(entry.id)?.name||entry.id;c.fillStyle='#2b3c2e';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText(name.length>5?name.slice(0,5)+'…':name,sx+25.5,sy+15);}
+    else{c.fillStyle='#aeb9af';c.font='9px sans-serif';c.textAlign='center';c.fillText('空',sx+25.5,sy+15);}
+   }
+   c.fillStyle='#fff0c8';c.font='9px sans-serif';c.textAlign='center';c.fillText((page+1)+' / '+pages,left+88,top+105);
+   c.fillStyle=page>0?'#d9e8cf':'#68766b';c.fillRect(left+55,top+96,24,14);c.fillStyle='#263b2d';c.fillText('‹',left+67,top+107);
+   c.fillStyle=page<pages-1?'#d9e8cf':'#68766b';c.fillRect(left+97,top+96,24,14);c.fillStyle='#263b2d';c.fillText('›',left+109,top+107);
+   c.restore();
+  }
  }
  c.restore();
 }

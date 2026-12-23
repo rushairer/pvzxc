@@ -1,6 +1,7 @@
 import {SUPERSEDED_MAGNET_RECIPES} from './r2-114-magnetic-series.js';
 import {TEMP_CLIP,TEMP_SUN,LOAN_DOOM,TEMP_CONTROL,TEMP_RECIPES,temporarySeed,nextTempSeed,tempSeedId,tempAtPoint} from './r2-20-temporary.js';
 import {GIANT_RECIPES,fusionCardCount} from './r82-giants.js';
+import {GARDENER_FLOWER} from './r2-116-candidates.js';
 import {newSandbox,sandboxSetCard,spawn,ZOMBIE_TYPES} from './engine.js';
 import {R96_TRAITS,statFor} from './r96-combat.js';
 import {fusionGraph,allR96Plants} from './r96-fusion-tree.js';
@@ -715,6 +716,28 @@ function placeSeed(row,col,id,options){
  }
  return true;
 }
+function gardenPanelHit(x,y){
+ if(!game||scene!=='playing')return null;
+ const B=boardFor(game),scale=B.rows===6?.80:.90;
+ for(let row=0;row<B.rows;row++)for(let col=0;col<B.cols;col++){
+  const p=game.grid[row]?.[col];if(p?.id!==GARDENER_FLOWER||!p.gardenPanelOpen)continue;
+  const cx=B.x+(col+.5)*B.cw,cy=B.y+(row+.78)*B.ch,lx=(x-cx)/scale,ly=(y-cy)/scale;
+  const left=-88,top=-112;
+  if(lx<left||lx>left+176||ly<top||ly>top+112)continue;
+  if(lx>=left+145&&ly>=top+20&&ly<=top+38)return {row,col,plant:p,action:'close'};
+  if(lx>=left+5&&lx<=left+120&&ly>=top+20&&ly<=top+38)return {row,col,plant:p,action:'mode'};
+  if(ly>=top+42&&ly<=top+90&&lx>=left+6&&lx<=left+170){
+   const slotCol=Math.floor((lx-(left+6))/55),slotRow=Math.floor((ly-(top+42))/28);
+   if(slotCol<3&&slotRow<2){const index=(p.gardenPage||0)*6+slotRow*3+slotCol;return {row,col,plant:p,action:'slot',index};}
+  }
+  if(ly>=top+96&&ly<=top+112){
+   if(lx>=left+55&&lx<=left+79)return {row,col,plant:p,action:'prev'};
+   if(lx>=left+97&&lx<=left+121)return {row,col,plant:p,action:'next'};
+  }
+  return {row,col,plant:p,action:'panel'};
+ }
+ return null;
+}
 function canvasAction(x,y,options={}){
  if(!game||scene!=='playing'||guide.classList.contains('is-visible')||saveOverlay.classList.contains('is-visible')||deckOverlay.classList.contains('is-visible'))return;
  if(y>=10&&y<=155&&x>=1096&&x<=1238){clearSpecialAim();game.paused=!game.paused;tone(390);return;}
@@ -732,6 +755,15 @@ function canvasAction(x,y,options={}){
   if(x>=1252&&x<=1409&&y<56&&adventureFertilizerAvailable(game)){setTool(game,'fertilizer');tone(420);return;}
  }
  const B=boardFor(game);
+ const gardenHit=gardenPanelHit(x,y);
+ if(gardenHit){
+  const p=gardenHit.plant,pages=Math.max(1,Math.ceil((p.gardenStorage||[]).length/6));
+  if(gardenHit.action==='close'){p.gardenPanelOpen=false;return;}
+  if(gardenHit.action==='mode'){p.gardenMode=p.gardenMode==='internal'?'external':'internal';notify('园丁花自动种植模式：'+(p.gardenMode==='internal'?'内部卡槽':'外部种植'));return;}
+  if(gardenHit.action==='prev'){p.gardenPage=Math.max(0,(p.gardenPage||0)-1);return;}
+  if(gardenHit.action==='next'){p.gardenPage=Math.min(pages-1,(p.gardenPage||0)+1);return;}
+  if(gardenHit.action==='slot'){notify(game.tool==='glove'?'拖动手套，将卡槽植物拖到空格取出':'请切换手套工具，拖动卡槽植物到空格取出');return;}
+ }
  if(game.tool==='glove'&&game.gloveMode!=='zombie'){
   const pickup=game.glovePickup;
   if(pickup?.kind==='mower'){
@@ -761,7 +793,17 @@ function canvasAction(x,y,options={}){
 // so a touch must be claimed at touchstart, not only during its motion.
 function beginSeedDrag(ev,source,id){
  if(drag)return false;
- const {x,y}=point(ev),special=specialSeedAtPoint(x,y),index=seedAtPoint(x,y),temp=tempAtPoint(x,y,game),seed=temp?getPlant(temp):special?getPlant(specialSeedId(game?.specialSeed)):index>=0&&game?.decks[index];
+ const {x,y}=point(ev),gardenHit=gardenPanelHit(x,y);
+ if(gardenHit){
+  if(gardenHit.action!=='slot'){canvasAction(x,y,layerOptions(ev));return true;}
+  const entry=gardenHit.plant.gardenStorage?.[gardenHit.index];
+  if(game.tool!=='glove'||game.gloveMode!=='plant'){notify('请切换手套，拖动卡槽里的植物到空格取出');return true;}
+  if(!entry){notify('这个特殊卡槽位置为空');return true;}
+  const pickup={kind:'plant',row:gardenHit.row,col:gardenHit.col,entity:gardenHit.plant,collective:false,gardenIndex:gardenHit.index};
+  drag={kind:'glove',source,pointerId:id,id:entry.id,x,y,startX:x,startY:y,options:layerOptions(ev),pickup};
+  if(source==='pointer')canvas.setPointerCapture?.(id);refreshDrag();tone(430);return true;
+ }
+ const special=specialSeedAtPoint(x,y),index=seedAtPoint(x,y),temp=tempAtPoint(x,y,game),seed=temp?getPlant(temp):special?getPlant(specialSeedId(game?.specialSeed)):index>=0&&game?.decks[index];
  if(!playable())return false;
  const options={...layerOptions(ev),special};
  if(seed){
@@ -770,9 +812,14 @@ function beginSeedDrag(ev,source,id){
  }else if(game.tool==='glove'&&(game.gloveCooldown[game.gloveMode]||0)<=0){
   const B=boardFor(game);let pickup;
   if(game.gloveMode==='plant'){
-   const hit=visualPlantCell(game,B,x,y);
+   const gardenHit=gardenPanelHit(x,y);
+   if(gardenHit?.action==='slot'){
+    const entry=gardenHit.plant.gardenStorage?.[gardenHit.index];
+    if(entry)pickup={kind:'plant',row:gardenHit.row,col:gardenHit.col,entity:gardenHit.plant,collective:false,gardenIndex:gardenHit.index};
+   }
+   const hit=pickup?null:visualPlantCell(game,B,x,y);
    if(hit){const entity=game.grid[hit.row][hit.col];pickup={kind:'plant',...hit,entity,collective:game.gloveCollective===true,memberIndex:pickPuffMember(entity,B,hit.row,hit.col,x,y)};}
-   else if(x>=B.x-105&&x<B.x-10){
+   else if(!pickup&&x>=B.x-105&&x<B.x-10){
     const row=Math.floor((y-B.y)/B.ch);
     if(row>=0&&row<B.rows&&game.mowers[row])pickup={kind:'mower',row,entity:{id:'lawnmower',name:'小推车'}};
    }

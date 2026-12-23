@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getPlant,createPlant,recipeFor,SEEDS} from '../src/model.js';
-import {newGame,plantHere,spawn,tick,BOARD} from '../src/engine.js';
+import {newGame,plantHere,spawn,tick,BOARD,activatePlant,dropGlove} from '../src/engine.js';
+import {drawR2_116Plant} from '../src/r2-116-art.js';
 import {GOLD_BALL_PITCHER,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY,BLOOD_NUT,GARDENER_FLOWER,HYPNO_MAGNET,goldBallSplashDamage,scaredyGatlingMode,creditBloodLoss,gardenStore,gardenPool} from '../src/r2-116-candidates.js';
 
 test('five R2-116 candidate plants and the magnetic charm precursor are registered',()=>{
@@ -83,4 +84,34 @@ test('super-gatling scaredy ultimate continues its full duration after the close
  tick(s,.1);
  assert.ok(p.brotherUltimateTimer>4.7,'five-second ultimate does not cancel when the trigger target moves away');
  assert.ok(s.bullets.every(b=>b.icon==='pea'&&b.damage===20));
+});
+
+test('gardener click opens and closes its special slot without changing internal/external mode',()=>{
+ const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;
+ assert.equal(plantHere(s,2,2,GARDENER_FLOWER),true);
+ const p=s.grid[2][2];assert.equal(p.gardenMode,'internal');assert.equal(p.gardenPanelOpen,false);
+ assert.equal(activatePlant(s,2,2),true);assert.equal(p.gardenPanelOpen,true);assert.equal(p.gardenMode,'internal');
+ assert.equal(activatePlant(s,2,2),true);assert.equal(p.gardenPanelOpen,false);assert.equal(p.gardenMode,'internal');
+});
+
+test('glove extracts the selected gardener special-slot card and preserves its HP',()=>{
+ const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;
+ assert.equal(plantHere(s,2,2,GARDENER_FLOWER),true);
+ const p=s.grid[2][2];p.gardenStorage=[{id:'wall',hp:137,maxHp:400,generated:false},{id:'melon',hp:211,maxHp:300,generated:true}];
+ const pickup={kind:'plant',row:2,col:2,entity:p,collective:false,gardenIndex:1};
+ assert.equal(dropGlove(s,pickup,2,3),true);
+ assert.equal(s.grid[2][3].id,'melon');assert.equal(s.grid[2][3].hp,211);assert.equal(s.grid[2][3].maxHp,300);
+ assert.equal(p.gardenStorage.length,1);assert.equal(p.gardenStorage[0].id,'wall');
+ assert.equal(s.grid[2][2],p,'the gardener remains on the board');
+});
+
+test('gardener body displays the special slot, card names and mode controls when opened',()=>{
+ const calls=[],ctx=new Proxy({save(){},restore(){},translate(){},ellipse(){},beginPath(){},fill(){},stroke(){},arc(){},moveTo(){},lineTo(){},fillRect(){},strokeRect(){},fillText(v){calls.push(String(v));}},{
+  get(o,k){return k in o?o[k]:(...args)=>{};},set(o,k,v){o[k]=v;return true;}
+ });
+ const p=createPlant(GARDENER_FLOWER);p.gardenPanelOpen=true;p.gardenStorage=[{id:'wall',hp:200,maxHp:400,generated:false}];
+ drawR2_116Plant(ctx,p,0,true);
+ assert.ok(calls.some(x=>x.includes('体内特殊卡槽')));
+ assert.ok(calls.some(x=>x.includes('模式：内部')));
+ assert.ok(calls.some(x=>x.includes('坚果')));
 });

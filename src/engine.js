@@ -715,10 +715,15 @@ export function gloveAction(s,row,col,options={}){
   const memberIndex=Math.max(0,Math.min(puffCount(source)-1,Math.trunc(pickup.memberIndex)||0));
   const plant=split?singlePuff(source,memberIndex):source;
   const movingSpec=getPlant(plant.id);
+  if(Number.isInteger(pickup.gardenIndex)&&other){message(s,'卡槽植物只能取出到空格');return false;}
   if(plant.id===GARDENER_FLOWER&&!other&&plant.gardenStorage?.length){
+   const index=Number.isInteger(pickup.gardenIndex)?pickup.gardenIndex:Math.max(0,Math.min(plant.gardenStorage.length-1,(plant.gardenPage||0)*6));
+   const entry=plant.gardenStorage[index];if(!entry){message(s,'体内特殊卡槽：这个位置没有植物');return false;}
+   if(!poolTerrain(s,row,getPlant(entry.id),null)){message(s,'目标地形不适合种植 '+(getPlant(entry.id)?.name||entry.id));return false;}
    if(options.preview)return true;
-   const entry=plant.gardenStorage.shift(),out=createPlant(entry.id);
+   const out=createPlant(entry.id);
    if(entry.hp!=null){out.maxHp=Math.max(out.maxHp,entry.maxHp||out.maxHp);out.hp=Math.min(out.maxHp,entry.hp);}
+   plant.gardenStorage.splice(index,1);plant.gardenPage=Math.max(0,Math.min(plant.gardenPage||0,Math.ceil(plant.gardenStorage.length/6)-1));
    s.grid[row][col]=out;s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'园丁花取出：'+out.name+'（保留韧性）');return true;
   }
   if(other?.id===GARDENER_FLOWER&&plant.id!==GARDENER_FLOWER){
@@ -839,6 +844,7 @@ export function gloveAction(s,row,col,options={}){
 export function canDropGlove(s,pickup,row,col,options={}){
  if(!pickup||pickup.kind!==s.gloveMode||!Number.isInteger(row)||!Number.isInteger(col))return false;
  if(pickup.kind==='plant'&&s.grid[pickup.row]?.[pickup.col]!==pickup.entity)return false;
+ if(pickup.kind==='plant'&&Number.isInteger(pickup.gardenIndex)&&(!pickup.entity||pickup.entity.id!==GARDENER_FLOWER||!pickup.entity.gardenStorage?.[pickup.gardenIndex]))return false;
  if(pickup.kind==='zombie'&&!s.zombies.some(z=>z===pickup.entity&&z.hp>0&&!z.dead))return false;
  return gloveAction({...s,glovePickup:pickup},row,col,{...options,preview:true});
 }
@@ -1054,7 +1060,7 @@ function activatePlantInternal(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
  if(p.id===COLONY){s.colonyInspect=s.colonyInspect?.plant===p?null:{row:r,col:c,plant:p};return true;}
  if(p.sleeping){p.sleeping=false;plantEntryEffect(s,p,r);message(s,p.name+' 已苏醒');return true;}
- if(p.id===GARDENER_FLOWER){p.gardenMode=p.gardenMode==='internal'?'external':'internal';message(s,'园丁花已切换为'+(p.gardenMode==='internal'?'内部模式':'外部模式'));return true;}
+ if(p.id===GARDENER_FLOWER){p.gardenPanelOpen=!p.gardenPanelOpen;p.gardenPage=Math.max(0,Math.min(p.gardenPage||0,Math.ceil((p.gardenStorage||[]).length/6)-1));message(s,p.gardenPanelOpen?'园丁花：已打开体内特殊卡槽':'园丁花：已关闭体内特殊卡槽');return true;}
  if(p.id===POT_EMPEROR){potEmperorProduce(s,p,r,c,true);return true;}
  if(p.id===METAL_SHROOM){for(const z of s.zombies)if(z.hp>0&&!z.dead&&!z.charmed)z.xcMetalLeft=10;const {x,y}=center(s,r,c);particles(s,x,y-35,'#b9e1ef',32);leavePumpkinShell(s,r,c,p);message(s,'金属菇 · 全场金属化10秒');return true;}
  if(p.id===TEMP_SUN){
