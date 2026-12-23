@@ -740,6 +740,15 @@ function gardenPanelHit(x,y){
 }
 function canvasAction(x,y,options={}){
  if(!game||scene!=='playing'||guide.classList.contains('is-visible')||saveOverlay.classList.contains('is-visible')||deckOverlay.classList.contains('is-visible'))return;
+ const gardenHit=gardenPanelHit(x,y);
+ if(gardenHit){
+  const p=gardenHit.plant,pages=Math.max(1,Math.ceil((p.gardenStorage||[]).length/6));
+  if(gardenHit.action==='close'){p.gardenPanelOpen=false;return;}
+  if(gardenHit.action==='mode'){p.gardenMode=p.gardenMode==='internal'?'external':'internal';notify('园丁花自动种植模式：'+(p.gardenMode==='internal'?'内部卡槽':'外部种植'));return;}
+  if(gardenHit.action==='prev'){p.gardenPage=Math.max(0,(p.gardenPage||0)-1);return;}
+  if(gardenHit.action==='next'){p.gardenPage=Math.min(pages-1,(p.gardenPage||0)+1);return;}
+  if(gardenHit.action==='slot'){notify(game.tool==='glove'?'拖动手套，将卡槽植物拖到空格取出':'请切换手套工具，拖动卡槽植物到空格取出');return;}
+ }
  if(y>=10&&y<=155&&x>=1096&&x<=1238){clearSpecialAim();game.paused=!game.paused;tone(390);return;}
  if(!playable())return;
  if(game.giantAim){const cell=boardCell(x,y);if(cell){if(fireGiantCannon(game,cell.row,cell.col))tone(620);return;}}
@@ -755,15 +764,6 @@ function canvasAction(x,y,options={}){
   if(x>=1252&&x<=1409&&y<56&&adventureFertilizerAvailable(game)){setTool(game,'fertilizer');tone(420);return;}
  }
  const B=boardFor(game);
- const gardenHit=gardenPanelHit(x,y);
- if(gardenHit){
-  const p=gardenHit.plant,pages=Math.max(1,Math.ceil((p.gardenStorage||[]).length/6));
-  if(gardenHit.action==='close'){p.gardenPanelOpen=false;return;}
-  if(gardenHit.action==='mode'){p.gardenMode=p.gardenMode==='internal'?'external':'internal';notify('园丁花自动种植模式：'+(p.gardenMode==='internal'?'内部卡槽':'外部种植'));return;}
-  if(gardenHit.action==='prev'){p.gardenPage=Math.max(0,(p.gardenPage||0)-1);return;}
-  if(gardenHit.action==='next'){p.gardenPage=Math.min(pages-1,(p.gardenPage||0)+1);return;}
-  if(gardenHit.action==='slot'){notify(game.tool==='glove'?'拖动手套，将卡槽植物拖到空格取出':'请切换手套工具，拖动卡槽植物到空格取出');return;}
- }
  if(game.tool==='glove'&&game.gloveMode!=='zombie'){
   const pickup=game.glovePickup;
   if(pickup?.kind==='mower'){
