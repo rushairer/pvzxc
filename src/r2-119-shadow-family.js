@@ -138,6 +138,22 @@ function nearestZombieTo(s,x,row,B,ignoreRow=false){
   return best;
 }
 
+function pickSummonSquashTarget(s,x,row,B){
+  let target=null,best=Infinity;
+  for(const z of s.zombies){
+    if(!ground(z)||z.row!==row)continue;
+    const d=Math.abs(z.x-x);
+    if(d<best){best=d;target=z;}
+  }
+  if(target)return target;
+  for(const z of s.zombies){
+    if(!ground(z)||z.row===row)continue;
+    const d=Math.hypot((z.x-x)/B.cw,z.row-row);
+    if(d<best){best=d;target=z;}
+  }
+  return target;
+}
+
 function summonerMiddle(B,u){
   const row=u.ownerRow??u.row,col=(u.ownerCol??u.col)+1;
   return {x:B.x+(col+.5)*B.cw,y:B.y+(row+.55)*B.ch};
@@ -210,17 +226,7 @@ function castSummonerSkill(s,p,r,c,n,B,api){
     return true;
   }
   const col=c+1,spawnX=B.x+(col+.5)*B.cw,spawnY=B.y+(r+.55)*B.ch;
-  let target=null,best=Infinity;
-  for(const z of s.zombies){
-    if(!ground(z))continue;
-    if(z.row===r){const d=Math.abs(z.x-spawnX);if(d<best){best=d;target=z;}}
-  }
-  if(!target){
-    for(const z of s.zombies){
-      if(!ground(z)||z.row===r)continue;
-      const d=Math.hypot((z.x-spawnX)/B.cw,z.row-r);if(d<best){best=d;target=z;}
-    }
-  }
+  const target=pickSummonSquashTarget(s,spawnX,r,B);
   const targetX=target?target.x:spawnX,targetY=target?target.y:spawnY;
   s.shadowSummons??=[];
   s.shadowSummons.push({kind:'shadow-squash-summon',row:r,col,ownerRow:r,ownerCol:c,
@@ -285,10 +291,16 @@ export function advanceShadowSummons(s,dt,B,api){
       }
       keep.push(u);
     }else if(u.kind==='shadow-squash-summon'){
-      const dx=(u.targetX??u.x)-u.x,dy=(u.targetY??u.y)-u.y,d=Math.hypot(dx,dy);
+      // Track the chosen zombie's live position instead of its old coordinates.
+      let target=u.targetId>=0?s.zombies.find(z=>z.id===u.targetId&&ground(z)):null;
+      if(!target)target=pickSummonSquashTarget(s,u.x,u.row,B);
+      if(target){u.targetId=target.id;u.targetX=target.x;u.targetY=target.y;}
+      else{u.targetId=-1;u.targetX=u.x;u.targetY=u.y;}
+      const dx=u.targetX-u.x,dy=u.targetY-u.y,d=Math.hypot(dx,dy);
       const step=(u.speed||B.cw/SUMMON_SQUASH_SPEED_DIVISOR)*dt;
-      if(d<=step+.001){
-        u.x=u.targetX??u.x;u.y=u.targetY??u.y;
+      const reach=SHADOW_SQUASH_RADIUS*B.cw*.8;
+      if(d<=Math.max(step,reach)+.001){
+        if(target){u.x=target.x;u.y=target.y;}
         slamSummonedSquash(s,u,B,api);
         continue;
       }

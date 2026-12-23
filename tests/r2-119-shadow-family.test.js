@@ -302,6 +302,22 @@ test('summoner skill three summons a temporary shadow squash that chases diagona
  assert.equal(s.zombies.find(x=>x.id===lone.id).hp,4250);
 });
 
+test('summoned shadow squash tracks a fast moving target instead of slamming its old position',()=>{
+ let s=field([SUMMONER_MOONFLOWER]);const B=boardFor(s);
+ s.grid[2][2]=createPlant(SUMMONER_MOONFLOWER);
+ const z=foe(s,2,B.x+5.5*B.cw,5000);
+ const startX=z.x;
+ z.speed=z.baseSpeed=B.cw*.85;
+ activatePlant(s,2,2);activatePlant(s,2,2);activatePlant(s,2,2);step(s,20);
+ const summon=s.shadowSummons[0];assert.equal(summon.kind,'shadow-squash-summon');
+ let ticks=0;while(s.shadowSummons.length&&ticks<240){tick(s,.05);ticks++;}
+ const rz=s.zombies.find(x=>x.id===z.id);
+ assert.ok(rz.x<startX-B.cw,'target kept moving while being chased');
+ assert.equal(rz.hp,4250,'summoned squash must catch and slam the moving zombie');
+ assert.ok(rz.slow>0&&rz.r54Shadow>0);
+ assert.equal(s.r53Fx.filter(f=>f.kind==='shadow-ray').length,24);
+});
+
 test('shadow squash uses the squash trigger, deals 1800 with shadow and fires five rays in each of eight directions',()=>{
  let s=field([SHADOW_SQUASH]);const B=boardFor(s);
  s.grid[2][2]=createPlant(SHADOW_SQUASH);
