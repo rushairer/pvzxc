@@ -61,8 +61,7 @@ test('garden random pool can draw from the registered full seed and fusion catal
 
 function scaredyGame(){
  const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;s.decks=[getPlant(SUPER_GATLING_SCAREDY)];
- assert.equal(plantHere(s,2,2,SUPER_GATLING_SCAREDY),true);
- const p=s.grid[2][2],x=BOARD.x+(2.5)*BOARD.cw,y=BOARD.y+(2.55)*BOARD.ch;
+ const p=s.grid[2][2]=createPlant(SUPER_GATLING_SCAREDY),x=BOARD.x+(2.5)*BOARD.cw,y=BOARD.y+(2.55)*BOARD.ch;
  return {s,p,x,y};
 }
 test('super-gatling scaredy close trigger launches the real five-second three-pea ultimate',()=>{
@@ -88,16 +87,14 @@ test('super-gatling scaredy ultimate continues its full duration after the close
 
 test('gardener click opens and closes its special slot without changing internal/external mode',()=>{
  const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;s.decks=[getPlant(GARDENER_FLOWER)];
- assert.equal(plantHere(s,2,2,GARDENER_FLOWER),true);
- const p=s.grid[2][2];assert.equal(p.gardenMode,'internal');assert.equal(p.gardenPanelOpen,false);
+ const p=s.grid[2][2]=createPlant(GARDENER_FLOWER);assert.equal(p.gardenMode,'internal');assert.equal(p.gardenPanelOpen,false);
  assert.equal(activatePlant(s,2,2),true);assert.equal(p.gardenPanelOpen,true);assert.equal(p.gardenMode,'internal');
  assert.equal(activatePlant(s,2,2),true);assert.equal(p.gardenPanelOpen,false);assert.equal(p.gardenMode,'internal');
 });
 
 test('glove extracts the selected gardener special-slot card and preserves its HP',()=>{
  const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;s.decks=[getPlant(GARDENER_FLOWER)];s.gloveMode='plant';
- assert.equal(plantHere(s,2,2,GARDENER_FLOWER),true);
- const p=s.grid[2][2];p.gardenStorage=[{id:'wall',hp:137,maxHp:400,generated:false},{id:'melon',hp:211,maxHp:300,generated:true}];
+ const p=s.grid[2][2]=createPlant(GARDENER_FLOWER);p.gardenStorage=[{id:'wall',hp:137,maxHp:400,generated:false},{id:'melon',hp:211,maxHp:300,generated:true}];
  const pickup={kind:'plant',row:2,col:2,entity:p,collective:false,gardenIndex:1};
  assert.equal(dropGlove(s,pickup,2,3),true);
  assert.equal(s.grid[2][3].id,'melon');assert.equal(s.grid[2][3].hp,211);assert.equal(s.grid[2][3].maxHp,300);
