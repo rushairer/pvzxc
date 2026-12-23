@@ -79,7 +79,9 @@ test('R2-68 super gatling fires six 20-damage peas per volley',()=>{
  const s=deckGame('super-gatling');
  assert.ok(plantHere(s,2,0,'super-gatling'));
  spawn(s,2,'zomboni',1000);s.zombies[0].speed=0;
- let max=0;for(let i=0;i<40;i++){tick(s,.05);max=Math.max(max,s.bullets.length);}
+ // Test the ordinary volley separately from the intentionally random 3% ultimate.
+ let max=0;const original=Math.random;Math.random=()=>.9;
+ try{for(let i=0;i<40;i++){tick(s,.05);max=Math.max(max,s.bullets.length);}}finally{Math.random=original;}
  assert.equal(max,6);
  assert.equal(s.bullets[0].damage,20);
 });

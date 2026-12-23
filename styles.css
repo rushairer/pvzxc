@@ -321,3 +321,8 @@ html.pvz-landscape,html.pvz-landscape body{margin:0;overflow:hidden;overscroll-b
 .landscape-layout .chosen-name{grid-column:2;grid-row:1;font-size:9px}
 .landscape-layout .chosen-price{grid-column:2;grid-row:2;font-size:8px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .landscape-layout .deck-library{min-height:80px}
+
+/* Gardener uses the existing special-slot panel and card styles. */
+#specialSlotChoices[hidden],#gardenGeneratedSection[hidden],#gardenBodySection[hidden],#gardenBodyInfo[hidden],#specialSlotHint[hidden],#specialSlotInfo[hidden]{display:none!important}
+#gardenGeneratedSection{border-top:1px solid #91ab78;padding-top:6px;color:#ffe6a0}
+#gardenGeneratedList,#gardenBodyList{grid-template-columns:repeat(2,minmax(0,1fr))}

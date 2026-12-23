@@ -797,4 +797,35 @@ try{
  console.log('R2-114 Chromium: three new independent portraits, raised ultimate mine, timed field and exact final damage');
 
 
+ // R2-117: actual canvas taps (including double tap) open the existing
+ // special-slot panel, and generated cards and stored bodies remain independent.
+ {
+ const gardenKey='pvzxc.adventure.battle.v1.adventure-4';
+ await evaluate(`(async()=>{
+  const {newAdventure}=await import('./src/engine.js'),{createPlant}=await import('./src/model.js'),{makeSnapshot}=await import('./src/save.js');
+  const s=newAdventure('adventure-4');s.sun=5000;s.spawnTimer=s.skyTimer=1e6;
+  const p=s.grid[1][2]=createPlant('gardener-flower');p.gardenTimer=1e6;p.gardenStorage=[{id:'wall',hp:177,maxHp:4000,generated:false}];s.gardenCards={wall:1};
+  localStorage.setItem('${gardenKey}',JSON.stringify(makeSnapshot(s)));
+ })()`);
+ await send('Page.reload');await until(()=>evaluate("document.getElementById('loadAction')?.textContent.includes('我的存档（')"),'gardener saved battle loads');
+ await viewport(844,390);
+ if(!(await evaluate(cls('landscape-layout'))))await click('landscapeToggle');
+ await click('campaignAdventure');await click('resumeFour');await sleep(100);
+ await drag(476,365,476,365);await until(()=>evaluate("!document.getElementById('gardenBodySection').hidden&&!document.getElementById('specialSlotPanel').hidden"),'gardener single tap opens body special slot');
+ assert.ok(await evaluate("document.getElementById('gardenBodyList').textContent.includes('177/4000')"));
+ assert.ok(await evaluate("document.getElementById('gardenGeneratedSection').hidden"));
+ await drag(476,365,476,365);await drag(476,365,476,365);
+ await until(()=>evaluate("document.getElementById('gardenBodyInfo').textContent.includes('外部种植')"),'gardener double tap switches mode');
+ assert.ok(await evaluate("!document.getElementById('specialSlotPanel').hidden"));
+ await drag(476,365,476,365);await until(()=>evaluate("document.getElementById('specialSlotPanel').hidden"),'gardener single tap closes body special slot');
+ await click('specialSlotButton');assert.ok(await evaluate("document.getElementById('gardenBodySection').hidden&&!document.getElementById('gardenGeneratedSection').hidden"));
+ await evaluate("document.querySelector('[data-garden-card=wall]').click()");await drag(594,365,594,365);await click('quickSave');
+ const gardenSave=()=>evaluate("JSON.parse(localStorage.getItem('"+gardenKey+"')).state");
+ let gs=await gardenSave();assert.equal(gs.grid[1][3].hp,4000);assert.equal(gs.gardenCards.wall,undefined);assert.equal(gs.grid[1][2].gardenStorage[0].hp,177);
+ await drag(880,45,880,45);await drag(476,365,476,365);await until(()=>evaluate("!document.getElementById('gardenBodySection').hidden"),'plant glove opens body special slot');
+ await evaluate("document.querySelector('[data-garden-index=0]').click()");await drag(710,365,710,365);await click('quickSave');
+ gs=await gardenSave();assert.equal(gs.grid[1][4].hp,177);assert.equal(gs.grid[1][2].gardenStorage.length,0);
+ console.log('R2-117 Chromium: actual touch single/double, existing special slot, prepaid full-health card, exact-health glove extraction');
+ }
+
 }finally{if(ws)ws.close();browser?.kill('SIGTERM');await sleep(250);server.close();if(profile)await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}).catch(()=>{});}

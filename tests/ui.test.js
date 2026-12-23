@@ -265,6 +265,27 @@ test('browser entrypoint wiring supports adventure drag, isolated saves, travel 
   el('toMenu').fire('click');assert.equal(el('windChallengeResume').disabled,false);
   el('windChallengeResume').fire('click');el('quickSave').fire('click');assert.equal(JSON.parse(store.get(windKey)).state.levelId,'mystery-wind-emperor-sun');
 
+  // R2-117: use the real special-slot panel for storage, independently from generated cards.
+  const {createPlant}=await import('../src/model.js');
+  el('toMenu').fire('click');
+  const garden=newAdventure('adventure-4');garden.sun=5000;
+  const gardener=garden.grid[1][2]=createPlant('gardener-flower');gardener.gardenStorage=[{id:'wall',hp:177,maxHp:4000,generated:false}];garden.gardenCards={wall:1};
+  store.set(importedKey,JSON.stringify(makeSnapshot(garden)));el('campaignAdventure').fire('click');el('resumeFour').fire('click');
+  const tap=(x,y)=>{mouse('pointerdown',x,y);mouse('pointerup',x,y);};
+  tap(476,365);await new Promise(r=>setTimeout(r,320));
+  assert.equal(el('specialSlotPanel').hidden,false);assert.equal(el('gardenBodySection').hidden,false);assert.equal(el('gardenGeneratedSection').hidden,true);
+  assert.equal(el('gardenBodyList').children.length,1);assert.ok(el('gardenBodyList').children[0].textContent.includes('177/4000'));
+  tap(476,365);tap(476,365);await new Promise(r=>setTimeout(r,320));
+  assert.equal(el('specialSlotPanel').hidden,false);assert.ok(el('gardenBodyInfo').textContent.includes('外部种植'));
+  tap(476,365);await new Promise(r=>setTimeout(r,320));assert.equal(el('specialSlotPanel').hidden,true);
+  el('specialSlotButton').fire('click');assert.equal(el('gardenBodySection').hidden,true);assert.equal(el('gardenGeneratedSection').hidden,false);
+  el('gardenGeneratedList').children[0].fire('click');tap(594,365);el('quickSave').fire('click');
+  let gs=JSON.parse(store.get(importedKey)).state;assert.equal(gs.grid[1][3].id,'wall');assert.equal(gs.grid[1][3].hp,4000);assert.equal(gs.sun,5000);assert.deepEqual(gs.gardenCards,{});
+  // Enable the plant glove, tap the gardener, then select an exact stored plant.
+  tap(880,45);tap(476,365);await new Promise(r=>setTimeout(r,320));assert.equal(el('gardenBodySection').hidden,false);
+  el('gardenBodyList').children[0].fire('click');tap(710,365);el('quickSave').fire('click');
+  gs=JSON.parse(store.get(importedKey)).state;assert.equal(gs.grid[1][4].hp,177);assert.equal(gs.grid[1][2].gardenStorage.length,0);
+
  }finally{
   for(const key of ['document','window','localStorage','requestAnimationFrame'])delete globalThis[key];
  }

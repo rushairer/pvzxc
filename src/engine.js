@@ -96,7 +96,7 @@ export function newGame(deckIds=DEFAULT_DECK){
  return {mode:'endless',phase:'playing',paused:false,t:0,sun:ENDLESS.initialSun,
   grid:Array.from({length:5},()=>Array(9).fill(null)),zombies:[],deadZombies:[],bullets:[],suns:[],effects:[],autoCollectSun:false,sleepPlanting:false,premiumFusion:false,specialSeed:SPECIAL_SEEDS[0],specialCooldown:0,mysteryUnlocked:false,mysteryPlants:[],mysterySeed:MYSTERY_KING,mysteryCooldown:0,
   mowers:Array(5).fill(true),xcMagneticFields:[],craters:[],iceTrails:[],coins:0,screenFlash:0,windLeft:0,
-  decks:chosen,cooldowns:{},fusionCards:{},giantAim:null,selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
+  decks:chosen,cooldowns:{},fusionCards:{},gardenCards:{},giantAim:null,selected:null,shovel:false,hover:null,page:0,lastPlanted:null,quickRecipe:null,graves:[],
   tool:'seed',gloveMode:'plant',gloveCollective:false,gloveCooldown:{plant:0,zombie:0},glovePickup:null,
   kills:0,spawnCount:0,spawnTimer:9,skyTimer:8,wave:1,flags:0,message:'无尽融合开始！本局10张植物卡组已锁定。',messageLeft:5,
   shake:0,uid:0,totalSuns:0,solved:new Set(),waveClock:0,record:0,failed:false};
@@ -181,7 +181,7 @@ export function survivalSceneRefund(s){
 }
 export function nextSurvivalRound(s){
  const old=getTravelLevel(s.levelId);if(!classicCanContinue(s))return null;
- const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.tempSeed=s.tempSeed;n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.sun=s.sun;n.doomLoans=[...(s.doomLoans||[])];n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};n.gloveCollective=s.gloveCollective===true;n.mysteryUnlocked=s.mysteryUnlocked===true;n.mysteryPlants=[...(s.mysteryPlants||[])];n.mysterySeed=s.mysterySeed;n.mysteryCooldown=s.mysteryCooldown||0;n.r96Stats=s.r96Stats;n.r96Seq=s.r96Seq||0;
+ const next=classicRoundList(old.id)[old.number],n=newTravel(next.id,s.decks.map(p=>p.id),{completedLevels:s.travelCompletedLevels||[]},{retainedDeckIds:s.travelRetainedCards||[]});n.classic=classicNextState(s);n.autoCollectSun=s.autoCollectSun===true;n.sleepPlanting=s.sleepPlanting===true;n.specialSeed=specialSeedId(s.specialSeed);n.tempSeed=s.tempSeed;n.specialCooldown=s.specialCooldown||0;n.fusionCards={...s.fusionCards};n.gardenCards={...s.gardenCards};n.sun=s.sun;n.doomLoans=[...(s.doomLoans||[])];n.coins=s.coins;n.kills=s.kills;n.totalSuns=s.totalSuns;n.solved=new Set(s.solved);n.cooldowns={...s.cooldowns};n.gloveCooldown={...s.gloveCooldown};n.gloveCollective=s.gloveCollective===true;n.mysteryUnlocked=s.mysteryUnlocked===true;n.mysteryPlants=[...(s.mysteryPlants||[])];n.mysterySeed=s.mysterySeed;n.mysteryCooldown=s.mysteryCooldown||0;n.r96Stats=s.r96Stats;n.r96Seq=s.r96Seq||0;
  // The formation is preserved within a stage. On scene change, convert the
  // old living formation into spendable sun once, in the new round only.
  if(old.stage===next.stage){n.grid=s.grid;n.mowers=s.mowers;n.craters=s.craters;n.graves=s.graves;n.iceTrails=s.iceTrails;n.suns=s.suns;n.cooldowns={...s.cooldowns};}
@@ -339,10 +339,41 @@ function useFusionProduct(s,row,col,id,options){
  r83Event(s,spec.giantShell?'armor':'plant',row,anchor,spec.giant===false&&!spec.giantShell?1:2);
  const {x,y}=center(s,row,col);particles(s,x,y-35,'#ffe47e',24);message(s,'已使用融合卡：'+spec.name);return true;
 }
+// Generated cards are prepaid, single-use plants, never entries in the gardener's body.
+function gardenPlantAt(s,row,col,id,options={}){
+ const item=getPlant(id),cur=s.grid[row]?.[col];
+ if(!item||id===GARDENER_FLOWER||!battleCanUse(s,id,true)||icyCell(s,row,col)||s.graves?.some(g=>g.row===row&&g.col===col)||s.craters.some(k=>k.row===row&&k.col===col&&k.life>0))return false;
+ if(s.mode==='adventure'&&s.levelId==='adventure-13'&&s.tutorialStep<3&&row===2&&(col===2||col===3))return false;
+ if(cur?.id===GARDENER_FLOWER&&options.allowStore&&!item.giantProduct){
+  if(!options.preview){const fresh=createPlant(item);gardenStore(cur,{id,hp:fresh.hp,maxHp:fresh.maxHp,generated:false});message(s,'已存入园丁花体内特殊卡槽：'+item.name);}
+  return true;
+ }
+ if(item.giantProduct){
+  const shadow={...s,fusionCards:{[id]:1}};
+  return useFusionProduct(shadow,row,col,id,options);
+ }
+ if(id===HIGH_NUT_SHROOM&&hasHighNut(s)||id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,row,col))return false;
+ if(cur&&!vacantBody(cur,item,waterRow(s,row)))return false;
+ if(!poolTerrain(s,row,item,cur))return false;
+ if(options.preview)return true;
+ const fresh=createPlant(item,item.inputs||[id]);
+ if(cur?.pumpkinShell&&cur.cover>0)copyShell(fresh,cur);else if(cur&&(cur.id==='pumpkin'||shellType(cur.id)))copyShell(fresh,cur,true);
+ if(cur&&(attachedPlatform(cur)||getPlant(cur.id)?.platform))copyPlatform(fresh,cur);
+ fresh.cover=Math.max(fresh.cover,item.coverOnPlant||0);
+ fresh.sleeping=!!s.sleepPlanting;s.grid[row][col]=fresh;s.solved.add(id);
+ applyMagneticShield(s,row,col,getPlant);
+ if(!fresh.sleeping)withPlantSource(s,fresh,()=>plantEntryEffect(s,fresh,row));
+ return true;
+}
+function useGardenCard(s,row,col,id,options){
+ if(!(s.gardenCards?.[id]>0)||!gardenPlantAt(s,row,col,id,{...options,allowStore:true}))return false;
+ if(!options.preview){if(--s.gardenCards[id]===0)delete s.gardenCards[id];message(s,'已使用园丁花生成卡：'+getPlant(id).name);}
+ return true;
+}
 export function plantHere(s,row,col,id,options={}){
  const fromTempSlot=temporarySeed(id,s);
- const belt=!fromTempSlot&&!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard;
- const refund=!fromTempSlot&&s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&(s.finalRefunds?.[id]||0)>0;
+ const belt=!fromTempSlot&&!!battleLevel(s)?.conveyor&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&!options.gardenCard;
+ const refund=!fromTempSlot&&s.mode==='travel'&&!s.shovel&&!options.special&&!options.mystery&&!options.fusionCard&&!options.gardenCard&&(s.finalRefunds?.[id]||0)>0;
  const previous=s.grid[row]?.[col],previousId=previous?.id,placed=plantHereInternal(s,row,col,id,options);
  if(placed&&!options.preview&&previous&&id&&hasR96Trait(s,'融合治疗')){const next=s.grid[row]?.[col],recipe=stateRecipe(s,previousId,id);if(next&&recipe?.id===next.id)next.hp=Math.max(next.hp,next.maxHp);}
  if(placed&&!options.preview&&s.sandbox?.kind==='lab'){s.sun=999999;s.cooldowns={};s.specialCooldown=s.mysteryCooldown=0;}
@@ -380,6 +411,7 @@ function plantHereInternal(s,row,col,id,options={}){
    leavePumpkinShell(s,row,col,cur);s.shovel=false;s.tool='seed';message(s,'植物已移除');return true;
  }
  if(options.fusionCard)return useFusionProduct(s,row,col,id,options);
+ if(options.gardenCard)return useGardenCard(s,row,col,id,options);
  if(icyCell(s,row,col)){message(s,'冰道尚未消失，无法种植或融合！');return false;}
  const selected=getPlant(id),fromTempSlot=temporarySeed(id,s),special=options.special===true,mystery=options.mystery===true;
  if(!selected||!battleCanUse(s,id,false,mystery)||(mystery?(!mysteryAvailable(s,id)||id!==s.mysterySeed):special?(!SPECIAL_SEEDS.includes(id)||id!==specialSeedId(s.specialSeed)):!fromTempSlot&&(selected.temporaryPlant||!s.decks.some(x=>x.id===id))))return false;
@@ -395,6 +427,15 @@ function plantHereInternal(s,row,col,id,options={}){
  // Every successful placement branch uses the same policy. Early use never changes the existing timer.
  const resetCooldown=(seconds=s.mode==='travel'&&id==='doom-gatling'?50:selected.cooldown??14)=>{if(!replant){const value=fromTempSlot?5:travelCardCooldown(s,seconds);if(mystery)s.mysteryCooldown=value;else if(special)s.specialCooldown=value;else s.cooldowns[id]=value;}};
  if(!battleCanUse(s,item.id,false,mystery))return false;
+ // Plant a selected seed directly into the body's special slot, at its normal quoted cost.
+ if(cur?.id===GARDENER_FLOWER&&item.id!==GARDENER_FLOWER&&!item.giantProduct&&id!==FUSION_POTATO&&id!==LOAN_DOOM){
+  if(s.sun<price){if(!options.preview)message(s,'阳光不足');return false;}
+  if(options.preview)return true;
+  const fresh=createPlant(item);gardenStore(cur,{id:item.id,hp:fresh.hp,maxHp:fresh.maxHp,generated:false});
+  s.sun-=price;resetCooldown();s.lastPlanted=item.id;
+  if(temporary)s.temporaryCards[id]--;
+  message(s,'已存入园丁花体内特殊卡槽：'+item.name);return true;
+ }
  if(item.id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,row,col)){if(!options.preview)message(s,'核爆坚果：最多2株，不能同一行、同一列或相邻');return false;}
  if(id===FUSION_POTATO){
   const target=catalystTarget(s,row,col);
@@ -715,21 +756,25 @@ export function gloveAction(s,row,col,options={}){
   const memberIndex=Math.max(0,Math.min(puffCount(source)-1,Math.trunc(pickup.memberIndex)||0));
   const plant=split?singlePuff(source,memberIndex):source;
   const movingSpec=getPlant(plant.id);
-  if(Number.isInteger(pickup.gardenIndex)&&other){message(s,'卡槽植物只能取出到空格');return false;}
-  if(plant.id===GARDENER_FLOWER&&!other&&plant.gardenStorage?.length){
-   const index=Number.isInteger(pickup.gardenIndex)?pickup.gardenIndex:Math.max(0,Math.min(plant.gardenStorage.length-1,(plant.gardenPage||0)*6));
-   const entry=plant.gardenStorage[index];if(!entry){message(s,'体内特殊卡槽：这个位置没有植物');return false;}
-   if(!poolTerrain(s,row,getPlant(entry.id),null)){message(s,'目标地形不适合种植 '+(getPlant(entry.id)?.name||entry.id));return false;}
+  if(Number.isInteger(pickup.gardenIndex)){
+   if(plant.id!==GARDENER_FLOWER)return false;
+   const index=pickup.gardenIndex,entry=plant.gardenStorage?.[index],spec=getPlant(entry?.id);
+   if(!entry||!spec||(other&&!vacantBody(other,spec,waterRow(s,row))||!poolTerrain(s,row,spec,other))||spec.giantProduct||entry.id===HIGH_NUT_SHROOM&&hasHighNut(s)||entry.id===NUCLEAR_NUT&&!canPlaceNuclearNut(s,row,col))return false;
    if(options.preview)return true;
    const out=createPlant(entry.id);
-   if(entry.hp!=null){out.maxHp=Math.max(out.maxHp,entry.maxHp||out.maxHp);out.hp=Math.min(out.maxHp,entry.hp);}
-   plant.gardenStorage.splice(index,1);plant.gardenPage=Math.max(0,Math.min(plant.gardenPage||0,Math.ceil(plant.gardenStorage.length/6)-1));
+   if(Number.isFinite(entry.hp)){out.maxHp=entry.maxHp??out.maxHp;out.hp=entry.hp;}
+   if(other?.pumpkinShell&&other.cover>0)copyShell(out,other);else if(other&&(other.id==='pumpkin'||shellType(other.id)))copyShell(out,other,true);
+   if(other&&(attachedPlatform(other)||getPlant(other.id)?.platform))copyPlatform(out,other);
+   plant.gardenStorage.splice(index,1);
    s.grid[row][col]=out;s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'园丁花取出：'+out.name+'（保留韧性）');return true;
   }
-  if(other?.id===GARDENER_FLOWER&&plant.id!==GARDENER_FLOWER){
-   const price=costFor(plant.id);if(s.sun<price){message(s,'放入园丁花需要 '+price+' 阳光');return false;}
+  if(other?.id===GARDENER_FLOWER&&plant.id!==GARDENER_FLOWER&&!movingSpec.giantProduct){
+   const members=collective&&isDensePuff(source.id)?puffMembers(source):[plant],price=costFor(plant.id)*members.length;
+   if(s.sun<price){message(s,'放入园丁花需要 '+price+' 阳光');return false;}
    if(options.preview)return true;
-   gardenStore(other,{id:plant.id,hp:plant.hp,maxHp:plant.maxHp,generated:false});s.sun-=price;s.grid[pickup.row][pickup.col]=residualLayers(plant);s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'已存入园丁花内部卡槽：'+plant.name+'（保留韧性）');return true;
+   for(const member of members)gardenStore(other,{id:plant.id,hp:member.hp,maxHp:plant.maxHp,generated:false});
+   s.sun-=price;if(split)takePuff(source,memberIndex);else s.grid[pickup.row][pickup.col]=residualLayers(plant);
+   s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'已存入园丁花体内特殊卡槽：'+plant.name+'（保留韧性）');return true;
   }
   // Move all layers intact, only into legal unoccupied ground.
   const colonyPair=other&&stateRecipe(s,other.id,plant.id)?.id===COLONY;
@@ -981,7 +1026,7 @@ function launchBlastEmperor(s,p,r,c){
  p.blastCooldown=BLAST_COOLDOWN;p.attackFx=.24;notifyEmperorRelease(s,r,c,p.id);message(s,'终极爆光帝果 · '+level+'级 '+skill.name);return true;
 }
 // Waking has priority over any manual skill; the next click activates it.
-export function activatePlant(s,r,c){const p=s.grid[r]?.[c];return p?withPlantSource(s,p,()=>activatePlantInternal(s,r,c)):false;}
+export function activatePlant(s,r,c,options={}){const p=s.grid[r]?.[c];if(options.doubleClick&&p?.id===GARDENER_FLOWER&&s.phase==='playing'&&!s.paused&&p.hp>0){p.gardenMode=p.gardenMode==='internal'?'external':'internal';message(s,'园丁花：'+(p.gardenMode==='internal'?'内部生成卡片':'外部自动种植'));return true;}return p?withPlantSource(s,p,()=>activatePlantInternal(s,r,c)):false;}
 // 炫炫菇：触发某株植物的一次自身功能，只读其攻击参数，不消耗血量、
 // 阳光、冷却、充能，也不移除植物。产生真实的子弹/爆炸/阳光等战场效果。
 function triggerOnePlantFunction(s,p,r,c){
@@ -1060,7 +1105,7 @@ function activatePlantInternal(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
  if(p.id===COLONY){s.colonyInspect=s.colonyInspect?.plant===p?null:{row:r,col:c,plant:p};return true;}
  if(p.sleeping){p.sleeping=false;plantEntryEffect(s,p,r);message(s,p.name+' 已苏醒');return true;}
- if(p.id===GARDENER_FLOWER){p.gardenPanelOpen=!p.gardenPanelOpen;p.gardenPage=Math.max(0,Math.min(p.gardenPage||0,Math.ceil((p.gardenStorage||[]).length/6)-1));message(s,p.gardenPanelOpen?'园丁花：已打开体内特殊卡槽':'园丁花：已关闭体内特殊卡槽');return true;}
+ if(p.id===GARDENER_FLOWER){p.gardenPanelOpen=!p.gardenPanelOpen;message(s,p.gardenPanelOpen?'园丁花：已打开体内特殊卡槽':'园丁花：已关闭体内特殊卡槽');return true;}
  if(p.id===POT_EMPEROR){potEmperorProduce(s,p,r,c,true);return true;}
  if(p.id===METAL_SHROOM){for(const z of s.zombies)if(z.hp>0&&!z.dead&&!z.charmed)z.xcMetalLeft=10;const {x,y}=center(s,r,c);particles(s,x,y-35,'#b9e1ef',32);leavePumpkinShell(s,r,c,p);message(s,'金属菇 · 全场金属化10秒');return true;}
  if(p.id===TEMP_SUN){
@@ -1574,20 +1619,26 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   p.gardenTimer=(p.gardenTimer??10)-dt;
   if(p.gardenTimer>1e-8)return;
   p.gardenTimer+=10;
-  const pool=gardenPool(s,getPlant,canUsePlant,[...SEEDS,...RECIPES]);
+  const entries=p.gardenStorage||[];
+  const pool=entries.length?entries.map(e=>e.id):gardenPool(s,getPlant,(mode,id)=>battleCanUse(s,id,true),[...SEEDS,...RECIPES]);
   if(!pool.length)return;
-  if((p.gardenMode||'internal')==='internal'){
-   const id=pool[Math.floor(Math.random()*pool.length)];gardenStore(p,{id,generated:true});p.attackFx=.2;message(s,'园丁花：内部卡槽新增 '+getPlant(id).name);return;
+  const id=pool[Math.floor(Math.random()*pool.length)],price=costFor(id);
+  if(!getPlant(id)||!battleCanUse(s,id,true))return;
+  let target=-1;
+  if(p.gardenMode==='external'){
+   const B=boardFor(s),valid=cc=>!s.grid[r][cc]&&gardenPlantAt(s,r,cc,id,{preview:true});
+   for(let cc=c+1;cc<B.cols;cc++)if(valid(cc)){target=cc;break;}
+   if(target<0)for(let cc=c-1;cc>=0;cc--)if(valid(cc)){target=cc;break;}
+   if(target<0){p.gardenMode='internal';message(s,'园丁花：前后无可种植位置，自动切回内部模式');}
   }
-  const entries=p.gardenStorage||[],entry=entries.length?entries[Math.floor(Math.random()*entries.length)]:null;
-  const id=entry?.id||pool[Math.floor(Math.random()*pool.length)],price=costFor(id);
-  const B=boardFor(s);let target=-1;
-  for(let cc=c+1;cc<B.cols;cc++)if(!s.grid[r][cc]){target=cc;break;}
-  if(target<0)for(let cc=c-1;cc>=0;cc--)if(!s.grid[r][cc]){target=cc;break;}
-  if(target<0){p.gardenMode='internal';message(s,'园丁花：前后均无空位，自动切回内部模式');return;}
-  if(s.sun<price){message(s,'园丁花：阳光不足，无法种植 '+getPlant(id).name);return;}
-  const planted=createPlant(id);if(entry?.hp!=null){planted.maxHp=Math.max(planted.maxHp,entry.maxHp||planted.maxHp);planted.hp=Math.min(planted.maxHp,entry.hp);}
-  s.sun-=price;s.grid[r][target]=planted;s.solved.add(id);p.attackFx=.24;message(s,'园丁花自动种植：'+getPlant(id).name);
+  if(s.sun<price){message(s,'园丁花：阳光不足，无法生成 '+getPlant(id).name);return;}
+  if(p.gardenMode==='external'&&target>=0){
+   if(!gardenPlantAt(s,r,target,id))return;
+   s.sun-=price;p.attackFx=.24;message(s,'园丁花自动种植：'+getPlant(id).name);
+  }else{
+   s.sun-=price;s.gardenCards??={};s.gardenCards[id]=(s.gardenCards[id]||0)+1;
+   p.attackFx=.2;message(s,'园丁花生成卡片：'+getPlant(id).name+'（已付阳光）');
+  }
   return;
  }
  if(spec.magneticCharm){

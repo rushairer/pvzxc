@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {getPlant,createPlant,recipeFor,SEEDS} from '../src/model.js';
-import {newGame,plantHere,spawn,tick,BOARD,activatePlant,dropGlove} from '../src/engine.js';
-import {drawR2_116Plant} from '../src/r2-116-art.js';
+import {getPlant,createPlant,recipeFor,SEEDS,costFor} from '../src/model.js';
+import {newGame,plantHere,spawn,tick,BOARD,activatePlant,dropGlove,canPlantHere} from '../src/engine.js';
+import {makeSnapshot,restoreSnapshot} from '../src/save.js';
 import {GOLD_BALL_PITCHER,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY,BLOOD_NUT,GARDENER_FLOWER,HYPNO_MAGNET,goldBallSplashDamage,scaredyGatlingMode,creditBloodLoss,gardenStore,gardenPool} from '../src/r2-116-candidates.js';
 
 test('five R2-116 candidate plants and the magnetic charm precursor are registered',()=>{
@@ -94,7 +94,7 @@ test('gardener click opens and closes its special slot without changing internal
 
 test('glove extracts the selected gardener special-slot card and preserves its HP',()=>{
  const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;s.decks=[getPlant(GARDENER_FLOWER)];s.gloveMode='plant';s.tool='glove';
- const p=s.grid[2][2]=createPlant(GARDENER_FLOWER);p.gardenStorage=[{id:'wall',hp:137,maxHp:400,generated:false},{id:'melon',hp:211,maxHp:300,generated:true}];
+ const p=s.grid[2][2]=createPlant(GARDENER_FLOWER);p.gardenStorage=[{id:'wall',hp:137,maxHp:400,generated:false},{id:'melon',hp:211,maxHp:300,generated:false}];
  const pickup={kind:'plant',row:2,col:2,entity:p,collective:false,gardenIndex:1};
  assert.equal(dropGlove(s,pickup,2,3),true);
  assert.equal(s.grid[2][3].id,'melon');assert.equal(s.grid[2][3].hp,211);assert.equal(s.grid[2][3].maxHp,300);
@@ -102,13 +102,61 @@ test('glove extracts the selected gardener special-slot card and preserves its H
  assert.equal(s.grid[2][2],p,'the gardener remains on the board');
 });
 
-test('gardener body displays the special slot, card names and mode controls when opened',()=>{
- const calls=[],ctx=new Proxy({save(){},restore(){},translate(){},ellipse(){},beginPath(){},fill(){},stroke(){},arc(){},moveTo(){},lineTo(){},fillRect(){},strokeRect(){},fillText(v){calls.push(String(v));}},{
-  get(o,k){return k in o?o[k]:(...args)=>{};},set(o,k,v){o[k]=v;return true;}
- });
- const p=createPlant(GARDENER_FLOWER);p.gardenPanelOpen=true;p.gardenStorage=[{id:'wall',hp:200,maxHp:400,generated:false}];
- drawR2_116Plant(ctx,p,0,true);
- assert.ok(calls.some(x=>x.includes('体内特殊卡槽')));
- assert.ok(calls.some(x=>x.includes('模式：内部')));
- assert.ok(calls.some(x=>x.includes('坚果')));
+function gardenGame(mode='internal'){
+ const s=newGame();s.spawnTimer=s.skyTimer=1e9;s.sun=1000;
+ const p=s.grid[2][2]=createPlant(GARDENER_FLOWER);p.gardenMode=mode;
+ p.gardenStorage=[{id:'wall',hp:137,maxHp:4000,generated:false}];p.gardenTimer=.01;
+ return {s,p};
+}
+test('internal mode spends sun, generates a prepaid card, uses the stored type, never mutates the stock',()=>{
+ const {s,p}=gardenGame(),before=structuredClone(p.gardenStorage),sun=s.sun;
+ tick(s,.05);
+ assert.equal(s.sun,sun-costFor('wall'));assert.deepEqual(s.gardenCards,{wall:1});assert.deepEqual(p.gardenStorage,before);
+ assert.equal(s.grid[2][3],null);
+ const paid=s.sun;s.sun=0;
+ assert.equal(canPlantHere(s,2,3,'wall',{gardenCard:true}),true);assert.deepEqual(s.gardenCards,{wall:1});
+ assert.equal(plantHere(s,2,3,'wall',{gardenCard:true}),true);
+ assert.equal(s.sun,0);assert.equal(s.grid[2][3].hp,getPlant('wall').hp);assert.equal(s.grid[2][3].maxHp,getPlant('wall').hp);
+ assert.equal(plantHere(s,2,4,'wall',{gardenCard:true}),false);
+ assert.deepEqual(p.gardenStorage,before);assert.ok(paid<sun);
+});
+test('external mode pays and creates a full-health new plant without using up or copying an injured inventory plant',()=>{
+ const {s,p}=gardenGame('external'),before=structuredClone(p.gardenStorage);
+ tick(s,.05);
+ assert.equal(s.sun,1000-costFor('wall'));assert.equal(s.grid[2][3].hp,getPlant('wall').hp);
+ assert.equal(s.grid[2][3].maxHp,getPlant('wall').hp);assert.deepEqual(p.gardenStorage,before);assert.deepEqual(s.gardenCards,{});
+ p.gardenTimer=.01;tick(s,.05);assert.equal(s.grid[2][4].id,'wall');
+ for(let c=3;c<9;c++)s.grid[2][c]=createPlant('wall');
+ p.gardenTimer=.01;tick(s,.05);assert.equal(s.grid[2][1].id,'wall');
+ s.grid[2][0]=createPlant('wall');p.gardenTimer=.01;tick(s,.05);
+ assert.equal(p.gardenMode,'internal');assert.deepEqual(s.gardenCards,{wall:1});
+});
+test('both gardener modes refuse generation if sunlight is insufficient including negative sun',()=>{
+ for(const mode of ['internal','external']){
+  const {s,p}=gardenGame(mode);s.sun=costFor('wall')-1;tick(s,.05);
+  assert.equal(s.sun,costFor('wall')-1);assert.deepEqual(s.gardenCards,{});assert.equal(s.grid[2][3],null);assert.equal(p.gardenStorage.length,1);
+ }
+});
+test('direct planting and glove storage charge planting cost, exact glove extraction survives without generating or consuming cards',()=>{
+ for(const mode of ['internal','external']){
+  const {s,p}=gardenGame(mode);s.decks=[getPlant('pea')];const before=s.sun;
+  assert.ok(plantHere(s,2,2,'pea'));assert.equal(s.sun,before-costFor('pea'));assert.equal(p.gardenStorage[1].hp,getPlant('pea').hp);
+  const old=s.grid[2][0]=createPlant('wall');old.hp=213;old.maxHp=5000;s.tool='glove';
+  assert.ok(dropGlove(s,{kind:'plant',row:2,col:0,entity:old},2,2));assert.equal(s.grid[2][0],null);
+  assert.equal(s.sun,before-costFor('pea')-costFor('wall'));assert.deepEqual(p.gardenStorage[2],{id:'wall',hp:213,maxHp:5000,generated:false});
+  s.gloveCooldown.plant=0;const sun=s.sun;assert.ok(dropGlove(s,{kind:'plant',row:2,col:2,entity:p,gardenIndex:2},2,0));
+  assert.equal(s.grid[2][0].hp,213);assert.equal(s.grid[2][0].maxHp,5000);assert.equal(s.sun,sun);
+  s.gloveCooldown.plant=0;assert.ok(dropGlove(s,{kind:'plant',row:2,col:2,entity:p},2,1));
+  assert.equal(s.grid[2][1],p,'moving the gardener must not extract its contents');assert.equal(p.gardenStorage.length,2);
+ }
+});
+test('double click switches modes without toggling the body special slot',()=>{
+ const {s,p}=gardenGame();
+ assert.ok(activatePlant(s,2,2,{doubleClick:true}));assert.equal(p.gardenMode,'external');assert.equal(p.gardenPanelOpen,false);
+ activatePlant(s,2,2);activatePlant(s,2,2,{doubleClick:true});assert.equal(p.gardenPanelOpen,true);assert.equal(p.gardenMode,'internal');
+});
+test('garden cards, exact stock health, and mode persist in saves; legacy generated entries migrate to cards',()=>{
+ const {s,p}=gardenGame('external');s.gardenCards={pea:2};p.gardenStorage.push({id:'melon',generated:true});
+ const r=restoreSnapshot(makeSnapshot(s));assert.deepEqual(r.gardenCards,{pea:2,melon:1});assert.equal(r.grid[2][2].gardenStorage.length,1);
+ assert.deepEqual(r.grid[2][2].gardenStorage[0],p.gardenStorage[0]);assert.equal(r.grid[2][2].gardenMode,'external');
 });

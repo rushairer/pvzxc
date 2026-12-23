@@ -42,7 +42,7 @@ function worldPlant(p){
   }else if(typeof base[key]==='string'&&typeof p[key]==='string')base[key]=p[key];
   else if(typeof base[key]==='boolean')base[key]=p[key]===true;
  }
- if(base.id===GARDENER_FLOWER)base.gardenStorage=Array.isArray(p.gardenStorage)?p.gardenStorage.filter(x=>x&&typeof x.id==='string'&&getPlant(x.id)).slice(0,10000).map(x=>({id:x.id,...(Number.isFinite(x.hp)?{hp:number(x.hp,0,0,1e8),maxHp:number(x.maxHp,getPlant(x.id).hp,1,1e8)}:{}),generated:x.generated===true})):[];
+ if(base.id===GARDENER_FLOWER){base.gardenPanelOpen=false;base.gardenStorage=Array.isArray(p.gardenStorage)?p.gardenStorage.filter(x=>x&&typeof x.id==='string'&&getPlant(x.id)).map(x=>({id:x.id,...(Number.isFinite(x.hp)?{hp:number(x.hp,0,0,1e8),maxHp:number(x.maxHp,getPlant(x.id).hp,1,1e8)}:{}),generated:x.generated===true})):[];}
  if(getPlant(base.id).temporaryPlant)restoreTemp(base);
  // A platform inherited by its occupant is nullable in createPlant; the generic
  // scalar loop cannot restore it. Keep only recognized legacy platform values.
@@ -153,7 +153,7 @@ export function makeSnapshot(s,now=Date.now()){
   ...(s.mode==='travel'?{travelUnlocks:s.travelUnlocks,travelCompletedLevels:s.travelCompletedLevels||[],travelLegacyUnlocks:s.travelLegacyUnlocks||[],magicDrones:s.magicDrones||[],finalEffects:s.finalEffects||[],radiation:s.radiation||null,finalDrops:s.finalDrops||[],finalRefunds:s.finalRefunds||{}}:{}),
   ...(getAdventureLevel(s.levelId)?.conveyor?{conveyorTimer:s.conveyorTimer}:{}),
   ...(s.mode==='adventure'&&Array.isArray(s.adventureDeckIds)?{adventureDeckIds:s.adventureDeckIds.slice()}:{}),
-  t:s.t,sun:s.sun,xcMagneticFields:s.xcMagneticFields||[],doomLoans:s.doomLoans||[],autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,premiumFusion:s.premiumFusion===true,specialSeed:specialSeedId(s.specialSeed),tempSeed:tempSeedId(s),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
+  t:s.t,sun:s.sun,xcMagneticFields:s.xcMagneticFields||[],doomLoans:s.doomLoans||[],autoCollectSun:s.autoCollectSun===true,sleepPlanting:s.sleepPlanting===true,premiumFusion:s.premiumFusion===true,specialSeed:specialSeedId(s.specialSeed),tempSeed:tempSeedId(s),specialCooldown:s.specialCooldown||0,mysteryUnlocked:s.mysteryUnlocked===true,mysteryPlants:s.mysteryPlants||[],mysterySeed:s.mysterySeed,mysteryCooldown:s.mysteryCooldown||0,fusionCards:s.fusionCards||{},gardenCards:s.gardenCards||{},grid:s.grid,zombies:s.zombies,fogClear:s.fogClear||0,
   bullets:retainedProjectiles(s.bullets,s.r96Stats).map(b=>projectile(b,boardFor(s).cols,boardFor(s).rows)),
   suns:s.suns.slice(0,200),mowers:s.mowers,
   craters:s.craters,graves:s.graves||[],iceTrails:s.iceTrails||[],coins:s.coins,cooldowns:s.cooldowns,
@@ -192,6 +192,12 @@ export function restoreSnapshot(snapshot,travelProgress={}){
  s.grid=raw.grid.map(row=>[...row.map(worldPlant),...Array(board.cols-sourceCols).fill(null)]);
  for(const row of s.grid)for(let c=0;c<row.length;c++){const p=row[c];if(!isGiantBody(p?.id))continue;if(p.giantCol!==c||c+1>=row.length||row[c+1]?.id!==p.id||row[c+1]?.giantCol!==c)throw new Error('巨型植物双格存档不完整');row[c+1]=p;c++;}
  if(!validateNuclearNutLayout(s))throw new Error('核爆坚果存档违反数量或间距限制');
+ // R2-116 mistakenly put generated cards in the body. Preserve them as unspent cards on migration.
+ s.gardenCards=Object.fromEntries(Object.entries(asObject(raw.gardenCards)).filter(([id])=>id!==GARDENER_FLOWER&&getPlant(id)).map(([id,n])=>[id,integer(n,0,0,1000000)]).filter(([,n])=>n>0));
+ for(const row of s.grid)for(const p of row)if(p?.id===GARDENER_FLOWER){
+  for(const entry of p.gardenStorage)if(entry.generated)s.gardenCards[entry.id]=(s.gardenCards[entry.id]||0)+1;
+  p.gardenStorage=p.gardenStorage.filter(entry=>!entry.generated);
+ }
  s.fusionCards=Object.fromEntries(GIANT_PRODUCTS.map(p=>[p.id,integer(raw.fusionCards?.[p.id],0,0,1000000)]).filter(([,n])=>n>0));s.giantAim=null;
  s.zombies=(Array.isArray(raw.zombies)?raw.zombies:[]).slice(0,400).map((z,i)=>worldZombie(z,i,board,sourceCols)).filter(Boolean);
  for(const z of s.zombies)z.y=board.y+(z.row+.55)*board.ch;s.hasLeaders=s.zombies.some(z=>LEADER_ZOMBIES[z.type]?.leader);
