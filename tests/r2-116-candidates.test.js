@@ -176,7 +176,7 @@ test('internal gardener generated cards plant normally and fuse at the target ce
 });
 test('internal gardener card can still plant on empty ground and remains available after an invalid fusion target',()=>{
  const s=newGame();s.spawnTimer=s.skyTimer=1e9;s.sun=0;
- s.grid[2][2]=createPlant('sunflower');s.gardenCards={'split-pea':1};
+ s.grid[2][2]=createPlant('sun');s.gardenCards={'split-pea':1};
  assert.equal(plantHere(s,2,2,'split-pea',{gardenCard:true}),false,'invalid recipe must not replace the existing plant');
  assert.equal(s.gardenCards['split-pea'],1,'failed planting keeps the generated card');
  assert.equal(plantHere(s,2,3,'split-pea',{gardenCard:true}),true,'empty ground remains a valid planting target');
