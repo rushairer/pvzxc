@@ -18,5 +18,5 @@ export const GARDENER_SEED=Object.freeze({id:GARDENER_FLOWER,name:'园丁花',ic
 export function goldBallSplashDamage(count){return 10*Math.pow(2,Math.max(0,Math.trunc(count)||0));}
 export function scaredyGatlingMode(distance,cw){if(distance<=cw*.48)return 'ultimate';if(distance<=cw*2)return 'close';if(distance<=cw*3.7)return 'mid';return 'far';}
 export function creditBloodLoss(s,source,amount){if(!(amount>0)||!s?.grid)return 0;let gained=0;for(const row of s.grid)for(const p of row){if(p&&p!==source&&p.id===BLOOD_NUT&&p.hp>0){const add=amount*.1;p.hp+=add;p.maxHp=Math.max(p.maxHp||0,p.hp);gained+=add;}}return gained;}
-export function gardenPool(s,getPlant,canUse){const ids=[...(s?.decks||[]).map(p=>p.id),'pea','sun','wall','melon','scaredy','hypno','magnet','gold-shield'];return [...new Set(ids)].filter(id=>id!==GARDENER_FLOWER&&getPlant(id)&&(!canUse||canUse(s.mode,id)));}
+export function gardenPool(s,getPlant,canUse,available=[]){const ids=[...(s?.decks||[]).map(p=>p.id),...available.map(p=>typeof p==='string'?p:p.id),'pea','sun','wall','melon','scaredy','hypno','magnet','gold-shield'];return [...new Set(ids)].filter(id=>id!==GARDENER_FLOWER&&getPlant(id)&&(!canUse||canUse(s.mode,id)));}
 export function gardenStore(p,entry){p.gardenStorage??=[];p.gardenStorage.push(entry);}

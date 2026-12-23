@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getPlant,createPlant,recipeFor,SEEDS} from '../src/model.js';
-import {GOLD_BALL_PITCHER,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY,BLOOD_NUT,GARDENER_FLOWER,HYPNO_MAGNET,goldBallSplashDamage,scaredyGatlingMode,creditBloodLoss,gardenStore} from '../src/r2-116-candidates.js';
+import {GOLD_BALL_PITCHER,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY,BLOOD_NUT,GARDENER_FLOWER,HYPNO_MAGNET,goldBallSplashDamage,scaredyGatlingMode,creditBloodLoss,gardenStore,gardenPool} from '../src/r2-116-candidates.js';
 
 test('five R2-116 candidate plants and the magnetic charm precursor are registered',()=>{
  for(const id of [GOLD_BALL_PITCHER,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY,BLOOD_NUT,GARDENER_FLOWER,HYPNO_MAGNET])assert.ok(getPlant(id),id);
@@ -48,4 +48,11 @@ test('gardener storage is unlimited and preserves explicit plant HP metadata',()
  assert.deepEqual(p.gardenStorage[0],{id:'wall',hp:4000,maxHp:4000,generated:false});
  assert.equal(p.gardenMode,'internal');
  assert.equal(p.gardenTimer,10);
+});
+
+test('garden random pool can draw from the registered full seed and fusion catalog',()=>{
+ const pool=gardenPool({mode:'endless',decks:[]},getPlant,()=>true,[...SEEDS,getPlant(GOLD_BALL_PITCHER),getPlant(MAGNET_CHARM_SHROOM)]);
+ assert.ok(pool.includes(GOLD_BALL_PITCHER));
+ assert.ok(pool.includes(MAGNET_CHARM_SHROOM));
+ assert.ok(!pool.includes(GARDENER_FLOWER));
 });

@@ -1568,7 +1568,7 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
   p.gardenTimer=(p.gardenTimer??10)-dt;
   if(p.gardenTimer>1e-8)return;
   p.gardenTimer+=10;
-  const pool=gardenPool(s,getPlant,canUsePlant);
+  const pool=gardenPool(s,getPlant,canUsePlant,[...SEEDS,...RECIPES]);
   if(!pool.length)return;
   if((p.gardenMode||'internal')==='internal'){
    const id=pool[Math.floor(Math.random()*pool.length)];gardenStore(p,{id,generated:true});p.attackFx=.2;message(s,'园丁花：内部卡槽新增 '+getPlant(id).name);return;
