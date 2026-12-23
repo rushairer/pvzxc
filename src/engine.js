@@ -1594,14 +1594,23 @@ function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
  }
  if(spec.scaredyGatling){
   const B=boardFor(s),distance=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed).reduce((best,z)=>Math.min(best,Math.hypot(z.x-x,(z.y-y)*1.22)),Infinity);
-  const mode=scaredyGatlingMode(distance,B.cw);
-  if(mode==='ultimate'){
-   if(!(p.brotherUltimateTimer>0))p.hp=p.maxHp;
-   p.brotherUltimateTimer=5;p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
-   if(p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){const angles=brotherUltimateAngles(spec);for(const angle of angles)shoot(s,p,spec,r,c,0,angle);p.brotherUltimateShotTimer=.04;p.attackFx=.04;}
+  const beingBittenFromBehind=s.zombies.some(z=>z.hp>0&&!z.dead&&!z.charmed&&z.eating&&z.row===r&&z.x<x&&z.x>x-B.cw*1.1);
+  const mode=beingBittenFromBehind?'ultimate':scaredyGatlingMode(distance,B.cw);
+  // A close-range trigger starts the same five-second brother-ultimate used by
+  // Super Gatling: full HP, three random +/-5-degree pea shots every 0.04s.
+  // Unlike Super Gatling, this branch deliberately never varies pea elements.
+  if(p.brotherUltimateTimer>0||mode==='ultimate'){
+   if(!(p.brotherUltimateTimer>0)){p.hp=p.maxHp;p.brotherUltimateTimer=spec.brotherUltimateDuration||5;p.brotherUltimateShotTimer=0;}
+   p.brotherUltimateTimer=Math.max(0,p.brotherUltimateTimer-dt);
+   p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
+   while(p.brotherUltimateTimer>0&&p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){
+    const angles=brotherUltimateAngles(spec);
+    for(const angle of angles){if(s.bullets.length>=594)break;shoot(s,p,spec,r,c,0,angle);}
+    p.brotherUltimateShotTimer+=spec.brotherUltimateGap||.04;p.attackFx=spec.brotherUltimateGap||.04;
+   }
    return;
   }
-  p.brotherUltimateTimer=0;p.brotherUltimateShotTimer=0;p.fireTimer=(p.fireTimer??0)-dt;
+  p.brotherUltimateShotTimer=0;p.fireTimer=(p.fireTimer??0)-dt;
   const interval=mode==='far'?1.5:mode==='mid'?1:.15,shots=mode==='far'?2:mode==='mid'?6:1;
   if(p.fireTimer<=1e-8&&s.bullets.length+shots<594){for(let i=0;i<shots;i++)shoot(s,p,{...spec,shots},r,c,i);p.fireTimer=interval;p.attackFx=.18;}
   return;

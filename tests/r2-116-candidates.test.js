@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getPlant,createPlant,recipeFor,SEEDS} from '../src/model.js';
+import {newGame,plantHere,spawn,tick,BOARD} from '../src/engine.js';
 import {GOLD_BALL_PITCHER,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY,BLOOD_NUT,GARDENER_FLOWER,HYPNO_MAGNET,goldBallSplashDamage,scaredyGatlingMode,creditBloodLoss,gardenStore,gardenPool} from '../src/r2-116-candidates.js';
 
 test('five R2-116 candidate plants and the magnetic charm precursor are registered',()=>{
@@ -55,4 +56,31 @@ test('garden random pool can draw from the registered full seed and fusion catal
  assert.ok(pool.includes(GOLD_BALL_PITCHER));
  assert.ok(pool.includes(MAGNET_CHARM_SHROOM));
  assert.ok(!pool.includes(GARDENER_FLOWER));
+});
+
+function scaredyGame(){
+ const s=newGame();s.spawnTimer=1e9;s.skyTimer=1e9;s.sun=1e6;s.decks=[getPlant(SUPER_GATLING_SCAREDY)];
+ assert.equal(plantHere(s,2,2,SUPER_GATLING_SCAREDY),true);
+ const p=s.grid[2][2],x=BOARD.x+(2.5)*BOARD.cw,y=BOARD.y+(2.55)*BOARD.ch;
+ return {s,p,x,y};
+}
+test('super-gatling scaredy close trigger launches the real five-second three-pea ultimate',()=>{
+ const {s,p,x}=scaredyGame();p.hp=100;
+ const z=spawn(s,2,'normal',x+20);z.speed=0;
+ tick(s,.01);
+ assert.equal(p.hp,p.maxHp,'ultimate activation restores full plant HP');
+ assert.ok(p.brotherUltimateTimer>4.9&&p.brotherUltimateTimer<=5);
+ assert.equal(s.bullets.length,3,'three shots in the first volley');
+ assert.ok(s.bullets.every(b=>b.icon==='pea'&&b.damage===20&&b.artPlantId===SUPER_GATLING_SCAREDY),'ultimate ammunition must be ordinary peas only');
+ tick(s,.05);
+ assert.equal(s.bullets.length,6,'a second three-pea volley follows after 0.04 seconds');
+ assert.ok(p.brotherUltimateTimer<5&&p.brotherUltimateTimer>4.8,'ultimate timer counts down instead of being reset every frame');
+});
+test('super-gatling scaredy ultimate continues its full duration after the close trigger moves away',()=>{
+ const {s,p,x}=scaredyGame();const z=spawn(s,2,'normal',x+20);z.speed=0;
+ tick(s,.01);assert.ok(p.brotherUltimateTimer>4.9);
+ z.x=x+BOARD.cw*8;
+ tick(s,.1);
+ assert.ok(p.brotherUltimateTimer>4.7,'five-second ultimate does not cancel when the trigger target moves away');
+ assert.ok(s.bullets.every(b=>b.icon==='pea'&&b.damage===20));
 });
