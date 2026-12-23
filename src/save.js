@@ -1,5 +1,6 @@
 import {MAGNETIC_IDS,NUCLEAR_MAGNET,ULTIMATE_MAGNETIC_MINE} from './r2-114-magnetic-series.js';
 import {repairDageSavedRound} from './r2-73-dage-gatling.js';
+import {GARDENER_FLOWER} from './r2-116-candidates.js';
 import {COLONY,restoreColony} from './r2-51-colony.js';
 import {CompactColonyRound,compactColonyRound} from './r2-52-colony-perf.js';
 import {restoreTemp,tempSeedId} from './r2-20-temporary.js';
@@ -41,6 +42,7 @@ function worldPlant(p){
   }else if(typeof base[key]==='string'&&typeof p[key]==='string')base[key]=p[key];
   else if(typeof base[key]==='boolean')base[key]=p[key]===true;
  }
+ if(base.id===GARDENER_FLOWER)base.gardenStorage=Array.isArray(p.gardenStorage)?p.gardenStorage.filter(x=>x&&typeof x.id==='string'&&getPlant(x.id)).slice(0,10000).map(x=>({id:x.id,...(Number.isFinite(x.hp)?{hp:number(x.hp,0,0,1e8),maxHp:number(x.maxHp,getPlant(x.id).hp,1,1e8)}:{}),generated:x.generated===true})):[];
  if(getPlant(base.id).temporaryPlant)restoreTemp(base);
  // A platform inherited by its occupant is nullable in createPlant; the generic
  // scalar loop cannot restore it. Keep only recognized legacy platform values.

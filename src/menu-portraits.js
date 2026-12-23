@@ -1,6 +1,6 @@
 import {ULTIMATE_MAGNETIC_MINE} from './r2-114-magnetic-series.js';
 import {createPlant,getPlant} from './model.js';
-import {paintPlant} from './render.js?v=r57';
+import {paintPlant} from './render.js?v=r116';
 import {travelTarget} from './r52-data.js';
 
 // Draw the same production plant as the battlefield, then fit its opaque

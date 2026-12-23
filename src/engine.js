@@ -41,7 +41,8 @@ import {puffCount,puffMembers,normalizePuffs,appendPuff,takePuff,singlePuff,puff
 import {MYSTERY_CHALLENGE_ID,MYSTERY_KING,MYSTERY_QUEEN,isMysteryPlant,isMysteryScaredy,CHERRY_EMPEROR,CHERRY_CHALLENGE_ID,CHERRY_SPIKE_EMPEROR,SPIKE_CHALLENGE_ID,SHATTER_CHALLENGE_ID,WIND_CHALLENGE_ID,FULL_LINE_SHOOTER,FULL_LINE_CHALLENGE_ID,FULL_LINE_CANNON,FULL_LINE_CANNON_CHALLENGE_ID,MYSTERY_PLANTS,mergeMysteryPlants,mysteryAvailable,mysteryForm} from './r88-mystery.js';
 import {ALL_TRAVEL_LEVELS} from './levels.js';
 import {SOUTHWEST_SHROOM,SOUTHWEST_HOLY_SHROOM,HONGBO_SHROOM,GOLD_SHIELD,DAZZLE_SHROOM,isSouthwest,isCherry,premiumExtraSun} from './r2-67-premium-fusion.js';
-import {MAGNETIC_IDS,updateMagneticPlant,advanceMagneticFields} from './r2-114-magnetic-series.js';
+import {MAGNETIC_IDS,updateMagneticPlant,advanceMagneticFields,magneticTarget} from './r2-114-magnetic-series.js';
+import {GOLD_BALL_PITCHER,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY,BLOOD_NUT,GARDENER_FLOWER,goldBallSplashDamage,scaredyGatlingMode,creditBloodLoss,gardenPool,gardenStore} from './r2-116-candidates.js';
 import {HIGH_NUT_SHROOM,POT_EMPEROR,DIAMOND_SHIELD,METAL_SHROOM,MAGNET_NUT,livingPlants,hasHighNut,guardianFor,shareHealing,healRecent,metalized,pullMetalized} from './r2-113-recent-plants.js';
 import {validateAdventureDeck} from './r95-adventure-deck.js';
 import {withPlantSource,beginBulletSource,endBulletSource,recordPlantDamage,recordDirectBulletDamage,sourceDamageScale,damageScaleForStats,plantSunAmount,creditPlantSun,hasR96Trait,statFor} from './r96-combat.js';
@@ -714,6 +715,17 @@ export function gloveAction(s,row,col,options={}){
   const memberIndex=Math.max(0,Math.min(puffCount(source)-1,Math.trunc(pickup.memberIndex)||0));
   const plant=split?singlePuff(source,memberIndex):source;
   const movingSpec=getPlant(plant.id);
+  if(plant.id===GARDENER_FLOWER&&!other&&plant.gardenStorage?.length){
+   if(options.preview)return true;
+   const entry=plant.gardenStorage.shift(),out=createPlant(entry.id);
+   if(entry.hp!=null){out.maxHp=Math.max(out.maxHp,entry.maxHp||out.maxHp);out.hp=Math.min(out.maxHp,entry.hp);}
+   s.grid[row][col]=out;s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'园丁花取出：'+out.name+'（保留韧性）');return true;
+  }
+  if(other?.id===GARDENER_FLOWER&&plant.id!==GARDENER_FLOWER){
+   const price=costFor(plant.id);if(s.sun<price){message(s,'放入园丁花需要 '+price+' 阳光');return false;}
+   if(options.preview)return true;
+   gardenStore(other,{id:plant.id,hp:plant.hp,maxHp:plant.maxHp,generated:false});s.sun-=price;s.grid[pickup.row][pickup.col]=residualLayers(plant);s.gloveCooldown.plant=travelGloveCooldown(s,'plant',10);s.glovePickup=null;message(s,'已存入园丁花内部卡槽：'+plant.name+'（保留韧性）');return true;
+  }
   // Move all layers intact, only into legal unoccupied ground.
   const colonyPair=other&&stateRecipe(s,other.id,plant.id)?.id===COLONY;
   if(collective&&!isGiantBody(plant.id)&&!colonyPair){
@@ -929,7 +941,7 @@ function removePlant(s,r,c,p){
 function redirectTempShieldDamage(s,p,r,c,damage){
  if(!p||!(damage>0))return false;
  const guard=guardianFor(s,p,r,c);
- if(guard){const q=guard.p;q.hurtFx=.28;q.hp-=q.id===HIGH_NUT_SHROOM?Math.min(10,damage):damage;if(q.hp<=0)removePlant(s,guard.row,guard.col,q);return true;}
+ if(guard){const q=guard.p;q.hurtFx=.28;const dealt=q.id===HIGH_NUT_SHROOM?Math.min(10,damage):damage;q.hp-=dealt;creditBloodLoss(s,q,dealt);if(q.hp<=0)removePlant(s,guard.row,guard.col,q);return true;}
  if(p.id===TEMP_SHIELD||p.id===DIAMOND_SHIELD)return false;
  const B=boardFor(s),target=center(s,r,c),range=3.7*B.cw;
  let shield=null,sr=-1,sc=-1,best=Infinity;
@@ -939,11 +951,11 @@ function redirectTempShieldDamage(s,p,r,c,damage){
   if(d<range&&d<best){shield=q;sr=rr;sc=cc;best=d;}
  }
  if(!shield)return false;
- shield.hurtFx=.28;shield.hp-=damage;
+ shield.hurtFx=.28;shield.hp-=damage;creditBloodLoss(s,shield,damage);
  if(shield.hp<=0)removePlant(s,sr,sc,shield);
  return true;
 }
-function plantHit(s,p,r,c,damage){if(windInvincible(s,r,c))return 0;if(redirectTempShieldDamage(s,p,r,c,damage))return 0;return windDamage(s,r,c,plantHitCore(s,p,r,c,damage));}
+function plantHit(s,p,r,c,damage){if(windInvincible(s,r,c))return 0;if(redirectTempShieldDamage(s,p,r,c,damage))return 0;const dealt=windDamage(s,r,c,plantHitCore(s,p,r,c,damage));if(dealt>0)creditBloodLoss(s,p,dealt);return dealt;}
 function plantHitCore(s,p,r,c,damage){if(p.id===NUCLEAR_NUT)damage=nuclearNutDamage(s,r,c,damage);if(p.id===BLAST_EMPEROR){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0)grantBlastEnergy(p,1);return actual;}if(p.id==='fortress-nut'){const types=new Set(s.grid.flat().filter(q=>q&&nutLineage(q.id)).map(q=>q.id));types.add(p.id);damage=Math.min(damage,p.maxHp/3)/(1+.1*types.size);}if(p.sleeping)return classicIncoming(s,bodyDamage(p,damage));if(p.id==='travel-fire-emperor'&&damage>0&&s.sun>=15){s.sun-=15;const amount=classicHealing(s,r52HasTrait(s,'妙手回春')?100:50);p.hp+=amount;shareHealing(s,p,amount);return 0;}if(s.mode==='travel'&&p.id==='travel-bamboom')return 0;if(s.mode==='travel')damage=lightDamage(s,p,damage);if(s.mode==='travel'&&p.id==='travel-steel-nut')return classicIncoming(s,bodyDamage(p,Math.min(r55HasTrait(s,'百炼成钢')?50:1000,damage)));if(s.mode==='travel'&&p.id==='travel-ruby-umbrella')return classicIncoming(s,bodyDamage(p,damage*.1));if(s.mode==='travel'&&p.id==='travel-steel-rock')return classicIncoming(s,bodyDamage(p,steelIncoming(s,damage)));if(p.id==='imitation-solar-emperor'){const actual=classicIncoming(s,bodyDamage(p,damage));if(actual>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,getPlant(p.id).sunOnDamage);}return actual;}if(s.mode==='travel'&&p.id==='travel-solar-emperor'&&damage>0){const {x,y}=center(s,r,c);addSun(s,x,y-55,15);return classicIncoming(s,emperorDamage(s));}return classicIncoming(s,bodyDamage(p,damage));}
 function launchBlastEmperor(s,p,r,c){
  const level=p.blastClicks,skill=BLAST_SKILLS[level-1];
@@ -1021,7 +1033,7 @@ function potEmperorProduce(s,p,r,c,manual){
   let left=1000,entries=livingPlants(s);
   while(left>1e-8&&entries.length){
    const share=left/entries.length;let paid=0;
-   for(const e of entries){const n=Math.min(e.p.hp,share);e.p.hp-=n;paid+=n;e.p.hurtFx=.26;}
+   for(const e of entries){const n=Math.min(e.p.hp,share);e.p.hp-=n;creditBloodLoss(s,e.p,n);paid+=n;e.p.hurtFx=.26;}
    left-=paid;entries=entries.filter(e=>e.p.hp>1e-8);
    if(paid<1e-8)break;
   }
@@ -1042,6 +1054,7 @@ function activatePlantInternal(s,r,c){
  const p=s.grid[r]?.[c];if(s.phase!=='playing'||s.paused||!p||p.hp<=0)return false;
  if(p.id===COLONY){s.colonyInspect=s.colonyInspect?.plant===p?null:{row:r,col:c,plant:p};return true;}
  if(p.sleeping){p.sleeping=false;plantEntryEffect(s,p,r);message(s,p.name+' 已苏醒');return true;}
+ if(p.id===GARDENER_FLOWER){p.gardenMode=p.gardenMode==='internal'?'external':'internal';message(s,'园丁花已切换为'+(p.gardenMode==='internal'?'内部模式':'外部模式'));return true;}
  if(p.id===POT_EMPEROR){potEmperorProduce(s,p,r,c,true);return true;}
  if(p.id===METAL_SHROOM){for(const z of s.zombies)if(z.hp>0&&!z.dead&&!z.charmed)z.xcMetalLeft=10;const {x,y}=center(s,r,c);particles(s,x,y-35,'#b9e1ef',32);leavePumpkinShell(s,r,c,p);message(s,'金属菇 · 全场金属化10秒');return true;}
  if(p.id===TEMP_SUN){
@@ -1208,6 +1221,11 @@ function emitElectricRing(s,p,r,c,count,delay=0){
  p.attackFx=.28;particles(s,x,y-35,'#a9edff',12);return true;
 }
 function shoot(s,p,spec,row,col,burstIndex=null,spread=0){
+ if(spec.goldBall){
+  if(s.bullets.length>=600)return;
+  const {x,y}=center(s,row,col),bx=x+34,by=y-34;
+  s.bullets.push({x:bx,y:by,originX:bx,originY:by,row,damage:10,life:6,speed:325,icon:'melon',artPlantId:GOLD_BALL_PITCHER,visualKind:'gold-ball',goldBall:true,goldBallRadius:1.1,hit:new Set(),torchCells:new Set()});return;
+ }
  if(spec.longBoomerang){
   if(s.bullets.length>=600)return;
   const B=boardFor(s),{x,y}=center(s,row,col),bx=x+34,by=y-34,right=B.x+B.w;
@@ -1546,6 +1564,48 @@ function updatePlant(s,p,r,c,dt,colonyTargets=null){
 // Run the original action (including travel traits, timed bursts, chewing,
 // and mine triggers) once per body. A consumed member leaves its neighbours.
 function updatePlantAction(s,p,spec,r,c,dt,x,y,denseMember){
+ if(p.id===GARDENER_FLOWER){
+  p.gardenTimer=(p.gardenTimer??10)-dt;
+  if(p.gardenTimer>1e-8)return;
+  p.gardenTimer+=10;
+  const pool=gardenPool(s,getPlant,canUsePlant);
+  if(!pool.length)return;
+  if((p.gardenMode||'internal')==='internal'){
+   const id=pool[Math.floor(Math.random()*pool.length)];gardenStore(p,{id,generated:true});p.attackFx=.2;message(s,'园丁花：内部卡槽新增 '+getPlant(id).name);return;
+  }
+  const entries=p.gardenStorage||[],entry=entries.length?entries[Math.floor(Math.random()*entries.length)]:null;
+  const id=entry?.id||pool[Math.floor(Math.random()*pool.length)],price=costFor(id);
+  const B=boardFor(s);let target=-1;
+  for(let cc=c+1;cc<B.cols;cc++)if(!s.grid[r][cc]){target=cc;break;}
+  if(target<0)for(let cc=c-1;cc>=0;cc--)if(!s.grid[r][cc]){target=cc;break;}
+  if(target<0){p.gardenMode='internal';message(s,'园丁花：前后均无空位，自动切回内部模式');return;}
+  if(s.sun<price){message(s,'园丁花：阳光不足，无法种植 '+getPlant(id).name);return;}
+  const planted=createPlant(id);if(entry?.hp!=null){planted.maxHp=Math.max(planted.maxHp,entry.maxHp||planted.maxHp);planted.hp=Math.min(planted.maxHp,entry.hp);}
+  s.sun-=price;s.grid[r][target]=planted;s.solved.add(id);p.attackFx=.24;message(s,'园丁花自动种植：'+getPlant(id).name);
+  return;
+ }
+ if(spec.magneticCharm){
+  p.magnetTimer=(p.magnetTimer??3)-dt;
+  if(p.magnetTimer<=1e-8){
+   for(const z of s.zombies){if(!magneticTarget(z,ZOMBIE_TYPES)||z.charmed)continue;z.charmed=true;z.airborne=false;z.frozen=0;z.slow=0;z.biting=0;particles(s,z.x,z.y-85,'#f1a0ff',24);}
+   p.magnetTimer+=3;p.attackFx=.3;
+  }
+  return;
+ }
+ if(spec.scaredyGatling){
+  const B=boardFor(s),distance=s.zombies.filter(z=>z.hp>0&&!z.dead&&!z.charmed).reduce((best,z)=>Math.min(best,Math.hypot(z.x-x,(z.y-y)*1.22)),Infinity);
+  const mode=scaredyGatlingMode(distance,B.cw);
+  if(mode==='ultimate'){
+   if(!(p.brotherUltimateTimer>0))p.hp=p.maxHp;
+   p.brotherUltimateTimer=5;p.brotherUltimateShotTimer=(p.brotherUltimateShotTimer||0)-dt;
+   if(p.brotherUltimateShotTimer<=1e-8&&s.bullets.length<594){const angles=brotherUltimateAngles(spec);for(const angle of angles)shoot(s,p,spec,r,c,0,angle);p.brotherUltimateShotTimer=.04;p.attackFx=.04;}
+   return;
+  }
+  p.brotherUltimateTimer=0;p.brotherUltimateShotTimer=0;p.fireTimer=(p.fireTimer??0)-dt;
+  const interval=mode==='far'?1.5:mode==='mid'?1:.15,shots=mode==='far'?2:mode==='mid'?6:1;
+  if(p.fireTimer<=1e-8&&s.bullets.length+shots<594){for(let i=0;i<shots;i++)shoot(s,p,{...spec,shots},r,c,i);p.fireTimer=interval;p.attackFx=.18;}
+  return;
+ }
  if(spec.ultimateDartWave){
   p.fireTimer-=dt;
   if(p.fireTimer<=1e-8&&s.bullets.length<600){shoot(s,p,spec,r,c);p.fireTimer+=spec.interval;p.attackFx=.32;}
@@ -2083,7 +2143,7 @@ export function bounceCornRoll(s,b,from){
  b.lobHeight=30+distance*.18;b.speed=distance/b.lobDuration;b.life=Math.max(b.life,b.lobDuration+.1);
  return true;
 }
-function absorbShot(s,row,col,p){const {x,y}=center(s,row,col);p.absorbedShots=(p.absorbedShots||0)+1;if(!redirectTempShieldDamage(s,p,row,col,200))p.hp-=windDamage(s,row,col,200);addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
+function absorbShot(s,row,col,p){const {x,y}=center(s,row,col);p.absorbedShots=(p.absorbedShots||0)+1;if(!redirectTempShieldDamage(s,p,row,col,200)){const dealt=windDamage(s,row,col,200);p.hp-=dealt;creditBloodLoss(s,p,dealt);}addSun(s,x,y-35,25);p.hurtFx=.26;if(p.hp<=0||p.absorbedShots>=6)removePlant(s,row,col,p);}
 // Cherry splash prevention is a property of the nut lineage, not HP.
 function nutLineage(id,depth=0){
  if(id==='wall'||id==='tallnut')return true;
@@ -2637,6 +2697,12 @@ function advanceProjectiles(s,dt){
     const before=z.hp;leaderAwareDamage(s,z,1800);if(!LEADER_ZOMBIES[z.type])z.armor=Math.max(0,(z.armor||0)-(before-z.hp));
     for(const other of s.zombies)if(other!==z&&!other.dead&&other.hp>0&&!other.charmed&&Math.hypot(other.x-z.x,(other.y-z.y)*1.22)<2.96*BOARD.cw)leaderAwareDamage(s,other,1800);
     particles(s,z.x,z.y,'#ba84dd',28);s.shake=12;
+   }else if(b.goldBall){
+    const radius=(b.goldBallRadius||1.1)*BOARD.cw;
+    const victims=s.zombies.filter(q=>q!==z&&q.hp>0&&!q.dead&&!q.charmed&&!q.airborne&&Math.hypot(q.x-z.x,(q.y-z.y)*1.22)<=radius);
+    const damage=goldBallSplashDamage(victims.length);
+    for(const other of victims){leaderAwareDamage(s,other,damage);other.hitFx=.26;}
+    particles(s,z.x,z.y,'#f6d66b',18);s.shake=Math.max(s.shake,3);
    }else if(b.splash&&!(b.icon==='fire-pea'&&ZOMBIE_TYPES[z.type]?.blocksFirePeaSplash)){
     if(b.kelpSplash){const victims=s.zombies.filter(q=>q!==z&&q.hp>0&&!q.dead&&!q.charmed&&waterRow(s,q.row)&&Math.hypot(q.x-z.x,(q.y-z.y)*1.22)<b.splash.radius*BOARD.cw).map(q=>[q,applyKelpStack(s,q,false)]);boom(s,z.x,z.y,b.splash.damage,b.splash.radius);for(const [q,bonus] of victims){if(bonus>0&&q.hp>0)leaderAwareDamage(s,q,bonus);if(q.hp<=0)spawnKelpSeedling(s,q);}}
     else boom(s,z.x,z.y,b.splash.damage,b.splash.radius,hitIndex);
@@ -2765,7 +2831,7 @@ function advanceZombies(s,dt){
      particles(s,px,z.y-45,'#ffac5d',4);
     }else{
      const was=plant.hp;
-     if(!windInvincible(s,z.row,c)&&generalConversion(z,plant,spec)){plant.hp=0;spawn(s,z.row,'black-football-nut',z.x-15);}else plant.hp-=plantHit(s,plant,z.row,c,hit);
+     if(!windInvincible(s,z.row,c)&&generalConversion(z,plant,spec)){creditBloodLoss(s,plant,Math.max(0,plant.hp));plant.hp=0;spawn(s,z.row,'black-football-nut',z.x-15);}else plant.hp-=plantHit(s,plant,z.row,c,hit);
      if(!plant.sleeping&&plant.id==='travel-steel-nut')r29Hit(s,z,100);
      if(!plant.sleeping&&plant.id==='travel-fire-emperor'){r29Hit(s,z,20);if(z.hp>0)applyRedHeat(z);}
      if(!plant.sleeping&&spec.hypno){charmZombie(s,z);if(s.mode==='travel'&&['hypno-emperor','travel-hypno-queen'].includes(plant.id)){plant.hp=was;plant.charmCharges=Math.max(0,(plant.charmCharges??5)-1);if(!plant.charmCharges)plant.hp=0;}else plant.hp=0;}

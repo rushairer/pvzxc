@@ -1,4 +1,5 @@
 import {isMagneticSeriesArt} from './r2-114-magnetic-art.js';
+import {R2_116_IDS} from './r2-116-art.js';
 import {isRecentArt} from './r2-113-recent-art.js';
 import {R82_PLANTS} from './r82-giants.js';
 import {R84_IDS} from './r84-originals.js';

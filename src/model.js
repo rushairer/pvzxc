@@ -26,6 +26,7 @@ import {RECENT_PREMIUM_RECIPES,POT_EMPEROR,DIAMOND_SHIELD,MAGNET_NUT} from './r2
 import {PEA_FAMILY_SEEDS,PEA_FAMILY_RECIPES} from './r2-68-pea-family.js';
 import {DAGE_GATLING_RECIPES} from './r2-73-dage-gatling.js';
 import {SNIPER_UPDATE_RECIPES} from './r2-110-sniper-update.js';
+import {R2_116_RECIPES,GARDENER_SEED,GARDENER_FLOWER,BLOOD_NUT,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY} from './r2-116-candidates.js';
 // Base/day plants and additional seasonal plants are separated for maintainability.
 // Design references: docs/REFERENCE.md. Further exotic classes deliberately omitted.
 export const SEEDS = Object.freeze([
@@ -37,7 +38,8 @@ export const SEEDS = Object.freeze([
   {id:'chomper',name:'大嘴花',icon:'chomper',cost:150,cooldown:7.5,hp:300,chomp:{range:1.22,digest:30},desc:'吞噬前方僵尸，消化需约30秒。'},
   ...EXTRA_SEEDS,
   ...THIRD_WAVE_SEEDS,
-  ...CLASSIC_SEEDS
+  ...CLASSIC_SEEDS,
+  GARDENER_SEED
 ]);
 
 function f(id,name,inputs,data,desc){
@@ -132,7 +134,8 @@ export const RECIPES = Object.freeze([
   ...PEA_FAMILY_RECIPES,
   ...DAGE_GATLING_RECIPES,
   ...SNIPER_UPDATE_RECIPES,
-  ...MAGNETIC_RECIPES
+  ...MAGNETIC_RECIPES,
+  ...R2_116_RECIPES
 ]);
 export function fusionKey(a,b){return [a,b].sort().join('+');}
 // 正常配方与高价融合配方分表：高价融合只在选项开启时参与解析，且顺序无关。
@@ -241,8 +244,8 @@ export function createPlant(source,parts){
   return {id:spec.id,name:spec.name,icon:spec.icon,parts:parts||[spec.id],
     hp:spec.id==='travel-fire-emperor'?spec.hp+3000:spec.hp,maxHp:spec.hp,age:0,attackFx:0,hurtFx:0,fireTimer:spec.windDart?spec.interval:.65,sunTimer:spec.id===POT_EMPEROR?1:spec.sun?6:Infinity,...windState(spec.id),...magneticPlantState(spec.id),...(spec.id===COLONY?colonyState(spec.hp,spec.interval):{}),...(spec.temporaryPlant?tempState(spec.id):{}),...(spec.squashKelp?{kelpCharges:3,kelpCooldown:0}:{}),...(spec.kelpBurst?{kelpBurstTimer:1,kelpBurstPhase:0}:{}),...(spec.cactusKelp?{cactusKelpTimer:10}:{}),...(spec.kelpTorch?{kelpTorchCount:0}:{}),...(spec.spike?{spikeTimer:0}:{}),...(spec.kelpSpike||spec.landKelpSpike?{kelpSpikeTimer:0}:{}),
     ...(spec.id===BLAST_EMPEROR?{blastEnergy:0,blastCooldown:0,blastClicks:0,blastSelectTimer:0}:{}),...(spec.id===NUCLEAR_NUT?{nuclearAuraTimer:1}:{}),...(spec.id==='spore-shroom'?{sporeSpawned:false}:{}),...(spec.giant?{giantCol:0,giantBases:[null,null],giantArmor:false,giantReload:0,giantVolley:0,giantSpikeTimers:[0,0,0]}:{}),sleeping:false,fuseTimer:spec.explosion?.trigger==='fuse' ? (spec.explosion.delay??0.7) : Infinity,
-    instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,...(spec.id===MAGNET_NUT?{xcOrbitId:0}:{}),
-    cover:0,pumpkinShell:false,magnetTimer:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
+    instantTimer:spec.instant?.delay??Infinity,stacks:1,squashWindup:0,...(spec.id===MAGNET_NUT?{xcOrbitId:0}:{}),...(spec.id===GARDENER_FLOWER?{gardenMode:'internal',gardenTimer:10,gardenStorage:[]}:{}),...(spec.id===MAGNET_CHARM_SHROOM?{magnetTimer:3}:{}),
+    cover:0,pumpkinShell:false,magnetTimer:spec.magneticCharm?3:2,coinTimer:spec.coinProduction?6:Infinity,miniTimer:2,
     cannonTimer:spec.cannon?(spec.id==='cobcannon'?0:4):Infinity,gloomTimer:0,boostLeft:0,platform:spec.platform||null,
     summonTimer:spec.summonAlly?spec.summonAlly.interval:Infinity,
     armedAt:spec.mine?.arm||0,digestTimer:0,shotsHit:0,shotsFired:0,burstRemaining:0,burstTimer:0,crackPhase:0,absorbedShots:0,emperorCharge:0,emperorTimer:0,charmCharges:spec.charmCharges||0,r55MagnetLeft:0,r55MagnetStacks:0,...(spec.brotherUltimate?{brotherUltimateTimer:0,brotherUltimateShotTimer:0}:{}),...r55State(spec.id),...(spec.id==='travel-steel-rock'?{steelHeal:0}:{}),...(spec.spike&&spec.id.startsWith('travel-')?{spikeTimer:0}:{}),...(spec.spikeCharge?{spikeChargeTotal:0}:{})};

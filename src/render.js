@@ -1,5 +1,6 @@
 import {drawMagneticSeriesPlant,isMagneticSeriesArt,drawMagneticFields} from './r2-114-magnetic-art.js';
 import {drawRecentPlant,isRecentArt} from './r2-113-recent-art.js';
+import {drawR2_116Plant,isR2_116Art} from './r2-116-art.js';
 import {drawR25Plant} from './r2-25-basic-plant-art.js';
 import {tempSeedId,tempAtPoint,LOAN_DOOM} from './r2-20-temporary.js';
 import {temporaryLabel,drawTemporary,drawTempMelons} from './r2-20-temporary-art.js';
@@ -302,6 +303,7 @@ export function paintPlant(c,p,x,y,scale=1,time=0){
 }
 function paintPlantBody(c,p,x,y,scale=1,time=0){
  if(isMagneticSeriesArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawMagneticSeriesPlant(c,p,time,prefersReducedMotion);c.restore();return;}
+ if(isR2_116Art(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_116Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(isRecentArt(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawRecentPlant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(R2_42_IDS.includes(p.id)){c.save();c.translate(x,y);c.scale(scale,scale);drawR2_42Plant(c,p,time,prefersReducedMotion);c.restore();return;}
  if(p.id?.startsWith('temp-')){drawTemporary(c,p,x,y,scale,prefersReducedMotion?0:time);return;}
@@ -933,6 +935,7 @@ export function drawScene(c,s,options){
      oval(c,-5,0,15,3,'#faffb370');oval(c,0,0,11,4,'#934431');oval(c,1,-1,10,2.3,'#ffd786');c.restore();continue;
     }
     if(p.fullLineWave){c.save();c.translate(p.x,p.y);const pulse=.75+.25*Math.sin(s.t*9);c.globalAlpha=.38*pulse;c.fillStyle='#d9f6a0';c.fillRect(-18,-B.h*.52,38,B.h*1.04);c.globalAlpha=.9;c.strokeStyle='#efffc0';c.lineWidth=5;c.beginPath();c.moveTo(0,-B.h*.52);c.lineTo(0,B.h*.52);c.stroke();c.strokeStyle='#8fcf64';c.lineWidth=2;c.beginPath();c.moveTo(-9,-B.h*.52);c.lineTo(-9,B.h*.52);c.moveTo(9,-B.h*.52);c.lineTo(9,B.h*.52);c.stroke();c.restore();continue;}
+    if(p.goldBall){c.save();c.translate(p.x,p.y);oval(c,0,0,13,13,'#8a5b1f','#4e381f',2);oval(c,-2,-2,10,10,'#f5ce54','#986c24',1.5);oval(c,-5,-5,4,3,'#fff5ba',null);c.restore();continue;}
     if(drawUltimateDartWave(c,p,B,s.t,prefersReducedMotion)||drawR2_42Round(c,p,s.t)||drawFullLineRound(c,p))continue;
     if(drawWindPetal(c,p,s.t))continue;
      if(drawR2_3Round(c,p))continue;

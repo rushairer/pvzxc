@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {getPlant,createPlant,recipeFor,SEEDS} from '../src/model.js';
+import {GOLD_BALL_PITCHER,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY,BLOOD_NUT,GARDENER_FLOWER,HYPNO_MAGNET,goldBallSplashDamage,scaredyGatlingMode,creditBloodLoss,gardenStore} from '../src/r2-116-candidates.js';
+
+test('five R2-116 candidate plants and the magnetic charm precursor are registered',()=>{
+ for(const id of [GOLD_BALL_PITCHER,MAGNET_CHARM_SHROOM,SUPER_GATLING_SCAREDY,BLOOD_NUT,GARDENER_FLOWER,HYPNO_MAGNET])assert.ok(getPlant(id),id);
+ assert.ok(SEEDS.some(p=>p.id===GARDENER_FLOWER));
+ assert.equal(recipeFor('gold-shield','melon')?.id,GOLD_BALL_PITCHER);
+ assert.equal(recipeFor('hypno-magnet','hypno-emperor')?.id,MAGNET_CHARM_SHROOM);
+ assert.equal(recipeFor('super-gatling','scaredy')?.id,SUPER_GATLING_SCAREDY);
+ assert.equal(recipeFor('gold-shield','wall')?.id,BLOOD_NUT);
+ assert.equal(getPlant(GOLD_BALL_PITCHER).hp,5000);
+ assert.equal(getPlant(GOLD_BALL_PITCHER).damage,10);
+ assert.equal(getPlant(MAGNET_CHARM_SHROOM).magnet.interval,3);
+ assert.equal(getPlant(SUPER_GATLING_SCAREDY).scaredyGatling,true);
+ assert.equal(getPlant(BLOOD_NUT).hp,1000);
+ assert.equal(getPlant(GARDENER_FLOWER).cost,200);
+});
+
+test('gold ball splash counts only secondary zombies and doubles exponentially',()=>{
+ assert.equal(goldBallSplashDamage(0),10);
+ assert.equal(goldBallSplashDamage(1),20);
+ assert.equal(goldBallSplashDamage(2),40);
+ assert.equal(goldBallSplashDamage(10),10240);
+ assert.equal(goldBallSplashDamage(100),10*Math.pow(2,100));
+});
+
+test('scaredy gatling distance bands match the four specified states',()=>{
+ assert.equal(scaredyGatlingMode(400,100),'far');
+ assert.equal(scaredyGatlingMode(300,100),'mid');
+ assert.equal(scaredyGatlingMode(150,100),'close');
+ assert.equal(scaredyGatlingMode(40,100),'ultimate');
+});
+
+test('blood nut converts all other-plant losses at ten percent without an HP cap',()=>{
+ const nut=createPlant(BLOOD_NUT),wall=createPlant('wall'),s={grid:[[nut,wall]]};
+ assert.equal(creditBloodLoss(s,wall,10000),1000);
+ assert.equal(nut.hp,2000);
+ assert.equal(nut.maxHp,2000);
+ assert.equal(creditBloodLoss(s,nut,10000),0);
+});
+
+test('gardener storage is unlimited and preserves explicit plant HP metadata',()=>{
+ const p=createPlant(GARDENER_FLOWER);
+ for(let i=0;i<1200;i++)gardenStore(p,{id:'wall',hp:4000,maxHp:4000,generated:false});
+ assert.equal(p.gardenStorage.length,1200);
+ assert.deepEqual(p.gardenStorage[0],{id:'wall',hp:4000,maxHp:4000,generated:false});
+ assert.equal(p.gardenMode,'internal');
+ assert.equal(p.gardenTimer,10);
+});
