@@ -27,7 +27,7 @@ export const NIGHTCAP_FORM_COOLDOWN=30;
 export const SHADOW_SQUASH_DAMAGE=1800;
 export const SHADOW_SQUASH_RADIUS=.37;
 export const SUMMON_SQUASH_DAMAGE=750;
-export const SUMMON_SQUASH_SPEED_DIVISOR=.55;
+export const SUMMON_SQUASH_TIME=.55;
 
 const premium=(id,name,inputs,data,desc)=>Object.freeze({
   id,name,icon:id,inputs:Object.freeze(inputs.slice()),hp:300,cooldown:30,
@@ -230,7 +230,7 @@ function castSummonerSkill(s,p,r,c,n,B,api){
   const targetX=target?target.x:spawnX,targetY=target?target.y:spawnY;
   s.shadowSummons??=[];
   s.shadowSummons.push({kind:'shadow-squash-summon',row:r,col,ownerRow:r,ownerCol:c,
-    x:spawnX,y:spawnY,targetX,targetY,targetId:target?.id??-1,speed:B.cw/SUMMON_SQUASH_SPEED_DIVISOR});
+    x:spawnX,y:spawnY,targetX,targetY,targetId:target?.id??-1,timeLeft:SUMMON_SQUASH_TIME});
   api.message?.('召唤师月光花 · 暗影窝瓜');
   return true;
 }
@@ -297,13 +297,15 @@ export function advanceShadowSummons(s,dt,B,api){
       if(target){u.targetId=target.id;u.targetX=target.x;u.targetY=target.y;}
       else{u.targetId=-1;u.targetX=u.x;u.targetY=u.y;}
       const dx=u.targetX-u.x,dy=u.targetY-u.y,d=Math.hypot(dx,dy);
-      const step=(u.speed||B.cw/SUMMON_SQUASH_SPEED_DIVISOR)*dt;
+      const remaining=Math.max(0,Number.isFinite(u.timeLeft)?u.timeLeft:SUMMON_SQUASH_TIME);
       const reach=SHADOW_SQUASH_RADIUS*B.cw*.8;
-      if(d<=Math.max(step,reach)+.001){
+      if(!target||d<=reach+.001||remaining<=dt+1e-8){
         if(target){u.x=target.x;u.y=target.y;}
         slamSummonedSquash(s,u,B,api);
         continue;
       }
+      const step=d*dt/remaining;
+      u.timeLeft=remaining-dt;
       u.x+=dx/d*step;u.y+=dy/d*step;keep.push(u);
     }
   }
@@ -346,7 +348,7 @@ export function normalizeShadowSummons(list,B){
         targetX:Number.isFinite(targetX)?Math.max(-200,Math.min(1800,targetX)):x,
         targetY:Number.isFinite(targetY)?Math.max(-200,Math.min(1000,targetY)):y,
         targetId:Number.isInteger(u.targetId)?u.targetId:-1,
-        speed:Number.isFinite(u.speed)&&u.speed>0?Math.min(1000,u.speed):B.cw/SUMMON_SQUASH_SPEED_DIVISOR});
+        timeLeft:Number.isFinite(u.timeLeft)&&u.timeLeft>0?Math.min(SUMMON_SQUASH_TIME,u.timeLeft):SUMMON_SQUASH_TIME});
     }else{
       if(col<0||col>=B.cols)continue;
       out.push({kind:u.kind,row,col,x:Math.max(0,Math.min(1600,x)),y:Math.max(0,Math.min(900,y)),

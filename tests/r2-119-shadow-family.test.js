@@ -259,10 +259,11 @@ test('summoner skill three summons a temporary shadow squash that chases diagona
  const summon=s.shadowSummons[0];
  assert.equal(summon.kind,'shadow-squash-summon');
  assert.equal(summon.col,3);
- assert.ok(Math.abs(summon.speed-B.cw/.55)<1e-6);
+ assert.ok(summon.timeLeft>0&&summon.timeLeft<=.55,'summoned squash takes the same 0.55s as a normal squash');
  s=restoreSnapshot(makeSnapshot(s));
  assert.equal(s.shadowSummons[0].kind,'shadow-squash-summon');
- let ticks=0;while(s.shadowSummons.length&&ticks<200){tick(s,.05);ticks++;}
+ let ticks=0,flight=0;while(s.shadowSummons.length&&ticks<200){tick(s,.05);ticks++;flight+=.05;}
+ assert.ok(Math.abs(flight-.5)<.051,'summoned squash always arrives in 0.55s regardless of distance');
  const rz=s.zombies.find(x=>x.id===z.id);
  assert.equal(rz.hp,4250);
  assert.ok(rz.slow>0&&rz.r54Shadow>0);
